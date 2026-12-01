@@ -6,8 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from "sonner";
 import { cropService, type CropTracking } from '../services/cropService';
 import CropTimeline from '../components/CropTimeline';
-import { Button } from '@/components/ui';
-import { Leaf } from 'lucide-react';
+import { Button, Input, Icon } from '@/components/ui';
+import { cn } from '@/lib/utils/cn';
 
 const schema = z.object({
   sow_date: z.string().min(1, 'Sow date is required'),
@@ -67,53 +67,49 @@ export default function CropTrackingForm() {
 
   if (loading) return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="p-6 bg-surface rounded-3xl shadow-sm border border-border-subtle">
-        <div className="animate-pulse h-8 w-64 bg-border-strong rounded mb-6"></div>
-        <div className="animate-pulse h-48 bg-border-strong rounded-2xl"></div>
+      <div className="p-5 min-[600px]:p-6 bg-surface rounded-[var(--radius-card)] border border-outline-variant">
+        <div className="skeleton-pulse h-8 w-64 bg-surface-container rounded-[var(--radius-xs)] mb-6" />
+        <div className="skeleton-pulse h-48 bg-surface-container rounded-[var(--radius-card)]" />
       </div>
     </div>
   );
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="p-8 bg-surface rounded-3xl shadow-sm border border-border-subtle">
-        <div className="flex items-center gap-3 mb-8 border-b border-border-subtle pb-6">
-          <div className="h-12 w-12 rounded-2xl bg-brand-muted/20 flex items-center justify-center">
-            <Leaf className="h-6 w-6 text-brand" />
+      <div className="p-5 min-[600px]:p-8 bg-surface rounded-[var(--radius-card)] border border-outline-variant">
+        <div className="flex items-center gap-3 mb-6 min-[600px]:mb-8 border-b border-outline-variant pb-5 min-[600px]:pb-6">
+          <div className="h-12 w-12 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <Icon name="eco" size="md" />
           </div>
-          <div>
-            <h2 className="text-2xl font-display font-bold text-foreground">Track Crop Lifecycle</h2>
-            <p className="text-sm font-medium text-foreground-secondary mt-1">Manage growth stages and harvesting timeline</p>
+          <div className="min-w-0">
+            <h2 className="[font:var(--type-title)] text-on-surface">Track Crop Lifecycle</h2>
+            <p className="[font:var(--type-body)] text-on-surface-variant mt-1">
+              Manage growth stages and harvesting timeline
+            </p>
           </div>
         </div>
 
         {!tracking ? (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-foreground-secondary uppercase tracking-widest">Sow Date</label>
-                <input
-                  type="date"
-                  {...register('sow_date')}
-                  className="w-full bg-surface border border-border-strong rounded-2xl px-4 py-3.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-brand focus:border-brand transition-all shadow-sm"
-                />
-                {errors.sow_date && <p className="text-danger text-xs font-semibold mt-1">{errors.sow_date.message}</p>}
-              </div>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 min-[600px]:space-y-8">
+            <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4 min-[600px]:gap-6">
+              <Input
+                type="date"
+                label="Sow Date"
+                error={errors.sow_date?.message}
+                {...register('sow_date')}
+              />
 
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-foreground-secondary uppercase tracking-widest">Expected Harvest Date</label>
-                <input
-                  type="date"
-                  {...register('expected_harvest_date')}
-                  className="w-full bg-surface border border-border-strong rounded-2xl px-4 py-3.5 text-sm font-medium text-foreground focus:ring-1 focus:ring-brand focus:border-brand transition-all shadow-sm"
-                />
-                {errors.expected_harvest_date && <p className="text-danger text-xs font-semibold mt-1">{errors.expected_harvest_date.message}</p>}
-              </div>
+              <Input
+                type="date"
+                label="Expected Harvest Date"
+                error={errors.expected_harvest_date?.message}
+                {...register('expected_harvest_date')}
+              />
             </div>
 
             <Button
               type="submit"
-              variant="brand"
+              variant="filled"
               size="lg"
               isLoading={isSubmitting}
               className="w-full"
@@ -122,15 +118,23 @@ export default function CropTrackingForm() {
             </Button>
           </form>
         ) : (
-          <div className="space-y-10">
-            <div className="grid grid-cols-2 gap-4 bg-surface-elevated p-6 rounded-2xl border border-border-subtle">
+          <div className="space-y-8 min-[600px]:space-y-10">
+            <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4 bg-surface-container p-5 min-[600px]:p-6 rounded-[var(--radius-card)] border border-outline-variant">
               <div>
-                <span className="text-xs font-bold text-foreground-secondary uppercase tracking-widest block mb-1">Sown On</span>
-                <p className="text-lg font-bold text-foreground">{new Date(tracking.sow_date).toLocaleDateString()}</p>
+                <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider block mb-1">
+                  Sown On
+                </span>
+                <p className="[font:var(--type-subtitle)] font-medium text-on-surface tabular-nums">
+                  {new Date(tracking.sow_date).toLocaleDateString()}
+                </p>
               </div>
               <div>
-                <span className="text-xs font-bold text-foreground-secondary uppercase tracking-widest block mb-1">Expected Harvest</span>
-                <p className="text-lg font-bold text-foreground">{new Date(tracking.expected_harvest_date).toLocaleDateString()}</p>
+                <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider block mb-1">
+                  Expected Harvest
+                </span>
+                <p className="[font:var(--type-subtitle)] font-medium text-on-surface tabular-nums">
+                  {new Date(tracking.expected_harvest_date).toLocaleDateString()}
+                </p>
               </div>
             </div>
 
@@ -154,22 +158,29 @@ export default function CropTrackingForm() {
               return <CropTimeline currentStage={stageMap[tracking.current_stage] || tracking.current_stage} history={mappedHistory as any} />
             })()}
 
-            <div className="pt-8 border-t border-border-strong">
-              <h4 className="text-base font-bold text-foreground mb-4">Update Stage</h4>
-              <div className="flex flex-wrap gap-3">
-                {['sown', 'growing', 'ready_for_harvest', 'harvested'].map(stage => (
-                  <button
-                    key={stage}
-                    onClick={() => handleStageUpdate(stage)}
-                    disabled={tracking.current_stage === stage}
-                    className={`px-5 py-3 rounded-xl text-sm font-bold transition-all border ${tracking.current_stage === stage
-                        ? 'bg-brand-muted/20 text-brand border-brand shadow-sm'
-                        : 'bg-surface border-border-strong text-foreground-secondary hover:bg-surface-elevated hover:text-foreground'
-                      }`}
-                  >
-                    {stage.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                  </button>
-                ))}
+            <div className="pt-6 border-t border-outline-variant">
+              <h4 className="[font:var(--type-subtitle)] text-on-surface mb-4">Update Stage</h4>
+              <div className="flex flex-wrap gap-2.5">
+                {['sown', 'growing', 'ready_for_harvest', 'harvested'].map(stage => {
+                  const isCurrent = tracking.current_stage === stage;
+                  return (
+                    <button
+                      key={stage}
+                      type="button"
+                      onClick={() => handleStageUpdate(stage)}
+                      disabled={isCurrent}
+                      aria-pressed={isCurrent}
+                      className={cn(
+                        'state focus-ring touch-target px-4 py-2.5 min-h-[var(--size-control-h)] rounded-[var(--radius-button)] [font:var(--type-label)] transition-colors border cursor-pointer disabled:cursor-default',
+                        isCurrent
+                          ? 'bg-primary-container text-on-primary-container border-primary'
+                          : 'bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                      )}
+                    >
+                      {stage.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, AlertCircle, Sparkles } from 'lucide-react';
+import { Icon } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 
 interface HarvestCountdownProps {
@@ -13,16 +13,22 @@ export const HarvestCountdown: React.FC<HarvestCountdownProps> = ({
   className = '',
   size = 'md',
 }) => {
+  const sizeClass =
+    size === 'sm'
+      ? 'min-h-6 px-[var(--space-2)] py-0.5 [font:var(--type-caption)] font-medium'
+      : 'min-h-[var(--size-chip-h)] px-[var(--space-3)] py-[var(--space-1)] [font:var(--type-label)]';
+  const iconClass = size === 'sm' ? 'w-3.5 h-3.5' : 'w-[var(--size-icon-sm)] h-[var(--size-icon-sm)]';
+
   if (days < 0) {
     return (
       <div
         className={cn(
-          'inline-flex items-center gap-1.5 font-bold rounded-full bg-success-muted text-success border border-success/30 shadow-2xs',
-          size === 'sm' ? 'text-xs px-2.5 py-0.5' : 'text-sm px-3.5 py-1',
+          'inline-flex items-center gap-[var(--space-1)] rounded-[var(--radius-button)] bg-success-container text-success border border-success/20',
+          sizeClass,
           className
         )}
       >
-        <Sparkles className={size === 'sm' ? 'w-3 h-3' : 'w-4 h-4'} />
+        <Icon name="auto_awesome" className={iconClass} />
         <span>Harvest Ready</span>
       </div>
     );
@@ -32,12 +38,12 @@ export const HarvestCountdown: React.FC<HarvestCountdownProps> = ({
     return (
       <div
         className={cn(
-          'inline-flex items-center gap-1.5 font-bold rounded-full bg-warning-muted text-warning border border-warning/30 shadow-2xs animate-pulse',
-          size === 'sm' ? 'text-xs px-2.5 py-0.5' : 'text-sm px-3.5 py-1',
+          'inline-flex items-center gap-[var(--space-1)] rounded-[var(--radius-button)] bg-warning-container text-warning border border-warning/20',
+          sizeClass,
           className
         )}
       >
-        <AlertCircle className={size === 'sm' ? 'w-3 h-3' : 'w-4 h-4'} />
+        <Icon name="error" className={iconClass} />
         <span>Harvest Today</span>
       </div>
     );
@@ -49,19 +55,25 @@ export const HarvestCountdown: React.FC<HarvestCountdownProps> = ({
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-1.5 font-semibold rounded-full border shadow-2xs',
+        'inline-flex items-center gap-[var(--space-1)] rounded-[var(--radius-button)] border',
         isUrgent
-          ? 'bg-warning-muted text-warning border-warning/30'
+          ? 'bg-warning-container text-warning border-warning/20'
           : isSoon
-          ? 'bg-brand/10 text-brand border-brand/20'
-          : 'bg-surface-elevated text-foreground-secondary border-border-subtle',
-        size === 'sm' ? 'text-xs px-2.5 py-0.5' : 'text-sm px-3 py-1',
+          ? 'bg-primary-container text-on-primary-container border-primary/20'
+          : 'bg-surface-container text-on-surface-variant border-outline-variant',
+        sizeClass,
         className
       )}
     >
-      <Clock className={size === 'sm' ? 'w-3 h-3' : 'w-4 h-4 text-brand'} />
+      <Icon
+        name="schedule"
+        className={cn(
+          iconClass,
+          !isUrgent && !isSoon && 'text-on-surface-variant'
+        )}
+      />
       <span>
-        Harvest in <strong className="font-bold">{days}</strong> {days === 1 ? 'Day' : 'Days'}
+        Harvest in <strong className="font-medium">{days}</strong> {days === 1 ? 'Day' : 'Days'}
       </span>
     </div>
   );

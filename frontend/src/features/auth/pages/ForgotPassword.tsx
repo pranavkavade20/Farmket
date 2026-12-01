@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Input, Badge } from '@/components/ui';
+import { Alert, Button, Input, Badge, Icon } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { authService } from '@/features/auth/api/authService';
-import { Mail, ArrowLeft, ArrowRight, CheckCircle2, KeyRound } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import axios from 'axios';
 
@@ -14,6 +13,7 @@ const ForgotPassword = () => {
     description: 'Reset your Farmket account password with a secure single-use link.',
   });
 
+  const shouldReduceMotion = useReducedMotion();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -45,35 +45,39 @@ const ForgotPassword = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      initial={shouldReduceMotion ? false : { y: 10 }}
+      animate={{ y: 0 }}
+      transition={
+        shouldReduceMotion
+          ? { duration: 0 }
+          : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+      }
       className="w-full text-center"
     >
-      <div className="flex justify-center mb-3">
+      <div className="flex justify-center mb-[var(--space-3)]">
         <Badge
           variant="brand"
-          size="sm"
-          icon={<KeyRound className="w-3.5 h-3.5 stroke-[2.2]" />}
+          size="md"
+          icon={<Icon name="key" size="sm" />}
         >
           Account Recovery
         </Badge>
       </div>
 
-      <div className="mb-4 flex justify-center">
-        <div className="h-14 w-14 rounded-2xl bg-brand/10 border border-brand/20 flex items-center justify-center text-brand shadow-xs">
-          <Mail className="h-7 w-7" />
+      <div className="mb-[var(--space-4)] flex justify-center">
+        <div className="h-14 w-14 rounded-[var(--radius-panel)] bg-primary-container text-on-primary-container flex items-center justify-center">
+          <Icon name="mail" />
         </div>
       </div>
 
-      <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-2 tracking-tight">
+      <h1 className="[font:var(--type-headline)] text-on-surface mb-[var(--space-2)] m-0">
         {submitted ? 'Check Your Email' : 'Forgot Password?'}
       </h1>
 
-      <p className="text-sm font-medium text-foreground-secondary mb-6 max-w-sm mx-auto">
+      <p className="[font:var(--type-body)] text-on-surface-variant mb-[var(--space-6)] max-w-sm mx-auto">
         {submitted ? (
           <>
-            If an account exists for <span className="font-bold text-foreground">{email}</span>,
+            If an account exists for <span className="font-medium text-on-surface">{email}</span>,
             we sent a secure reset link. Check your inbox and spam folders.
           </>
         ) : (
@@ -82,14 +86,11 @@ const ForgotPassword = () => {
       </p>
 
       {submitted ? (
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-brand/25 bg-brand/5 dark:bg-brand/10 p-4 flex items-start gap-3 text-left">
-            <CheckCircle2 className="h-5 w-5 text-brand shrink-0 mt-0.5" />
-            <p className="text-xs sm:text-sm font-medium text-foreground">
-              The reset link will expire in 1 hour. For security reasons, each link can only be used
-              once.
-            </p>
-          </div>
+        <div className="space-y-[var(--space-4)] text-left">
+          <Alert variant="success">
+            The reset link will expire in 1 hour. For security reasons, each link can only be used
+            once.
+          </Alert>
 
           <Button
             type="button"
@@ -97,22 +98,22 @@ const ForgotPassword = () => {
             size="lg"
             fullWidth
             onClick={() => setSubmitted(false)}
-            className="font-bold"
           >
             Resend or try another email
           </Button>
 
-          <div className="pt-2">
+          <div className="pt-[var(--space-2)] text-center">
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-foreground-secondary hover:text-brand transition-colors"
+              className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target"
             >
-              <ArrowLeft className="h-4 w-4" /> Back to Sign In
+              <Icon name="arrow_back" size="sm" />
+              <span>Back to Sign In</span>
             </Link>
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-5 text-left" noValidate>
+        <form onSubmit={handleSubmit} className="space-y-[var(--space-5)] text-left" noValidate>
           <div>
             <Input
               id="email"
@@ -122,32 +123,31 @@ const ForgotPassword = () => {
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              leftElement={<Mail className="h-4 w-4" />}
-              inputSize="lg"
+              leftElement={<Icon name="mail" size="sm" />}
               required
             />
           </div>
 
-          <div className="pt-1">
+          <div className="pt-[var(--space-1)]">
             <Button
               type="submit"
-              variant="brand"
+              variant="primary"
               size="lg"
               fullWidth
               isLoading={loading}
-              rightIcon={!loading ? <ArrowRight className="w-4 h-4 ml-1" /> : undefined}
-              className="shadow-brand/25 font-bold"
+              rightIcon={!loading ? <Icon name="arrow_forward" size="sm" /> : undefined}
             >
               Send Reset Link
             </Button>
           </div>
 
-          <div className="pt-2 text-center">
+          <div className="pt-[var(--space-2)] text-center">
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-foreground-secondary hover:text-brand transition-colors"
+              className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target"
             >
-              <ArrowLeft className="h-4 w-4" /> Back to Sign In
+              <Icon name="arrow_back" size="sm" />
+              <span>Back to Sign In</span>
             </Link>
           </div>
         </form>

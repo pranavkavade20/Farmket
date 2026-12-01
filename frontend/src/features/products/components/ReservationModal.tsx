@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Button, Input, Modal, Alert } from '@/components/ui';
+import { Button, Input, Modal, Alert, Icon } from '@/components/ui';
 import type { Product } from '@/types';
 import { orderService } from '@/features/orders/services/orderService';
 import { toast } from 'sonner';
-import { Sprout, ShoppingCart, Calendar } from 'lucide-react';
 
 export interface ProductReservationModalProps {
   product: Product;
@@ -63,17 +62,19 @@ export const ReservationModal: React.FC<ProductReservationModalProps> = ({
       description="Secure fresh farm produce directly from the grower before harvest day."
       size="sm"
     >
-      <form onSubmit={handleReserve} className="space-y-4">
-        <Alert variant="info" icon={<Sprout className="h-5 w-5 text-brand" />}>
-          <div className="space-y-0.5">
-            <p className="font-bold text-foreground text-xs uppercase tracking-wider">
+      <form onSubmit={handleReserve} className="space-y-[var(--space-4)]">
+        <Alert variant="info" icon={<Icon name="eco" size="sm" />}>
+          <div className="space-y-[var(--space-1)]">
+            <p className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-on-secondary-container m-0">
               Harvest Details
             </p>
-            <p className="text-xs text-foreground-secondary">
-              <strong>Available to Reserve:</strong> {maxAvailable} {product.unit} •{' '}
-              <span className="inline-flex items-center gap-1">
-                <Calendar className="w-3 h-3 text-muted" />
-                <strong>Est. Harvest:</strong> {product.harvest_date || 'Upcoming'}
+            <p className="[font:var(--type-caption)] text-on-secondary-container m-0">
+              <strong className="font-medium">Available to Reserve:</strong> {maxAvailable}{' '}
+              {product.unit} •{' '}
+              <span className="inline-flex items-center gap-[var(--space-1)]">
+                <Icon name="calendar_month" className="w-3.5 h-3.5 shrink-0" />
+                <strong className="font-medium">Est. Harvest:</strong>{' '}
+                {product.harvest_date || 'Upcoming'}
               </span>
             </p>
           </div>
@@ -96,29 +97,31 @@ export const ReservationModal: React.FC<ProductReservationModalProps> = ({
 
         {/* Estimated Value */}
         {estimatedCost && (
-          <div className="flex items-center justify-between p-3 rounded-xl bg-surface-elevated/50 border border-border-subtle text-xs">
-            <span className="text-muted font-medium">Estimated Harvest Value</span>
-            <span className="text-brand font-bold text-sm">{estimatedCost}</span>
+          <div className="flex items-center justify-between gap-[var(--space-3)] p-[var(--space-3)] rounded-[var(--radius-card)] bg-surface border border-outline-variant">
+            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">
+              Estimated Harvest Value
+            </span>
+            <span className="[font:var(--type-subtitle)] tabular-nums text-primary">
+              {estimatedCost}
+            </span>
           </div>
         )}
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-border-subtle">
+        <div className="flex justify-end gap-[var(--space-2)] pt-[var(--space-4)] border-t border-outline-variant">
           <Button
             type="button"
-            variant="outline"
+            variant="text"
             onClick={onClose}
             disabled={loading}
-            className="rounded-xl px-4"
           >
             Cancel
           </Button>
           <Button
             type="submit"
-            variant="brand"
+            variant="primary"
             isLoading={loading}
             disabled={loading || maxAvailable <= 0}
-            leftIcon={<ShoppingCart className="w-4 h-4" />}
-            className="rounded-xl px-5 font-bold shadow-xs"
+            leftIcon={<Icon name="shopping_cart" size="sm" />}
           >
             Add to Pre-booking Cart
           </Button>

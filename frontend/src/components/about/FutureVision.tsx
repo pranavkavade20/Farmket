@@ -1,75 +1,104 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Sprout, Store, Users } from 'lucide-react';
-import { Container } from '@/components/ui';
+import { Container, Icon, type IconName } from '@/components/ui';
 
-const community = [
-  { label: 'Farmers', icon: Sprout, className: 'bg-brand/10 text-brand' },
-  { label: 'Buyers', icon: Users, className: 'bg-accent-sky-muted text-accent-sky' },
-  { label: 'One marketplace', icon: Store, className: 'bg-accent-berry-muted text-accent-berry' },
+interface CommunityItem {
+  label: string;
+  description: string;
+  icon: IconName;
+  tintClassName: string;
+}
+
+const community: CommunityItem[] = [
+  {
+    label: 'Farmers',
+    description: 'Share fresh produce and reach new customers.',
+    icon: 'eco',
+    tintClassName: 'bg-primary-container text-on-primary-container',
+  },
+  {
+    label: 'Buyers',
+    description: 'Discover listings and connect with growers.',
+    icon: 'people',
+    tintClassName: 'bg-secondary-container text-on-secondary-container',
+  },
+  {
+    label: 'One marketplace',
+    description: 'Bring supply and demand closer together.',
+    icon: 'storefront',
+    tintClassName: 'bg-warning-container text-warning',
+  },
 ];
 
 export const FutureVision = () => {
   const prefersReducedMotion = useReducedMotion();
 
   return (
-    <section aria-labelledby="future-title" className="relative overflow-hidden bg-surface py-20 sm:py-24 lg:py-28">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -right-32 -top-40 h-96 w-96 rounded-full bg-brand/10 blur-3xl" />
-        <div className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-accent-sky/10 blur-3xl" />
-      </div>
-
-      <Container className="relative z-10 grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+    <section
+      aria-labelledby="future-title"
+      className="relative border-t border-outline-variant bg-surface py-[var(--space-12)] min-[840px]:py-[var(--space-16)]"
+    >
+      <Container className="grid items-center gap-[var(--space-10)] min-[840px]:grid-cols-12 min-[840px]:gap-[var(--space-12)]">
         <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+          }
+          className="min-[840px]:col-span-7 min-w-0"
         >
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-brand">Better connections, from farm to buyer</p>
-          <h2 id="future-title" className="max-w-xl font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+          <div className="mb-[var(--space-4)] inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] [font:var(--type-label)] text-on-secondary-container">
+            Better connections, from farm to buyer
+          </div>
+          <h2
+            id="future-title"
+            className="max-w-xl [font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface"
+          >
             Fresh produce deserves a clearer path.
           </h2>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-foreground-secondary sm:text-lg">
+          <p className="mt-[var(--space-5)] max-w-xl [font:var(--type-body-large)] text-on-surface-variant">
             Farmket gives growers and buyers one place to meet, discover produce, and make direct connections.
           </p>
           <a
             href="#how-it-works"
-            className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-on-brand shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            className="relative mt-[var(--space-8)] inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-6)] py-[var(--space-3)] [font:var(--type-label)] text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
           >
-            See the journey <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+            <span>See the journey</span>
+            <Icon name="north_east" size="sm" />
           </a>
         </motion.div>
 
         <motion.ul
           aria-label="Who Farmket brings together"
-          initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.97 }}
-          whileInView={{ opacity: 1, scale: 1 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.55, delay: prefersReducedMotion ? 0 : 0.1 }}
-          className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1"
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.24, delay: 0.08, ease: [0.2, 0, 0, 1] }
+          }
+          className="min-[840px]:col-span-5 grid grid-cols-1 gap-[var(--space-3)] min-[600px]:grid-cols-3 min-[840px]:grid-cols-1 min-w-0"
         >
-          {community.map(({ label, icon: Icon, className }, index) => (
-            <motion.li
+          {community.map(({ label, description, icon, tintClassName }) => (
+            <li
               key={label}
-              whileHover={prefersReducedMotion ? undefined : { x: 4 }}
-              transition={{ duration: 0.2 }}
-              className="flex items-center gap-4 rounded-2xl border border-border-subtle bg-background/80 p-4 shadow-sm sm:flex-col sm:items-start sm:p-5 lg:flex-row lg:items-center"
+              className="flex items-center gap-[var(--space-4)] rounded-[var(--radius-panel)] border border-outline-variant bg-background p-[var(--space-4)] min-[600px]:flex-col min-[600px]:items-start min-[600px]:p-[var(--space-5)] min-[840px]:flex-row min-[840px]:items-center transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:border-outline"
             >
-              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${className}`}>
-                <Icon aria-hidden="true" className="h-5 w-5" />
+              <span
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] ${tintClassName}`}
+              >
+                <Icon name={icon} size="md" />
               </span>
-              <div className="flex-1">
-                <p className="font-display font-semibold">{label}</p>
-                <p className="mt-1 text-sm text-foreground-secondary">
-                  {index === 0 && 'Share fresh produce and reach new customers.'}
-                  {index === 1 && 'Discover listings and connect with growers.'}
-                  {index === 2 && 'Bring supply and demand closer together.'}
+              <div className="min-w-0 flex-1">
+                <p className="[font:var(--type-subtitle)] text-on-surface">{label}</p>
+                <p className="mt-[var(--space-1)] [font:var(--type-body)] text-on-surface-variant">
+                  {description}
                 </p>
               </div>
-              {index < community.length - 1 && (
-                <span aria-hidden="true" className="hidden text-border-strong sm:block lg:hidden">↓</span>
-              )}
-            </motion.li>
+            </li>
           ))}
         </motion.ul>
       </Container>

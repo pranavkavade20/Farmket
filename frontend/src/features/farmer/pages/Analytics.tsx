@@ -4,25 +4,12 @@ import { useAuth } from '@/features/auth';
 import { analyticsService, type FarmerAnalyticsData } from '@/features/farmer';
 import {
   PageHeader,
-  Button,
   OrderStatusBadge,
   Badge,
   EmptyState,
+  Icon,
 } from '@/components/ui';
 import { Link } from 'react-router-dom';
-import {
-  TrendingUp,
-  ShoppingBag,
-  Package,
-  Star,
-  Eye,
-  IndianRupee,
-  ArrowUpRight,
-  PlusCircle,
-  Clock,
-  Layers,
-  ExternalLink,
-} from 'lucide-react';
 import {
   AreaChart,
   Area,
@@ -39,18 +26,19 @@ import {
   LineChart,
   Line,
 } from 'recharts';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import type { OrderStatus } from '@/types';
+import { cn } from '@/lib/utils/cn';
 
 // Design tokens palette for charts
 const CHART_PALETTE = [
-  '#098541', // Primary brand emerald
-  '#2FD477', // Vivid brand
-  '#3b82f6', // Info blue
-  '#f59e0b', // Accent amber
-  '#8b5cf6', // Violet
-  '#06b6d4', // Sky
+  'var(--color-primary)',
+  'var(--color-warning)',
+  'var(--color-inverse-primary)',
+  'var(--color-success)',
+  'var(--color-error)',
+  'var(--color-outline)',
 ];
 
 type DateRange = '30d' | '90d' | '6m';
@@ -78,19 +66,19 @@ const CustomChartTooltip: React.FC<CustomTooltipProps> = ({
         : item.value;
 
     return (
-      <div className="rounded-xl bg-surface border border-border-subtle p-3 shadow-lg backdrop-blur-md text-xs">
-        <p className="font-semibold text-foreground-secondary mb-1">{label}</p>
+      <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-3 shadow-e2 [font:var(--type-caption)]">
+        <p className="font-medium text-on-surface-variant mb-1">{label}</p>
         <div className="flex items-center gap-2">
           <span
-            className="h-2.5 w-2.5 rounded-full"
-            style={{ backgroundColor: item.color || '#098541' }}
+            className="h-2.5 w-2.5 rounded-[var(--radius-full)] shrink-0"
+            style={{ backgroundColor: item.color || 'var(--color-primary)' }}
           />
-          <span className="font-bold text-foreground">
+          <span className="font-medium text-on-surface tabular-nums">
             {prefix}
             {formattedVal}
             {suffix}
           </span>
-          <span className="text-foreground-secondary lowercase font-medium">
+          <span className="text-on-surface-variant lowercase">
             ({item.name})
           </span>
         </div>
@@ -106,6 +94,7 @@ export const Analytics: React.FC = () => {
     description: 'Track your farm revenue, harvest order flow, produce demand, and customer feedback.',
   });
 
+  const prefersReducedMotion = useReducedMotion();
   const { user } = useAuth();
   const [data, setData] = useState<FarmerAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -176,7 +165,7 @@ export const Analytics: React.FC = () => {
     return (
       <div className="mx-auto max-w-2xl px-4 py-24 text-center">
         <EmptyState
-          icon={<TrendingUp className="h-10 w-10 text-foreground-secondary" />}
+          icon={<Icon name="trending_up" size="md" className="h-10 w-10 text-on-surface-variant" />}
           title="Farmer Analytics Restricted"
           description="Revenue analytics, crop performance trends, and buyer order volume are exclusively available to registered farmer accounts."
           action={{
@@ -184,7 +173,7 @@ export const Analytics: React.FC = () => {
             onClick: () => {
               window.location.href = '/dashboard';
             },
-            variant: 'brand',
+            variant: 'filled',
           }}
         />
       </div>
@@ -198,249 +187,248 @@ export const Analytics: React.FC = () => {
       : 0;
 
   return (
-    <div className="w-full space-y-8 pb-16">
+    <div className="w-full space-y-6 min-[600px]:space-y-8 pb-16">
       {/* ── 1. Standardized Header with PageHeader ── */}
       <PageHeader
         title="Revenue & Performance Analytics"
         badge={<Badge variant="brand">Farmer Analytics</Badge>}
         description="Monitor marketplace income, track seasonal harvest order volume, analyze buyer discovery, and evaluate product demand."
         actions={
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 w-full min-[600px]:w-auto min-[600px]:max-w-[300px] min-[600px]:justify-end min-[1200px]:max-w-none min-[1200px]:justify-start">
             {/* Date Range Selector */}
-            <div className="flex items-center bg-surface-elevated border border-border-subtle p-1 rounded-xl text-xs">
-              <button
-                type="button"
-                onClick={() => setDateRange('30d')}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
-                  dateRange === '30d'
-                    ? 'bg-surface shadow-xs text-foreground font-semibold'
-                    : 'text-foreground-secondary hover:text-foreground'
-                }`}
-              >
-                30 Days
-              </button>
-              <button
-                type="button"
-                onClick={() => setDateRange('90d')}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
-                  dateRange === '90d'
-                    ? 'bg-surface shadow-xs text-foreground font-semibold'
-                    : 'text-foreground-secondary hover:text-foreground'
-                }`}
-              >
-                90 Days
-              </button>
-              <button
-                type="button"
-                onClick={() => setDateRange('6m')}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
-                  dateRange === '6m'
-                    ? 'bg-surface shadow-xs text-foreground font-semibold'
-                    : 'text-foreground-secondary hover:text-foreground'
-                }`}
-              >
-                6 Months
-              </button>
+            <div
+              role="tablist"
+              aria-label="Analytics date range"
+              className="inline-flex items-center bg-surface-container border border-outline-variant p-0.5 rounded-[var(--radius-chip)] gap-1"
+            >
+              {(
+                [
+                  { id: '30d', label: '30 Days' },
+                  { id: '90d', label: '90 Days' },
+                  { id: '6m', label: '6 Months' },
+                ] as { id: DateRange; label: string }[]
+              ).map((tab) => {
+                const isSelected = dateRange === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setDateRange(tab.id)}
+                    className={cn(
+                      'state focus-ring touch-target min-h-[var(--size-chip-h)] px-3 rounded-[var(--radius-sm)] [font:var(--type-caption)] font-medium transition-colors cursor-pointer whitespace-nowrap',
+                      isSelected
+                        ? 'bg-secondary-container text-on-secondary-container'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
 
-            <Link to="/dashboard/products">
-              <Button variant="outline" size="sm" className="gap-2">
-                <Layers className="h-4 w-4 text-brand" />
-                <span className="hidden sm:inline">My Products</span>
-              </Button>
+            <Link
+              to="/dashboard/products"
+              className="relative inline-flex items-center justify-center min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] [font:var(--type-label)] state focus-ring touch-target whitespace-nowrap transition-colors"
+            >
+              <Icon name="layers" size="sm" />
+              <span>My Products</span>
             </Link>
 
-            <Link to="/dashboard/products/new">
-              <Button variant="brand" size="sm" className="gap-2 shadow-xs">
-                <PlusCircle className="h-4 w-4" />
-                <span>Add Produce</span>
-              </Button>
+            <Link
+              to="/dashboard/products/new"
+              className="relative inline-flex items-center justify-center min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary text-on-primary [font:var(--type-label)] state focus-ring touch-target whitespace-nowrap transition-colors"
+            >
+              <Icon name="add_circle" size="sm" />
+              <span>Add Produce</span>
             </Link>
           </div>
         }
       />
 
       {/* ── 2. Tactile Performance Metric Cards (6 KPI Bento) ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 min-[1200px]:grid-cols-6 gap-4">
         {/* KPI 1: Gross Revenue */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.04 }}
-          className="rounded-2xl bg-surface border border-border-subtle p-4 shadow-xs hover:border-border-strong hover:shadow-sm transition-all"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.04 }}
+          className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 hover:border-outline transition-colors"
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
               Total Revenue
             </span>
-            <div className="h-9 w-9 rounded-xl bg-brand-muted/40 border border-brand/20 flex items-center justify-center text-brand">
-              <IndianRupee className="h-4 w-4" />
+            <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <Icon name="currency_rupee" size="sm" />
             </div>
           </div>
           {loading ? (
-            <div className="h-7 w-24 animate-pulse rounded bg-surface-elevated mb-1" />
+            <div className="h-7 w-24 skeleton-pulse rounded-[var(--radius-xs)] bg-surface-container mb-1" />
           ) : (
-            <p className="text-xl font-display font-black text-foreground tracking-tight mb-1">
+            <p className="[font:var(--type-title)] font-medium text-on-surface tabular-nums mb-1">
               {fmtCurrency(kpis?.total_revenue ?? 0)}
             </p>
           )}
-          <p className="text-[11px] font-medium text-foreground-secondary flex items-center gap-1">
-            <ArrowUpRight className="h-3 w-3 text-brand" />
+          <p className="[font:var(--type-caption)] text-on-surface-variant flex items-center gap-1">
+            <Icon name="north_east" size="sm" className="text-primary shrink-0" />
             Delivered orders
           </p>
         </motion.div>
 
         {/* KPI 2: Total Orders */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08 }}
-          className="rounded-2xl bg-surface border border-border-subtle p-4 shadow-xs hover:border-border-strong hover:shadow-sm transition-all"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.08 }}
+          className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 hover:border-outline transition-colors"
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
               Total Orders
             </span>
-            <div className="h-9 w-9 rounded-xl bg-info-muted/40 border border-info/20 flex items-center justify-center text-info">
-              <ShoppingBag className="h-4 w-4" />
+            <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+              <Icon name="shopping_bag" size="sm" />
             </div>
           </div>
           {loading ? (
-            <div className="h-7 w-16 animate-pulse rounded bg-surface-elevated mb-1" />
+            <div className="h-7 w-16 skeleton-pulse rounded-[var(--radius-xs)] bg-surface-container mb-1" />
           ) : (
-            <p className="text-xl font-display font-black text-foreground tracking-tight mb-1">
+            <p className="[font:var(--type-title)] font-medium text-on-surface tabular-nums mb-1">
               {kpis?.total_orders ?? 0}
             </p>
           )}
-          <p className="text-[11px] font-medium text-info flex items-center gap-1">
-            <Clock className="h-3 w-3" />
+          <p className="[font:var(--type-caption)] font-medium text-primary flex items-center gap-1 tabular-nums">
+            <Icon name="schedule" size="sm" className="shrink-0" />
             {kpis?.pending_orders ?? 0} pending fulfillment
           </p>
         </motion.div>
 
         {/* KPI 3: Avg. Order Value */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.12 }}
-          className="rounded-2xl bg-surface border border-border-subtle p-4 shadow-xs hover:border-border-strong hover:shadow-sm transition-all"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.12 }}
+          className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 hover:border-outline transition-colors"
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
               Avg. Order Value
             </span>
-            <div className="h-9 w-9 rounded-xl bg-brand-muted/40 border border-brand/20 flex items-center justify-center text-brand">
-              <TrendingUp className="h-4 w-4" />
+            <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <Icon name="trending_up" size="sm" />
             </div>
           </div>
           {loading ? (
-            <div className="h-7 w-20 animate-pulse rounded bg-surface-elevated mb-1" />
+            <div className="h-7 w-20 skeleton-pulse rounded-[var(--radius-xs)] bg-surface-container mb-1" />
           ) : (
-            <p className="text-xl font-display font-black text-foreground tracking-tight mb-1">
+            <p className="[font:var(--type-title)] font-medium text-on-surface tabular-nums mb-1">
               {fmtCurrency(avgOrderValue)}
             </p>
           )}
-          <p className="text-[11px] font-medium text-foreground-secondary">
+          <p className="[font:var(--type-caption)] text-on-surface-variant">
             Per fulfilled basket
           </p>
         </motion.div>
 
         {/* KPI 4: Produce Catalog */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.16 }}
-          className="rounded-2xl bg-surface border border-border-subtle p-4 shadow-xs hover:border-border-strong hover:shadow-sm transition-all"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.16 }}
+          className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 hover:border-outline transition-colors"
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
               Produce Listed
             </span>
-            <div className="h-9 w-9 rounded-xl bg-warning-muted/40 border border-warning/20 flex items-center justify-center text-warning">
-              <Package className="h-4 w-4" />
+            <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-warning-container text-warning flex items-center justify-center shrink-0">
+              <Icon name="inventory_2" size="sm" />
             </div>
           </div>
           {loading ? (
-            <div className="h-7 w-16 animate-pulse rounded bg-surface-elevated mb-1" />
+            <div className="h-7 w-16 skeleton-pulse rounded-[var(--radius-xs)] bg-surface-container mb-1" />
           ) : (
-            <p className="text-xl font-display font-black text-foreground tracking-tight mb-1">
+            <p className="[font:var(--type-title)] font-medium text-on-surface tabular-nums mb-1">
               {kpis?.total_products ?? 0}
             </p>
           )}
-          <p className="text-[11px] font-medium text-success flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-success" />
+          <p className="[font:var(--type-caption)] font-medium text-success flex items-center gap-1.5 tabular-nums">
+            <span className="h-1.5 w-1.5 rounded-[var(--radius-full)] bg-success shrink-0" />
             {kpis?.active_products ?? 0} live in market
           </p>
         </motion.div>
 
         {/* KPI 5: Storefront Rating */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="rounded-2xl bg-surface border border-border-subtle p-4 shadow-xs hover:border-border-strong hover:shadow-sm transition-all"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.2 }}
+          className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 hover:border-outline transition-colors"
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
               Farmer Rating
             </span>
-            <div className="h-9 w-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
-              <Star className="h-4 w-4 fill-amber-500" />
+            <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-warning-container text-warning flex items-center justify-center shrink-0">
+              <Icon name="star" filled size="sm" />
             </div>
           </div>
           {loading ? (
-            <div className="h-7 w-16 animate-pulse rounded bg-surface-elevated mb-1" />
+            <div className="h-7 w-16 skeleton-pulse rounded-[var(--radius-xs)] bg-surface-container mb-1" />
           ) : (
-            <p className="text-xl font-display font-black text-foreground tracking-tight mb-1">
+            <p className="[font:var(--type-title)] font-medium text-on-surface tabular-nums mb-1">
               {kpis?.avg_rating ? `${kpis.avg_rating} ★` : '—'}
             </p>
           )}
-          <p className="text-[11px] font-medium text-foreground-secondary">
+          <p className="[font:var(--type-caption)] text-on-surface-variant tabular-nums">
             {kpis?.total_reviews ?? 0} verified reviews
           </p>
         </motion.div>
 
         {/* KPI 6: Buyer Views */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.24 }}
-          className="rounded-2xl bg-surface border border-border-subtle p-4 shadow-xs hover:border-border-strong hover:shadow-sm transition-all"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.24 }}
+          className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 hover:border-outline transition-colors"
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
               Buyer Traffic
             </span>
-            <div className="h-9 w-9 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-500">
-              <Eye className="h-4 w-4" />
+            <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+              <Icon name="visibility" size="sm" />
             </div>
           </div>
           {loading ? (
-            <div className="h-7 w-16 animate-pulse rounded bg-surface-elevated mb-1" />
+            <div className="h-7 w-16 skeleton-pulse rounded-[var(--radius-xs)] bg-surface-container mb-1" />
           ) : (
-            <p className="text-xl font-display font-black text-foreground tracking-tight mb-1">
+            <p className="[font:var(--type-title)] font-medium text-on-surface tabular-nums mb-1">
               {(kpis?.total_views ?? 0).toLocaleString('en-IN')}
             </p>
           )}
-          <p className="text-[11px] font-medium text-foreground-secondary">
+          <p className="[font:var(--type-caption)] text-on-surface-variant">
             Produce impressions
           </p>
         </motion.div>
       </div>
 
       {/* ── 3. Charts Row 1: Revenue Area Chart & Category Distribution Donut ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-6">
         {/* Revenue Trend Area Chart */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="lg:col-span-2 rounded-2xl bg-surface border border-border-subtle p-6 shadow-xs flex flex-col justify-between"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.15 }}
+          className="min-[840px]:col-span-2 rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-6 flex flex-col justify-between"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-3 mb-6">
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-foreground">Revenue Trend</h3>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="[font:var(--type-subtitle)] text-on-surface">Revenue Trend</h3>
                 <Badge variant="brand" size="sm">
                   {dateRange === '30d'
                     ? '30 Days'
@@ -449,54 +437,59 @@ export const Analytics: React.FC = () => {
                     : '6 Months'}
                 </Badge>
               </div>
-              <p className="text-xs text-foreground-secondary mt-0.5">
+              <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
                 Earnings generated from delivered marketplace orders.
               </p>
             </div>
 
-            <div className="text-right">
-              <span className="text-xs text-foreground-secondary">Period Revenue:</span>
-              <p className="text-lg font-extrabold text-foreground">
+            <div className="min-[600px]:text-right">
+              <span className="[font:var(--type-caption)] text-on-surface-variant">Period Revenue:</span>
+              <p className="[font:var(--type-title)] font-medium text-on-surface tabular-nums">
                 {fmtCurrency(periodRevenueTotal)}
               </p>
             </div>
           </div>
 
-          <div className="w-full h-72">
+          <div className="w-full h-72 min-w-0">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={filteredRevenueTrend} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <AreaChart data={filteredRevenueTrend} margin={{ top: 10, right: 10, left: 0, bottom: 4 }}>
                 <defs>
                   <linearGradient id="farmketRevenueGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#098541" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#098541" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(150,150,150,0.15)" vertical={false} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--color-outline-variant)"
+                  strokeOpacity={0.5}
+                  vertical={false}
+                />
                 <XAxis
                   dataKey="month"
-                  tick={{ fontSize: 11, fontWeight: 500, fill: '#888' }}
+                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
+                  tickMargin={8}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fontSize: 11, fontWeight: 500, fill: '#888' }}
+                  width={44}
+                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
+                  tickMargin={8}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(val: number) => `₹${val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}`}
                 />
-                <Tooltip
-                  content={
-                    <CustomChartTooltip prefix="₹" />
-                  }
-                />
+                <Tooltip content={<CustomChartTooltip prefix="₹" />} />
                 <Area
                   type="monotone"
                   dataKey="revenue"
                   name="Revenue"
-                  stroke="#098541"
+                  stroke="var(--color-primary)"
                   strokeWidth={2.5}
                   fill="url(#farmketRevenueGrad)"
-                  activeDot={{ r: 6, fill: '#098541', stroke: '#fff', strokeWidth: 2 }}
+                  isAnimationActive={!prefersReducedMotion}
+                  activeDot={{ r: 6, fill: 'var(--color-primary)', stroke: 'var(--color-surface)', strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -505,14 +498,14 @@ export const Analytics: React.FC = () => {
 
         {/* Category Distribution Donut Chart */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="rounded-2xl bg-surface border border-border-subtle p-6 shadow-xs flex flex-col"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.2 }}
+          className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-6 flex flex-col"
         >
           <div className="mb-4">
-            <h3 className="text-base font-bold text-foreground">Produce Classification</h3>
-            <p className="text-xs text-foreground-secondary">
+            <h3 className="[font:var(--type-subtitle)] text-on-surface">Produce Classification</h3>
+            <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
               Catalog distribution across product categories.
             </p>
           </div>
@@ -532,6 +525,7 @@ export const Analytics: React.FC = () => {
                       dataKey="value"
                       stroke="none"
                       cornerRadius={6}
+                      isAnimationActive={!prefersReducedMotion}
                     >
                       {data!.category_distribution.map((_, index) => (
                         <Cell
@@ -540,19 +534,15 @@ export const Analytics: React.FC = () => {
                         />
                       ))}
                     </Pie>
-                    <Tooltip
-                      content={
-                        <CustomChartTooltip suffix=" items" />
-                      }
-                    />
+                    <Tooltip content={<CustomChartTooltip suffix=" items" />} />
                   </PieChart>
                 </ResponsiveContainer>
                 {/* Center metric */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-2xl font-black text-foreground">
+                  <span className="[font:var(--type-headline)] font-medium text-on-surface tabular-nums">
                     {data?.category_distribution.reduce((acc, c) => acc + c.value, 0)}
                   </span>
-                  <span className="text-[10px] uppercase font-bold text-foreground-secondary">
+                  <span className="[font:var(--type-caption)] uppercase font-medium text-on-surface-variant">
                     Total Items
                   </span>
                 </div>
@@ -563,20 +553,20 @@ export const Analytics: React.FC = () => {
                 {data!.category_distribution.map((cat, idx) => (
                   <div
                     key={cat.name}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-elevated border border-border-subtle text-xs"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant [font:var(--type-caption)]"
                   >
                     <span
-                      className="h-2 w-2 rounded-full shrink-0"
+                      className="h-2 w-2 rounded-[var(--radius-full)] shrink-0"
                       style={{ backgroundColor: CHART_PALETTE[idx % CHART_PALETTE.length] }}
                     />
-                    <span className="font-medium text-foreground">{cat.name}</span>
-                    <span className="text-foreground-secondary font-mono">({cat.value})</span>
+                    <span className="font-medium text-on-surface">{cat.name}</span>
+                    <span className="text-on-surface-variant tabular-nums">({cat.value})</span>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-xs font-medium text-foreground-secondary">
+            <div className="flex-1 flex items-center justify-center [font:var(--type-caption)] font-medium text-on-surface-variant">
               {loading ? 'Loading categories…' : 'No categorized produce'}
             </div>
           )}
@@ -584,58 +574,63 @@ export const Analytics: React.FC = () => {
       </div>
 
       {/* ── 4. Charts Row 2: Monthly Orders Trend & Top Produce by Views ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 min-[840px]:grid-cols-2 gap-6">
         {/* Orders Trend Line Chart */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-          className="rounded-2xl bg-surface border border-border-subtle p-6 shadow-xs flex flex-col justify-between"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.25 }}
+          className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-6 flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-base font-bold text-foreground">Order Volume Velocity</h3>
-              <p className="text-xs text-foreground-secondary">
+              <h3 className="[font:var(--type-subtitle)] text-on-surface">Order Volume Velocity</h3>
+              <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
                 Number of completed and incoming orders placed over time.
               </p>
             </div>
-            <div className="text-right">
-              <span className="text-xs text-foreground-secondary">Period Orders:</span>
-              <p className="text-base font-extrabold text-foreground">
+            <div className="min-[600px]:text-right shrink-0">
+              <span className="[font:var(--type-caption)] text-on-surface-variant">Period Orders:</span>
+              <p className="[font:var(--type-title)] font-medium text-on-surface tabular-nums">
                 {periodOrdersTotal}
               </p>
             </div>
           </div>
 
-          <div className="w-full h-64">
+          <div className="w-full h-64 min-w-0">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={filteredOrdersTrend} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(150,150,150,0.15)" vertical={false} />
+              <LineChart data={filteredOrdersTrend} margin={{ top: 10, right: 10, left: 0, bottom: 4 }}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--color-outline-variant)"
+                  strokeOpacity={0.5}
+                  vertical={false}
+                />
                 <XAxis
                   dataKey="month"
-                  tick={{ fontSize: 11, fontWeight: 500, fill: '#888' }}
+                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
+                  tickMargin={8}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fontSize: 11, fontWeight: 500, fill: '#888' }}
+                  width={32}
+                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
+                  tickMargin={8}
                   allowDecimals={false}
                   axisLine={false}
                   tickLine={false}
                 />
-                <Tooltip
-                  content={
-                    <CustomChartTooltip suffix=" orders" />
-                  }
-                />
+                <Tooltip content={<CustomChartTooltip suffix=" orders" />} />
                 <Line
                   type="monotone"
                   dataKey="orders"
                   name="Orders"
-                  stroke="#3b82f6"
+                  stroke="var(--color-warning)"
                   strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#3b82f6', strokeWidth: 0 }}
-                  activeDot={{ r: 6, fill: '#3b82f6', stroke: '#fff', strokeWidth: 2 }}
+                  isAnimationActive={!prefersReducedMotion}
+                  dot={{ r: 4, fill: 'var(--color-warning)', strokeWidth: 0 }}
+                  activeDot={{ r: 6, fill: 'var(--color-warning)', stroke: 'var(--color-surface)', strokeWidth: 2 }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -644,55 +639,61 @@ export const Analytics: React.FC = () => {
 
         {/* Top Produce by Views Bar Chart */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="rounded-2xl bg-surface border border-border-subtle p-6 shadow-xs flex flex-col justify-between"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.3 }}
+          className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-6 flex flex-col justify-between"
         >
           <div className="mb-4">
-            <h3 className="text-base font-bold text-foreground">Top Produce by Buyer Views</h3>
-            <p className="text-xs text-foreground-secondary">
+            <h3 className="[font:var(--type-subtitle)] text-on-surface">Top Produce by Buyer Views</h3>
+            <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
               Most visited harvest listings in your marketplace catalog.
             </p>
           </div>
 
           {(data?.top_products?.length ?? 0) > 0 ? (
-            <div className="w-full h-64">
+            <div className="w-full h-64 min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={data!.top_products}
-                  barSize={32}
-                  margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                  barSize={28}
+                  margin={{ top: 10, right: 10, left: 0, bottom: 4 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(150,150,150,0.15)" vertical={false} />
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--color-outline-variant)"
+                    strokeOpacity={0.5}
+                    vertical={false}
+                  />
                   <XAxis
                     dataKey="name"
-                    tick={{ fontSize: 11, fontWeight: 500, fill: '#888' }}
-                    tickFormatter={(v: string) => (v.length > 12 ? `${v.slice(0, 12)}…` : v)}
+                    interval={0}
+                    tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
+                    tickMargin={8}
+                    tickFormatter={(v: string) => (v.length > 8 ? `${v.slice(0, 8)}…` : v)}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fontWeight: 500, fill: '#888' }}
+                    width={40}
+                    tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
+                    tickMargin={8}
                     axisLine={false}
                     tickLine={false}
                   />
-                  <Tooltip
-                    content={
-                      <CustomChartTooltip suffix=" views" />
-                    }
-                  />
+                  <Tooltip content={<CustomChartTooltip suffix=" views" />} />
                   <Bar
                     dataKey="views"
                     name="Views"
-                    fill="#098541"
+                    fill="var(--color-primary)"
+                    isAnimationActive={!prefersReducedMotion}
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="flex h-64 items-center justify-center text-xs font-medium text-foreground-secondary">
+            <div className="flex h-64 items-center justify-center [font:var(--type-caption)] font-medium text-on-surface-variant">
               {loading ? 'Loading produce metrics…' : 'No view impressions recorded'}
             </div>
           )}
@@ -701,54 +702,60 @@ export const Analytics: React.FC = () => {
 
       {/* ── 5. Top Products Performance Table ── */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.35 }}
-        className="rounded-2xl bg-surface border border-border-subtle overflow-hidden shadow-xs"
+        transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.35 }}
+        className="rounded-[var(--radius-card)] bg-surface border border-outline-variant overflow-hidden"
       >
-        <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between">
+        <div className="px-4 min-[600px]:px-6 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-foreground">Top-Performing Produce</h3>
-            <p className="text-xs text-foreground-secondary">
+            <h3 className="[font:var(--type-subtitle)] text-on-surface">Top-Performing Produce</h3>
+            <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
               Direct inventory snapshot of your highest-demand farm items.
             </p>
           </div>
           <Link
             to="/dashboard/products"
-            className="text-xs font-semibold text-brand hover:underline flex items-center gap-1"
+            className="focus-ring rounded-[var(--radius-xs)] [font:var(--type-caption)] font-medium text-primary hover:underline inline-flex items-center gap-1"
           >
-            Manage Inventory <ExternalLink className="h-3 w-3" />
+            Manage Inventory <Icon name="north_east" size="sm" />
           </Link>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full [font:var(--type-body)]">
             <thead>
-              <tr className="bg-surface-elevated/70 text-left border-b border-border-subtle">
-                <th className="px-6 py-3 text-xs font-bold text-foreground uppercase tracking-wider">
+              <tr className="bg-surface-container text-left border-b border-outline-variant">
+                <th className="px-4 min-[840px]:px-6 py-3 [font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
                   Produce Item
                 </th>
-                <th className="px-6 py-3 text-xs font-bold text-foreground uppercase tracking-wider">
+                <th className="px-4 min-[840px]:px-6 py-3 [font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider whitespace-nowrap text-right min-[600px]:text-left">
                   Price / Unit
                 </th>
-                <th className="px-6 py-3 text-xs font-bold text-foreground uppercase tracking-wider">
+                <th className="hidden min-[600px]:table-cell px-4 min-[840px]:px-6 py-3 [font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
                   Available Stock
                 </th>
-                <th className="px-6 py-3 text-xs font-bold text-foreground uppercase tracking-wider">
+                <th className="hidden min-[840px]:table-cell px-4 min-[840px]:px-6 py-3 [font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
                   Buyer Views
                 </th>
-                <th className="px-6 py-3 text-xs font-bold text-foreground uppercase tracking-wider">
+                <th className="hidden min-[600px]:table-cell px-4 min-[840px]:px-6 py-3 [font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider whitespace-nowrap">
                   Marketplace Status
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border-subtle">
+            <tbody className="divide-y divide-outline-variant">
               {loading ? (
                 [1, 2, 3].map((i) => (
                   <tr key={i}>
-                    {[1, 2, 3, 4, 5].map((j) => (
-                      <td key={j} className="px-6 py-4">
-                        <div className="h-4 animate-pulse rounded bg-surface-elevated" />
+                    {[
+                      'px-4 min-[840px]:px-6 py-4',
+                      'px-4 min-[840px]:px-6 py-4',
+                      'hidden min-[600px]:table-cell px-4 min-[840px]:px-6 py-4',
+                      'hidden min-[840px]:table-cell px-4 min-[840px]:px-6 py-4',
+                      'hidden min-[600px]:table-cell px-4 min-[840px]:px-6 py-4',
+                    ].map((cellClass, j) => (
+                      <td key={j} className={cellClass}>
+                        <div className="h-4 skeleton-pulse rounded-[var(--radius-xs)] bg-surface-container" />
                       </td>
                     ))}
                   </tr>
@@ -756,17 +763,18 @@ export const Analytics: React.FC = () => {
               ) : (data?.top_products?.length ?? 0) === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-6 py-12 text-center">
-                    <Package className="h-8 w-8 text-foreground-muted mx-auto mb-2" />
-                    <p className="text-sm font-semibold text-foreground mb-1">
+                    <Icon name="inventory_2" size="md" className="h-8 w-8 text-on-surface-variant mx-auto mb-2" />
+                    <p className="[font:var(--type-label)] text-on-surface mb-1">
                       No produce cataloged yet
                     </p>
-                    <p className="text-xs text-foreground-secondary mb-4">
+                    <p className="[font:var(--type-caption)] text-on-surface-variant mb-4">
                       List your fresh harvest to start gathering views and buyer inquiries.
                     </p>
-                    <Link to="/dashboard/products/new">
-                      <Button variant="brand" size="sm">
-                        Add Your First Produce
-                      </Button>
+                    <Link
+                      to="/dashboard/products/new"
+                      className="relative inline-flex items-center justify-center min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] rounded-[var(--radius-button)] bg-primary text-on-primary [font:var(--type-label)] state focus-ring touch-target whitespace-nowrap transition-colors"
+                    >
+                      Add Your First Produce
                     </Link>
                   </td>
                 </tr>
@@ -774,40 +782,48 @@ export const Analytics: React.FC = () => {
                 data!.top_products.map((p, i) => {
                   const isLow = p.stock_quantity > 0 && p.stock_quantity <= 10;
                   const isOut = p.stock_quantity === 0;
+                  const stockBadge = isOut ? (
+                    <Badge variant="danger" size="sm">
+                      Out of Stock
+                    </Badge>
+                  ) : isLow ? (
+                    <Badge variant="warning" size="sm">
+                      Low: {p.stock_quantity}
+                    </Badge>
+                  ) : (
+                    <Badge variant="success" size="sm">
+                      {p.stock_quantity} In Stock
+                    </Badge>
+                  );
 
                   return (
                     <tr
                       key={i}
-                      className="hover:bg-state-hover/50 transition-colors group"
+                      className="hover:bg-state-hover transition-colors group"
                     >
-                      <td className="px-6 py-4 font-bold text-foreground max-w-[240px] truncate">
-                        {p.name}
+                      <td className="px-4 min-[840px]:px-6 py-4 [font:var(--type-label)] text-on-surface min-w-0">
+                        <p className="truncate max-w-[200px] min-[600px]:max-w-[240px]">{p.name}</p>
+                        <div className="min-[600px]:hidden mt-1.5 flex flex-wrap items-center gap-2">
+                          {stockBadge}
+                          <span className="inline-flex items-center gap-1 [font:var(--type-caption)] text-on-surface-variant tabular-nums">
+                            <Icon name="visibility" size="sm" className="text-on-surface-variant shrink-0" />
+                            {p.views.toLocaleString('en-IN')}
+                          </span>
+                        </div>
                       </td>
-                      <td className="px-6 py-4 font-semibold text-foreground whitespace-nowrap">
+                      <td className="px-4 min-[840px]:px-6 py-4 [font:var(--type-label)] text-on-surface whitespace-nowrap tabular-nums text-right min-[600px]:text-left align-top min-[600px]:align-middle">
                         ₹{parseFloat(p.price).toLocaleString('en-IN')}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {isOut ? (
-                          <Badge variant="danger" size="sm">
-                            Out of Stock
-                          </Badge>
-                        ) : isLow ? (
-                          <Badge variant="warning" size="sm">
-                            Low: {p.stock_quantity}
-                          </Badge>
-                        ) : (
-                          <Badge variant="success" size="sm">
-                            {p.stock_quantity} In Stock
-                          </Badge>
-                        )}
+                      <td className="hidden min-[600px]:table-cell px-4 min-[840px]:px-6 py-4 whitespace-nowrap">
+                        {stockBadge}
                       </td>
-                      <td className="px-6 py-4 text-foreground-secondary whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 font-medium">
-                          <Eye className="h-3.5 w-3.5 text-foreground-muted" />
+                      <td className="hidden min-[840px]:table-cell px-4 min-[840px]:px-6 py-4 text-on-surface-variant whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 [font:var(--type-caption)] font-medium tabular-nums">
+                          <Icon name="visibility" size="sm" className="text-on-surface-variant shrink-0" />
                           <span>{p.views.toLocaleString('en-IN')}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="hidden min-[600px]:table-cell px-4 min-[840px]:px-6 py-4 whitespace-nowrap">
                         <Badge variant={p.is_available ? 'success' : 'default'} size="sm">
                           {p.is_available ? 'Active in Market' : 'Hidden'}
                         </Badge>
@@ -824,50 +840,50 @@ export const Analytics: React.FC = () => {
       {/* ── 6. Recent Orders Fulfillment Feed ── */}
       {(data?.recent_orders?.length ?? 0) > 0 && (
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="rounded-2xl bg-surface border border-border-subtle overflow-hidden shadow-xs"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.4 }}
+          className="rounded-[var(--radius-card)] bg-surface border border-outline-variant overflow-hidden"
         >
-          <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between">
+          <div className="px-4 min-[600px]:px-6 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-foreground">Recent Marketplace Orders</h3>
-              <p className="text-xs text-foreground-secondary">
+              <h3 className="[font:var(--type-subtitle)] text-on-surface">Recent Marketplace Orders</h3>
+              <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
                 Latest transactions and fulfillment orders awaiting or completed.
               </p>
             </div>
             <Link
               to="/farmer/orders"
-              className="text-xs font-semibold text-brand hover:underline flex items-center gap-1"
+              className="focus-ring rounded-[var(--radius-xs)] [font:var(--type-caption)] font-medium text-primary hover:underline inline-flex items-center gap-1"
             >
-              View Order Pipeline <ArrowUpRight className="h-3.5 w-3.5" />
+              View Order Pipeline <Icon name="north_east" size="sm" />
             </Link>
           </div>
 
-          <div className="divide-y divide-border-subtle">
+          <div className="divide-y divide-outline-variant">
             {data!.recent_orders.map((order) => (
               <Link
                 key={order.id}
                 to={`/farmer/orders/${order.id}`}
-                className="group flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 hover:bg-state-hover/50 transition-colors gap-3"
+                className="group state focus-ring flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between px-4 min-[600px]:px-6 py-4 hover:bg-state-hover transition-colors gap-3"
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-bold text-foreground group-hover:text-brand transition-colors">
+                    <p className="[font:var(--type-label)] text-on-surface group-hover:text-primary transition-colors">
                       {order.order_number}
                     </p>
-                    <span className="text-[11px] text-foreground-muted font-mono">
+                    <span className="[font:var(--type-caption)] text-on-surface-variant tabular-nums">
                       #{order.id}
                     </span>
                   </div>
-                  <p className="text-xs text-foreground-secondary mt-0.5">
+                  <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
                     Placed on {fmtDate(order.created_at)}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-4">
+                <div className="flex items-center justify-between min-[600px]:justify-end gap-4">
                   <OrderStatusBadge status={order.status as OrderStatus} />
-                  <span className="text-sm font-extrabold text-foreground w-28 text-right">
+                  <span className="[font:var(--type-label)] font-medium text-on-surface min-w-[6rem] text-right tabular-nums">
                     {fmtCurrency(parseFloat(order.total_amount))}
                   </span>
                 </div>

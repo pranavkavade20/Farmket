@@ -1,18 +1,14 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
+import { PageSkeleton } from '@/components/ui';
 import FarmerDashboard from './FarmerDashboard';
 import BuyerDashboard from './BuyerDashboard';
-import { Sprout } from 'lucide-react';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="flex h-64 w-full items-center justify-center">
-        <Sprout className="h-10 w-10 animate-pulse text-brand" />
-      </div>
-    );
+    return <PageSkeleton variant="grid" delayMs={150} />;
   }
 
   if (user?.user_type === 'farmer') {

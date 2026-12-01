@@ -1,12 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import {
-  ArrowRight,
-  Sprout,
-  Store,
-  CheckCircle2,
-  ShieldCheck,
-} from 'lucide-react';
+import { Container, Icon } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import farmerImg from '@/assets/images/farmer_product.png';
 
@@ -17,78 +11,78 @@ export const CTASection = () => {
   return (
     <section
       aria-labelledby="final-cta-heading"
-      className="w-full bg-background py-16 md:py-24 overflow-hidden transition-colors duration-300"
+      className="w-full bg-background py-[var(--space-12)] min-[840px]:py-[var(--space-16)]"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <Container>
         <motion.div
-          initial={shouldReduceMotion ? undefined : { opacity: 0, y: 16 }}
-          whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="rounded-3xl bg-surface p-6 sm:p-10 lg:p-14 relative overflow-hidden border border-border-strong shadow-sm"
+          initial={shouldReduceMotion ? false : { y: 12 }}
+          whileInView={{ y: 0 }}
+          viewport={{ once: true }}
+          transition={
+            shouldReduceMotion
+              ? { duration: 0 }
+              : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+          }
+          className="rounded-[var(--radius-panel)] bg-surface border border-outline-variant p-[var(--space-6)] min-[840px]:p-[var(--space-12)] overflow-hidden"
         >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center relative z-10">
+          <div className="grid grid-cols-1 min-[840px]:grid-cols-12 gap-[var(--space-8)] min-[1200px]:gap-[var(--space-12)] items-center">
             {/* Left Content Area */}
-            <div className="lg:col-span-7 flex flex-col items-start">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-background border border-border-subtle text-xs font-semibold text-foreground-secondary mb-5">
-                <ShieldCheck className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+            <div className="min-[840px]:col-span-7 flex flex-col items-start min-w-0">
+              <div className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container [font:var(--type-label)] mb-[var(--space-5)]">
+                <Icon name="verified_user" size="sm" />
                 <span>Ready to Get Started</span>
               </div>
 
               <h2
                 id="final-cta-heading"
-                className="text-3xl sm:text-4xl lg:text-5xl font-display font-black tracking-tight text-foreground mb-4 leading-[1.1]"
+                className="[font:var(--type-display)] text-on-surface mb-[var(--space-4)] m-0"
               >
                 Start buying or selling on{' '}
-                <span className="text-brand">Farmket today.</span>
+                <span className="text-primary">Farmket today.</span>
               </h2>
 
-              <p className="text-base sm:text-lg text-foreground-secondary mb-8 max-w-xl leading-relaxed">
+              <p className="[font:var(--type-body-large)] text-on-surface-variant mb-[var(--space-8)] max-w-xl m-0">
                 Whether you are a farmer ready to list your latest harvest or a
                 buyer looking for dependable agricultural produce with clear unit
                 pricing, you can get started in minutes.
               </p>
 
-              {/* Primary & Secondary Web Actions (Replaces dead '#' App Store links) */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto mb-8">
+              {/* Primary & Secondary Web Actions */}
+              <div className="flex flex-col min-[600px]:flex-row items-stretch min-[600px]:items-center gap-[var(--space-3)] w-full min-[600px]:w-auto mb-[var(--space-8)]">
                 <Link
                   to="/marketplace"
-                  className="group inline-flex items-center justify-center gap-2.5 min-h-[48px] bg-foreground text-background hover:bg-foreground/90 px-7 py-3.5 rounded-xl font-semibold text-sm sm:text-base transition-all duration-200 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                  className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-search-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
                 >
-                  <Store className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <Icon name="storefront" size="sm" />
                   <span>Explore Marketplace</span>
-                  <ArrowRight
-                    className="w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform"
-                    aria-hidden="true"
-                  />
+                  <Icon name="arrow_forward" size="sm" />
                 </Link>
 
                 <Link
                   to={user ? '/dashboard/products/add' : '/register'}
-                  className="group inline-flex items-center justify-center gap-2.5 min-h-[48px] bg-background text-foreground border border-border-strong hover:bg-state-hover px-7 py-3.5 rounded-xl font-semibold text-sm sm:text-base transition-all duration-200 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                  className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-search-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-surface border border-outline text-primary [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
                 >
-                  <Sprout className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+                  <Icon name="eco" size="sm" />
                   <span>{user ? 'List Produce Now' : 'Create an Account'}</span>
-                  <ArrowRight
-                    className="w-4 h-4 shrink-0 text-foreground-secondary group-hover:translate-x-0.5 transition-transform"
-                    aria-hidden="true"
-                  />
+                  <Icon name="arrow_forward" size="sm" />
                 </Link>
               </div>
 
               {/* Practical Role Checkpoints */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-6 border-t border-border-subtle w-full">
-                <div className="flex items-center gap-2.5 text-xs sm:text-sm text-foreground-secondary font-medium">
-                  <CheckCircle2
-                    className="w-4 h-4 text-brand shrink-0"
-                    aria-hidden="true"
+              <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-3)] pt-[var(--space-6)] border-t border-outline-variant w-full">
+                <div className="flex items-center gap-[var(--space-2)] [font:var(--type-body)] text-on-surface-variant">
+                  <Icon
+                    name="check_circle"
+                    size="sm"
+                    className="text-primary shrink-0"
                   />
                   <span>Direct producer listings &amp; unit prices</span>
                 </div>
-                <div className="flex items-center gap-2.5 text-xs sm:text-sm text-foreground-secondary font-medium">
-                  <CheckCircle2
-                    className="w-4 h-4 text-brand shrink-0"
-                    aria-hidden="true"
+                <div className="flex items-center gap-[var(--space-2)] [font:var(--type-body)] text-on-surface-variant">
+                  <Icon
+                    name="check_circle"
+                    size="sm"
+                    className="text-primary shrink-0"
                   />
                   <span>Accessible on mobile, tablet &amp; desktop web</span>
                 </div>
@@ -96,39 +90,37 @@ export const CTASection = () => {
             </div>
 
             {/* Right Visual Card */}
-            <div className="lg:col-span-5 flex justify-center lg:justify-end">
-              <div className="relative w-full max-w-sm">
-                <div className="overflow-hidden rounded-2xl border border-border-subtle bg-background shadow-sm">
-                  <img
-                    src={farmerImg}
-                    alt="Farmer showcasing freshly harvested agricultural produce"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-64 sm:h-72 object-cover"
-                  />
-                  <div className="p-5 bg-background border-t border-border-subtle flex items-center justify-between gap-4">
-                    <div>
-                      <span className="text-xs font-bold uppercase text-brand tracking-wider block mb-0.5">
-                        Direct Farm Sourcing
-                      </span>
-                      <span className="text-sm sm:text-base font-bold text-foreground">
-                        Transparent Harvest Listings
-                      </span>
-                    </div>
-                    <Link
-                      to="/marketplace"
-                      className="inline-flex items-center justify-center h-10 w-10 rounded-xl bg-surface border border-border-strong text-foreground hover:text-brand hover:border-brand transition-colors shrink-0"
-                      aria-label="Browse marketplace listings"
-                    >
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </Link>
+            <div className="min-[840px]:col-span-5 flex justify-center min-[840px]:justify-end min-w-0">
+              <div className="w-full max-w-sm rounded-[var(--radius-card)] border border-outline-variant bg-surface-container overflow-hidden">
+                <img
+                  src={farmerImg}
+                  alt="Farmer showcasing freshly harvested agricultural produce"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-64 min-[600px]:h-72 object-cover block"
+                />
+                <div className="p-[var(--space-4)] bg-surface border-t border-outline-variant flex items-center justify-between gap-[var(--space-4)]">
+                  <div className="min-w-0">
+                    <span className="block [font:var(--type-caption)] font-medium uppercase text-primary tracking-wider mb-0.5">
+                      Direct Farm Sourcing
+                    </span>
+                    <span className="block [font:var(--type-subtitle)] text-on-surface truncate">
+                      Transparent Harvest Listings
+                    </span>
                   </div>
+                  <Link
+                    to="/marketplace"
+                    className="relative inline-flex items-center justify-center h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full bg-surface-container border border-outline-variant text-on-surface transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target shrink-0"
+                    aria-label="Browse marketplace listings"
+                  >
+                    <Icon name="arrow_forward" size="sm" />
+                  </Link>
                 </div>
               </div>
             </div>
           </div>
         </motion.div>
-      </div>
+      </Container>
     </section>
   );
 };

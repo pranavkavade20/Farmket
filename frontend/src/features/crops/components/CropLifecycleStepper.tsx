@@ -1,6 +1,6 @@
 import React from 'react';
 import type { CropStage } from '@/types/crops';
-import { Sprout, Leaf, Wheat, PackageCheck, Check } from 'lucide-react';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { cn } from '@/lib/utils/cn';
 
 export interface CropLifecycleStepperProps {
@@ -13,14 +13,14 @@ interface StageDefinition {
   id: CropStage;
   label: string;
   shortLabel: string;
-  icon: React.ElementType;
+  iconName: IconName;
 }
 
 const STAGES: StageDefinition[] = [
-  { id: 'PLANTED', label: 'Planted', shortLabel: 'Planted', icon: Sprout },
-  { id: 'GROWING', label: 'Growing', shortLabel: 'Growing', icon: Leaf },
-  { id: 'NEAR_HARVEST', label: 'Near Harvest', shortLabel: 'Harvest Ready', icon: Wheat },
-  { id: 'HARVESTED', label: 'Harvested', shortLabel: 'Done', icon: PackageCheck },
+  { id: 'PLANTED', label: 'Planted', shortLabel: 'Planted', iconName: 'eco' },
+  { id: 'GROWING', label: 'Growing', shortLabel: 'Growing', iconName: 'trending_up' },
+  { id: 'NEAR_HARVEST', label: 'Near Harvest', shortLabel: 'Harvest Ready', iconName: 'schedule' },
+  { id: 'HARVESTED', label: 'Harvested', shortLabel: 'Done', iconName: 'inventory_2' },
 ];
 
 export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
@@ -33,17 +33,16 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
 
   if (compact) {
     const activeStage = STAGES[activeIndex] || STAGES[0];
-    const ActiveIcon = activeStage.icon;
     const pct = Math.round(((activeIndex + 1) / STAGES.length) * 100);
 
     return (
       <div className={cn('space-y-1.5', className)}>
-        <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1.5 font-semibold text-foreground">
-            <ActiveIcon className="w-3.5 h-3.5 text-brand" />
-            <span>{activeStage.label}</span>
+        <div className="flex items-center justify-between gap-2 [font:var(--type-caption)]">
+          <div className="flex items-center gap-1.5 font-medium text-on-surface min-w-0">
+            <Icon name={activeStage.iconName} size="sm" className="text-primary shrink-0" />
+            <span className="truncate">{activeStage.label}</span>
           </div>
-          <span className="text-[11px] font-bold text-muted tabular-nums">
+          <span className="[font:var(--type-caption)] font-medium text-on-surface-variant tabular-nums shrink-0">
             {pct}%
           </span>
         </div>
@@ -57,12 +56,8 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
               <div
                 key={s.id}
                 className={cn(
-                  'h-full rounded-full transition-colors',
-                  isDone
-                    ? 'bg-brand'
-                    : isCurrent
-                    ? 'bg-brand shadow-xs'
-                    : 'bg-border-subtle dark:bg-surface-elevated'
+                  'h-full rounded-[var(--radius-full)] transition-colors',
+                  isDone || isCurrent ? 'bg-primary' : 'bg-outline-variant'
                 )}
               />
             );
@@ -74,54 +69,65 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
 
   return (
     <div className={cn('w-full', className)}>
-      <nav aria-label="Crop Growth Lifecycle" className="relative flex items-center justify-between">
-        {/* Connecting track lines behind circles */}
-        <div className="absolute left-3.5 right-3.5 top-3.5 h-0.5 bg-border-subtle dark:bg-surface-elevated z-0" />
-        <div
-          className="absolute left-3.5 top-3.5 h-0.5 bg-brand z-0 transition-all duration-500 ease-out"
-          style={{
-            width: `calc(${(activeIndex / (STAGES.length - 1)) * 100}% - 7px)`,
-          }}
-        />
-
-        <ol className="flex items-center justify-between w-full relative z-10">
+      <nav aria-label="Crop Growth Lifecycle" className="w-full">
+        <ol className="grid grid-cols-4 w-full">
           {STAGES.map((stage, idx) => {
             const isDone = idx < activeIndex;
             const isCurrent = idx === activeIndex;
-            const Icon = stage.icon;
+            const prevConnected = idx <= activeIndex;
+            const nextConnected = idx < activeIndex;
 
             return (
               <li
                 key={stage.id}
                 aria-current={isCurrent ? 'step' : undefined}
-                className="flex flex-col items-center group cursor-default"
+                className="relative flex flex-col items-center cursor-default min-w-0"
               >
+                {idx > 0 && (
+                  <div
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute right-1/2 left-0 top-3.5 h-0.5 z-0 transition-colors duration-[var(--motion-normal)]',
+                      prevConnected ? 'bg-primary' : 'bg-outline-variant'
+                    )}
+                  />
+                )}
+                {idx < STAGES.length - 1 && (
+                  <div
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute left-1/2 right-0 top-3.5 h-0.5 z-0 transition-colors duration-[var(--motion-normal)]',
+                      nextConnected ? 'bg-primary' : 'bg-outline-variant'
+                    )}
+                  />
+                )}
+
                 <div
                   className={cn(
-                    'w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 border-2 text-xs',
+                    'relative z-10 w-7 h-7 rounded-[var(--radius-full)] flex items-center justify-center transition-colors border-2 [font:var(--type-caption)]',
                     isDone
-                      ? 'bg-brand border-brand text-on-brand shadow-2xs'
+                      ? 'bg-primary border-primary text-on-primary'
                       : isCurrent
-                      ? 'bg-surface border-brand text-brand ring-4 ring-brand/15 shadow-xs font-bold'
-                      : 'bg-surface-elevated border-border-strong text-muted'
+                      ? 'bg-primary-container border-primary text-on-primary-container font-medium'
+                      : 'bg-surface-container border-outline text-on-surface-variant'
                   )}
                   title={`${stage.label} stage`}
                 >
                   {isDone ? (
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    <Icon name="check" size="sm" />
                   ) : (
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon name={stage.iconName} size="sm" />
                   )}
                 </div>
 
                 <span
                   className={cn(
-                    'text-[11px] font-semibold mt-1.5 transition-colors whitespace-nowrap text-center',
+                    '[font:var(--type-caption)] font-medium mt-1.5 transition-colors text-center leading-tight px-0.5',
                     isCurrent
-                      ? 'text-brand font-bold'
+                      ? 'text-primary'
                       : isDone
-                      ? 'text-foreground'
-                      : 'text-muted'
+                      ? 'text-on-surface'
+                      : 'text-on-surface-variant'
                   )}
                 >
                   {stage.shortLabel}

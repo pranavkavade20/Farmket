@@ -1,19 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table';
-import { Badge, Switch } from '@/components/ui';
+import { Badge, Switch, Icon } from '@/components/ui';
 import { ProductStatusBadge } from './ProductStatusBadge';
-import {
-  Leaf,
-  Eye,
-  Trash2,
-  TrendingUp,
-  Pencil,
-  SlidersHorizontal,
-  ExternalLink,
-  Star,
-  Package,
-} from 'lucide-react';
 import type { Product } from '@/types';
 
 interface ProductTableProps {
@@ -45,18 +34,18 @@ export const ProductTable: React.FC<ProductTableProps> = ({
   };
 
   return (
-    <div className="bg-surface rounded-2xl shadow-xs border border-border-subtle overflow-hidden">
+    <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant overflow-hidden">
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="border-border-subtle bg-surface-elevated/70">
-              <TableHead className="font-bold text-foreground py-3.5 pl-6">Produce Item</TableHead>
-              <TableHead className="font-bold text-foreground py-3.5">Unit Price</TableHead>
-              <TableHead className="font-bold text-foreground py-3.5">Inventory Stock</TableHead>
-              <TableHead className="font-bold text-foreground py-3.5">Market Stage</TableHead>
-              <TableHead className="font-bold text-foreground py-3.5">Performance</TableHead>
-              <TableHead className="font-bold text-foreground py-3.5 text-center">Live Status</TableHead>
-              <TableHead className="font-bold text-foreground py-3.5 pr-6 text-right">Actions</TableHead>
+            <TableRow className="border-outline-variant bg-surface-container">
+              <TableHead className="[font:var(--type-label-large)] text-on-surface py-3.5 pl-6">Produce Item</TableHead>
+              <TableHead className="[font:var(--type-label-large)] text-on-surface py-3.5">Unit Price</TableHead>
+              <TableHead className="[font:var(--type-label-large)] text-on-surface py-3.5">Inventory Stock</TableHead>
+              <TableHead className="[font:var(--type-label-large)] text-on-surface py-3.5">Market Stage</TableHead>
+              <TableHead className="[font:var(--type-label-large)] text-on-surface py-3.5">Performance</TableHead>
+              <TableHead className="[font:var(--type-label-large)] text-on-surface py-3.5 text-center">Live Status</TableHead>
+              <TableHead className="[font:var(--type-label-large)] text-on-surface py-3.5 pr-6 text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -77,12 +66,12 @@ export const ProductTable: React.FC<ProductTableProps> = ({
               return (
                 <TableRow
                   key={product.id}
-                  className="border-border-subtle hover:bg-state-hover/50 transition-colors group"
+                  className="border-outline-variant hover:bg-surface-variant/40 transition-colors group"
                 >
                   {/* Item Details */}
                   <TableCell className="py-4 pl-6">
                     <div className="flex items-center gap-3.5 min-w-[240px]">
-                      <div className="h-12 w-12 shrink-0 rounded-xl bg-surface-elevated border border-border-subtle overflow-hidden flex items-center justify-center">
+                      <div className="h-12 w-12 shrink-0 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant overflow-hidden flex items-center justify-center">
                         {primaryImage ? (
                           <img
                             src={primaryImage}
@@ -91,42 +80,42 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                             loading="lazy"
                           />
                         ) : (
-                          <Package className="h-6 w-6 text-foreground-muted" />
+                          <Icon name="inventory_2" size="md" className="text-on-surface-variant" aria-hidden="true" />
                         )}
                       </div>
                       <div className="min-w-0">
-                        <div className="font-bold text-foreground text-sm flex items-center gap-2 mb-0.5">
+                        <div className="[font:var(--type-title-small)] text-on-surface flex items-center gap-2 mb-0.5">
                           <Link
                             to={`/marketplace/${product.slug}`}
-                            className="hover:text-brand transition-colors truncate"
+                            className="hover:text-primary transition-colors truncate focus-ring rounded-[var(--radius-xs)]"
                             title={product.name}
                           >
                             {product.name}
                           </Link>
                           {product.is_organic && (
-                            <Badge variant="success" size="sm" className="px-1.5 py-0 h-4 text-[10px]">
+                            <Badge variant="success" size="sm" autoIcon={false}>
                               Organic
                             </Badge>
                           )}
                         </div>
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-foreground-secondary flex items-center gap-2">
+                        <div className="text-[length:var(--type-label-small)] font-medium uppercase tracking-wider text-on-surface-variant flex items-center gap-2">
                           <span>{product.category_name || 'Produce'}</span>
-                          <span className="text-foreground-muted font-mono lowercase">#{product.slug.slice(0, 8)}</span>
+                          <span className="text-on-surface-variant/80 font-mono lowercase">#{product.slug.slice(0, 8)}</span>
                         </div>
                       </div>
                     </div>
                   </TableCell>
 
                   {/* Unit Price */}
-                  <TableCell className="py-4 whitespace-nowrap">
+                  <TableCell className="py-4 whitespace-nowrap tabular-nums">
                     <div className="flex flex-col">
-                      <span className="font-bold text-foreground text-sm">
+                      <span className="[font:var(--type-title-small)] text-on-surface">
                         {fmtCurrency(product.price)}
-                        <span className="text-xs font-normal text-foreground-secondary">
+                        <span className="[font:var(--type-body-small)] text-on-surface-variant">
                           /{product.unit}
                         </span>
                       </span>
-                      <span className="text-[11px] text-foreground-muted">
+                      <span className="text-[length:var(--type-label-small)] text-on-surface-variant">
                         Min: {product.minimum_order} {product.unit}
                       </span>
                     </div>
@@ -137,21 +126,21 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-2">
                         {isOutOfStock ? (
-                          <Badge variant="failed" size="sm" className="font-semibold">
+                          <Badge variant="failed" size="sm" className="font-medium">
                             Out of Stock
                           </Badge>
                         ) : isLowStock ? (
-                          <Badge variant="pending" size="sm" className="font-semibold">
+                          <Badge variant="pending" size="sm" className="font-medium">
                             Low ({product.stock_quantity} {product.unit})
                           </Badge>
                         ) : (
-                          <Badge variant="success" size="sm" className="font-semibold" icon={null}>
+                          <Badge variant="success" size="sm" className="font-medium" icon={null}>
                             {product.stock_quantity} {product.unit}
                           </Badge>
                         )}
                       </div>
                       {product.reserved_quantity > 0 && (
-                        <span className="text-[11px] text-brand font-medium">
+                        <span className="text-[length:var(--type-label-small)] text-primary font-medium tabular-nums">
                           Reserved: {product.reserved_quantity} {product.unit}
                         </span>
                       )}
@@ -163,7 +152,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                     <div className="flex flex-col gap-1">
                       <ProductStatusBadge product={product} size="sm" />
                       {product.crop_stage && (
-                        <span className="text-[11px] font-semibold text-foreground-secondary capitalize">
+                        <span className="text-[length:var(--type-label-small)] font-medium text-on-surface-variant capitalize">
                           Growth: {product.crop_stage.toLowerCase()}
                         </span>
                       )}
@@ -171,18 +160,18 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                   </TableCell>
 
                   {/* Performance */}
-                  <TableCell className="py-4 whitespace-nowrap">
-                    <div className="flex flex-col gap-1 text-xs text-foreground-secondary">
+                  <TableCell className="py-4 whitespace-nowrap tabular-nums">
+                    <div className="flex flex-col gap-1 [font:var(--type-body-small)] text-on-surface-variant">
                       <span className="flex items-center gap-1 font-medium">
-                        <Eye className="h-3.5 w-3.5 text-foreground-muted" /> {product.views} views
+                        <Icon name="visibility" size="sm" className="text-on-surface-variant" aria-hidden="true" /> {product.views} views
                       </span>
                       {avgRating ? (
-                        <span className="flex items-center gap-1 text-amber-500 font-semibold">
-                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                        <span className="flex items-center gap-1 text-warning font-medium">
+                          <Icon name="star" filled size="sm" aria-hidden="true" />
                           {avgRating.toFixed(1)} ({product.reviews.length})
                         </span>
                       ) : (
-                        <span className="text-foreground-muted text-[11px]">No reviews</span>
+                        <span className="text-on-surface-variant">No reviews</span>
                       )}
                     </div>
                   </TableCell>
@@ -196,13 +185,13 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                         disabled={isToggling}
                         aria-label={`Toggle availability for ${product.name}`}
                       />
-                      <span className="text-[10px] font-semibold text-foreground-secondary">
+                      <span className="text-[length:var(--type-label-small)] font-medium text-on-surface-variant">
                         {isToggling ? (
-                          <span className="animate-spin inline-block">↻</span>
+                          <Icon name="progress_activity" size="sm" className="animate-spin text-primary" />
                         ) : product.is_available ? (
                           <span className="text-success">Live</span>
                         ) : (
-                          <span className="text-foreground-muted">Hidden</span>
+                          <span className="text-on-surface-variant">Hidden</span>
                         )}
                       </span>
                     </div>
@@ -210,26 +199,26 @@ export const ProductTable: React.FC<ProductTableProps> = ({
 
                   {/* Actions Bar */}
                   <TableCell className="py-4 pr-6 text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1">
+                    <div className="flex items-center justify-end gap-0.5">
                       {/* Quick Adjust Button */}
                       <button
                         type="button"
                         onClick={() => onEdit(product)}
-                        className="p-2 text-foreground-secondary hover:text-brand hover:bg-brand-muted/30 rounded-lg transition-colors border border-transparent hover:border-brand/20 focus-ring cursor-pointer"
+                        className="h-9 w-9 inline-flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-primary-container/50 rounded-[var(--radius-full)] transition-colors state focus-ring touch-target cursor-pointer"
                         title="Quick Adjust Price & Stock"
                         aria-label={`Quick adjust price and stock for ${product.name}`}
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Icon name="edit" size="sm" aria-hidden="true" />
                       </button>
 
                       {/* Full Edit Listing */}
                       <Link
                         to={`/dashboard/products/${product.slug}/edit`}
-                        className="p-2 text-foreground-secondary hover:text-brand hover:bg-brand-muted/30 rounded-lg transition-colors border border-transparent hover:border-brand/20 focus-ring"
+                        className="h-9 w-9 inline-flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-primary-container/50 rounded-[var(--radius-full)] transition-colors state focus-ring touch-target"
                         title="Full Edit Listing Specifications"
                         aria-label={`Full edit listing specifications for ${product.name}`}
                       >
-                        <SlidersHorizontal className="h-4 w-4" />
+                        <Icon name="tune" size="sm" aria-hidden="true" />
                       </Link>
 
                       {/* Manage Crop Lifecycle */}
@@ -238,19 +227,19 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenStageUpdate(product.active_crop_growth_id!)}
-                            className="p-2 text-foreground-secondary hover:text-info hover:bg-info-muted/30 rounded-lg transition-colors border border-transparent hover:border-info/20 focus-ring cursor-pointer"
+                            className="h-9 w-9 inline-flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-primary-container/60 rounded-[var(--radius-full)] transition-colors state focus-ring touch-target cursor-pointer"
                             title="Update Crop Stage"
                             aria-label={`Update crop stage for ${product.name}`}
                           >
-                            <TrendingUp className="h-4 w-4" />
+                            <Icon name="trending_up" size="sm" aria-hidden="true" />
                           </button>
                           <Link
                             to="/farmer/crops"
-                            className="p-2 text-foreground-secondary hover:text-success hover:bg-success-muted/30 rounded-lg transition-colors border border-transparent hover:border-success/20 focus-ring"
+                            className="h-9 w-9 inline-flex items-center justify-center text-on-surface-variant hover:text-success hover:bg-success-container/60 rounded-[var(--radius-full)] transition-colors state focus-ring touch-target"
                             title="View Crop Timeline"
                             aria-label={`View crop timeline for ${product.name}`}
                           >
-                            <Leaf className="h-4 w-4" />
+                            <Icon name="eco" size="sm" aria-hidden="true" />
                           </Link>
                         </>
                       )}
@@ -258,13 +247,13 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                       {/* Public Marketplace Link */}
                       <Link
                         to={`/marketplace/${product.slug}`}
-                        className="p-2 text-foreground-secondary hover:text-foreground hover:bg-surface-elevated rounded-lg transition-colors border border-transparent hover:border-border-subtle focus-ring"
+                        className="h-9 w-9 inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/60 rounded-[var(--radius-full)] transition-colors state focus-ring touch-target"
                         title="View Public Marketplace Listing"
                         aria-label={`View public marketplace listing for ${product.name}`}
                         target="_blank"
                         rel="noreferrer"
                       >
-                        <ExternalLink className="h-4 w-4" />
+                        <Icon name="north_east" size="sm" aria-hidden="true" />
                       </Link>
 
                       {/* Delete Button */}
@@ -272,16 +261,14 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                         type="button"
                         onClick={() => onDelete(product)}
                         disabled={isDeleting}
-                        className="p-2 text-foreground-secondary hover:text-danger hover:bg-danger-muted/30 rounded-lg transition-colors border border-transparent hover:border-danger/20 focus-ring cursor-pointer"
+                        className="h-9 w-9 inline-flex items-center justify-center text-error hover:bg-error-container/60 rounded-[var(--radius-full)] transition-colors state focus-ring touch-target cursor-pointer"
                         title="Delete product listing"
                         aria-label={`Delete ${product.name} listing`}
                       >
                         {isDeleting ? (
-                          <span className="animate-spin inline-block h-4 w-4 text-center leading-4 text-xs" role="status" aria-label="Deleting listing">
-                            ↻
-                          </span>
+                          <Icon name="progress_activity" size="sm" className="animate-spin" role="status" aria-label="Deleting listing" />
                         ) : (
-                          <Trash2 className="h-4 w-4" />
+                          <Icon name="delete" size="sm" aria-hidden="true" />
                         )}
                       </button>
                     </div>

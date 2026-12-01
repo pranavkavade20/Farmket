@@ -1,347 +1,104 @@
-/* ==========================================================================
-   Farmket Design System — "Fresh Harvest"
-   --------------------------------------------------------------------------
-   Principle: colour = meaning. Every colour has one job, so users learn the
-   app without reading (the way Google and Instagram do).
-
-   • GREEN   → the main action & the Farmer side   (Buy, Sell, Confirm)
-   • BLUE    → trust & the Buyer side              (Orders, Chat, Links)
-   • SUN     → deals, price drops, ratings         (Offers, Stars)
-   • ORANGE  → urgency & fresh arrivals            (Limited stock, New)
-   • TOMATO  → alerts, favourites, perishables     (Errors, Hearts)
-   • BERRY   → premium & organic highlights        (Verified, Pro)
-
-   60 / 30 / 10 rule: 60% clean neutrals, 30% brand green, 10% accents.
-   Bright gradients are for heroes, banners and promos only — never behind
-   small text. Buttons and body text always meet WCAG AA contrast.
-   ========================================================================== */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&family=Plus+Jakarta+Sans:ital,wght@0,500..800;1,500..800&display=swap');
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
 
-/* --------------------------------------------------------------------------
-   1. Theme tokens (CSS variables -> Tailwind utilities)
-   -------------------------------------------------------------------------- */
-@theme {
-  /* Fonts */
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/* ==========================================================================
+   Farmket Tailwind v4 Token Mapping
+   Reads values from ./tokens.css (generated from ./tokens.json).
+   Zero hardcoded colors, raw font sizes, or raw radii.
+   ========================================================================== */
+@theme inline {
+  /* Typography */
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-sans);
 
-  /* Surfaces & Canvas */
-  --color-background: var(--bg-main);
-  --color-main: var(--bg-main);
-  --color-surface: var(--bg-surface);
-  --color-surface-elevated: var(--bg-surface-elevated);
+  /* Contract Color Roles */
+  --color-background: var(--color-background);
+  --color-surface: var(--color-surface);
+  --color-surface-container: var(--color-surface-container);
+  --color-surface-variant: var(--color-surface-variant);
+  --color-on-surface: var(--color-on-surface);
+  --color-on-surface-variant: var(--color-on-surface-variant);
+  --color-outline: var(--color-outline);
+  --color-outline-variant: var(--color-outline-variant);
+  --color-primary: var(--color-primary);
+  --color-on-primary: var(--color-on-primary);
+  --color-primary-container: var(--color-primary-container);
+  --color-on-primary-container: var(--color-on-primary-container);
+  --color-secondary-container: var(--color-secondary-container);
+  --color-on-secondary-container: var(--color-on-secondary-container);
+  --color-link: var(--color-link);
+  --color-error: var(--color-error);
+  --color-on-error: var(--color-on-error);
+  --color-error-container: var(--color-error-container);
+  --color-success: var(--color-success);
+  --color-success-container: var(--color-success-container);
+  --color-warning: var(--color-warning);
+  --color-warning-container: var(--color-warning-container);
+  --color-inverse-surface: var(--color-inverse-surface);
+  --color-inverse-on-surface: var(--color-inverse-on-surface);
+  --color-inverse-primary: var(--color-inverse-primary);
+  --color-scrim: var(--color-scrim);
 
-  /* Text & Foreground */
-  --color-foreground: var(--text-primary);
-  --color-foreground-secondary: var(--text-secondary);
-  --color-muted: var(--text-muted);
-  --color-muted-foreground: var(--text-muted);
+  /* Contract Semantic Radii */
+  --radius-card: var(--radius-card);
+  --radius-button: var(--radius-button);
+  --radius-input: var(--radius-input);
+  --radius-chip: var(--radius-chip);
+  --radius-dialog: var(--radius-dialog);
+  --radius-sheet: var(--radius-sheet);
+  --radius-media: var(--radius-media);
+  --radius-panel: var(--radius-panel);
+  --radius-fab: var(--radius-fab);
+  --radius-search: var(--radius-search);
 
-  /* Borders & Inputs */
-  --color-border: var(--border-subtle);
-  --color-border-subtle: var(--border-subtle);
-  --color-border-strong: var(--border-strong);
-  --color-input: var(--border-strong);
-  --color-ring: var(--brand-primary);
+  /* Contract Elevations */
+  --shadow-e1: var(--elevation-1);
+  --shadow-e2: var(--elevation-2);
+  --shadow-e3: var(--elevation-3);
 
-  /* Brand & Primary Semantic Tokens */
-  --color-brand: var(--brand-primary);
-  --color-brand-hover: var(--brand-hover);
-  --color-brand-active: var(--brand-active);
-  --color-brand-muted: var(--brand-muted);
-  --color-brand-vivid: var(--brand-vivid);
-  --color-on-brand: var(--text-on-brand);
-  --color-brand-foreground: var(--text-on-brand);
+  /* Temporary Legacy Utility Aliases (mapped strictly to tokens; removed in Task 5) */
+  --color-main: var(--color-background);
+  --color-surface-elevated: var(--color-surface-container);
+  --color-foreground: var(--color-on-surface);
+  --color-foreground-secondary: var(--color-on-surface-variant);
+  --color-muted: var(--color-on-surface-variant);
+  --color-muted-foreground: var(--color-on-surface-variant);
+  --color-border: var(--color-outline-variant);
+  --color-border-subtle: var(--color-outline-variant);
+  --color-border-strong: var(--color-outline);
+  --color-input: var(--color-outline);
+  --color-ring: var(--color-primary);
 
-  --color-primary: var(--brand-primary);
-  --color-primary-hover: var(--brand-hover);
-  --color-primary-active: var(--brand-active);
-  --color-primary-foreground: var(--text-on-brand);
+  --color-brand: var(--color-primary);
+  --color-brand-hover: color-mix(in srgb, var(--color-primary) 90%, var(--color-on-surface));
+  --color-brand-active: color-mix(in srgb, var(--color-primary) 82%, var(--color-on-surface));
+  --color-brand-muted: var(--color-primary-container);
+  --color-brand-vivid: var(--color-primary);
+  --color-on-brand: var(--color-on-primary);
+  --color-brand-foreground: var(--color-on-primary);
+  --color-primary-hover: color-mix(in srgb, var(--color-primary) 90%, var(--color-on-surface));
+  --color-primary-active: color-mix(in srgb, var(--color-primary) 82%, var(--color-on-surface));
+  --color-primary-foreground: var(--color-on-primary);
+  --color-secondary: var(--color-secondary-container);
+  --color-secondary-foreground: var(--color-on-secondary-container);
 
-  /* Secondary Semantic Tokens */
-  --color-secondary: var(--bg-surface-elevated);
-  --color-secondary-foreground: var(--text-primary);
+  --color-farmer: var(--color-primary);
+  --color-farmer-muted: var(--color-primary-container);
+  --color-buyer: var(--color-link);
+  --color-buyer-muted: var(--color-secondary-container);
 
-  /* Accents (each has a soft tint for badges, chips, and card backgrounds) */
-  --color-accent-yellow: var(--accent-yellow);
-  --color-accent-yellow-muted: var(--accent-yellow-muted);
-  --color-accent-orange: var(--accent-orange);
-  --color-accent-orange-muted: var(--accent-orange-muted);
-  --color-accent-tomato: var(--accent-tomato);
-  --color-accent-tomato-muted: var(--accent-tomato-muted);
-  --color-accent-sky: var(--accent-sky);
-  --color-accent-sky-muted: var(--accent-sky-muted);
-  --color-accent-berry: var(--accent-berry);
-  --color-accent-berry-muted: var(--accent-berry-muted);
-
-  /* Marketplace roles */
-  --color-farmer: var(--brand-primary);
-  --color-farmer-muted: var(--brand-muted);
-  --color-buyer: var(--accent-sky);
-  --color-buyer-muted: var(--accent-sky-muted);
-
-  /* Product categories: use as bg-cat-fruit-muted text-cat-fruit, etc. */
-  --color-cat-veg: var(--brand-primary);
-  --color-cat-veg-muted: var(--brand-muted);
-  --color-cat-fruit: var(--accent-orange);
-  --color-cat-fruit-muted: var(--accent-orange-muted);
-  --color-cat-grain: var(--accent-yellow);
-  --color-cat-grain-muted: var(--accent-yellow-muted);
-  --color-cat-dairy: var(--accent-sky);
-  --color-cat-dairy-muted: var(--accent-sky-muted);
-  --color-cat-spice: var(--accent-tomato);
-  --color-cat-spice-muted: var(--accent-tomato-muted);
-  --color-cat-pulse: var(--accent-berry);
-  --color-cat-pulse-muted: var(--accent-berry-muted);
-
-  /* Status & Semantic Feedback */
-  --color-success: var(--semantic-success);
-  --color-success-muted: var(--semantic-success-muted);
-  --color-warning: var(--semantic-warning);
-  --color-warning-muted: var(--semantic-warning-muted);
-  --color-danger: var(--semantic-danger);
-  --color-danger-muted: var(--semantic-danger-muted);
-  --color-error: var(--semantic-danger);
-  --color-error-muted: var(--semantic-danger-muted);
-  --color-info: var(--semantic-info);
-  --color-info-muted: var(--semantic-info-muted);
-
-  /* Interaction */
-  --color-state-hover: var(--state-hover);
-  --color-state-active: var(--state-active);
-  --color-state-disabled: var(--state-disabled);
-
-  /* Leaf scale (static: illustrations, charts, gradients) */
-  --color-leaf-50: #ECFBF1;
-  --color-leaf-100: #D2F5DF;
-  --color-leaf-200: #A8EAC2;
-  --color-leaf-300: #6FDA9B;
-  --color-leaf-400: #38CE77;
-  --color-leaf-500: #12A650;
-  --color-leaf-600: #098541;
-  --color-leaf-700: #076F36;
-  --color-leaf-800: #055C2D;
-  --color-leaf-900: #044A25;
-  --color-leaf-950: #022B15;
-
-  /* Typography scale */
-  --text-display: 3.5rem;
-  --text-heading-lg: 2.5rem;
-  --text-heading: 2rem;
-  --text-subheading: 1.25rem;
-  --text-body: 0.9375rem;
-  /* 15px */
-  --text-caption: 0.8125rem;
-  /* 13px */
-  --text-small: 0.75rem;
-  /* 12px */
-
-  /* Radius: friendly, rounded, like consumer apps */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.25rem;
-  --radius-3xl: 1.75rem;
-  --radius-full: 9999px;
-
-  /* Shadows: soft, with an emerald tint; coloured shadows give CTAs life */
-  --shadow-xs: 0 1px 2px rgba(14, 40, 24, 0.04);
-  --shadow-sm: 0 1px 2px rgba(14, 40, 24, 0.06);
-  --shadow-md: 0 4px 10px -2px rgba(14, 40, 24, 0.09), 0 2px 4px -2px rgba(14, 40, 24, 0.05);
-  --shadow-lg: 0 16px 32px -8px rgba(14, 40, 24, 0.14), 0 6px 12px -6px rgba(14, 40, 24, 0.07);
-  --shadow-xl: 0 24px 48px -12px rgba(14, 40, 24, 0.18), 0 12px 24px -8px rgba(14, 40, 24, 0.08);
-  --shadow-glow: 0 0 32px rgba(18, 166, 80, 0.30);
-  --shadow-brand: 0 8px 20px -6px rgba(9, 133, 65, 0.50);
-  --shadow-sun: 0 8px 20px -6px rgba(255, 107, 44, 0.45);
-
-  /* Animations */
-  --animate-fade-in: fadeIn 0.3s ease-out;
-  --animate-slide-up: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-scale-in: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-shimmer: shimmer 2s infinite linear;
-
-  @keyframes shimmer {
-    from {
-      background-position: -200% 0;
-    }
-    to {
-      background-position: 200% 0;
-    }
-  }
-
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes slideUp {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes scaleIn {
-    from {
-      opacity: 0;
-      transform: scale(0.98);
-    }
-
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
+  --color-danger: var(--color-error);
+  --color-danger-muted: var(--color-error-container);
+  --color-error-muted: var(--color-error-container);
+  --color-success-muted: var(--color-success-container);
+  --color-warning-muted: var(--color-warning-container);
+  --color-state-hover: color-mix(in srgb, var(--color-on-surface) 8%, transparent);
+  --color-state-active: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
+  --color-state-disabled: color-mix(in srgb, var(--color-on-surface) 38%, transparent);
 }
 
-/* --------------------------------------------------------------------------
-   2. Colour variables: light & dark
-   -------------------------------------------------------------------------- */
 @layer base {
-  :root {
-    color-scheme: light;
-
-    /* Backgrounds: crisp white cards on a fresh mint-tinted canvas */
-    --bg-main: #F3F9F5;
-    --bg-surface: #FFFFFF;
-    --bg-surface-elevated: #FFFFFF;
-
-    /* Text: deep green-black for a rich, high-contrast read */
-    --text-primary: #0E1B13;
-    --text-secondary: #435349;
-    --text-muted: #5F7066;
-
-    /* Borders */
-    --border-subtle: #DCE8DF;
-    --border-strong: #C3D4C8;
-
-    /* Brand: vivid Fresh Green (white text = 4.7:1) */
-    --brand-primary: #098541;
-    --brand-hover: #076F36;
-    --brand-active: #055C2D;
-    --brand-muted: #D8F5E3;
-    --brand-vivid: #19C26B;
-    /* decorative: icons, dots, charts, large shapes */
-    --text-on-brand: #FFFFFF;
-
-    /* Accents: bold, saturated, each with a soft tint */
-    --accent-yellow: #FFB400;
-    --accent-yellow-muted: #FFF3CC;
-    --accent-orange: #FF6B2C;
-    --accent-orange-muted: #FFE7DB;
-    --accent-tomato: #E8344E;
-    --accent-tomato-muted: #FDE2E7;
-    --accent-sky: #1A73E8;
-    /* buyer / trust / links */
-    --accent-sky-muted: #E1EDFD;
-    --accent-berry: #7B3FF2;
-    /* premium / verified */
-    --accent-berry-muted: #EDE4FE;
-
-    /* Status */
-    --semantic-success: #0C8A42;
-    --semantic-success-muted: #D8F5E3;
-    --semantic-warning: #B26A00;
-    --semantic-warning-muted: #FFF1CC;
-    --semantic-danger: #D92D3F;
-    --semantic-danger-muted: #FDE2E7;
-    --semantic-info: #1A73E8;
-    --semantic-info-muted: #E1EDFD;
-
-    /* Interactive states */
-    --state-hover: rgba(14, 27, 19, 0.045);
-    --state-active: rgba(14, 27, 19, 0.09);
-    --state-disabled: rgba(14, 27, 19, 0.38);
-
-    /* Gradients: heroes, banners, promos, never behind small text */
-    --gradient-harvest: linear-gradient(135deg, #0A9B4E 0%, #7ACB2E 55%, #FFC21A 100%);
-    --gradient-sunrise: linear-gradient(135deg, #FFB400 0%, #FF6B2C 50%, #E8344E 100%);
-    --gradient-sky: linear-gradient(135deg, #1A73E8 0%, #36C5F0 100%);
-    --gradient-berry: linear-gradient(135deg, #7B3FF2 0%, #E8344E 100%);
-    --gradient-text: linear-gradient(90deg, #098541 0%, #4CB82E 60%, #E0A100 100%);
-  }
-
-  .dark {
-    color-scheme: dark;
-
-    /* Backgrounds: deep forest-black, layered by elevation */
-    --bg-main: #0A120D;
-    --bg-surface: #101A14;
-    --bg-surface-elevated: #17241C;
-
-    /* Text */
-    --text-primary: #F3F8F5;
-    --text-secondary: #A6B5AC;
-    --text-muted: #7D8D84;
-
-    /* Borders */
-    --border-subtle: #213227;
-    --border-strong: #33493B;
-
-    /* Brand: glowing green, dark text on top (9:1 contrast) */
-    --brand-primary: #2FD477;
-    --brand-hover: #55E292;
-    --brand-active: #86EDB3;
-    --brand-muted: #0F3A22;
-    --brand-vivid: #2FD477;
-    --text-on-brand: #03150A;
-
-    /* Accents */
-    --accent-yellow: #FFC93D;
-    --accent-yellow-muted: #3D2E06;
-    --accent-orange: #FF8A57;
-    --accent-orange-muted: #45200F;
-    --accent-tomato: #FF6B7F;
-    --accent-tomato-muted: #4A1520;
-    --accent-sky: #5AA9FF;
-    --accent-sky-muted: #12305A;
-    --accent-berry: #A683FF;
-    --accent-berry-muted: #2C1B58;
-
-    /* Status */
-    --semantic-success: #3FD07F;
-    --semantic-success-muted: #0F3A22;
-    --semantic-warning: #FFC24D;
-    --semantic-warning-muted: #46300A;
-    --semantic-danger: #FF6B7F;
-    --semantic-danger-muted: #4A1520;
-    --semantic-info: #5AA9FF;
-    --semantic-info-muted: #12305A;
-
-    /* Interactive states */
-    --state-hover: rgba(243, 248, 245, 0.06);
-    --state-active: rgba(243, 248, 245, 0.10);
-    --state-disabled: rgba(243, 248, 245, 0.38);
-
-    /* Gradients (slightly deeper so they don't glare at night) */
-    --gradient-harvest: linear-gradient(135deg, #0A9B4E 0%, #5FB52A 55%, #E5A800 100%);
-    --gradient-sunrise: linear-gradient(135deg, #E59E00 0%, #E5561E 50%, #CF2A43 100%);
-    --gradient-sky: linear-gradient(135deg, #1A73E8 0%, #2A9CC8 100%);
-    --gradient-berry: linear-gradient(135deg, #6A34D6 0%, #CF2A43 100%);
-    --gradient-text: linear-gradient(90deg, #2FD477 0%, #8BE04E 60%, #FFC93D 100%);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   3. Base styles
-   -------------------------------------------------------------------------- */
-@layer base {
-
   *,
   *::before,
   *::after {
@@ -353,15 +110,12 @@
   }
 
   body {
+    min-height: 100dvh;
     background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
-    /* Inter contextual alternates for cleaner numerals and letterforms */
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    color: var(--color-on-surface);
+    font: var(--type-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    min-height: 100vh;
-    @apply transition-colors duration-300;
   }
 
   h1,
@@ -370,177 +124,121 @@
   h4,
   h5,
   h6 {
-    @apply font-display font-semibold tracking-tight text-foreground;
-  }
-
-  h1 {
-    @apply text-[length:var(--text-display)] leading-tight;
-  }
-
-  h2 {
-    @apply text-[length:var(--text-heading)] leading-snug;
-  }
-
-  h3 {
-    @apply text-[length:var(--text-subheading)] leading-snug;
-  }
-
-  p {
-    @apply text-[length:var(--text-body)] leading-relaxed;
-  }
-
-  a {
-    @apply transition-colors duration-200;
+    font-family: var(--font-sans);
+    color: var(--color-on-surface);
   }
 
   ::selection {
-    background-color: var(--brand-muted);
-    color: var(--text-primary);
+    background-color: var(--color-primary-container);
+    color: var(--color-on-primary-container);
   }
 
-  /* Tabular numbers for prices, quantities, counters and data tables */
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    @apply bg-border-strong rounded-full;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted;
-  }
-
-  /* Form autofill: keeps theme colours in light and dark */
+  /* Form autofill keeps token colors across light and dark themes */
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus,
   input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 30px var(--bg-surface) inset !important;
-    -webkit-text-fill-color: var(--text-primary) !important;
+    -webkit-box-shadow: 0 0 0 var(--space-8) var(--color-surface) inset !important;
+    -webkit-text-fill-color: var(--color-on-surface) !important;
     transition: background-color 5000s ease-in-out 0s;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-    }
   }
 }
 
-/* --------------------------------------------------------------------------
-   4. Utilities
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+   Contract State Layer & Helper Utilities
+   ========================================================================== */
 @layer utilities {
-  .animate-in {
-    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* State layer overlay per design-contract.md section 6 */
+  .state {
+    position: relative;
+    isolation: isolate;
   }
 
-  .glass {
-    @apply bg-surface/80 dark:bg-surface/60 backdrop-blur-xl border border-border-subtle;
+  .state::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-fast) var(--ease-standard);
+    z-index: -1;
   }
 
-  .glass-card {
-    @apply bg-surface border border-border-subtle shadow-sm rounded-xl transition-colors duration-200;
+  @media (hover: hover) {
+    .state:hover::before {
+      opacity: var(--state-hover);
+    }
   }
 
-  .card-hover {
-    @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-border-strong;
+  .state:focus-visible::before {
+    opacity: var(--state-focus);
   }
 
-  /* Gradient backgrounds: hero sections, promo banners, avatars, badges */
-  .bg-gradient-harvest {
-    background-image: var(--gradient-harvest);
+  .state:active::before {
+    opacity: var(--state-pressed);
   }
 
-  .bg-gradient-sunrise {
-    background-image: var(--gradient-sunrise);
-  }
-
-  .bg-gradient-sky {
-    background-image: var(--gradient-sky);
-  }
-
-  .bg-gradient-berry {
-    background-image: var(--gradient-berry);
-  }
-
-  /* Gradient headline text (large display type only) */
-  .text-gradient {
-    background-image: var(--gradient-text);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  /* Primary call-to-action: vivid, lifted, tactile. Use on one button per view. */
-  .btn-primary {
-    @apply bg-brand text-on-brand font-semibold rounded-full shadow-brand transition-all duration-200 hover:bg-brand-hover hover:-translate-y-0.5 active:bg-brand-active active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background;
-  }
-
-  /* Deal / offer call-to-action */
-  .btn-deal {
-    @apply bg-accent-orange text-white font-semibold rounded-full shadow-sun transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background;
-  }
-
-  .mask-image-fade {
-    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-  }
-
-  /* Focus utilities */
   .focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-shadow;
+    outline: none;
   }
 
-  /* Shimmer Wave for Skeletons */
-  .shimmer-wave {
-    background: linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0) 0%,
-      rgba(255, 255, 255, 0.15) 50%,
-      rgba(255, 255, 255, 0) 100%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.8s infinite linear;
+  .focus-ring:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
 
-  /* Mobile ergonomic touch target (min 44px) */
-  .touch-target {
-    min-height: 44px;
-    min-width: 44px;
+  /* Coarse pointer 48x48 hit target expansion */
+  @media (pointer: coarse) {
+    .touch-target {
+      position: relative;
+    }
+
+    .touch-target::after {
+      content: "";
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: max(100%, var(--target-min));
+      height: max(100%, var(--target-min));
+      transform: translate(-50%, -50%);
+    }
   }
 
-  /* Custom subtle scrollbar */
+  /* Skeleton opacity pulse (1.0 -> 0.5 over 1.2s per contract) */
+  @keyframes skeletonPulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  .skeleton-pulse {
+    background-color: var(--color-surface-variant);
+    animation: skeletonPulse 1.2s var(--ease-standard) infinite;
+  }
+
   .custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: var(--space-1);
+    height: var(--space-1);
   }
+
   .custom-scrollbar::-webkit-scrollbar-track {
     background: transparent;
   }
+
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    @apply bg-border-strong rounded-full;
+    background-color: var(--color-outline-variant);
+    border-radius: var(--radius-full);
   }
+
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted;
+    background-color: var(--color-outline);
   }
 }

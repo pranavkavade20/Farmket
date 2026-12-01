@@ -1,7 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useSEO } from '@/hooks';
-import { Button, Container, Badge } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Container,
+  EmptyState,
+  Icon,
+  PageSkeleton,
+  Textarea,
+} from '@/components/ui';
 import { productService } from '@/features/products';
 import type { Product } from '@/types';
 import CropTimeline from '@/features/products/components/CropTimeline';
@@ -15,23 +23,6 @@ import { useCart } from '@/features/buyer';
 import { useAuth } from '@/features/auth';
 import { toast } from 'sonner';
 import api from '@/lib/api';
-import {
-  Star,
-  MapPin,
-  Truck,
-  ShieldCheck,
-  Leaf,
-  Minus,
-  Plus,
-  ShoppingCart,
-  Heart,
-  MessageSquare,
-  Calendar,
-  ArrowLeft,
-  BadgeCheck,
-  Sprout,
-  Sparkles,
-} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 const ProductDetails = () => {
@@ -166,32 +157,26 @@ const ProductDetails = () => {
   }, [product]);
 
   if (isLoading) {
-    return (
-      <Container className="py-24 text-center">
-        <div className="flex flex-col items-center justify-center gap-3">
-          <Sprout className="h-10 w-10 text-brand animate-pulse" />
-          <p className="text-sm font-semibold text-foreground-secondary">
-            Loading harvest details...
-          </p>
-        </div>
-      </Container>
-    );
+    return <PageSkeleton variant="grid" delayMs={150} />;
   }
 
   if (!product) {
     return (
-      <Container className="py-24 text-center">
-        <h2 className="text-2xl font-bold font-display text-foreground mb-3">
-          Harvest Listing Not Found
-        </h2>
-        <p className="text-sm text-foreground-secondary mb-6">
-          This product may have been unlisted or the URL may be incorrect.
-        </p>
-        <Link to="/marketplace">
-          <Button variant="brand" size="md">
-            Return to Marketplace
-          </Button>
-        </Link>
+      <Container className="py-[var(--space-12)]">
+        <EmptyState
+          icon={<Icon name="eco" className="w-12 h-12" />}
+          iconVariant="neutral"
+          title="Harvest Listing Not Found"
+          description="This product may have been unlisted or the URL may be incorrect."
+          action={
+            <Link
+              to="/marketplace"
+              className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary [font:var(--type-label)] state focus-ring touch-target whitespace-nowrap"
+            >
+              Return to Marketplace
+            </Link>
+          }
+        />
       </Container>
     );
   }
@@ -202,10 +187,10 @@ const ProductDetails = () => {
     if (!user) {
       return (
         <Button
-          variant="brand"
+          type="button"
+          variant="primary"
           size="lg"
           fullWidth
-          className="font-bold shadow-brand/20"
           onClick={() => navigate('/login')}
         >
           Sign In to Buy
@@ -216,10 +201,10 @@ const ProductDetails = () => {
     if (user.user_type === 'farmer' || user.user_type === 'admin') {
       return (
         <Button
+          type="button"
           variant="outline"
           size="lg"
           fullWidth
-          className="font-bold text-muted bg-surface-elevated/40 cursor-not-allowed"
           disabled
         >
           {user.user_type === 'farmer' ? 'Farmers Cannot Buy' : 'Admins Cannot Buy'}
@@ -231,58 +216,62 @@ const ProductDetails = () => {
       case 'AVAILABLE_NOW':
         return (
           <Button
-            variant="brand"
+            type="button"
+            variant="primary"
             size="lg"
             fullWidth
-            className="gap-2 font-bold shadow-brand/25"
+            leftIcon={<Icon name="shopping_cart" size="sm" />}
             onClick={handleAddToCart}
           >
-            <ShoppingCart className="h-5 w-5" /> Buy Now
+            Buy Now
           </Button>
         );
       case 'LOW_STOCK':
         return (
           <Button
-            variant="brand"
+            type="button"
+            variant="primary"
             size="lg"
             fullWidth
-            className="gap-2 font-bold shadow-brand/25 bg-amber-600 hover:bg-amber-700"
+            leftIcon={<Icon name="shopping_cart" size="sm" />}
             onClick={handleAddToCart}
           >
-            <ShoppingCart className="h-5 w-5" /> Buy Now (Low Stock)
+            Buy Now (Low Stock)
           </Button>
         );
       case 'READY_FOR_PREBOOKING':
         return (
           <Button
-            variant="brand"
+            type="button"
+            variant="primary"
             size="lg"
             fullWidth
-            className="gap-2 font-bold shadow-brand/25"
+            leftIcon={<Icon name="calendar_month" size="sm" />}
             onClick={() => setIsReservationModalOpen(true)}
           >
-            <Calendar className="h-5 w-5" /> Reserve Harvest
+            Reserve Harvest
           </Button>
         );
       case 'READY_TO_HARVEST':
         return (
           <Button
-            variant="brand"
+            type="button"
+            variant="primary"
             size="lg"
             fullWidth
-            className="gap-2 font-bold shadow-brand/25"
+            leftIcon={<Icon name="calendar_month" size="sm" />}
             onClick={() => setIsReservationModalOpen(true)}
           >
-            <Calendar className="h-5 w-5" /> Priority Harvest Reservation
+            Priority Harvest Reservation
           </Button>
         );
       case 'SOLD_OUT':
         return (
           <Button
+            type="button"
             variant="outline"
             size="lg"
             fullWidth
-            className="font-bold"
             onClick={() => setIsWaitlistModalOpen(true)}
           >
             Join Waiting List
@@ -291,11 +280,11 @@ const ProductDetails = () => {
       default:
         return (
           <Button
+            type="button"
             variant="outline"
             size="lg"
             fullWidth
             disabled
-            className="font-bold text-muted"
           >
             Unavailable
           </Button>
@@ -304,62 +293,61 @@ const ProductDetails = () => {
   };
 
   return (
-    <Container maxWidth="wide" className="py-6 sm:py-10 min-h-screen">
+    <Container maxWidth="wide" className="py-[var(--space-6)] min-[600px]:py-[var(--space-10)] min-h-dvh">
       {/* Back button & Breadcrumbs */}
-      <div className="mb-6 flex flex-col gap-2">
+      <div className="mb-[var(--space-6)] flex flex-col gap-[var(--space-2)]">
         <Link
           to="/marketplace"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground-secondary hover:text-brand transition-colors group w-fit"
+          className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] -ml-3 rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target w-fit"
         >
-          <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
+          <Icon name="arrow_back" size="sm" />
           <span>Back to Marketplace</span>
         </Link>
 
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-2 text-xs font-medium text-foreground-secondary"
+          className="flex flex-wrap items-center gap-[var(--space-2)] [font:var(--type-caption)] font-medium text-on-surface-variant"
         >
-          <Link to="/" className="hover:text-foreground transition-colors">
+          <Link to="/" className="hover:text-on-surface rounded-[var(--radius-xs)] focus-ring">
             Home
           </Link>
           <span>/</span>
-          <Link to="/marketplace" className="hover:text-foreground transition-colors">
+          <Link to="/marketplace" className="hover:text-on-surface rounded-[var(--radius-xs)] focus-ring">
             Marketplace
           </Link>
           <span>/</span>
-          <span className="text-foreground font-semibold truncate max-w-xs">
+          <span className="text-on-surface truncate max-w-xs">
             {product.name}
           </span>
         </nav>
       </div>
 
       {/* Hero Section: Gallery (Left) & Info (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 mb-16">
+      <div className="grid grid-cols-1 min-[840px]:grid-cols-2 gap-[var(--space-8)] min-[1200px]:gap-[var(--space-12)] mb-[var(--space-12)] min-w-0">
         {/* Left: Image Gallery */}
-        <div className="space-y-4">
-          <div className="aspect-[4/3] sm:aspect-square rounded-2xl overflow-hidden bg-surface-elevated/40 border border-border-subtle relative flex items-center justify-center p-6 sm:p-10 shadow-xs">
+        <div className="space-y-[var(--space-4)] min-w-0">
+          <div className="aspect-[4/3] min-[600px]:aspect-square rounded-[var(--radius-card)] overflow-hidden bg-surface-container border border-outline-variant relative flex items-center justify-center p-[var(--space-6)] min-[600px]:p-[var(--space-10)]">
             {images.length > 0 ? (
               <img
                 src={images[activeImage]}
                 alt={product.name}
-                className="w-full h-full object-contain transition-transform duration-500 ease-out hover:scale-105"
+                className="w-full h-full object-contain"
               />
             ) : (
-              <div className="flex flex-col items-center justify-center text-muted">
-                <Sprout className="h-16 w-16 stroke-1" />
-                <span className="text-xs font-semibold mt-2">Farm Harvest</span>
+              <div className="flex flex-col items-center justify-center text-on-surface-variant">
+                <Icon name="eco" className="w-16 h-16" />
+                <span className="[font:var(--type-caption)] mt-[var(--space-2)]">Farm Harvest</span>
               </div>
             )}
 
             {/* Overlay Badges */}
-            <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
-              <ProductStatusBadge product={product} className="shadow-xs" />
+            <div className="absolute top-[var(--space-4)] left-[var(--space-4)] flex flex-col gap-[var(--space-2)] z-10">
+              <ProductStatusBadge product={product} />
               {product.is_organic && (
                 <Badge
                   variant="brand"
                   size="sm"
-                  icon={<Leaf className="w-3.5 h-3.5 stroke-[2.2]" />}
-                  className="shadow-xs"
+                  icon={<Icon name="eco" size="sm" />}
                 >
                   Certified Organic
                 </Badge>
@@ -369,24 +357,24 @@ const ProductDetails = () => {
 
           {/* Thumbnails Row */}
           {images.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
+            <div className="flex gap-[var(--space-3)] overflow-x-auto pb-[var(--space-2)] custom-scrollbar">
               {images.map((img, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => setActiveImage(idx)}
                   className={cn(
-                    'relative h-18 w-18 shrink-0 rounded-xl overflow-hidden border-2 transition-all p-1 bg-surface cursor-pointer',
+                    'relative h-[var(--size-list-row-tall)] w-[var(--size-list-row-tall)] shrink-0 rounded-[var(--radius-media)] overflow-hidden border-2 transition-colors p-[var(--space-1)] bg-surface focus-ring cursor-pointer',
                     activeImage === idx
-                      ? 'border-brand shadow-xs ring-2 ring-brand/20'
-                      : 'border-border-subtle opacity-70 hover:opacity-100 hover:border-border-strong'
+                      ? 'border-primary ring-2 ring-primary/20'
+                      : 'border-outline-variant opacity-75 hover:opacity-100 hover:border-outline'
                   )}
                   aria-label={`View image ${idx + 1}`}
                 >
                   <img
                     src={img}
                     alt={`${product.name} thumbnail ${idx + 1}`}
-                    className="w-full h-full object-cover rounded-lg"
+                    className="w-full h-full object-cover rounded-[var(--radius-sm)]"
                   />
                 </button>
               ))}
@@ -395,52 +383,52 @@ const ProductDetails = () => {
         </div>
 
         {/* Right: Product Info & Commerce Actions */}
-        <div className="flex flex-col justify-start">
-          <div className="mb-6">
-            <span className="text-xs font-bold uppercase tracking-wider text-brand mb-1.5 inline-block">
+        <div className="flex flex-col justify-start min-w-0">
+          <div className="mb-[var(--space-6)]">
+            <span className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-primary mb-[var(--space-2)] inline-block">
               {product.category_name || 'Farm Produce'}
             </span>
 
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-display font-bold text-foreground mb-3 tracking-tight">
+            <h1 className="[font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface mb-[var(--space-3)] m-0">
               {product.name}
             </h1>
 
             {/* Ratings & Farmer Attribution Row */}
-            <div className="flex flex-wrap items-center gap-3 mb-5">
+            <div className="flex flex-wrap items-center gap-[var(--space-2)] mb-[var(--space-5)]">
               {avgRating ? (
-                <div className="flex items-center gap-1.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 px-3 py-1 rounded-full font-bold text-xs">
-                  <Star className="h-3.5 w-3.5 fill-current" />
+                <div className="inline-flex items-center gap-[var(--space-1)] bg-warning-container text-on-surface border border-warning/20 px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] [font:var(--type-label)]">
+                  <Icon name="star" filled size="sm" className="text-warning" />
                   <span>
                     {avgRating} ({reviewsCount} review{reviewsCount !== 1 ? 's' : ''})
                   </span>
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5 bg-brand/10 text-brand px-3 py-1 rounded-full font-bold text-xs">
-                  <Sparkles className="h-3.5 w-3.5" />
+                <div className="inline-flex items-center gap-[var(--space-1)] bg-primary-container text-on-primary-container border border-primary/20 px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] [font:var(--type-label)]">
+                  <Icon name="auto_awesome" size="sm" />
                   <span>Fresh Harvest • New</span>
                 </div>
               )}
 
-              <div className="flex items-center gap-1.5 text-foreground-secondary font-semibold text-xs bg-surface-elevated/70 border border-border-subtle px-3 py-1 rounded-full">
-                <MapPin className="h-3.5 w-3.5 text-brand" />
+              <div className="inline-flex items-center gap-[var(--space-1)] text-on-surface [font:var(--type-label)] bg-surface-container border border-outline-variant px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)]">
+                <Icon name="location_on" size="sm" className="text-primary" />
                 <span title={product.farmer_name || 'Verified Farmer'}>
                   {product.farmer_name || 'Verified Farmer'}
                 </span>
-                <BadgeCheck className="h-3.5 w-3.5 text-brand" />
+                <Icon name="verified" size="sm" className="text-primary" />
               </div>
             </div>
 
             {/* Pricing Section */}
-            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-5 border-b border-border-subtle">
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl sm:text-4xl font-display font-extrabold text-foreground">
+            <div className="flex flex-wrap items-baseline justify-between gap-[var(--space-2)] pb-[var(--space-5)] border-b border-outline-variant">
+              <div className="flex items-baseline gap-[var(--space-2)]">
+                <span className="[font:var(--type-display)] tabular-nums text-on-surface">
                   {formattedPrice}
                 </span>
-                <span className="text-sm font-bold text-foreground-secondary">
+                <span className="[font:var(--type-body-large)] text-on-surface-variant">
                   / {product.unit}
                 </span>
               </div>
-              <span className="text-xs font-medium text-foreground-secondary">
+              <span className="[font:var(--type-body)] text-on-surface-variant">
                 {product.is_available && product.in_stock
                   ? `${product.available_quantity} ${product.unit} available in stock`
                   : 'Currently not in stock'}
@@ -449,11 +437,11 @@ const ProductDetails = () => {
           </div>
 
           {/* Description */}
-          <div className="mb-6">
-            <h3 className="text-xs font-bold text-foreground-secondary uppercase tracking-wider mb-2">
+          <div className="mb-[var(--space-6)]">
+            <h3 className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider mb-[var(--space-2)] m-0">
               About This Harvest
             </h3>
-            <p className="text-foreground-secondary leading-relaxed text-sm sm:text-base font-normal">
+            <p className="[font:var(--type-body-large)] text-on-surface-variant m-0">
               {product.description ||
                 'Freshly harvested agricultural produce delivered straight from the farm to your doorstep. Grown with dedication and sustainable farm management.'}
             </p>
@@ -461,13 +449,13 @@ const ProductDetails = () => {
 
           {/* Crop Growth & Pre-booking card if linked */}
           {product.market_state !== 'AVAILABLE_NOW' && product.active_crop_growth_id && (
-            <div className="mb-6 bg-brand/5 dark:bg-brand/10 rounded-2xl p-5 border border-brand/20">
-              <div className="flex justify-between items-start mb-4">
+            <div className="mb-[var(--space-6)] bg-surface-container rounded-[var(--radius-card)] p-[var(--space-5)] border border-outline-variant">
+              <div className="flex flex-wrap justify-between items-start gap-[var(--space-3)] mb-[var(--space-4)]">
                 <div>
-                  <h3 className="text-sm font-bold text-foreground font-display">
-                    Crop Growth & Pre-booking
+                  <h3 className="[font:var(--type-subtitle)] text-on-surface m-0">
+                    Crop Growth &amp; Pre-booking
                   </h3>
-                  <p className="text-xs text-foreground-secondary">
+                  <p className="[font:var(--type-body)] text-on-surface-variant m-0">
                     Real-time status of this harvest batch
                   </p>
                 </div>
@@ -479,31 +467,31 @@ const ProductDetails = () => {
               <CropProgressBar
                 progress={product.progress}
                 stage={product.stage}
-                className="mb-4"
+                className="mb-[var(--space-4)]"
               />
 
-              <div className="grid grid-cols-2 gap-3 mb-4">
-                <div className="bg-surface rounded-xl p-3 shadow-xs border border-border-subtle">
-                  <p className="text-[10px] text-foreground-secondary font-bold uppercase mb-0.5">
+              <div className="grid grid-cols-2 gap-[var(--space-3)] mb-[var(--space-4)]">
+                <div className="bg-surface rounded-[var(--radius-card)] p-[var(--space-3)] border border-outline-variant">
+                  <p className="[font:var(--type-caption)] text-on-surface-variant font-medium uppercase mb-0.5 m-0">
                     Reserved
                   </p>
-                  <p className="text-sm sm:text-base font-bold text-foreground">
+                  <p className="[font:var(--type-subtitle)] tabular-nums text-on-surface m-0">
                     {product.reserved_quantity} {product.unit}
                   </p>
                 </div>
-                <div className="bg-surface rounded-xl p-3 shadow-xs border border-border-subtle">
-                  <p className="text-[10px] text-foreground-secondary font-bold uppercase mb-0.5">
+                <div className="bg-surface rounded-[var(--radius-card)] p-[var(--space-3)] border border-outline-variant">
+                  <p className="[font:var(--type-caption)] text-on-surface-variant font-medium uppercase mb-0.5 m-0">
                     Remaining
                   </p>
-                  <p className="text-sm sm:text-base font-bold text-foreground">
+                  <p className="[font:var(--type-subtitle)] tabular-nums text-on-surface m-0">
                     {product.available_quantity} {product.unit}
                   </p>
                 </div>
               </div>
 
               {product.reservation_count > 0 && (
-                <div className="flex items-center justify-between pt-3 border-t border-brand/20">
-                  <span className="text-xs font-medium text-foreground-secondary">
+                <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] pt-[var(--space-3)] border-t border-outline-variant">
+                  <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">
                     {product.reservation_count} buyers currently reserved
                   </span>
                   <DemandMeter reservationCount={product.reservation_count} />
@@ -513,7 +501,7 @@ const ProductDetails = () => {
           )}
 
           {growthDetails && growthDetails.stage_history && (
-            <div className="mb-6 bg-surface rounded-2xl p-5 shadow-xs border border-border-subtle">
+            <div className="mb-[var(--space-6)] bg-surface rounded-[var(--radius-card)] p-[var(--space-5)] border border-outline-variant">
               <CropTimeline
                 currentStage={product.stage}
                 history={growthDetails.stage_history}
@@ -522,57 +510,63 @@ const ProductDetails = () => {
           )}
 
           {/* Action Row */}
-          <div className="flex flex-col gap-3 mt-auto">
+          <div className="flex flex-col gap-[var(--space-3)] mt-auto">
             {['AVAILABLE_NOW', 'LOW_STOCK'].includes(product.market_state) &&
               user?.user_type !== 'farmer' &&
               user?.user_type !== 'admin' ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-[var(--space-3)]">
                 {/* Quantity Stepper */}
-                <div className="flex items-center bg-surface border border-border-strong rounded-xl h-12 p-1 shrink-0">
+                <div className="flex items-center bg-surface border border-outline rounded-[var(--radius-button)] h-[var(--size-search-h)] p-[var(--space-1)] shrink-0">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="h-10 w-9 rounded-lg bg-surface-elevated text-foreground flex items-center justify-center hover:bg-state-hover transition-colors cursor-pointer"
+                    className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full bg-surface-container text-on-surface flex items-center justify-center state focus-ring cursor-pointer"
                     aria-label="Decrease quantity"
                   >
-                    <Minus className="h-4 w-4" />
+                    <Icon name="remove" size="sm" />
                   </button>
-                  <span className="w-12 text-center font-bold text-sm text-foreground">
+                  <span className="w-12 text-center [font:var(--type-label)] tabular-nums text-on-surface">
                     {quantity}
                   </span>
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => q + 1)}
-                    className="h-10 w-9 rounded-lg bg-surface-elevated text-foreground flex items-center justify-center hover:bg-state-hover transition-colors cursor-pointer"
+                    className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full bg-surface-container text-on-surface flex items-center justify-center state focus-ring cursor-pointer"
                     aria-label="Increase quantity"
                   >
-                    <Plus className="h-4 w-4" />
+                    <Icon name="add" size="sm" />
                   </button>
                 </div>
 
-                <div className="flex-1">{renderCTA()}</div>
+                <div className="flex-1 min-w-0">{renderCTA()}</div>
               </div>
             ) : (
               <div className="w-full">{renderCTA()}</div>
             )}
 
             {user?.user_type !== 'farmer' && (
-              <div className="flex flex-col sm:flex-row items-center gap-2.5">
+              <div className="flex flex-col min-[600px]:flex-row items-center gap-[var(--space-3)]">
                 <Button
                   type="button"
                   variant="outline"
                   size="md"
                   fullWidth
+                  leftIcon={
+                    <Icon
+                      name="favorite"
+                      filled={isFollowing}
+                      size="sm"
+                      className={isFollowing ? 'text-error' : undefined}
+                    />
+                  }
                   className={cn(
-                    'gap-2 font-bold',
                     isFollowing
-                      ? 'text-danger border-danger/30 bg-danger/10'
-                      : 'text-foreground-secondary hover:text-foreground'
+                      ? 'bg-error-container text-on-surface border-error/40'
+                      : 'text-on-surface-variant hover:text-on-surface'
                   )}
                   onClick={handleFollowToggle}
                 >
-                  <Heart className={cn('h-4 w-4', isFollowing && 'fill-current')} />
-                  <span>{isFollowing ? 'Following Harvest' : 'Follow Harvest'}</span>
+                  {isFollowing ? 'Following Harvest' : 'Follow Harvest'}
                 </Button>
 
                 <Button
@@ -580,37 +574,36 @@ const ProductDetails = () => {
                   variant="outline"
                   size="md"
                   fullWidth
-                  className="gap-2 font-bold text-foreground-secondary hover:text-foreground"
+                  leftIcon={<Icon name="chat" size="sm" className="text-primary" />}
                   onClick={() =>
                     navigate('/messages', { state: { userId: product.farmer } })
                   }
                 >
-                  <MessageSquare className="h-4 w-4 text-brand" />
-                  <span>Message Farmer</span>
+                  Message Farmer
                 </Button>
               </div>
             )}
           </div>
 
           {/* Quality Guarantees */}
-          <div className="grid grid-cols-2 gap-4 mt-8 pt-6 border-t border-border-subtle">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
-                <Truck className="h-5 w-5" />
+          <div className="grid grid-cols-2 gap-[var(--space-4)] mt-[var(--space-8)] pt-[var(--space-6)] border-t border-outline-variant">
+            <div className="flex items-center gap-[var(--space-3)] min-w-0">
+              <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <Icon name="local_shipping" size="sm" />
               </div>
-              <div>
-                <h4 className="text-xs font-bold text-foreground">Fast Dispatch</h4>
-                <p className="text-[11px] text-foreground-secondary font-medium">Direct from farm</p>
+              <div className="min-w-0">
+                <h4 className="[font:var(--type-label)] text-on-surface m-0">Fast Dispatch</h4>
+                <p className="[font:var(--type-caption)] text-on-surface-variant m-0">Direct from farm</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
-                <ShieldCheck className="h-5 w-5" />
+            <div className="flex items-center gap-[var(--space-3)] min-w-0">
+              <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <Icon name="verified_user" size="sm" />
               </div>
-              <div>
-                <h4 className="text-xs font-bold text-foreground">Fresh Quality</h4>
-                <p className="text-[11px] text-foreground-secondary font-medium">100% verified harvest</p>
+              <div className="min-w-0">
+                <h4 className="[font:var(--type-label)] text-on-surface m-0">Fresh Quality</h4>
+                <p className="[font:var(--type-caption)] text-on-surface-variant m-0">100% verified harvest</p>
               </div>
             </div>
           </div>
@@ -618,48 +611,48 @@ const ProductDetails = () => {
       </div>
 
       {/* Customer Reviews Section */}
-      <div className="pt-12 border-t border-border-subtle">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-8">
+      <div className="pt-[var(--space-10)] border-t border-outline-variant">
+        <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-3)] mb-[var(--space-8)]">
           <div>
-            <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground tracking-tight">
-              Customer Reviews & Feedback
+            <h2 className="[font:var(--type-headline)] text-on-surface m-0">
+              Customer Reviews &amp; Feedback
             </h2>
-            <p className="text-xs sm:text-sm font-medium text-foreground-secondary">
+            <p className="[font:var(--type-body)] text-on-surface-variant mt-[var(--space-1)] m-0">
               Genuine experiences from verified buyers who received this produce
             </p>
           </div>
 
           {avgRating && (
-            <div className="flex items-center gap-2 bg-surface p-2 px-3.5 rounded-xl border border-border-subtle shadow-xs">
-              <div className="flex items-center text-amber-500">
-                <Star className="h-4 w-4 fill-current" />
-              </div>
-              <span className="text-sm font-bold text-foreground">{avgRating}</span>
-              <span className="text-xs text-foreground-secondary">({reviewsCount} reviews)</span>
+            <div className="inline-flex items-center gap-[var(--space-2)] bg-surface px-[var(--space-4)] py-[var(--space-2)] rounded-[var(--radius-card)] border border-outline-variant w-fit">
+              <Icon name="star" filled size="sm" className="text-warning" />
+              <span className="[font:var(--type-label)] text-on-surface">{avgRating}</span>
+              <span className="[font:var(--type-caption)] text-on-surface-variant">
+                ({reviewsCount} reviews)
+              </span>
             </div>
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-[var(--space-6)] min-[1200px]:gap-[var(--space-8)]">
           {/* Reviews List */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="min-[840px]:col-span-2 space-y-[var(--space-4)] min-w-0">
             {product.reviews.length === 0 ? (
-              <div className="p-8 text-center bg-surface rounded-2xl border border-dashed border-border-strong">
-                <p className="text-foreground-secondary font-semibold text-sm">
-                  No reviews for this harvest yet. Be the first to share your experience!
-                </p>
-              </div>
+              <EmptyState
+                size="sm"
+                icon={<Icon name="chat" className="w-10 h-10" />}
+                title="No reviews for this harvest yet. Be the first to share your experience!"
+              />
             ) : (
               product.reviews.map((rev) => (
                 <div
                   key={rev.id}
-                  className="bg-surface p-5 sm:p-6 rounded-2xl shadow-xs border border-border-subtle transition-all"
+                  className="bg-surface p-[var(--space-5)] min-[600px]:p-[var(--space-6)] rounded-[var(--radius-card)] border border-outline-variant"
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="font-bold text-foreground text-sm font-display">
+                  <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-2)]">
+                    <span className="[font:var(--type-subtitle)] text-on-surface">
                       {rev.buyer_name || 'Verified Buyer'}
                     </span>
-                    <span className="text-xs font-medium text-foreground-secondary">
+                    <span className="[font:var(--type-caption)] text-on-surface-variant">
                       {new Date(rev.created_at).toLocaleDateString('en-IN', {
                         year: 'numeric',
                         month: 'short',
@@ -668,21 +661,21 @@ const ProductDetails = () => {
                     </span>
                   </div>
 
-                  <div className="flex gap-1 mb-3 text-amber-400">
+                  <div className="flex gap-[var(--space-1)] mb-[var(--space-3)]">
                     {[...Array(5)].map((_, i) => (
-                      <Star
+                      <Icon
                         key={i}
+                        name="star"
+                        filled={i < rev.rating}
                         className={cn(
-                          'h-3.5 w-3.5',
-                          i < rev.rating
-                            ? 'fill-amber-400 text-amber-400'
-                            : 'text-border-strong'
+                          'w-4 h-4',
+                          i < rev.rating ? 'text-warning' : 'text-outline-variant'
                         )}
                       />
                     ))}
                   </div>
 
-                  <p className="text-foreground-secondary text-sm font-normal leading-relaxed">
+                  <p className="[font:var(--type-body)] text-on-surface-variant m-0">
                     {rev.comment}
                   </p>
                 </div>
@@ -691,39 +684,39 @@ const ProductDetails = () => {
           </div>
 
           {/* Write a Review Card */}
-          <div className="h-fit lg:sticky lg:top-24 bg-surface p-6 rounded-2xl shadow-xs border border-border-subtle">
-            <h3 className="text-base font-display font-bold text-foreground mb-4">
+          <div className="h-fit min-[840px]:sticky min-[840px]:top-24 bg-surface p-[var(--space-6)] rounded-[var(--radius-card)] border border-outline-variant min-w-0">
+            <h3 className="[font:var(--type-title)] text-on-surface mb-[var(--space-4)] m-0">
               Write a Review
             </h3>
 
             {user ? (
               user.id === product.farmer ? (
-                <div className="text-center py-6">
-                  <p className="text-xs text-foreground-secondary font-medium">
+                <div className="text-center py-[var(--space-6)]">
+                  <p className="[font:var(--type-body)] text-on-surface-variant m-0">
                     You cannot review your own harvest listing.
                   </p>
                 </div>
               ) : (
-                <form onSubmit={handleSubmitReview} className="space-y-4">
+                <form onSubmit={handleSubmitReview} className="space-y-[var(--space-4)]">
                   <div>
-                    <label className="block text-xs font-bold text-foreground-secondary uppercase tracking-wider mb-2">
+                    <label className="block [font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider mb-[var(--space-2)]">
                       Your Rating
                     </label>
-                    <div className="flex gap-1.5">
+                    <div className="flex gap-[var(--space-1)]">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
                           key={star}
                           type="button"
                           onClick={() => setRating(star)}
-                          className="p-1 focus:outline-none hover:scale-110 transition-transform cursor-pointer"
+                          className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-flex items-center justify-center state focus-ring touch-target cursor-pointer"
                           aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
                         >
-                          <Star
+                          <Icon
+                            name="star"
+                            filled={star <= rating}
                             className={cn(
-                              'h-6 w-6 transition-colors',
-                              star <= rating
-                                ? 'fill-amber-400 text-amber-400'
-                                : 'text-border-strong'
+                              'w-6 h-6 transition-colors',
+                              star <= rating ? 'text-warning' : 'text-outline-variant'
                             )}
                           />
                         </button>
@@ -731,25 +724,19 @@ const ProductDetails = () => {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-foreground-secondary uppercase tracking-wider mb-2">
-                      Your Comment
-                    </label>
-                    <textarea
-                      value={comment}
-                      onChange={(e) => setComment(e.target.value)}
-                      rows={4}
-                      placeholder="Share details about produce freshness, packaging, and quality..."
-                      className="w-full rounded-xl border border-border-strong bg-background p-3 text-xs sm:text-sm font-medium text-foreground placeholder:text-muted/70 focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/15 transition-all resize-none"
-                    />
-                  </div>
+                  <Textarea
+                    label="Your Comment"
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    rows={4}
+                    placeholder="Share details about produce freshness, packaging, and quality..."
+                  />
 
                   <Button
                     type="submit"
-                    variant="brand"
+                    variant="primary"
                     size="md"
                     fullWidth
-                    className="font-bold shadow-brand/20"
                     isLoading={isSubmittingReview}
                   >
                     Submit Review
@@ -757,14 +744,15 @@ const ProductDetails = () => {
                 </form>
               )
             ) : (
-              <div className="text-center py-6 space-y-4">
-                <p className="text-xs text-foreground-secondary font-medium">
+              <div className="text-center py-[var(--space-6)] space-y-[var(--space-4)]">
+                <p className="[font:var(--type-body)] text-on-surface-variant m-0">
                   Please sign in to share a review for this harvest.
                 </p>
-                <Link to="/login" className="block w-full">
-                  <Button variant="brand" size="md" fullWidth className="font-bold">
-                    Sign In to Review
-                  </Button>
+                <Link
+                  to="/login"
+                  className="relative inline-flex items-center justify-center w-full min-h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary [font:var(--type-label)] state focus-ring touch-target whitespace-nowrap"
+                >
+                  Sign In to Review
                 </Link>
               </div>
             )}

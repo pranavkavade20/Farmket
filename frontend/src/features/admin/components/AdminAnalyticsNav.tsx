@@ -1,77 +1,78 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Users,
-  ShoppingBag,
-  Sprout,
-  TrendingUp,
-} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { Icon, type IconName } from '@/components/ui';
 
 interface AdminAnalyticsNavProps {
   className?: string;
 }
 
-const navItems = [
+const navItems: Array<{
+  to: string;
+  label: string;
+  icon: IconName;
+  exact?: boolean;
+}> = [
   {
     to: '/dashboard/admin/executive',
     label: 'Overview',
-    icon: LayoutDashboard,
+    icon: 'dashboard',
     exact: true,
   },
   {
     to: '/dashboard/admin/users',
     label: 'Users & Demographics',
-    icon: Users,
+    icon: 'people',
   },
   {
     to: '/dashboard/admin/marketplace',
     label: 'Marketplace & Orders',
-    icon: ShoppingBag,
+    icon: 'shopping_bag',
   },
   {
     to: '/dashboard/admin/crops',
     label: 'Crop Intelligence',
-    icon: Sprout,
+    icon: 'eco',
   },
   {
     to: '/dashboard/admin/revenue',
     label: 'Revenue & Finance',
-    icon: TrendingUp,
+    icon: 'trending_up',
   },
 ];
 
 export const AdminAnalyticsNav: React.FC<AdminAnalyticsNavProps> = ({ className = '' }) => {
   return (
-    <div
+    <nav
+      aria-label="Admin analytics modules"
       className={cn(
-        'flex items-center gap-1.5 overflow-x-auto p-1.5 rounded-2xl bg-surface border border-border-subtle shadow-2xs scrollbar-none',
+        'flex items-center gap-1 overflow-x-auto p-1 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant scrollbar-none',
         className
       )}
     >
-      {navItems.map((item) => {
-        const Icon = item.icon;
-        return (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.exact}
-            className={({ isActive }) =>
-              cn(
-                'flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 shrink-0',
-                isActive
-                  ? 'bg-brand text-on-brand shadow-xs'
-                  : 'text-foreground-secondary hover:text-foreground hover:bg-surface-elevated'
-              )
-            }
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span>{item.label}</span>
-          </NavLink>
-        );
-      })}
-    </div>
+      {navItems.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end={item.exact}
+          className={({ isActive }) =>
+            cn(
+              'state focus-ring touch-target relative inline-flex items-center gap-2 min-h-[var(--size-chip-h)] px-3.5 rounded-[var(--radius-sm)] [font:var(--type-caption)] font-medium whitespace-nowrap transition-colors duration-[var(--motion-fast)] shrink-0 border',
+              isActive
+                ? 'bg-primary-container text-on-primary-container border-primary/20'
+                : 'border-transparent text-on-surface-variant hover:text-on-surface hover:bg-state-hover'
+            )
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <Icon name={item.icon} filled={isActive} size="sm" className="shrink-0" />
+              <span>{item.label}</span>
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
   );
 };
 

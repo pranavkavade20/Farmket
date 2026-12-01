@@ -1,20 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Switch } from '@/components/ui';
+import { Badge, Switch, Icon } from '@/components/ui';
 import { ProductStatusBadge } from './ProductStatusBadge';
 import type { Product } from '@/types';
-import {
-  Eye,
-  Star,
-  Leaf,
-  TrendingUp,
-  Pencil,
-  SlidersHorizontal,
-  Trash2,
-  ExternalLink,
-  Package,
-} from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 
 interface ProductInventoryCardProps {
   product: Product;
@@ -33,6 +22,8 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
   onOpenStageUpdate,
   isToggling = false,
 }) => {
+  const prefersReducedMotion = useReducedMotion();
+
   const primaryImage =
     product.images?.find((img) => img.is_primary)?.image ?? product.images?.[0]?.image;
 
@@ -55,14 +46,14 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
 
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: 12 }}
+      layout={!prefersReducedMotion}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      className="group flex flex-col rounded-2xl bg-surface border border-border-subtle hover:border-border-strong hover:shadow-md transition-all duration-300 overflow-hidden h-full"
+      exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.95 }}
+      className="group flex flex-col rounded-[var(--radius-card)] bg-surface border border-outline-variant hover:border-primary/40 hover:shadow-e1 transition-colors overflow-hidden h-full"
     >
       {/* 4:3 Image Container with Badges */}
-      <div className="relative aspect-[4/3] w-full bg-surface-elevated border-b border-border-subtle overflow-hidden">
+      <div className="relative aspect-[4/3] w-full bg-surface-container border-b border-outline-variant overflow-hidden">
         {primaryImage ? (
           <img
             src={primaryImage}
@@ -71,36 +62,36 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
             loading="lazy"
           />
         ) : (
-          <div className="h-full w-full flex flex-col items-center justify-center text-foreground-muted gap-2">
-            <Package className="h-10 w-10 stroke-1" />
-            <span className="text-xs">No media attached</span>
+          <div className="h-full w-full flex flex-col items-center justify-center text-on-surface-variant gap-2">
+            <Icon name="inventory_2" size="md" className="h-8 w-8" aria-hidden="true" />
+            <span className="[font:var(--type-body-small)]">No media attached</span>
           </div>
         )}
 
         {/* Top-Left Floating Badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
           {product.is_organic && (
-            <Badge variant="success" size="sm" className="shadow-xs backdrop-blur-md">
+            <Badge variant="success" size="sm">
               Organic
             </Badge>
           )}
           {product.market_state && (
-            <ProductStatusBadge product={product} size="sm" className="shadow-xs backdrop-blur-md" />
+            <ProductStatusBadge product={product} size="sm" />
           )}
         </div>
 
         {/* Top-Right Stock Alert Badge */}
         <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
           {isOutOfStock ? (
-            <Badge variant="failed" size="sm" className="shadow-xs backdrop-blur-md">
+            <Badge variant="failed" size="sm">
               Out of Stock
             </Badge>
           ) : isLowStock ? (
-            <Badge variant="pending" size="sm" className="shadow-xs backdrop-blur-md">
+            <Badge variant="pending" size="sm">
               Low: {product.stock_quantity} {product.unit}
             </Badge>
           ) : (
-            <Badge variant="outline" size="sm" className="shadow-xs bg-surface/90 backdrop-blur-md font-mono">
+            <Badge variant="outline" size="sm" className="bg-surface/95 font-mono">
               {product.stock_quantity} {product.unit} left
             </Badge>
           )}
@@ -109,7 +100,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
         {/* Pre-Booking Tag Indicator */}
         {product.is_prebookable && (
           <div className="absolute bottom-3 left-3 z-10">
-            <Badge variant="submitted" size="sm" className="shadow-xs backdrop-blur-md">
+            <Badge variant="submitted" size="sm">
               Pre-Booking Active ({product.reservation_count || 0})
             </Badge>
           </div>
@@ -120,52 +111,60 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
       <div className="p-4 flex flex-1 flex-col">
         {/* Category & SKU */}
         <div className="flex items-center justify-between gap-2 mb-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-foreground-secondary truncate">
+          <span className="text-[length:var(--type-label-small)] font-medium uppercase tracking-wider text-on-surface-variant truncate">
             {product.category_name || 'Produce'}
           </span>
-          <span className="text-[10px] font-mono text-foreground-muted">
+          <span className="text-[length:var(--type-label-small)] font-mono text-on-surface-variant/80">
             #{product.slug.slice(0, 8)}
           </span>
         </div>
 
         {/* Title */}
-        <h3 className="text-base font-bold text-foreground mb-2 truncate leading-snug group-hover:text-brand transition-colors">
-          <Link to={`/marketplace/${product.slug}`} title={product.name}>
+        <h3 className="[font:var(--type-title-medium)] text-on-surface mb-2 truncate group-hover:text-primary transition-colors">
+          <Link
+            to={`/marketplace/${product.slug}`}
+            title={product.name}
+            className="focus-ring rounded-[var(--radius-xs)]"
+          >
             {product.name}
           </Link>
         </h3>
 
         {/* Pricing & Stock Summary */}
-        <div className="flex items-baseline justify-between mb-3 pb-3 border-b border-border-subtle">
+        <div className="flex items-baseline justify-between mb-3 pb-3 border-b border-outline-variant">
           <div className="flex items-baseline gap-1">
-            <span className="text-xl font-display font-extrabold text-foreground tracking-tight">
+            <span className="text-[length:var(--type-title-large)] font-bold tabular-nums text-on-surface">
               {fmtCurrency(product.price)}
             </span>
-            <span className="text-xs font-semibold text-foreground-secondary">
+            <span className="[font:var(--type-body-small)] text-on-surface-variant">
               /{product.unit}
             </span>
           </div>
 
           <div className="text-right">
-            <span className="text-xs font-medium text-foreground-secondary">
-              Min: <strong className="text-foreground font-semibold">{product.minimum_order} {product.unit}</strong>
+            <span className="[font:var(--type-body-small)] text-on-surface-variant">
+              Min:{' '}
+              <strong className="text-on-surface font-medium tabular-nums">
+                {product.minimum_order} {product.unit}
+              </strong>
             </span>
           </div>
         </div>
 
         {/* Engagement Stats & Crop Integration */}
-        <div className="flex items-center justify-between text-xs text-foreground-secondary mb-4">
+        <div className="flex items-center justify-between [font:var(--type-body-small)] text-on-surface-variant mb-4">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1 font-medium" title="Public Views">
-              <Eye className="h-3.5 w-3.5 text-foreground-muted" /> {product.views}
+            <span className="flex items-center gap-1 font-medium tabular-nums" title="Public Views">
+              <Icon name="visibility" size="sm" className="text-on-surface-variant" aria-hidden="true" />{' '}
+              {product.views}
             </span>
             {avgRating ? (
-              <span className="flex items-center gap-1 font-medium text-amber-500">
-                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+              <span className="flex items-center gap-1 font-medium text-warning tabular-nums">
+                <Icon name="star" filled size="sm" aria-hidden="true" />
                 {avgRating.toFixed(1)}
               </span>
             ) : (
-              <span className="text-foreground-muted text-[11px]">No reviews yet</span>
+              <span className="text-on-surface-variant">No reviews yet</span>
             )}
           </div>
 
@@ -173,17 +172,17 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
             <button
               type="button"
               onClick={() => onOpenStageUpdate(product.active_crop_growth_id!)}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline focus-ring rounded"
+              className="inline-flex items-center gap-1 [font:var(--type-label-medium)] text-primary hover:underline state focus-ring rounded-[var(--radius-xs)] px-1.5 py-0.5 cursor-pointer"
               title="Update Crop Growth Stage"
               aria-label={`Update crop growth stage for ${product.name}`}
             >
-              <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> Stage
+              <Icon name="trending_up" size="sm" aria-hidden="true" /> Stage
             </button>
           )}
         </div>
 
         {/* Footer Actions */}
-        <div className="mt-auto pt-3 border-t border-border-subtle flex items-center justify-between gap-2">
+        <div className="mt-auto pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
           {/* Availability Switch */}
           <div className="flex items-center gap-2">
             <Switch
@@ -192,68 +191,68 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
               disabled={isToggling}
               aria-label={`Toggle availability for ${product.name}`}
             />
-            <span className="text-xs font-semibold text-foreground-secondary">
+            <span className="[font:var(--type-label-medium)] text-on-surface-variant">
               {isToggling ? (
-                <span className="animate-spin inline-block text-[10px]">↻</span>
+                <Icon name="progress_activity" size="sm" className="animate-spin text-primary" />
               ) : product.is_available ? (
                 <span className="text-success font-medium">Live</span>
               ) : (
-                <span className="text-foreground-muted">Hidden</span>
+                <span className="text-on-surface-variant">Hidden</span>
               )}
             </span>
           </div>
 
           {/* Quick Action Button Group */}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <button
               type="button"
               onClick={() => onEdit(product)}
-              className="p-2 rounded-lg text-foreground-secondary hover:text-brand hover:bg-brand-muted/30 border border-transparent hover:border-brand/20 transition-colors focus-ring"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] text-on-surface-variant hover:text-primary hover:bg-primary-container/50 transition-colors state focus-ring touch-target cursor-pointer"
               title="Quick Adjust Pricing & Stock"
               aria-label={`Quick edit ${product.name}`}
             >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
+              <Icon name="edit" size="sm" aria-hidden="true" />
             </button>
 
             <Link
               to={`/dashboard/products/${product.slug}/edit`}
-              className="p-2 rounded-lg text-foreground-secondary hover:text-brand hover:bg-brand-muted/30 border border-transparent hover:border-brand/20 transition-colors focus-ring"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] text-on-surface-variant hover:text-primary hover:bg-primary-container/50 transition-colors state focus-ring touch-target"
               title="Full Edit Listing Specifications"
               aria-label={`Full edit ${product.name}`}
             >
-              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              <Icon name="tune" size="sm" aria-hidden="true" />
             </Link>
 
             {product.active_crop_growth_id ? (
               <Link
                 to="/farmer/crops"
-                className="p-2 rounded-lg text-foreground-secondary hover:text-success hover:bg-success-muted/30 border border-transparent hover:border-success/20 transition-colors focus-ring"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] text-on-surface-variant hover:text-success hover:bg-success-container/60 transition-colors state focus-ring touch-target"
                 title="Manage Crop Lifecycle"
                 aria-label={`Manage crop lifecycle for ${product.name}`}
               >
-                <Leaf className="h-4 w-4" aria-hidden="true" />
+                <Icon name="eco" size="sm" aria-hidden="true" />
               </Link>
             ) : null}
 
             <Link
               to={`/marketplace/${product.slug}`}
-              className="p-2 rounded-lg text-foreground-secondary hover:text-foreground hover:bg-surface-elevated border border-transparent hover:border-border-subtle transition-colors focus-ring"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/60 transition-colors state focus-ring touch-target"
               title="Preview on Public Marketplace"
               aria-label={`Preview ${product.name} on marketplace`}
               target="_blank"
               rel="noreferrer"
             >
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              <Icon name="north_east" size="sm" aria-hidden="true" />
             </Link>
 
             <button
               type="button"
               onClick={() => onDelete(product)}
-              className="p-2 rounded-lg text-danger hover:bg-danger-muted border border-transparent hover:border-danger/20 transition-colors focus-ring"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] text-error hover:bg-error-container/60 transition-colors state focus-ring touch-target cursor-pointer"
               title="Delete produce listing"
               aria-label={`Delete listing for ${product.name}`}
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <Icon name="delete" size="sm" aria-hidden="true" />
             </button>
           </div>
         </div>

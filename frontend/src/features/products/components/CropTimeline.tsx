@@ -1,5 +1,6 @@
-import { CheckCircle2, Circle, Clock } from 'lucide-react';
+import { Icon } from '@/components/ui';
 import type { CropStageHistory } from '@/types/crops';
+import { cn } from '@/lib/utils/cn';
 
 const STAGES = [
   'PLANTED',
@@ -20,32 +21,43 @@ export default function CropTimeline({ currentStage, history = [], className = '
   const currentIndex = STAGES.indexOf(currentStage);
 
   return (
-    <div className={`space-y-4 ${className}`}>
-      <h3 className="text-lg font-semibold text-gray-900">Crop Journey</h3>
-      <div className="relative border-l border-gray-200 ml-3 space-y-6">
+    <div className={cn('space-y-[var(--space-4)]', className)}>
+      <h3 className="[font:var(--type-title)] text-on-surface m-0">Crop Journey</h3>
+      <div className="relative border-l border-outline-variant ml-[var(--space-3)] space-y-[var(--space-6)]">
         {STAGES.map((stage, index) => {
           const isCompleted = index < currentIndex;
           const isCurrent = index === currentIndex;
-          
-          const historyEntry = history.find(h => h.current_stage === stage);
+
+          const historyEntry = history.find((h) => h.current_stage === stage);
 
           return (
-            <div key={stage} className="relative pl-6">
-              <div className="absolute -left-2.5 top-0.5 bg-white">
+            <div key={stage} className="relative pl-[var(--space-6)]">
+              <div className="absolute -left-2.5 top-0.5 bg-surface rounded-full flex items-center justify-center">
                 {isCompleted ? (
-                  <CheckCircle2 className="w-5 h-5 text-green-500" />
+                  <Icon name="check_circle" filled className="w-5 h-5 text-success" />
                 ) : isCurrent ? (
-                  <Clock className="w-5 h-5 text-blue-500 animate-pulse" />
+                  <span className="w-5 h-5 rounded-full bg-primary-container text-primary flex items-center justify-center">
+                    <Icon name="schedule" size="sm" className="w-4 h-4" />
+                  </span>
                 ) : (
-                  <Circle className="w-5 h-5 text-gray-300" />
+                  <Icon name="radio_button_unchecked" className="w-5 h-5 text-outline" />
                 )}
               </div>
               <div className="flex flex-col">
-                <span className={`text-sm font-medium ${isCurrent ? 'text-blue-700' : isCompleted ? 'text-gray-900' : 'text-gray-400'}`}>
+                <span
+                  className={cn(
+                    '[font:var(--type-label)]',
+                    isCurrent
+                      ? 'text-primary'
+                      : isCompleted
+                      ? 'text-on-surface'
+                      : 'text-on-surface-variant'
+                  )}
+                >
                   {stage.replace(/_/g, ' ')}
                 </span>
                 {historyEntry && (
-                  <span className="text-xs text-gray-500 mt-1">
+                  <span className="[font:var(--type-caption)] text-on-surface-variant mt-[var(--space-1)]">
                     {new Date(historyEntry.timestamp).toLocaleDateString()}
                   </span>
                 )}

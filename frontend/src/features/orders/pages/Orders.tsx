@@ -4,26 +4,18 @@ import { useSEO } from '@/hooks';
 import { useAuth } from '@/features/auth';
 import { orderService } from '@/features/orders';
 import { chatService } from '@/features/chat/services/chatService';
-import { OrderStatusBadge, Button, Badge, PageHeader, EmptyState } from '@/components/ui';
 import {
-  ShoppingBag,
-  Package,
-  ArrowRight,
-  Search,
-  Clock,
-  Truck,
-  MessageSquare,
-  Phone,
-  MapPin,
-  CreditCard,
-  Sprout,
-  Plus,
-  Check,
-  X,
-  TrendingUp,
-  Leaf,
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+  OrderStatusBadge,
+  QualityBadge,
+  Button,
+  Badge,
+  PageHeader,
+  EmptyState,
+  Icon,
+  Skeleton,
+  type IconName,
+} from '@/components/ui';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { Order } from '@/types';
 import { toast } from 'sonner';
 import { MEDIA_BASE_URL } from '@/config/env';
@@ -31,24 +23,31 @@ import { cn } from '@/lib/utils/cn';
 
 type FilterTab = 'all' | 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 
+const FILTER_TABS: FilterTab[] = ['all', 'pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+
 const OrdersSkeleton = () => (
-  <div className="space-y-4 py-2">
+  <div
+    role="status"
+    aria-busy="true"
+    aria-label="Loading orders"
+    className="space-y-[var(--space-4)] py-[var(--space-2)]"
+  >
     {[1, 2, 3].map((i) => (
       <div
         key={i}
-        className="rounded-2xl bg-surface border border-border-subtle p-6 space-y-4 shadow-xs animate-pulse"
+        className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-[var(--space-5)] min-[600px]:p-[var(--space-6)] space-y-[var(--space-4)] min-w-0"
       >
-        <div className="flex justify-between items-center pb-4 border-b border-border-subtle">
-          <div className="h-6 w-48 bg-surface-elevated rounded-md" />
-          <div className="h-6 w-24 bg-surface-elevated rounded-full" />
+        <div className="flex justify-between items-center pb-[var(--space-4)] border-b border-outline-variant gap-[var(--space-3)]">
+          <Skeleton rounded="sm" className="h-6 w-48 max-w-full" />
+          <Skeleton rounded="chip" className="h-6 w-24 shrink-0" />
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-2">
-          <div className="lg:col-span-4 h-32 bg-surface-elevated rounded-xl" />
-          <div className="lg:col-span-8 h-32 bg-surface-elevated rounded-xl" />
+        <div className="grid grid-cols-1 min-[840px]:grid-cols-12 gap-[var(--space-4)] py-[var(--space-2)]">
+          <Skeleton rounded="card" className="min-[840px]:col-span-4 h-32 w-full" />
+          <Skeleton rounded="card" className="min-[840px]:col-span-8 h-32 w-full" />
         </div>
-        <div className="flex justify-between items-center pt-3 border-t border-border-subtle">
-          <div className="h-8 w-32 bg-surface-elevated rounded-md" />
-          <div className="h-9 w-28 bg-surface-elevated rounded-xl" />
+        <div className="flex justify-between items-center pt-[var(--space-3)] border-t border-outline-variant gap-[var(--space-3)]">
+          <Skeleton rounded="sm" className="h-8 w-32" />
+          <Skeleton rounded="button" className="h-[var(--size-control-h)] w-36 shrink-0" />
         </div>
       </div>
     ))}
@@ -58,6 +57,7 @@ const OrdersSkeleton = () => (
 const Orders: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
   const isFarmer = user?.user_type === 'farmer';
 
   useSEO({
@@ -107,12 +107,15 @@ const Orders: React.FC = () => {
     };
   }, []);
 
-  const fmt = (n: string | number) =>
-    new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(typeof n === 'string' ? parseFloat(n) || 0 : n);
+  const fmt = useCallback(
+    (n: string | number) =>
+      new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0,
+      }).format(typeof n === 'string' ? parseFloat(n) || 0 : n),
+    []
+  );
 
   const fmtDate = (s: string) =>
     new Date(s).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -177,6 +180,46 @@ const Orders: React.FC = () => {
     return { total, pending, processing, revenue };
   }, [orders]);
 
+  const metricCards: {
+    label: string;
+    value: string | number;
+    icon: IconName;
+    valueClass: string;
+    toneClass: string;
+  }[] = useMemo(
+    () => [
+      {
+        label: 'Total Orders',
+        value: stats.total,
+        icon: 'shopping_bag',
+        valueClass: 'text-on-surface',
+        toneClass: 'bg-primary-container text-on-primary-container',
+      },
+      {
+        label: 'Needs Action',
+        value: stats.pending,
+        icon: 'schedule',
+        valueClass: 'text-warning',
+        toneClass: 'bg-warning-container text-warning',
+      },
+      {
+        label: 'Fulfilling',
+        value: stats.processing,
+        icon: 'local_shipping',
+        valueClass: 'text-primary',
+        toneClass: 'bg-secondary-container text-on-secondary-container',
+      },
+      {
+        label: 'Delivered Revenue',
+        value: fmt(stats.revenue),
+        icon: 'trending_up',
+        valueClass: 'text-success',
+        toneClass: 'bg-success-container text-success',
+      },
+    ],
+    [stats, fmt]
+  );
+
   // Tab counts
   const tabCounts = useMemo(() => {
     return {
@@ -218,7 +261,7 @@ const Orders: React.FC = () => {
   const detailUrlPrefix = isFarmer ? '/farmer/orders' : '/dashboard/orders';
 
   return (
-    <div className="w-full space-y-6 sm:space-y-8">
+    <div className="w-full min-w-0 space-y-[var(--space-6)] min-[600px]:space-y-[var(--space-8)]">
       {/* 1. Header with PageHeader Primitive */}
       <PageHeader
         title={isFarmer ? 'Received Orders' : 'My Orders'}
@@ -228,173 +271,131 @@ const Orders: React.FC = () => {
             : 'Track your Farmket farm-to-table purchases, monitor live fulfillment milestones, and review your order history.'
         }
         badge={
-          <Badge variant={isFarmer ? 'brand' : 'default'} className="font-bold">
+          <Badge variant={isFarmer ? 'brand' : 'default'} size="sm" autoIcon={false}>
             {isFarmer ? 'Farmer Portal' : 'Buyer Account'}
           </Badge>
         }
         actions={
-          <div className="flex items-center gap-2.5">
-            {isFarmer ? (
-              <Link to="/farmer/crops">
-                <Button variant="outline" size="sm" className="gap-2 h-10 rounded-xl font-semibold">
-                  <Sprout className="h-4 w-4 text-brand" />
-                  <span>Crop Lifecycles</span>
-                </Button>
-              </Link>
-            ) : (
-              <Link to="/marketplace">
-                <Button variant="brand" size="sm" className="gap-2 h-10 rounded-xl font-bold shadow-xs">
-                  <ShoppingBag className="h-4 w-4" />
-                  <span>Browse Marketplace</span>
-                </Button>
-              </Link>
-            )}
-          </div>
+          isFarmer ? (
+            <Link
+              to="/farmer/crops"
+              className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline bg-transparent text-primary [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
+            >
+              <Icon name="eco" size="sm" />
+              <span>Crop Lifecycles</span>
+            </Link>
+          ) : (
+            <Link
+              to="/marketplace"
+              className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-primary text-on-primary [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
+            >
+              <Icon name="shopping_bag" size="sm" />
+              <span>Browse Marketplace</span>
+            </Link>
+          )
         }
       />
 
       {/* 2. Farmer Performance Metric Cards */}
       {isFarmer && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl bg-surface border border-border-subtle p-4 sm:p-5 shadow-xs flex items-center justify-between"
-          >
-            <div>
-              <p className="text-[11px] font-bold text-muted uppercase tracking-wider mb-1">
-                Total Orders
-              </p>
-              <p className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tabular-nums">
-                {stats.total}
-              </p>
-            </div>
-            <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-surface-elevated border border-border-subtle flex items-center justify-center text-brand shadow-2xs shrink-0">
-              <ShoppingBag className="h-5 w-5" />
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.04 }}
-            className="rounded-2xl bg-surface border border-border-subtle p-4 sm:p-5 shadow-xs flex items-center justify-between"
-          >
-            <div>
-              <p className="text-[11px] font-bold text-muted uppercase tracking-wider mb-1">
-                Needs Action
-              </p>
-              <p className="text-2xl sm:text-3xl font-display font-extrabold text-warning tabular-nums">
-                {stats.pending}
-              </p>
-            </div>
-            <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-warning-muted text-warning flex items-center justify-center shadow-2xs shrink-0">
-              <Clock className="h-5 w-5" />
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08 }}
-            className="rounded-2xl bg-surface border border-border-subtle p-4 sm:p-5 shadow-xs flex items-center justify-between"
-          >
-            <div>
-              <p className="text-[11px] font-bold text-muted uppercase tracking-wider mb-1">
-                Fulfilling
-              </p>
-              <p className="text-2xl sm:text-3xl font-display font-extrabold text-info tabular-nums">
-                {stats.processing}
-              </p>
-            </div>
-            <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-info-muted text-info flex items-center justify-center shadow-2xs shrink-0">
-              <Truck className="h-5 w-5" />
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.12 }}
-            className="rounded-2xl bg-surface border border-border-subtle p-4 sm:p-5 shadow-xs flex items-center justify-between"
-          >
-            <div>
-              <p className="text-[11px] font-bold text-muted uppercase tracking-wider mb-1">
-                Delivered Revenue
-              </p>
-              <p className="text-2xl sm:text-3xl font-display font-extrabold text-success tabular-nums">
-                {fmt(stats.revenue)}
-              </p>
-            </div>
-            <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-success-muted text-success flex items-center justify-center shadow-2xs shrink-0">
-              <TrendingUp className="h-5 w-5" />
-            </div>
-          </motion.div>
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)]">
+          {metricCards.map((card, idx) => (
+            <motion.div
+              key={card.label}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={shouldReduceMotion ? { duration: 0 } : { delay: idx * 0.04, duration: 0.2 }}
+              className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-[var(--space-4)] min-[600px]:p-[var(--space-5)] flex items-center justify-between gap-[var(--space-3)] min-w-0"
+            >
+              <div className="min-w-0">
+                <p className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider mb-[var(--space-1)] m-0">
+                  {card.label}
+                </p>
+                <p className={cn('[font:var(--type-headline)] tabular-nums m-0 truncate', card.valueClass)}>
+                  {card.value}
+                </p>
+              </div>
+              <div
+                className={cn(
+                  'h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-full flex items-center justify-center shrink-0',
+                  card.toneClass
+                )}
+              >
+                <Icon name={card.icon} size="sm" />
+              </div>
+            </motion.div>
+          ))}
         </div>
       )}
 
-      {/* 3. Filter Tabs & Search Controls */}
-      <div className="space-y-3 pt-1">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          {/* Status Segmented Tabs */}
-          <div
-            role="tablist"
-            aria-label="Order status filter"
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-xs"
-          >
-            {(['all', 'pending', 'processing', 'shipped', 'delivered', 'cancelled'] as FilterTab[]).map(
-              (tab) => {
-                const isActive = activeTab === tab;
-                return (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveTab(tab)}
-                    className={cn(
-                      'px-3.5 py-1.5 rounded-full font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer shrink-0 border',
-                      isActive
-                        ? 'bg-brand text-on-brand border-brand shadow-xs'
-                        : 'bg-surface text-foreground-secondary border-border-strong hover:bg-surface-elevated hover:text-foreground'
-                    )}
-                  >
-                    <span className="capitalize">{tab}</span>
-                    <span
-                      className={cn(
-                        'px-1.5 py-0.2 text-[10px] rounded-full font-bold',
-                        isActive ? 'bg-black/15 text-white' : 'bg-surface-elevated text-muted'
-                      )}
-                    >
-                      {tabCounts[tab]}
-                    </span>
-                  </button>
-                );
-              }
-            )}
-          </div>
+      {/* 3. Filter Chips & Search Controls */}
+      <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-center justify-between gap-[var(--space-3)]">
+        {/* Status Filter Chips */}
+        <div
+          role="tablist"
+          aria-label="Order status filter"
+          className="flex items-center gap-[var(--space-2)] overflow-x-auto py-[var(--space-2)] custom-scrollbar select-none min-w-0"
+        >
+          {FILTER_TABS.map((tab) => {
+            const isActive = activeTab === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab)}
+                className={cn(
+                  'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] [font:var(--type-label)] whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target cursor-pointer',
+                  isActive
+                    ? 'bg-secondary-container text-on-secondary-container border-transparent'
+                    : 'bg-surface text-on-surface-variant border-outline hover:text-on-surface'
+                )}
+              >
+                <span className="capitalize">{tab}</span>
+                <span
+                  className={cn(
+                    'inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full [font:var(--type-caption)] font-medium tabular-nums',
+                    isActive
+                      ? 'bg-primary text-on-primary'
+                      : 'bg-surface-variant text-on-surface-variant'
+                  )}
+                >
+                  {tabCounts[tab]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-          {/* Search Box */}
-          <div className="relative w-full sm:w-80 shrink-0">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none" />
-            <input
-              type="text"
-              placeholder={isFarmer ? 'Search buyer, order #, crop...' : 'Search by order # or product...'}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-surface border border-border-strong rounded-xl text-foreground placeholder-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all shadow-2xs"
-            />
-            {searchQuery && (
+        {/* Search Input (Contract Search Bar 48dp / pill) */}
+        <div className="relative w-full min-[840px]:w-80 shrink-0">
+          <div
+            className="pointer-events-none absolute left-[var(--space-4)] top-1/2 -translate-y-1/2 text-on-surface-variant flex items-center justify-center"
+            aria-hidden="true"
+          >
+            <Icon name="search" size="sm" />
+          </div>
+          <input
+            type="text"
+            aria-label="Search orders"
+            placeholder={isFarmer ? 'Search buyer, order #, crop...' : 'Search by order # or product...'}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full h-[var(--size-search-h)] pl-11 pr-11 [font:var(--type-body)] bg-surface-container border border-outline rounded-[var(--radius-search)] text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
+          />
+          {searchQuery && (
+            <div className="absolute right-2 top-1/2 -translate-y-1/2">
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-foreground rounded-full"
+                className="relative h-8 w-8 rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface state focus-ring touch-target cursor-pointer"
                 aria-label="Clear search"
               >
-                <X className="w-3.5 h-3.5" />
+                <Icon name="close" size="sm" />
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -403,7 +404,7 @@ const Orders: React.FC = () => {
         <OrdersSkeleton />
       ) : filteredOrders.length === 0 ? (
         <EmptyState
-          icon={<Package className="h-10 w-10 text-muted" />}
+          icon={<Icon name="inventory_2" className="w-12 h-12" />}
           iconVariant="neutral"
           title={activeTab !== 'all' ? `No ${activeTab} orders` : 'No orders found'}
           description={
@@ -420,271 +421,268 @@ const Orders: React.FC = () => {
               ? {
                   label: 'Add Products to Sell',
                   onClick: () => navigate('/dashboard/products/new'),
-                  icon: <Plus className="w-4 h-4" />,
+                  icon: <Icon name="add" size="sm" />,
                 }
               : {
                   label: 'Start Shopping',
                   onClick: () => navigate('/marketplace'),
-                  icon: <ShoppingBag className="w-4 h-4" />,
+                  icon: <Icon name="shopping_bag" size="sm" />,
                 }
           }
-          className="max-w-md mx-auto py-16"
+          className="max-w-md mx-auto py-[var(--space-16)]"
         />
       ) : (
-        <div className="space-y-4">
-          <AnimatePresence mode="popLayout">
-            {filteredOrders.map((order, index) => {
-              const buyer = order.buyer_details;
+        <div className="space-y-[var(--space-4)]">
+          {filteredOrders.map((order, index) => {
+            const buyer = order.buyer_details;
 
-              return (
-                <motion.div
-                  key={order.id}
-                  layout
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ delay: index * 0.03, duration: 0.25 }}
-                  className="rounded-2xl bg-surface border border-border-subtle p-5 sm:p-6 hover:shadow-md hover:border-brand/40 transition-all duration-200 relative group overflow-hidden shadow-xs"
-                >
-                  {/* Top Bar: Order ID, Date, Relative time & Status */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border-subtle">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center font-bold shrink-0">
-                        <ShoppingBag className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <Link
-                            to={`${detailUrlPrefix}/${order.id}`}
-                            className="text-base font-bold text-foreground hover:text-brand transition-colors font-display"
-                          >
-                            {order.order_number ?? `ORD-${String(order.id).padStart(4, '0')}`}
-                          </Link>
-                          <span className="text-[11px] font-semibold text-muted bg-surface-elevated px-2 py-0.5 rounded-full border border-border-subtle">
-                            {getRelativeTime(order.created_at)}
-                          </span>
-                        </div>
-                        <p className="text-xs text-muted mt-0.5 font-medium">
-                          Placed on {fmtDate(order.created_at)}
-                        </p>
-                      </div>
+            return (
+              <motion.div
+                key={order.id}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={shouldReduceMotion ? { duration: 0 } : { delay: index * 0.03, duration: 0.2 }}
+                className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-[var(--space-4)] min-[600px]:p-[var(--space-6)] hover:border-outline transition-colors duration-[var(--motion-fast)] relative group overflow-hidden min-w-0"
+              >
+                {/* Top Bar: Order ID, Date, Relative time & Status */}
+                <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-3)] pb-[var(--space-4)] border-b border-outline-variant">
+                  <div className="flex items-center gap-[var(--space-3)] min-w-0">
+                    <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                      <Icon name="shopping_bag" size="sm" />
                     </div>
-
-                    <div className="flex items-center gap-3 self-start sm:self-center">
-                      <OrderStatusBadge status={order.status} />
-                    </div>
-                  </div>
-
-                  {/* Body Grid: Buyer Info (for Farmer) + Order Items */}
-                  <div className="py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-                    {/* Buyer Information Section (if Farmer) */}
-                    {isFarmer && (
-                      <div className="lg:col-span-4 rounded-xl bg-surface-elevated/50 border border-border-subtle p-4 flex flex-col justify-between">
-                        <div>
-                          <div className="flex items-center justify-between mb-3">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                              Buyer Details
-                            </span>
-                            {buyer && (
-                              <button
-                                type="button"
-                                onClick={(e) => handleStartChat(buyer.id, e)}
-                                className="text-xs font-semibold text-brand hover:underline flex items-center gap-1 cursor-pointer"
-                              >
-                                <MessageSquare className="h-3.5 w-3.5" /> Message
-                              </button>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 rounded-full bg-brand/10 border border-brand/20 flex items-center justify-center font-bold text-brand text-sm overflow-hidden shrink-0">
-                              {buyer?.profile_picture ? (
-                                <img
-                                  src={resolveImg(buyer.profile_picture) || ''}
-                                  alt={buyer.full_name}
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                (buyer?.full_name || buyer?.username || 'B').charAt(0).toUpperCase()
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs sm:text-sm font-bold text-foreground truncate">
-                                {buyer?.full_name || buyer?.username || `Buyer #${order.buyer}`}
-                              </p>
-                              {buyer?.company_name && (
-                                <p className="text-xs text-muted truncate">{buyer.company_name}</p>
-                              )}
-                              <p className="text-[11px] text-muted truncate">
-                                @{buyer?.username || 'buyer'}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Buyer Contact / Address summary */}
-                          <div className="mt-3 space-y-1.5 text-xs text-foreground-secondary border-t border-border-subtle pt-2.5">
-                            {buyer?.phone_number && (
-                              <div className="flex items-center gap-2">
-                                <Phone className="h-3.5 w-3.5 text-muted shrink-0" />
-                                <span className="truncate">{buyer.phone_number}</span>
-                              </div>
-                            )}
-                            {order.delivery_address && (
-                              <div className="flex items-start gap-2">
-                                <MapPin className="h-3.5 w-3.5 text-muted shrink-0 mt-0.5" />
-                                <span className="line-clamp-2 leading-tight">{order.delivery_address}</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {order.notes && (
-                          <div className="mt-3 p-2 rounded-lg bg-surface border border-border-subtle text-[11px] text-foreground-secondary">
-                            <span className="font-semibold text-foreground">Note: </span>
-                            {order.notes}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Ordered Items List */}
-                    <div className={isFarmer ? 'lg:col-span-8' : 'lg:col-span-12'}>
-                      <div className="space-y-2.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                          Ordered Harvest Items ({order.items.length})
-                        </span>
-
-                        <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle bg-surface-elevated/30 overflow-hidden">
-                          {order.items.map((item) => {
-                            const productImg = item.product_details?.images?.[0]?.image;
-                            const isPrebooking = item.is_prebooking;
-
-                            return (
-                              <div
-                                key={item.id}
-                                className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface-elevated/40 transition-colors"
-                              >
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <div className="h-12 w-12 rounded-lg bg-surface border border-border-subtle overflow-hidden flex items-center justify-center shrink-0">
-                                    {productImg ? (
-                                      <img
-                                        src={resolveImg(productImg) || ''}
-                                        alt={item.product_name}
-                                        className="h-full w-full object-cover"
-                                        loading="lazy"
-                                      />
-                                    ) : (
-                                      <Package className="h-6 w-6 text-muted" />
-                                    )}
-                                  </div>
-                                  <div className="min-w-0">
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                      <p className="text-xs sm:text-sm font-bold text-foreground truncate">
-                                        {item.product_name || `Product #${item.product}`}
-                                      </p>
-                                      {isPrebooking && (
-                                        <Badge variant="submitted" size="sm" className="font-bold">
-                                          Pre-booking
-                                        </Badge>
-                                      )}
-                                      {item.product_details?.is_organic && (
-                                        <Badge variant="success" size="sm" icon={<Leaf className="w-3 h-3 stroke-[2.2]" />} className="font-bold">
-                                          Organic
-                                        </Badge>
-                                      )}
-                                    </div>
-                                    <p className="text-xs text-muted mt-0.5">
-                                      Qty:{' '}
-                                      <strong className="text-foreground">{item.quantity}</strong> ×{' '}
-                                      {fmt(item.price_at_purchase || item.price)}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                {/* Item Status & Fast Action for Farmer */}
-                                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                                  <div className="text-right">
-                                    <p className="text-xs sm:text-sm font-bold text-foreground tabular-nums">
-                                      {fmt(
-                                        item.subtotal ||
-                                          item.quantity *
-                                            parseFloat(item.price_at_purchase || item.price || '0')
-                                      )}
-                                    </p>
-                                    <span className="text-[11px] capitalize text-muted">
-                                      Status: <strong className="text-foreground">{item.status}</strong>
-                                    </span>
-                                  </div>
-
-                                  {isFarmer && item.status === 'pending' && (
-                                    <Button
-                                      size="sm"
-                                      variant="brand"
-                                      isLoading={updatingItemId === item.id}
-                                      onClick={(e) => handleItemTransition(item.id, 'processing', e)}
-                                      leftIcon={<Check className="h-3.5 w-3.5" />}
-                                      className="rounded-xl font-bold shadow-xs h-8 text-xs"
-                                    >
-                                      Accept
-                                    </Button>
-                                  )}
-
-                                  {isFarmer && item.status === 'processing' && (
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      isLoading={updatingItemId === item.id}
-                                      onClick={(e) => handleItemTransition(item.id, 'shipped', e)}
-                                      leftIcon={<Truck className="h-3.5 w-3.5 text-brand" />}
-                                      className="rounded-xl font-semibold hover:bg-brand hover:text-brand-foreground hover:border-brand h-8 text-xs"
-                                    >
-                                      Ship
-                                    </Button>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Footer Bar: Total Amount, Payment Method, View Details Link */}
-                  <div className="pt-4 border-t border-border-subtle flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                      <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                          {isFarmer ? 'Total Earnings' : 'Order Total'}
-                        </p>
-                        <p className="text-xl sm:text-2xl font-display font-extrabold text-foreground mt-0.5 tabular-nums">
-                          {fmt(order.total_amount)}
-                        </p>
-                      </div>
-                      <div className="h-8 w-px bg-border-subtle hidden sm:block" />
-                      <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted font-medium">
-                        <CreditCard className="h-4 w-4 text-muted" />
-                        <span className="uppercase font-semibold">{order.payment_method || 'COD'}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <Link to={`${detailUrlPrefix}/${order.id}`} className="w-full sm:w-auto">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                          className="w-full sm:w-auto rounded-xl font-semibold group-hover:border-brand group-hover:text-brand transition-colors h-10 px-4"
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+                        <Link
+                          to={`${detailUrlPrefix}/${order.id}`}
+                          className="[font:var(--type-subtitle)] text-on-surface hover:text-primary transition-colors focus-ring rounded-[var(--radius-xs)]"
                         >
-                          View Full Details
-                        </Button>
-                      </Link>
+                          {order.order_number ?? `ORD-${String(order.id).padStart(4, '0')}`}
+                        </Link>
+                        <span className="[font:var(--type-caption)] font-medium text-on-surface-variant bg-surface-container px-[var(--space-2)] py-0.5 rounded-[var(--radius-chip)] border border-outline-variant">
+                          {getRelativeTime(order.created_at)}
+                        </span>
+                      </div>
+                      <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5 mb-0">
+                        Placed on {fmtDate(order.created_at)}
+                      </p>
                     </div>
                   </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
+
+                  <div className="flex items-center gap-[var(--space-3)] self-start min-[600px]:self-center shrink-0">
+                    <OrderStatusBadge status={order.status} />
+                  </div>
+                </div>
+
+                {/* Body Grid: Buyer Info (for Farmer) + Order Items */}
+                <div className="py-[var(--space-5)] grid grid-cols-1 min-[840px]:grid-cols-12 gap-[var(--space-5)]">
+                  {/* Buyer Information Section (if Farmer) */}
+                  {isFarmer && (
+                    <div className="min-[840px]:col-span-4 rounded-[var(--radius-panel)] bg-surface-container border border-outline-variant p-[var(--space-4)] flex flex-col justify-between gap-[var(--space-3)] min-w-0">
+                      <div>
+                        <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-3)]">
+                          <span className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-on-surface-variant">
+                            Buyer Details
+                          </span>
+                          {buyer && (
+                            <Button
+                              type="button"
+                              variant="text"
+                              size="sm"
+                              onClick={(e) => handleStartChat(buyer.id, e)}
+                              leftIcon={<Icon name="chat" className="w-3.5 h-3.5" />}
+                              className="min-h-8 h-8 px-[var(--space-2)]"
+                            >
+                              Message
+                            </Button>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-[var(--space-3)] min-w-0">
+                          <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-full bg-primary-container text-on-primary-container border border-outline-variant flex items-center justify-center [font:var(--type-label)] overflow-hidden shrink-0">
+                            {buyer?.profile_picture ? (
+                              <img
+                                src={resolveImg(buyer.profile_picture) || ''}
+                                alt={buyer.full_name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              (buyer?.full_name || buyer?.username || 'B').charAt(0).toUpperCase()
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="[font:var(--type-label)] text-on-surface truncate m-0">
+                              {buyer?.full_name || buyer?.username || `Buyer #${order.buyer}`}
+                            </p>
+                            {buyer?.company_name && (
+                              <p className="[font:var(--type-caption)] text-on-surface-variant truncate m-0">
+                                {buyer.company_name}
+                              </p>
+                            )}
+                            <p className="[font:var(--type-caption)] text-on-surface-variant truncate m-0">
+                              @{buyer?.username || 'buyer'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Buyer Contact / Address summary */}
+                        <div className="mt-[var(--space-3)] space-y-1.5 [font:var(--type-caption)] text-on-surface-variant border-t border-outline-variant pt-[var(--space-3)]">
+                          {buyer?.phone_number && (
+                            <div className="flex items-center gap-[var(--space-2)]">
+                              <Icon name="call" className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{buyer.phone_number}</span>
+                            </div>
+                          )}
+                          {order.delivery_address && (
+                            <div className="flex items-start gap-[var(--space-2)]">
+                              <Icon name="location_on" className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                              <span className="line-clamp-2">{order.delivery_address}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {order.notes && (
+                        <div className="p-[var(--space-2)] rounded-[var(--radius-sm)] bg-surface border border-outline-variant [font:var(--type-caption)] text-on-surface-variant">
+                          <span className="font-medium text-on-surface">Note: </span>
+                          {order.notes}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Ordered Items List */}
+                  <div className={cn(isFarmer ? 'min-[840px]:col-span-8' : 'min-[840px]:col-span-12', 'min-w-0')}>
+                    <div className="space-y-[var(--space-2)]">
+                      <span className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-on-surface-variant">
+                        Ordered Harvest Items ({order.items.length})
+                      </span>
+
+                      <div className="divide-y divide-outline-variant rounded-[var(--radius-panel)] border border-outline-variant bg-surface overflow-hidden">
+                        {order.items.map((item) => {
+                          const productImg = item.product_details?.images?.[0]?.image;
+                          const isPrebooking = item.is_prebooking;
+
+                          return (
+                            <div
+                              key={item.id}
+                              className="p-[var(--space-3)] min-[600px]:p-[var(--space-4)] flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-3)] hover:bg-surface-container transition-colors"
+                            >
+                              <div className="flex items-center gap-[var(--space-3)] min-w-0">
+                                <div className="h-12 w-12 rounded-[var(--radius-sm)] bg-surface-container border border-outline-variant overflow-hidden flex items-center justify-center shrink-0">
+                                  {productImg ? (
+                                    <img
+                                      src={resolveImg(productImg) || ''}
+                                      alt={item.product_name}
+                                      className="h-full w-full object-cover"
+                                      loading="lazy"
+                                    />
+                                  ) : (
+                                    <Icon name="inventory_2" className="text-on-surface-variant" />
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-[var(--space-2)] flex-wrap">
+                                    <p className="[font:var(--type-label)] text-on-surface truncate m-0">
+                                      {item.product_name || `Product #${item.product}`}
+                                    </p>
+                                    {isPrebooking && (
+                                      <Badge variant="submitted" size="sm" autoIcon={false}>
+                                        Pre-booking
+                                      </Badge>
+                                    )}
+                                    <QualityBadge isOrganic={Boolean(item.product_details?.is_organic)} />
+                                  </div>
+                                  <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5 mb-0">
+                                    Qty:{' '}
+                                    <strong className="font-medium text-on-surface">
+                                      {item.quantity}
+                                    </strong>{' '}
+                                    × {fmt(item.price_at_purchase || item.price)}
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* Item Status & Fast Action for Farmer */}
+                              <div className="flex items-center justify-between min-[600px]:justify-end gap-[var(--space-3)] shrink-0">
+                                <div className="min-[600px]:text-right">
+                                  <p className="[font:var(--type-label)] text-on-surface tabular-nums m-0">
+                                    {fmt(
+                                      item.subtotal ||
+                                        item.quantity *
+                                          parseFloat(item.price_at_purchase || item.price || '0')
+                                    )}
+                                  </p>
+                                  <span className="[font:var(--type-caption)] capitalize text-on-surface-variant">
+                                    Status:{' '}
+                                    <strong className="font-medium text-on-surface">
+                                      {item.status}
+                                    </strong>
+                                  </span>
+                                </div>
+
+                                {isFarmer && item.status === 'pending' && (
+                                  <Button
+                                    size="sm"
+                                    variant="primary"
+                                    isLoading={updatingItemId === item.id}
+                                    onClick={(e) => handleItemTransition(item.id, 'processing', e)}
+                                    leftIcon={<Icon name="check" size="sm" />}
+                                  >
+                                    Accept
+                                  </Button>
+                                )}
+
+                                {isFarmer && item.status === 'processing' && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    isLoading={updatingItemId === item.id}
+                                    onClick={(e) => handleItemTransition(item.id, 'shipped', e)}
+                                    leftIcon={<Icon name="local_shipping" size="sm" />}
+                                  >
+                                    Ship
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer Bar: Total Amount, Payment Method, View Details Link */}
+                <div className="pt-[var(--space-4)] border-t border-outline-variant flex flex-col min-[600px]:flex-row items-stretch min-[600px]:items-center justify-between gap-[var(--space-4)]">
+                  <div className="flex items-center gap-[var(--space-4)]">
+                    <div>
+                      <p className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-on-surface-variant m-0">
+                        {isFarmer ? 'Total Earnings' : 'Order Total'}
+                      </p>
+                      <p className="[font:var(--type-headline)] text-on-surface mt-0.5 mb-0 tabular-nums">
+                        {fmt(order.total_amount)}
+                      </p>
+                    </div>
+                    <div className="h-8 w-px bg-outline-variant hidden min-[600px]:block" />
+                    <div className="hidden min-[600px]:flex items-center gap-1.5 [font:var(--type-caption)] text-on-surface-variant font-medium">
+                      <Icon name="credit_card" size="sm" />
+                      <span className="uppercase font-medium">{order.payment_method || 'COD'}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-[var(--space-3)]">
+                    <Link
+                      to={`${detailUrlPrefix}/${order.id}`}
+                      className="relative inline-flex items-center justify-center gap-[var(--space-2)] w-full min-[600px]:w-auto min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline bg-transparent text-primary group-hover:border-primary [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
+                    >
+                      <span>View Full Details</span>
+                      <Icon name="arrow_forward" size="sm" />
+                    </Link>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       )}
     </div>

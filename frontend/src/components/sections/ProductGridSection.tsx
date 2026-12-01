@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight, Sparkles } from 'lucide-react';
 import { ProductCard } from '@/features/products';
-import { motion, type Variants } from 'framer-motion';
+import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import { Icon } from '@/components/ui';
 import type { Product } from '@/types';
 
 interface ProductGridSectionProps {
@@ -15,48 +15,72 @@ const containerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.1 }
-  }
+    transition: { staggerChildren: 0.08 },
+  },
 };
 
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 10 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } }
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.35, ease: 'easeOut' },
+  },
 };
 
-export const ProductGridSection = ({ title, products, onAddToCart, badge = "Trending" }: ProductGridSectionProps) => {
+export const ProductGridSection = ({
+  title,
+  products,
+  onAddToCart,
+  badge = 'Trending',
+}: ProductGridSectionProps) => {
+  const shouldReduceMotion = useReducedMotion();
+  const titleWords = title.split(' ');
+  const firstWord = titleWords[0];
+  const restWords = titleWords.slice(1).join(' ');
+
   return (
-    <section className="relative w-full">
-      <motion.div 
-        initial={{ opacity: 0, y: 10 }}
+    <section className="relative w-full min-w-0">
+      <motion.div
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-50px" }}
-        transition={{ duration: 0.6 }}
-        className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6"
+        viewport={{ once: true, margin: '-50px' }}
+        transition={{ duration: shouldReduceMotion ? 0 : 0.4 }}
+        className="flex flex-col min-[600px]:flex-row min-[600px]:items-end justify-between mb-[var(--space-8)] gap-[var(--space-4)]"
       >
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-border-strong mb-4 shadow-sm">
-            <Sparkles className="w-3.5 h-3.5 text-accent-orange" />
-            <span className="text-[10px] font-semibold text-foreground-secondary uppercase tracking-widest">{badge}</span>
+        <div className="min-w-0">
+          <div className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container [font:var(--type-label)] mb-[var(--space-3)]">
+            <Icon name="auto_awesome" size="sm" />
+            <span>{badge}</span>
           </div>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-display font-black tracking-tight text-foreground">
-            {title.split(' ')[0]} <span className="text-accent-orange">{title.split(' ').slice(1).join(' ')}</span>
+          <h2 className="[font:var(--type-headline)] text-on-surface m-0">
+            {firstWord}{' '}
+            {restWords && <span className="text-primary">{restWords}</span>}
           </h2>
         </div>
-        <Link to="/marketplace" className="group rounded-full bg-surface border border-border-strong px-5 py-2.5 text-sm font-bold text-foreground transition-all hover:bg-state-hover flex items-center gap-2 self-start md:self-auto shadow-sm">
-          View All <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+
+        <Link
+          to="/marketplace"
+          className="state touch-target focus-ring self-start min-[600px]:self-auto inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline [font:var(--type-label)] text-primary whitespace-nowrap shrink-0"
+        >
+          <span>View All</span>
+          <Icon name="chevron_right" size="sm" />
         </Link>
       </motion.div>
-      
-      <motion.div 
-        variants={containerVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, margin: "-50px" }}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6"
+
+      <motion.div
+        variants={shouldReduceMotion ? undefined : containerVariants}
+        initial={shouldReduceMotion ? undefined : 'hidden'}
+        whileInView={shouldReduceMotion ? undefined : 'visible'}
+        viewport={{ once: true, margin: '-50px' }}
+        className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 min-[1200px]:grid-cols-4 gap-[var(--space-4)]"
       >
         {products.map((p) => (
-          <motion.div key={p.id} variants={itemVariants} className="h-full">
+          <motion.div
+            key={p.id}
+            variants={shouldReduceMotion ? undefined : itemVariants}
+            className="h-full min-w-0"
+          >
             <ProductCard product={p} onAddToCart={onAddToCart} hideAddToCart={true} />
           </motion.div>
         ))}

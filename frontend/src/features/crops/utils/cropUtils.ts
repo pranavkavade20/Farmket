@@ -26,7 +26,7 @@ export function getHarvestTiming(
       : 'Harvested';
     return {
       label: `Harvested on ${dateFormatted}`,
-      badgeClass: 'text-success bg-success-muted border-success/20',
+      badgeClass: 'text-success bg-success-container border-outline-variant',
       daysRemaining: 0,
       isOverdue: false,
       isToday: false,
@@ -38,7 +38,7 @@ export function getHarvestTiming(
   if (!expectedDateStr) {
     return {
       label: 'Date not set',
-      badgeClass: 'text-muted bg-surface-elevated border-border-subtle',
+      badgeClass: 'text-on-surface-variant bg-surface-container border-outline-variant',
       daysRemaining: 999,
       isOverdue: false,
       isToday: false,
@@ -65,7 +65,7 @@ export function getHarvestTiming(
   if (diffDays === 0) {
     return {
       label: 'Harvest today',
-      badgeClass: 'text-warning bg-warning-muted border-warning/30 font-semibold animate-pulse',
+      badgeClass: 'text-warning bg-warning-container border-warning/30 font-semibold',
       daysRemaining: 0,
       isOverdue: false,
       isToday: true,
@@ -78,7 +78,7 @@ export function getHarvestTiming(
     const overdueDays = Math.abs(diffDays);
     return {
       label: `Harvest overdue by ${overdueDays} ${overdueDays === 1 ? 'day' : 'days'}`,
-      badgeClass: 'text-danger bg-danger-muted border-danger/30 font-semibold',
+      badgeClass: 'text-error bg-error-container border-error/30 font-semibold',
       daysRemaining: diffDays,
       isOverdue: true,
       isToday: false,
@@ -90,7 +90,7 @@ export function getHarvestTiming(
   if (diffDays <= 7) {
     return {
       label: `${diffDays} ${diffDays === 1 ? 'day' : 'days'} remaining`,
-      badgeClass: 'text-warning bg-warning-muted border-warning/30 font-semibold',
+      badgeClass: 'text-warning bg-warning-container border-warning/30 font-semibold',
       daysRemaining: diffDays,
       isOverdue: false,
       isToday: false,
@@ -101,7 +101,7 @@ export function getHarvestTiming(
 
   return {
     label: `${diffDays} days remaining`,
-    badgeClass: 'text-foreground-secondary bg-surface-elevated border-border-subtle',
+    badgeClass: 'text-on-surface-variant bg-surface-container border-outline-variant',
     daysRemaining: diffDays,
     isOverdue: false,
     isToday: false,
@@ -164,7 +164,7 @@ export function getCropAttentionItems(crops: CropGrowth[] = []): AttentionItem[]
         title: cropName,
         subtitle: `${pendingReservations.length} buyer ${pendingReservations.length === 1 ? 'reservation' : 'reservations'} waiting for your approval`,
         badgeLabel: `${pendingReservations.length} Pending`,
-        badgeClass: 'text-warning bg-warning-muted border-warning/30',
+        badgeClass: 'text-warning bg-warning-container border-warning/30',
         actionType: 'VIEW_RESERVATIONS',
       });
       return;
@@ -179,7 +179,7 @@ export function getCropAttentionItems(crops: CropGrowth[] = []): AttentionItem[]
         title: cropName,
         subtitle: `Expected harvest date passed (${timing.formattedDate}). Advance stage or update harvest date.`,
         badgeLabel: timing.label,
-        badgeClass: 'text-danger bg-danger-muted border-danger/30',
+        badgeClass: 'text-error bg-error-container border-error/30',
         actionType: 'UPDATE_STAGE',
       });
       return;
@@ -196,7 +196,7 @@ export function getCropAttentionItems(crops: CropGrowth[] = []): AttentionItem[]
           ? 'Harvest expected today! Update stage when harvest begins.'
           : `Harvest expected in ${timing.daysRemaining} days (${timing.formattedDate}).`,
         badgeLabel: timing.label,
-        badgeClass: 'text-warning bg-warning-muted border-warning/30',
+        badgeClass: 'text-warning bg-warning-container border-warning/30',
         actionType: 'UPDATE_STAGE',
       });
       return;
@@ -211,7 +211,7 @@ export function getCropAttentionItems(crops: CropGrowth[] = []): AttentionItem[]
         title: cropName,
         subtitle: 'Crop is near harvest. Prepare packing and update stage once harvested.',
         badgeLabel: 'Harvest Ready',
-        badgeClass: 'text-warning bg-warning-muted border-warning/30',
+        badgeClass: 'text-warning bg-warning-container border-warning/30',
         actionType: 'UPDATE_STAGE',
       });
     }

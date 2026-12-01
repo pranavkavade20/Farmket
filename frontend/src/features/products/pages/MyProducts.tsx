@@ -12,24 +12,11 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
+  Icon,
+  IconButton,
+  Skeleton,
 } from '@/components/ui';
-import {
-  PlusCircle,
-  Package,
-  Search,
-  Leaf,
-  TrendingUp,
-  LayoutGrid,
-  List,
-  Layers,
-  CheckCircle2,
-  AlertTriangle,
-  Sparkles,
-  X,
-  Filter,
-  ArrowUpDown,
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import type { Product, Category } from '@/types';
 import { toast } from 'sonner';
 import { useAppDispatch } from '@/app/hooks';
@@ -211,6 +198,94 @@ export const MyProducts = () => {
     dispatch(openStageUpdateModal(cropGrowthId));
   };
 
+  const prefersReducedMotion = useReducedMotion();
+
+  const kpiCards = [
+    {
+      key: 'all' as FilterStatus,
+      label: 'Total Produce',
+      value: kpiStats.total,
+      sublabel: 'items cataloged',
+      icon: 'layers' as const,
+      activeClass: 'bg-primary-container/35 border-primary',
+      iconBoxClass: 'bg-surface-container border border-outline-variant text-on-surface',
+      sublabelClass: 'text-on-surface-variant',
+      hasDot: false,
+    },
+    {
+      key: 'active' as FilterStatus,
+      label: 'Live in Market',
+      value: kpiStats.active,
+      sublabel: 'active listings',
+      icon: 'check_circle' as const,
+      activeClass: 'bg-success-container/35 border-success',
+      iconBoxClass: 'bg-success-container text-success',
+      sublabelClass: 'text-success flex items-center gap-1.5',
+      hasDot: true,
+    },
+    {
+      key: 'low_stock' as FilterStatus,
+      label: 'Stock Warnings',
+      value: kpiStats.lowStock,
+      sublabel: 'need replenishment',
+      icon: 'warning' as const,
+      activeClass: 'bg-warning-container/40 border-warning',
+      iconBoxClass: 'bg-warning-container text-warning',
+      sublabelClass: 'text-warning',
+      hasDot: false,
+    },
+    {
+      key: 'prebookable' as FilterStatus,
+      label: 'Crop Linked',
+      value: kpiStats.prebookable,
+      sublabel: 'pre-orders open',
+      icon: 'auto_awesome' as const,
+      activeClass: 'bg-primary-container/35 border-primary',
+      iconBoxClass: 'bg-primary-container text-on-primary-container',
+      sublabelClass: 'text-primary',
+      hasDot: false,
+    },
+  ];
+
+  const statusChips: { key: FilterStatus; label: string; activeClass: string; showWarn?: boolean }[] = [
+    {
+      key: 'all',
+      label: 'All Items',
+      activeClass: 'bg-secondary-container text-on-secondary-container border-transparent',
+    },
+    {
+      key: 'active',
+      label: 'Active & Live',
+      activeClass: 'bg-secondary-container text-on-secondary-container border-transparent',
+    },
+    {
+      key: 'low_stock',
+      label: 'Low Stock',
+      activeClass: 'bg-warning-container text-warning border-warning/40',
+      showWarn: true,
+    },
+    {
+      key: 'out_of_stock',
+      label: 'Out of Stock',
+      activeClass: 'bg-error-container text-error border-error/40',
+    },
+    {
+      key: 'prebookable',
+      label: 'Pre-Booking Open',
+      activeClass: 'bg-secondary-container text-on-secondary-container border-transparent',
+    },
+    {
+      key: 'organic',
+      label: 'Certified Organic',
+      activeClass: 'bg-secondary-container text-on-secondary-container border-transparent',
+    },
+    {
+      key: 'inactive',
+      label: 'Hidden / Inactive',
+      activeClass: 'bg-surface-variant text-on-surface border-outline',
+    },
+  ];
+
   return (
     <div className="w-full space-y-8 pb-12">
       {/* ── 1. Standardized Header with PageHeader ── */}
@@ -220,182 +295,116 @@ export const MyProducts = () => {
         description="Monitor harvest supply, track warehouse stock levels, adjust live market prices, and link crops to forward pre-bookings."
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
-            <Link to="/farmer/crops">
-              <Button variant="outline" size="sm" className="gap-2">
-                <Leaf className="h-4 w-4 text-brand" />
-                <span className="hidden sm:inline">Crop Cycles</span>
-              </Button>
+            <Link
+              to="/farmer/crops"
+              aria-label="Crop Cycles"
+              className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-3 min-[600px]:px-4 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 [font:var(--type-label-large)] transition-colors state focus-ring touch-target"
+            >
+              <Icon name="eco" size="sm" aria-hidden="true" />
+              <span className="hidden min-[600px]:inline">Crop Cycles</span>
             </Link>
-            <Link to="/dashboard/analytics">
-              <Button variant="outline" size="sm" className="gap-2">
-                <TrendingUp className="h-4 w-4" />
-                <span className="hidden sm:inline">Sales Analytics</span>
-              </Button>
+            <Link
+              to="/dashboard/analytics"
+              aria-label="Sales Analytics"
+              className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-3 min-[600px]:px-4 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 [font:var(--type-label-large)] transition-colors state focus-ring touch-target"
+            >
+              <Icon name="trending_up" size="sm" aria-hidden="true" />
+              <span className="hidden min-[600px]:inline">Sales Analytics</span>
             </Link>
-            <Link to="/dashboard/products/new">
-              <Button variant="brand" size="sm" className="gap-2 shadow-xs">
-                <PlusCircle className="h-4 w-4" />
-                <span>Add Produce</span>
-              </Button>
+            <Link
+              to="/dashboard/products/new"
+              className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] bg-primary text-on-primary hover:bg-primary/90 [font:var(--type-label-large)] transition-colors state focus-ring touch-target"
+            >
+              <Icon name="add_circle" size="sm" aria-hidden="true" />
+              <span>Add Produce</span>
             </Link>
           </div>
         }
       />
 
       {/* ── 2. Tactile KPI Inventory Metric Cards ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Total Listed Produce */}
-        <div
-          onClick={() => setFilterStatus('all')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-            filterStatus === 'all'
-              ? 'bg-surface border-brand shadow-sm ring-1 ring-brand/30'
-              : 'bg-surface border-border-subtle hover:border-border-strong'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
-              Total Produce
-            </span>
-            <div className="h-8 w-8 rounded-xl bg-surface-elevated border border-border-subtle flex items-center justify-center text-foreground">
-              <Layers className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-display font-extrabold text-foreground">
-              {kpiStats.total}
-            </span>
-            <span className="text-xs font-medium text-foreground-secondary">
-              items cataloged
-            </span>
-          </div>
-        </div>
-
-        {/* KPI 2: Live on Marketplace */}
-        <div
-          onClick={() => setFilterStatus('active')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-            filterStatus === 'active'
-              ? 'bg-surface border-success shadow-sm ring-1 ring-success/30'
-              : 'bg-surface border-border-subtle hover:border-border-strong'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
-              Live in Market
-            </span>
-            <div className="h-8 w-8 rounded-xl bg-success-muted/50 border border-success/30 flex items-center justify-center text-success">
-              <CheckCircle2 className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-display font-extrabold text-foreground">
-              {kpiStats.active}
-            </span>
-            <span className="text-xs font-medium text-success flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
-              active listings
-            </span>
-          </div>
-        </div>
-
-        {/* KPI 3: Low & Out of Stock */}
-        <div
-          onClick={() => setFilterStatus('low_stock')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-            filterStatus === 'low_stock'
-              ? 'bg-surface border-warning shadow-sm ring-1 ring-warning/30'
-              : 'bg-surface border-border-subtle hover:border-border-strong'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
-              Stock Warnings
-            </span>
-            <div className="h-8 w-8 rounded-xl bg-warning-muted/50 border border-warning/30 flex items-center justify-center text-warning">
-              <AlertTriangle className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-display font-extrabold text-foreground">
-              {kpiStats.lowStock}
-            </span>
-            <span className="text-xs font-medium text-warning">
-              need replenishment
-            </span>
-          </div>
-        </div>
-
-        {/* KPI 4: Pre-Bookable & Growing */}
-        <div
-          onClick={() => setFilterStatus('prebookable')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-            filterStatus === 'prebookable'
-              ? 'bg-surface border-brand shadow-sm ring-1 ring-brand/30'
-              : 'bg-surface border-border-subtle hover:border-border-strong'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
-              Crop Linked
-            </span>
-            <div className="h-8 w-8 rounded-xl bg-brand-muted/50 border border-brand/30 flex items-center justify-center text-brand">
-              <Sparkles className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-display font-extrabold text-foreground">
-              {kpiStats.prebookable}
-            </span>
-            <span className="text-xs font-medium text-brand">
-              pre-orders open
-            </span>
-          </div>
-        </div>
+      <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-4">
+        {kpiCards.map((card) => {
+          const isSelected = filterStatus === card.key;
+          return (
+            <button
+              key={card.key}
+              type="button"
+              onClick={() => setFilterStatus(card.key)}
+              aria-pressed={isSelected}
+              className={`w-full text-left p-4 rounded-[var(--radius-card)] border transition-colors state focus-ring cursor-pointer ${
+                isSelected
+                  ? card.activeClass
+                  : 'bg-surface border-outline-variant hover:border-outline'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[length:var(--type-label-small)] font-medium text-on-surface-variant uppercase tracking-wider">
+                  {card.label}
+                </span>
+                <div
+                  className={`h-8 w-8 rounded-[var(--radius-md)] flex items-center justify-center shrink-0 ${card.iconBoxClass}`}
+                >
+                  <Icon name={card.icon} size="sm" aria-hidden="true" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="text-[length:var(--type-headline-medium)] font-bold tabular-nums text-on-surface leading-none">
+                  {card.value}
+                </span>
+                <span className={`[font:var(--type-body-small)] font-medium ${card.sublabelClass}`}>
+                  {card.hasDot && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />
+                  )}
+                  {card.sublabel}
+                </span>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {/* ── 3. Search, Filter Bar & View Switcher ── */}
-      <div className="bg-surface rounded-2xl border border-border-subtle p-4 shadow-xs space-y-4">
+      <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-4 space-y-4">
         {/* Top Controls Row */}
-        <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+        <div className="flex flex-col min-[840px]:flex-row gap-3 items-stretch min-[840px]:items-center justify-between">
           {/* Search Box */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground-secondary" />
+          <div className="relative flex-1 min-[840px]:max-w-md flex items-center h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface-container border border-outline-variant focus-within:border-primary px-3.5 gap-2 transition-colors">
+            <Icon name="search" size="sm" className="text-on-surface-variant shrink-0" aria-hidden="true" />
             <input
               type="text"
               placeholder="Search produce name, slug, or variety…"
+              aria-label="Search produce listings"
               value={search}
               onChange={(e) => {
                 setLoading(true);
                 setSearch(e.target.value);
               }}
-              className="w-full pl-10 pr-9 py-2 bg-surface-elevated border border-border-subtle rounded-xl text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all"
+              className="w-full min-w-0 bg-transparent [font:var(--type-body-medium)] text-on-surface placeholder:text-on-surface-variant focus:outline-none"
             />
             {search && (
-              <button
-                type="button"
+              <IconButton
+                icon="close"
+                label="Clear search"
                 onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-secondary hover:text-foreground p-0.5"
-                title="Clear search"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              />
             )}
           </div>
 
           {/* Right Selectors: Category, Sort, and View Toggle */}
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Category Filter */}
-            <div className="flex items-center gap-1.5 bg-surface-elevated border border-border-subtle px-3 py-1.5 rounded-xl text-xs">
-              <Filter className="h-3.5 w-3.5 text-foreground-secondary" />
+            <div className="flex items-center gap-1.5 h-[var(--size-control-h)] bg-surface-container border border-outline-variant focus-within:border-primary px-3 rounded-[var(--radius-chip)] transition-colors">
+              <Icon name="filter_list" size="sm" className="text-on-surface-variant shrink-0" aria-hidden="true" />
               <select
+                aria-label="Filter by category"
                 value={selectedCategory}
                 onChange={(e) => {
                   setLoading(true);
                   setSelectedCategory(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="bg-transparent text-foreground text-xs font-medium focus:outline-none cursor-pointer"
+                className="bg-transparent text-on-surface [font:var(--type-label-medium)] focus:outline-none cursor-pointer"
               >
                 <option value="all">All Categories</option>
                 {categories.map((cat) => (
@@ -407,16 +416,17 @@ export const MyProducts = () => {
             </div>
 
             {/* Sort Selector */}
-            <div className="flex items-center gap-1.5 bg-surface-elevated border border-border-subtle px-3 py-1.5 rounded-xl text-xs">
-              <ArrowUpDown className="h-3.5 w-3.5 text-foreground-secondary" />
+            <div className="flex items-center gap-1.5 h-[var(--size-control-h)] bg-surface-container border border-outline-variant focus-within:border-primary px-3 rounded-[var(--radius-chip)] transition-colors">
+              <Icon name="swap_vert" size="sm" className="text-on-surface-variant shrink-0" aria-hidden="true" />
               <select
+                aria-label="Sort produce listings"
                 value={sortOrdering}
                 onChange={(e) => {
                   setLoading(true);
                   setSortOrdering(e.target.value as SortOption);
                   setCurrentPage(1);
                 }}
-                className="bg-transparent text-foreground text-xs font-medium focus:outline-none cursor-pointer"
+                className="bg-transparent text-on-surface [font:var(--type-label-medium)] focus:outline-none cursor-pointer"
               >
                 <option value="-created_at">Newest First</option>
                 <option value="price">Price: Low to High</option>
@@ -426,150 +436,93 @@ export const MyProducts = () => {
             </div>
 
             {/* View Mode Toggle */}
-            <div className="flex items-center bg-surface-elevated border border-border-subtle p-1 rounded-xl shrink-0">
+            <div className="inline-flex items-center bg-surface-container border border-outline-variant p-0.5 rounded-[var(--radius-chip)] shrink-0">
               <button
                 type="button"
                 onClick={() => setView('table')}
-                className={`p-1.5 rounded-lg transition-colors ${
+                aria-pressed={view === 'table'}
+                className={`h-8 px-2.5 inline-flex items-center justify-center rounded-[var(--radius-sm)] transition-colors state focus-ring touch-target cursor-pointer ${
                   view === 'table'
-                    ? 'bg-surface shadow-xs text-foreground'
-                    : 'text-foreground-secondary hover:text-foreground'
+                    ? 'bg-secondary-container text-on-secondary-container'
+                    : 'text-on-surface-variant hover:text-on-surface'
                 }`}
                 title="Table View"
                 aria-label="Table View"
               >
-                <List className="w-4 h-4" />
+                <Icon name="view_list" size="sm" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => setView('grid')}
-                className={`p-1.5 rounded-lg transition-colors ${
+                aria-pressed={view === 'grid'}
+                className={`h-8 px-2.5 inline-flex items-center justify-center rounded-[var(--radius-sm)] transition-colors state focus-ring touch-target cursor-pointer ${
                   view === 'grid'
-                    ? 'bg-surface shadow-xs text-foreground'
-                    : 'text-foreground-secondary hover:text-foreground'
+                    ? 'bg-secondary-container text-on-secondary-container'
+                    : 'text-on-surface-variant hover:text-on-surface'
                 }`}
                 title="Grid View"
                 aria-label="Grid View"
               >
-                <LayoutGrid className="w-4 h-4" />
+                <Icon name="grid_view" size="sm" aria-hidden="true" />
               </button>
             </div>
           </div>
         </div>
 
         {/* Bottom Filter Pills Row */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 scrollbar-none border-t border-border-subtle/60 text-xs">
-          <span className="text-[11px] font-semibold text-foreground-secondary shrink-0 uppercase tracking-wider mr-1">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-2 custom-scrollbar border-t border-outline-variant">
+          <span className="text-[length:var(--type-label-small)] font-medium text-on-surface-variant shrink-0 uppercase tracking-wider mr-1">
             Status:
           </span>
 
-          <button
-            type="button"
-            onClick={() => setFilterStatus('all')}
-            className={`px-3 py-1 rounded-lg font-medium transition-all shrink-0 ${
-              filterStatus === 'all'
-                ? 'bg-brand text-on-brand shadow-xs'
-                : 'bg-surface-elevated text-foreground-secondary hover:text-foreground'
-            }`}
-          >
-            All Items
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterStatus('active')}
-            className={`px-3 py-1 rounded-lg font-medium transition-all shrink-0 ${
-              filterStatus === 'active'
-                ? 'bg-brand text-on-brand shadow-xs'
-                : 'bg-surface-elevated text-foreground-secondary hover:text-foreground'
-            }`}
-          >
-            Active & Live
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterStatus('low_stock')}
-            className={`px-3 py-1 rounded-lg font-medium transition-all shrink-0 flex items-center gap-1 ${
-              filterStatus === 'low_stock'
-                ? 'bg-warning text-white shadow-xs'
-                : 'bg-surface-elevated text-foreground-secondary hover:text-foreground'
-            }`}
-          >
-            <AlertTriangle className="h-3 w-3" /> Low Stock
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterStatus('out_of_stock')}
-            className={`px-3 py-1 rounded-lg font-medium transition-all shrink-0 ${
-              filterStatus === 'out_of_stock'
-                ? 'bg-danger text-white shadow-xs'
-                : 'bg-surface-elevated text-foreground-secondary hover:text-foreground'
-            }`}
-          >
-            Out of Stock
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterStatus('prebookable')}
-            className={`px-3 py-1 rounded-lg font-medium transition-all shrink-0 ${
-              filterStatus === 'prebookable'
-                ? 'bg-brand text-on-brand shadow-xs'
-                : 'bg-surface-elevated text-foreground-secondary hover:text-foreground'
-            }`}
-          >
-            Pre-Booking Open
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterStatus('organic')}
-            className={`px-3 py-1 rounded-lg font-medium transition-all shrink-0 ${
-              filterStatus === 'organic'
-                ? 'bg-brand text-on-brand shadow-xs'
-                : 'bg-surface-elevated text-foreground-secondary hover:text-foreground'
-            }`}
-          >
-            Certified Organic
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterStatus('inactive')}
-            className={`px-3 py-1 rounded-lg font-medium transition-all shrink-0 ${
-              filterStatus === 'inactive'
-                ? 'bg-foreground text-background shadow-xs'
-                : 'bg-surface-elevated text-foreground-secondary hover:text-foreground'
-            }`}
-          >
-            Hidden / Inactive
-          </button>
+          {statusChips.map((chip) => {
+            const isSelected = filterStatus === chip.key;
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => setFilterStatus(chip.key)}
+                aria-pressed={isSelected}
+                className={`min-h-[var(--size-chip-h)] px-3 rounded-[var(--radius-chip)] border [font:var(--type-label-medium)] inline-flex items-center gap-1.5 shrink-0 transition-colors state focus-ring touch-target cursor-pointer ${
+                  isSelected
+                    ? chip.activeClass
+                    : 'bg-surface-container border-outline-variant text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                {chip.showWarn && <Icon name="warning" size="sm" aria-hidden="true" />}
+                <span>{chip.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* ── 4. Main Listing Content: Loading, Empty, Table or Grid ── */}
       {loading ? (
         view === 'table' ? (
-          <div className="bg-surface rounded-2xl border border-border-subtle p-6 space-y-4">
+          <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-6 space-y-4">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-14 animate-pulse rounded-xl bg-surface-elevated" />
+              <Skeleton key={i} className="h-14 w-full rounded-[var(--radius-md)]" />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 min-[1200px]:grid-cols-4 gap-5">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
               <div
                 key={i}
-                className="h-72 animate-pulse rounded-2xl bg-surface border border-border-subtle"
-              />
+                className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 space-y-3"
+              >
+                <Skeleton className="aspect-[4/3] w-full rounded-[var(--radius-md)]" />
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-8 w-full" />
+              </div>
             ))}
           </div>
         )
       ) : displayedProducts.length === 0 ? (
         <EmptyState
-          icon={<Package className="h-8 w-8 text-foreground-secondary" />}
+          icon={<Icon name="inventory_2" size="md" className="h-8 w-8 text-on-surface-variant" />}
           title={search || filterStatus !== 'all' ? 'No produce matches criteria' : 'No produce listings yet'}
           description={
             search || filterStatus !== 'all'
@@ -589,7 +542,7 @@ export const MyProducts = () => {
               : {
                   label: 'Add Your First Produce',
                   onClick: () => navigate('/dashboard/products/new'),
-                  variant: 'brand',
+                  variant: 'filled',
                 }
           }
         />
@@ -605,8 +558,8 @@ export const MyProducts = () => {
         />
       ) : (
         <motion.div
-          layout
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
+          layout={!prefersReducedMotion}
+          className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 min-[1200px]:grid-cols-4 gap-5"
         >
           <AnimatePresence>
             {displayedProducts.map((product) => (
@@ -626,13 +579,13 @@ export const MyProducts = () => {
 
       {/* ── 5. Standardized Pagination Controls ── */}
       {!loading && totalPages > 1 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border-subtle pt-6">
-          <p className="text-xs text-foreground-secondary">
-            Showing <strong className="font-semibold text-foreground">{(currentPage - 1) * 10 + 1}</strong> to{' '}
-            <strong className="font-semibold text-foreground">
+        <div className="flex flex-col min-[600px]:flex-row items-center justify-between gap-4 border-t border-outline-variant pt-6">
+          <p className="[font:var(--type-body-small)] text-on-surface-variant tabular-nums">
+            Showing <strong className="font-medium text-on-surface">{(currentPage - 1) * 10 + 1}</strong> to{' '}
+            <strong className="font-medium text-on-surface">
               {Math.min(currentPage * 10, totalCount)}
             </strong>{' '}
-            of <strong className="font-semibold text-foreground">{totalCount}</strong> produce items
+            of <strong className="font-medium text-on-surface">{totalCount}</strong> produce items
           </p>
 
           <div className="flex items-center gap-2">
@@ -648,7 +601,7 @@ export const MyProducts = () => {
               Previous
             </Button>
 
-            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface border border-border-subtle text-foreground">
+            <span className="[font:var(--type-label-medium)] px-3 py-1.5 rounded-[var(--radius-chip)] bg-surface border border-outline-variant text-on-surface tabular-nums">
               {currentPage} / {totalPages}
             </span>
 

@@ -1,65 +1,92 @@
-import { motion } from 'framer-motion';
-import { Leaf, MapPin, Package, Sprout } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Badge, Icon } from '@/components/ui';
+import { cn } from '@/lib/utils/cn';
 
-export const ProductCardMock = ({ className = '', style }: { className?: string, style?: React.CSSProperties }) => {
+export const ProductCardMock = ({
+  className = '',
+  style,
+}: {
+  className?: string;
+  style?: CSSProperties;
+}) => {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <motion.div
       style={style}
-      className={`w-[320px] rounded-2xl border border-border-subtle bg-surface-elevated shadow-xl overflow-hidden backdrop-blur-xl flex flex-col ${className}`}
+      className={cn(
+        'flex w-full max-w-[320px] min-w-0 flex-col overflow-hidden rounded-[var(--radius-panel)] border border-outline-variant bg-surface text-on-surface shadow-e1',
+        className
+      )}
     >
-      {/* Card Image area */}
-      <div className="h-40 bg-brand/10 relative overflow-hidden flex items-center justify-center">
-        <div className="absolute inset-0 bg-gradient-to-t from-surface-elevated to-transparent z-10"></div>
-        <Sprout className="w-16 h-16 text-brand/30 z-0" />
-        <div className="absolute top-4 left-4 z-20 flex gap-2">
-          <span className="px-2 py-1 rounded-md bg-white/90 text-black text-xs font-bold shadow-sm">
+      {/* Card Image Area */}
+      <div className="relative flex h-40 items-center justify-center overflow-hidden border-b border-outline-variant bg-primary-container">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface text-primary shadow-e1">
+          <Icon name="eco" size="md" />
+        </span>
+        <div className="absolute left-[var(--space-3)] top-[var(--space-3)] flex items-center gap-[var(--space-2)]">
+          <span className="inline-flex h-6 items-center rounded-[var(--radius-chip)] border border-outline-variant bg-surface px-[var(--space-2)] [font:var(--type-caption)] font-medium text-on-surface">
             Organic
           </span>
-          <span className="px-2 py-1 rounded-md bg-brand text-white text-xs font-bold shadow-sm">
+          <Badge variant="brand" size="sm" icon={null}>
             Harvesting
-          </span>
+          </Badge>
         </div>
       </div>
 
       {/* Content */}
-      <div className="p-5 flex flex-col gap-4 relative z-20">
-        <div>
-          <h3 className="font-display font-semibold text-xl">Premium Tomatoes</h3>
-          <div className="flex items-center gap-1 text-foreground-secondary text-xs mt-1">
-            <MapPin className="w-3 h-3" />
-            <span>Green Valley Farms</span>
+      <div className="flex flex-col gap-[var(--space-4)] p-[var(--space-4)] min-[600px]:p-[var(--space-5)]">
+        <div className="min-w-0">
+          <h3 className="[font:var(--type-title)] font-medium text-on-surface">
+            Premium Tomatoes
+          </h3>
+          <div className="mt-[var(--space-1)] flex items-center gap-[var(--space-1)] [font:var(--type-caption)] text-on-surface-variant">
+            <Icon name="location_on" size="sm" className="shrink-0" />
+            <span className="truncate">Green Valley Farms</span>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1 p-2 rounded-lg bg-background border border-border-subtle">
-            <span className="text-[10px] uppercase tracking-wider text-foreground-secondary font-medium">Available</span>
-            <div className="flex items-center gap-1 text-sm font-semibold">
-              <Package className="w-3 h-3 text-brand" /> 500 kg
+        <div className="grid grid-cols-2 gap-[var(--space-3)]">
+          <div className="flex min-w-0 flex-col gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-outline-variant bg-surface-container p-[var(--space-2)]">
+            <span className="[font:var(--type-caption)] uppercase tracking-wider text-on-surface-variant">
+              Available
+            </span>
+            <div className="flex items-center gap-[var(--space-1)] [font:var(--type-body)] font-medium tabular-nums text-on-surface">
+              <Icon name="inventory_2" size="sm" className="shrink-0 text-primary" />
+              <span>500 kg</span>
             </div>
           </div>
-          <div className="flex flex-col gap-1 p-2 rounded-lg bg-background border border-border-subtle">
-            <span className="text-[10px] uppercase tracking-wider text-foreground-secondary font-medium">Price</span>
-            <div className="flex items-center gap-1 text-sm font-semibold">
+          <div className="flex min-w-0 flex-col gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-outline-variant bg-surface-container p-[var(--space-2)]">
+            <span className="[font:var(--type-caption)] uppercase tracking-wider text-on-surface-variant">
+              Price
+            </span>
+            <div className="[font:var(--type-body)] font-medium tabular-nums text-on-surface">
               ₹40 / kg
             </div>
           </div>
         </div>
 
-        {/* Quality score bar */}
-        <div className="flex flex-col gap-1.5">
-          <div className="flex justify-between text-xs">
-            <span className="text-foreground-secondary flex items-center gap-1">
-              <Leaf className="w-3 h-3" /> Quality Score
+        {/* Quality Score Bar */}
+        <div className="flex flex-col gap-[var(--space-2)]">
+          <div className="flex items-center justify-between [font:var(--type-caption)]">
+            <span className="flex items-center gap-[var(--space-1)] text-on-surface-variant">
+              <Icon name="eco" size="sm" className="shrink-0" />
+              <span>Quality Score</span>
             </span>
-            <span className="font-medium text-brand">98%</span>
+            <span className="font-medium tabular-nums text-primary">98%</span>
           </div>
-          <div className="w-full h-1.5 rounded-full bg-border-subtle overflow-hidden">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-variant">
             <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: '98%' }}
-              transition={{ delay: 0.5, duration: 1, ease: [0.22, 1, 0.36, 1] }}
-              className="h-full bg-brand rounded-full"
+              style={{ width: '98%' }}
+              initial={prefersReducedMotion ? false : { scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.36, delay: 0.12, ease: [0.2, 0, 0, 1] }
+              }
+              className="h-full origin-left rounded-full bg-primary"
             />
           </div>
         </div>

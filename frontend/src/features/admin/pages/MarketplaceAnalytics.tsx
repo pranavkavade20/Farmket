@@ -1,16 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ShoppingBag,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Download,
-  BarChart3,
-  PieChart as PieIcon,
-  Tag,
-  Check,
-} from 'lucide-react';
-import {
   PieChart,
   Pie,
   Cell,
@@ -26,6 +15,7 @@ import {
   PageHeader,
   Badge,
   Button,
+  Icon,
   PageSkeleton,
   Table,
   TableHeader,
@@ -33,6 +23,7 @@ import {
   TableHead,
   TableRow,
   TableCell,
+  type BadgeVariant,
 } from '@/components/ui';
 import {
   KPICard,
@@ -44,19 +35,50 @@ import {
   type AdminMarketplaceData,
 } from '../services/adminAnalyticsService';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 
-const STATUS_COLOR_MAP: Record<string, { color: string; label: string; bg: string }> = {
-  delivered: { color: '#10b981', label: 'Delivered', bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-  shipped: { color: '#6366f1', label: 'In Transit / Shipped', bg: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
-  confirmed: { color: '#0ea5e9', label: 'Confirmed / Processing', bg: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20' },
-  pending: { color: '#f59e0b', label: 'Pending Payment', bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
-  cancelled: { color: '#f43f5e', label: 'Cancelled / Refunded', bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
+const STATUS_COLOR_MAP: Record<
+  string,
+  { color: string; label: string; badgeVariant: BadgeVariant }
+> = {
+  delivered: {
+    color: 'var(--color-success)',
+    label: 'Delivered',
+    badgeVariant: 'success',
+  },
+  shipped: {
+    color: 'var(--color-inverse-primary)',
+    label: 'In Transit / Shipped',
+    badgeVariant: 'brand',
+  },
+  confirmed: {
+    color: 'var(--color-outline)',
+    label: 'Confirmed / Processing',
+    badgeVariant: 'info',
+  },
+  pending: {
+    color: 'var(--color-warning)',
+    label: 'Pending Payment',
+    badgeVariant: 'warning',
+  },
+  cancelled: {
+    color: 'var(--color-error)',
+    label: 'Cancelled / Refunded',
+    badgeVariant: 'danger',
+  },
 };
 
-const CATEGORY_COLORS = ['#098541', '#10b981', '#0ea5e9', '#6366f1', '#f59e0b', '#ec4899'];
+const CATEGORY_COLORS = [
+  'var(--color-primary)',
+  'var(--color-warning)',
+  'var(--color-inverse-primary)',
+  'var(--color-success)',
+  'var(--color-error)',
+  'var(--color-outline)',
+];
 
 export const MarketplaceAnalytics: React.FC = () => {
+  const prefersReducedMotion = useReducedMotion();
   const [data, setData] = useState<AdminMarketplaceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
@@ -94,17 +116,12 @@ export const MarketplaceAnalytics: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="space-y-6">
-        <PageSkeleton />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const orderStatuses = data?.order_status || [];
   const topCategories = data?.top_categories || [];
 
-  // Aggregates
   const totalOrdersCalc = orderStatuses.reduce((acc, curr) => acc + (curr.count || 0), 0);
   const totalOrders = data?.total_orders ?? totalOrdersCalc;
 
@@ -131,13 +148,19 @@ export const MarketplaceAnalytics: React.FC = () => {
   const cancellationRate =
     totalOrders > 0 ? ((cancelledCount / totalOrders) * 100).toFixed(1) : '0';
 
+  const getStatusConfig = (rawStatus: string) => {
+    const key = rawStatus.toLowerCase();
+    return (
+      STATUS_COLOR_MAP[key] || {
+        color: 'var(--color-outline)',
+        label: rawStatus,
+        badgeVariant: 'outline' as BadgeVariant,
+      }
+    );
+  };
+
   const orderChartData = orderStatuses.map((item) => {
-    const key = item.status.toLowerCase();
-    const config = STATUS_COLOR_MAP[key] || {
-      color: '#94a3b8',
-      label: item.status,
-      bg: 'bg-slate-500/10 text-slate-600 border-slate-500/20',
-    };
+    const config = getStatusConfig(item.status);
     return {
       name: config.label,
       rawStatus: item.status,
@@ -152,21 +175,16 @@ export const MarketplaceAnalytics: React.FC = () => {
       <PageHeader
         title="Marketplace & Order Pipeline"
         description="Comprehensive order lifecycle fulfillment, stage distribution, category demand shares, and transactional platform health."
-        badge={
-          <Badge variant="outline" className="border-brand/30 bg-brand-muted/30 text-brand">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand animate-pulse mr-1" />
-            Marketplace Intelligence
-          </Badge>
-        }
+        badge={<Badge variant="brand">Marketplace Intelligence</Badge>}
         backLink={{
           to: '/dashboard/admin/executive',
           label: 'Executive Hub',
         }}
         actions={
           <Button
-            variant="secondary"
+            variant="tonal"
             size="sm"
-            leftIcon={<Download className="h-4 w-4" />}
+            leftIcon={<Icon name="download" size="sm" />}
             onClick={handleExport}
             isLoading={exporting}
           >
@@ -179,11 +197,11 @@ export const MarketplaceAnalytics: React.FC = () => {
       <AdminAnalyticsNav />
 
       {/* ── Top Metric Bento (4 KPIs) ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
         <KPICard
           title="Total Orders"
           value={totalOrders.toLocaleString('en-IN')}
-          icon={<ShoppingBag className="h-5 w-5" />}
+          icon={<Icon name="shopping_bag" size="sm" />}
           description="All recorded platform orders"
           variant="brand"
           delay={0}
@@ -191,7 +209,7 @@ export const MarketplaceAnalytics: React.FC = () => {
         <KPICard
           title="Delivered / Fulfilled"
           value={deliveredCount.toLocaleString('en-IN')}
-          icon={<CheckCircle2 className="h-5 w-5" />}
+          icon={<Icon name="check_circle" size="sm" />}
           deltaLabel={`${fulfillmentRate}% fulfillment rate`}
           description="Completed farm-to-table deliveries"
           variant="emerald"
@@ -200,7 +218,7 @@ export const MarketplaceAnalytics: React.FC = () => {
         <KPICard
           title="In-Flight Pipeline"
           value={activePipelineCount.toLocaleString('en-IN')}
-          icon={<Clock className="h-5 w-5" />}
+          icon={<Icon name="schedule" size="sm" />}
           deltaLabel={`${pendingCount} awaiting processing`}
           description="Pending, confirmed, or in-transit"
           variant="info"
@@ -209,7 +227,7 @@ export const MarketplaceAnalytics: React.FC = () => {
         <KPICard
           title="Cancelled / Disrupted"
           value={cancelledCount.toLocaleString('en-IN')}
-          icon={<AlertCircle className="h-5 w-5" />}
+          icon={<Icon name="error" size="sm" />}
           deltaLabel={`${cancellationRate}% cancellation share`}
           description="Aborted or returned orders"
           variant="warning"
@@ -218,22 +236,22 @@ export const MarketplaceAnalytics: React.FC = () => {
       </div>
 
       {/* ── Visualizations (Order Status Donut + Top Categories Bar) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 min-[1200px]:grid-cols-12 gap-4 min-[600px]:gap-6">
         {/* Left: Order Status Donut & Stage Pills */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="lg:col-span-6 rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs flex flex-col justify-between"
+          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
+          className="min-[1200px]:col-span-6 rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
         >
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <PieIcon className="h-5 w-5 text-brand" />
-              <h3 className="text-base font-bold text-foreground">
+              <Icon name="bar_chart" size="md" className="text-primary shrink-0" />
+              <h3 className="[font:var(--type-subtitle)] text-on-surface">
                 Order Status Distribution
               </h3>
             </div>
-            <p className="text-xs text-foreground-secondary mb-4">
+            <p className="[font:var(--type-caption)] text-on-surface-variant mb-4">
               Real-time proportion of active order fulfillment states.
             </p>
 
@@ -250,6 +268,8 @@ export const MarketplaceAnalytics: React.FC = () => {
                       paddingAngle={4}
                       dataKey="value"
                       nameKey="name"
+                      stroke="none"
+                      isAnimationActive={!prefersReducedMotion}
                     >
                       {orderChartData.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
@@ -267,52 +287,48 @@ export const MarketplaceAnalytics: React.FC = () => {
                   </PieChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs text-foreground-secondary">
+                <div className="h-full flex items-center justify-center [font:var(--type-caption)] text-on-surface-variant">
                   No orders recorded.
                 </div>
               )}
 
               {/* Center Metric */}
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-[11px] font-semibold text-foreground-secondary uppercase tracking-wider">
+                <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
                   Total
                 </span>
-                <span className="text-xl font-black text-foreground">
+                <span className="[font:var(--type-title)] font-medium text-on-surface tabular-nums">
                   {totalOrders.toLocaleString('en-IN')}
                 </span>
               </div>
             </div>
 
             {/* Custom Status Chips Grid */}
-            <div className="grid grid-cols-2 gap-2 mt-4">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5 mt-4">
               {orderStatuses.map((item, idx) => {
-                const key = item.status.toLowerCase();
-                const config = STATUS_COLOR_MAP[key] || {
-                  color: '#94a3b8',
-                  label: item.status,
-                  bg: 'bg-slate-500/10 text-slate-600 border-slate-500/20',
-                };
-                const pct = totalOrders > 0 ? ((item.count / totalOrders) * 100).toFixed(1) : 0;
+                const config = getStatusConfig(item.status);
+                const pct = totalOrders > 0 ? ((item.count / totalOrders) * 100).toFixed(1) : '0';
 
                 return (
                   <div
                     key={idx}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-surface-elevated border border-border-subtle"
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant"
                   >
-                    <div className="flex items-center gap-2 truncate">
+                    <div className="flex items-center gap-2 min-w-0">
                       <span
+                        aria-hidden="true"
                         className="h-2.5 w-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: config.color }}
                       />
-                      <span className="text-xs font-semibold text-foreground capitalize truncate">
+                      <span className="[font:var(--type-caption)] font-medium text-on-surface capitalize truncate">
                         {item.status}
                       </span>
                     </div>
-                    <div className="text-right shrink-0">
-                      <span className="text-xs font-bold text-foreground">
+                    <div className="text-right shrink-0 tabular-nums">
+                      <span className="[font:var(--type-caption)] font-medium text-on-surface">
                         {item.count}
                       </span>
-                      <span className="text-[10px] text-foreground-secondary ml-1">
+                      <span className="[font:var(--type-caption)] text-on-surface-variant ml-1">
                         ({pct}%)
                       </span>
                     </div>
@@ -322,52 +338,53 @@ export const MarketplaceAnalytics: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-border-subtle/60 text-xs text-foreground-secondary flex items-center justify-between">
+          <div className="mt-5 pt-4 border-t border-outline-variant [font:var(--type-caption)] text-on-surface-variant flex items-center justify-between">
             <span>Fulfillment Velocity</span>
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-              <Check className="h-3.5 w-3.5" /> High Reliability
+            <span className="font-medium text-success flex items-center gap-1">
+              <Icon name="check" size="sm" /> High Reliability
             </span>
           </div>
         </motion.div>
 
         {/* Right: Top Product Categories Bar Chart */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-          className="lg:col-span-6 rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs flex flex-col justify-between"
+          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: 0.08 }}
+          className="min-[1200px]:col-span-6 rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
         >
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <BarChart3 className="h-5 w-5 text-brand" />
-              <h3 className="text-base font-bold text-foreground">
+              <Icon name="bar_chart" size="md" className="text-primary shrink-0" />
+              <h3 className="[font:var(--type-subtitle)] text-on-surface">
                 Top Agricultural Categories
               </h3>
             </div>
-            <p className="text-xs text-foreground-secondary mb-4">
+            <p className="[font:var(--type-caption)] text-on-surface-variant mb-4">
               Catalog depth and listing volume ranked by major crop categories.
             </p>
 
-            <div className="h-64 w-full">
+            <div className="h-64 w-full min-w-0">
               {topCategories.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={topCategories}
                     layout="vertical"
-                    margin={{ top: 5, right: 25, left: 10, bottom: 5 }}
+                    margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
                   >
                     <CartesianGrid
                       strokeDasharray="3 3"
                       horizontal={false}
                       vertical={true}
-                      stroke="var(--border-subtle)"
-                      opacity={0.6}
+                      stroke="var(--color-outline-variant)"
+                      strokeOpacity={0.5}
                     />
                     <XAxis
                       type="number"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: 'var(--color-foreground-secondary)' }}
+                      tickMargin={8}
+                      tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
                       allowDecimals={false}
                     />
                     <YAxis
@@ -375,18 +392,21 @@ export const MarketplaceAnalytics: React.FC = () => {
                       type="category"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: 'var(--color-foreground)' }}
-                      width={100}
+                      tickMargin={8}
+                      tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface)' }}
+                      tickFormatter={(v: string) => (v.length > 12 ? `${v.slice(0, 11)}…` : v)}
+                      width={96}
                     />
                     <Tooltip
                       content={<AdminChartTooltip suffix=" listings" />}
-                      cursor={{ fill: 'var(--border-subtle)', opacity: 0.3 }}
+                      cursor={{ fill: 'var(--color-surface-variant)', opacity: 0.4 }}
                     />
                     <Bar
                       dataKey="value"
                       name="Listings"
                       radius={[0, 6, 6, 0]}
                       maxBarSize={28}
+                      isAnimationActive={!prefersReducedMotion}
                     >
                       {topCategories.map((_, index) => (
                         <Cell
@@ -398,7 +418,7 @@ export const MarketplaceAnalytics: React.FC = () => {
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs text-foreground-secondary">
+                <div className="h-full flex items-center justify-center [font:var(--type-caption)] text-on-surface-variant">
                   No category listings found.
                 </div>
               )}
@@ -409,17 +429,17 @@ export const MarketplaceAnalytics: React.FC = () => {
               {topCategories.slice(0, 3).map((cat, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-surface-elevated border border-border-subtle text-xs"
+                  className="flex items-center justify-between gap-2 p-2.5 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant [font:var(--type-caption)]"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="h-5 w-5 rounded-md bg-brand-muted/40 text-brand font-black flex items-center justify-center text-[10px]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="h-6 w-6 rounded-[var(--radius-xs)] bg-primary-container text-on-primary-container font-medium flex items-center justify-center shrink-0 tabular-nums">
                       #{idx + 1}
                     </span>
-                    <span className="font-semibold text-foreground">
+                    <span className="font-medium text-on-surface truncate">
                       {cat.name}
                     </span>
                   </div>
-                  <span className="font-bold text-foreground">
+                  <span className="font-medium text-on-surface tabular-nums shrink-0">
                     {cat.value.toLocaleString('en-IN')} items
                   </span>
                 </div>
@@ -427,10 +447,10 @@ export const MarketplaceAnalytics: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-border-subtle/60 text-xs text-foreground-secondary flex items-center justify-between">
+          <div className="mt-5 pt-4 border-t border-outline-variant [font:var(--type-caption)] text-on-surface-variant flex items-center justify-between">
             <span>Leading Segment</span>
-            <span className="font-bold text-foreground flex items-center gap-1">
-              <Tag className="h-3.5 w-3.5 text-brand" />
+            <span className="font-medium text-on-surface flex items-center gap-1">
+              <Icon name="sell" size="sm" className="text-primary" />
               {topCategories[0]?.name || 'Produce'}
             </span>
           </div>
@@ -439,106 +459,111 @@ export const MarketplaceAnalytics: React.FC = () => {
 
       {/* ── Order Status Pipeline Table ── */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.2 }}
-        className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs"
+        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: 0.14 }}
+        className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6"
       >
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="h-5 w-5 text-brand" />
-            <h3 className="text-base font-bold text-foreground">
+            <Icon name="shopping_bag" size="md" className="text-primary shrink-0" />
+            <h3 className="[font:var(--type-subtitle)] text-on-surface">
               Order Lifecycle Breakdown
             </h3>
           </div>
-          <span className="text-xs font-semibold text-foreground-secondary">
+          <span className="[font:var(--type-caption)] font-medium text-on-surface-variant tabular-nums">
             {orderStatuses.length} Stages Monitored
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border-subtle hover:bg-transparent">
-                <TableHead className="font-bold text-foreground">Lifecycle Stage</TableHead>
-                <TableHead className="font-bold text-foreground text-right">Order Count</TableHead>
-                <TableHead className="font-bold text-foreground text-right">Volume Share</TableHead>
-                <TableHead className="font-bold text-foreground text-right">Operational SLA</TableHead>
-                <TableHead className="font-bold text-foreground text-right">Status Health</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {orderStatuses.length > 0 ? (
-                orderStatuses.map((row, idx) => {
-                  const key = row.status.toLowerCase();
-                  const config = STATUS_COLOR_MAP[key] || {
-                    color: '#94a3b8',
-                    label: row.status,
-                    bg: 'bg-slate-500/10 text-slate-600 border-slate-500/20',
-                  };
-                  const pct =
-                    totalOrders > 0 ? ((row.count / totalOrders) * 100).toFixed(1) : '0';
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-3 min-[600px]:px-[var(--space-4)] whitespace-nowrap">
+                <span className="min-[600px]:hidden">Stage</span>
+                <span className="hidden min-[600px]:inline">Lifecycle Stage</span>
+              </TableHead>
+              <TableHead className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
+                Orders
+              </TableHead>
+              <TableHead className="hidden min-[600px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
+                Volume Share
+              </TableHead>
+              <TableHead className="hidden min-[840px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
+                Operational SLA
+              </TableHead>
+              <TableHead className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
+                <span className="min-[600px]:hidden">Status</span>
+                <span className="hidden min-[600px]:inline">Status Health</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {orderStatuses.length > 0 ? (
+              orderStatuses.map((row, idx) => {
+                const key = row.status.toLowerCase();
+                const config = getStatusConfig(row.status);
+                const pct =
+                  totalOrders > 0 ? ((row.count / totalOrders) * 100).toFixed(1) : '0';
 
-                  const slaMap: Record<string, string> = {
-                    delivered: 'Completed',
-                    shipped: '1-2 Days Transit',
-                    confirmed: '< 24 Hours Prep',
-                    pending: 'Awaiting Auth',
-                    cancelled: 'Archived',
-                  };
+                const slaMap: Record<string, string> = {
+                  delivered: 'Completed',
+                  shipped: '1-2 Days Transit',
+                  confirmed: '< 24 Hours Prep',
+                  pending: 'Awaiting Auth',
+                  cancelled: 'Archived',
+                };
 
-                  return (
-                    <TableRow
-                      key={idx}
-                      className="border-border-subtle hover:bg-surface-elevated/50"
-                    >
-                      <TableCell>
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className="h-2.5 w-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: config.color }}
-                          />
-                          <span className="font-bold text-foreground capitalize">
-                            {row.status}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right font-black text-foreground">
-                        {row.count.toLocaleString('en-IN')}
-                      </TableCell>
-                      <TableCell className="text-right text-xs font-semibold text-foreground-secondary">
-                        {pct}%
-                      </TableCell>
-                      <TableCell className="text-right text-xs text-foreground-secondary font-medium">
-                        {slaMap[key] || 'Standard SLA'}
-                      </TableCell>
-                      <TableCell className="text-right">
+                return (
+                  <TableRow key={idx}>
+                    <TableCell className="px-3 min-[600px]:px-[var(--space-4)] whitespace-nowrap">
+                      <div className="flex items-center gap-2">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${config.bg}`}
-                        >
-                          {key === 'cancelled'
-                            ? 'Flagged'
-                            : key === 'delivered'
-                            ? 'Optimal'
-                            : 'In Progress'}
+                          aria-hidden="true"
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: config.color }}
+                        />
+                        <span className="[font:var(--type-label)] text-on-surface capitalize">
+                          {row.status}
                         </span>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="text-center py-8 text-foreground-secondary text-xs"
-                  >
-                    No order statuses recorded yet.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-label)] text-on-surface whitespace-nowrap tabular-nums">
+                      <span>{row.count.toLocaleString('en-IN')}</span>
+                      <span className="min-[600px]:hidden block [font:var(--type-caption)] font-normal text-on-surface-variant tabular-nums">
+                        {pct}%
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden min-[600px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-caption)] font-medium text-on-surface-variant whitespace-nowrap tabular-nums">
+                      {pct}%
+                    </TableCell>
+                    <TableCell className="hidden min-[840px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-caption)] text-on-surface-variant font-medium whitespace-nowrap">
+                      {slaMap[key] || 'Standard SLA'}
+                    </TableCell>
+                    <TableCell className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
+                      <Badge variant={config.badgeVariant} size="sm">
+                        {key === 'cancelled'
+                          ? 'Flagged'
+                          : key === 'delivered'
+                          ? 'Optimal'
+                          : 'In Progress'}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            ) : (
+              <TableRow>
+                <TableCell
+                  colSpan={5}
+                  className="text-center py-8 text-on-surface-variant [font:var(--type-caption)]"
+                >
+                  No order statuses recorded yet.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </motion.div>
     </div>
   );

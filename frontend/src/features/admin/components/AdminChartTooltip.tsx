@@ -25,9 +25,9 @@ export const AdminChartTooltip: React.FC<AdminChartTooltipProps> = ({
   if (!active || !payload || !payload.length) return null;
 
   return (
-    <div className="rounded-xl border border-border-subtle bg-surface/95 p-3.5 shadow-lg backdrop-blur-md text-xs min-w-[140px] pointer-events-none">
+    <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-3 shadow-e2 [font:var(--type-caption)] min-w-[148px] pointer-events-none">
       {label && (
-        <p className="font-semibold text-foreground-secondary mb-2 pb-1 border-b border-border-subtle/50">
+        <p className="font-medium text-on-surface-variant mb-2 pb-1.5 border-b border-outline-variant">
           {label}
         </p>
       )}
@@ -39,16 +39,16 @@ export const AdminChartTooltip: React.FC<AdminChartTooltipProps> = ({
 
           return (
             <div key={idx} className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <span
                   className="h-2 w-2 rounded-full shrink-0"
-                  style={{ backgroundColor: entry.color || '#098541' }}
+                  style={{ backgroundColor: entry.color || 'var(--color-primary)' }}
                 />
-                <span className="font-medium text-foreground-secondary capitalize">
+                <span className="font-medium text-on-surface-variant capitalize truncate">
                   {entry.name}:
                 </span>
               </div>
-              <span className="font-bold text-foreground">
+              <span className="font-medium text-on-surface tabular-nums">
                 {displayVal}
               </span>
             </div>

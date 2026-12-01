@@ -1,12 +1,11 @@
 import React from 'react';
 import type { CropGrowth } from '@/types/crops';
-import { Calendar, ArrowRight, Activity, Users } from 'lucide-react';
 import { useAppDispatch } from '@/app/hooks';
 import { openStageUpdateModal, openCropDetail } from '../cropsSlice';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { CropLifecycleStepper } from './CropLifecycleStepper';
 import { getHarvestTiming, formatCropQuantity } from '../utils/cropUtils';
-import { Button, Badge, QualityBadge } from '@/components/ui';
+import { Button, Badge, QualityBadge, Icon } from '@/components/ui';
 import { CropStageBadge } from './CropStageBadge';
 
 export interface CropCardProps {
@@ -18,6 +17,7 @@ export interface CropCardProps {
 
 export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetails, onUpdateStage }) => {
   const dispatch = useAppDispatch();
+  const prefersReducedMotion = useReducedMotion() ?? false;
 
   const handleUpdateStage = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -49,12 +49,15 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-20px' }}
-      transition={{ duration: 0.3, ease: 'easeOut', delay: Math.min(index * 0.04, 0.25) }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0 }
+          : { duration: 0.25, ease: 'easeOut', delay: Math.min(index * 0.04, 0.2) }
+      }
       onClick={handleViewDetails}
-      className="group relative flex flex-col rounded-2xl bg-surface border border-border-subtle overflow-hidden shadow-xs hover:shadow-lg hover:border-brand/40 transition-all duration-200 cursor-pointer focus-within:ring-2 focus-within:ring-brand/20"
+      className="group relative flex flex-col rounded-[var(--radius-card)] bg-surface border border-outline-variant overflow-hidden hover:border-primary/40 hover:shadow-e1 transition-colors cursor-pointer focus-ring"
       tabIndex={0}
       role="article"
       aria-label={`Crop ${cropName}`}
@@ -66,7 +69,7 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
       }}
     >
       {/* 1. Header Banner / Thumbnail */}
-      <div className="relative h-36 w-full overflow-hidden bg-surface-elevated shrink-0">
+      <div className="relative h-36 w-full overflow-hidden bg-surface-container border-b border-outline-variant shrink-0">
         {imageUrl ? (
           <img
             src={imageUrl}
@@ -75,28 +78,25 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-brand/10 via-surface to-brand/5 p-4 text-center">
-            <span className="text-3xl mb-1 select-none">🌱</span>
-            <span className="text-xs font-semibold text-muted">Farmket Verified Crop</span>
+          <div className="w-full h-full flex flex-col items-center justify-center bg-primary-container/35 p-4 text-center">
+            <Icon name="eco" size="md" className="h-8 w-8 text-primary mb-1" aria-hidden="true" />
+            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">
+              Farmket Verified Crop
+            </span>
           </div>
         )}
 
-        {/* Gradient backdrop for overlay badges */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/25 pointer-events-none" />
-
         {/* Top Badges Row */}
-        <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
+        <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none z-10">
           <div className="flex items-center gap-1.5">
-            <CropStageBadge stage={crop.stage} size="sm" className="shadow-xs backdrop-blur-md" />
+            <CropStageBadge stage={crop.stage} size="sm" />
           </div>
 
-          {crop.organic && (
-            <QualityBadge size="sm" className="shadow-xs backdrop-blur-md" />
-          )}
+          {crop.organic && <QualityBadge size="sm" />}
         </div>
 
         {/* Bottom thumbnail tag: Timing pill */}
-        <div className="absolute bottom-2.5 left-3 pointer-events-none">
+        <div className="absolute bottom-2.5 left-3 pointer-events-none z-10">
           <Badge
             variant={
               timing.isOverdue
@@ -108,7 +108,6 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
                 : 'in-progress'
             }
             size="sm"
-            className="shadow-xs backdrop-blur-md"
           >
             {timing.label}
           </Badge>
@@ -116,26 +115,26 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
       </div>
 
       {/* 2. Card Body */}
-      <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between space-y-4">
+      <div className="flex-1 p-4 min-[600px]:p-5 flex flex-col justify-between space-y-4">
         {/* Title & Sowing Date */}
         <div>
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-base sm:text-lg font-display font-bold text-foreground leading-snug group-hover:text-brand transition-colors line-clamp-1">
+            <h3 className="[font:var(--type-subtitle)] text-on-surface group-hover:text-primary transition-colors line-clamp-1">
               {cropName}
             </h3>
             {crop.product_details?.category && (
-              <span className="text-[11px] font-semibold text-muted bg-surface-elevated px-2 py-0.5 rounded-md border border-border-subtle shrink-0">
+              <span className="[font:var(--type-caption)] font-medium text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-[var(--radius-xs)] border border-outline-variant shrink-0">
                 {crop.product_details.category}
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2 mt-1 text-xs text-muted">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 [font:var(--type-caption)] text-on-surface-variant tabular-nums">
             <span className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" />
+              <Icon name="calendar_month" size="sm" aria-hidden="true" />
               Sown {new Date(crop.sowing_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
             </span>
-            <span>•</span>
+            <span aria-hidden="true">•</span>
             <span>Est. Harvest {timing.formattedDate}</span>
           </div>
         </div>
@@ -146,35 +145,35 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
         </div>
 
         {/* Metrics Grid */}
-        <div className="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-surface-elevated border border-border-subtle text-left">
+        <div className="grid grid-cols-2 gap-2.5 p-3 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant text-left">
           <div>
-            <p className="text-[10px] uppercase tracking-wider font-bold text-muted mb-0.5">
+            <p className="text-[length:var(--type-caption-size)] leading-[var(--type-caption-line)] uppercase tracking-wider font-medium text-on-surface-variant mb-0.5">
               Available Yield
             </p>
-            <p className="text-sm font-bold text-foreground truncate tabular-nums">
+            <p className="[font:var(--type-label)] text-on-surface truncate tabular-nums">
               {formatCropQuantity(crop.available_quantity, unit)}
             </p>
           </div>
 
-          <div className="border-l border-border-subtle pl-2.5">
-            <p className="text-[10px] uppercase tracking-wider font-bold text-muted mb-0.5">
+          <div className="border-l border-outline-variant pl-2.5">
+            <p className="text-[length:var(--type-caption-size)] leading-[var(--type-caption-line)] uppercase tracking-wider font-medium text-on-surface-variant mb-0.5">
               Expected Total
             </p>
-            <p className="text-sm font-semibold text-foreground-secondary truncate tabular-nums">
+            <p className="[font:var(--type-label)] text-on-surface-variant truncate tabular-nums">
               {formatCropQuantity(crop.expected_quantity, unit)}
             </p>
           </div>
         </div>
 
         {/* Buyer Reservation Status Bar */}
-        <div className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-surface border border-border-subtle">
-          <div className="flex items-center gap-1.5 font-medium text-foreground">
-            <Users className="w-4 h-4 text-brand" />
-            <span>
+        <div className="flex items-center justify-between gap-2 [font:var(--type-caption)] p-2.5 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant">
+          <div className="flex items-center gap-1.5 font-medium text-on-surface min-w-0">
+            <Icon name="people" size="sm" className="text-primary shrink-0" aria-hidden="true" />
+            <span className="truncate">
               {totalReservations === 0 ? (
-                <span className="text-muted">No reservations yet</span>
+                <span className="text-on-surface-variant">No reservations yet</span>
               ) : (
-                <span>
+                <span className="tabular-nums">
                   <strong>{totalReservations}</strong> buyer {totalReservations === 1 ? 'reservation' : 'reservations'}
                 </span>
               )}
@@ -182,26 +181,26 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
           </div>
 
           {pendingReservations.length > 0 ? (
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-warning-muted text-warning border border-warning/20">
+            <span className="px-2 py-0.5 rounded-full [font:var(--type-caption)] font-medium bg-warning-container text-warning shrink-0 tabular-nums">
               {pendingReservations.length} pending
             </span>
           ) : confirmedReservations.length > 0 ? (
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-success-muted text-success border border-success/20">
+            <span className="px-2 py-0.5 rounded-full [font:var(--type-caption)] font-medium bg-success-container text-success shrink-0 tabular-nums">
               {confirmedReservations.length} confirmed
             </span>
           ) : null}
         </div>
 
         {/* 3. Action Buttons Row */}
-        <div className="pt-2 border-t border-border-subtle flex items-center gap-2">
+        <div className="pt-2 border-t border-outline-variant flex items-center gap-2">
           <Button
             type="button"
-            variant="brand"
+            variant="filled"
             size="sm"
             onClick={handleUpdateStage}
             disabled={isHarvested}
-            leftIcon={<Activity className="w-3.5 h-3.5" />}
-            className="flex-1 font-bold h-10 rounded-xl"
+            leftIcon={<Icon name="trending_up" size="sm" aria-hidden="true" />}
+            className="flex-1"
             title={isHarvested ? 'Crop cycle completed' : 'Update lifecycle stage'}
           >
             Update Stage
@@ -215,8 +214,7 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
               e.stopPropagation();
               handleViewDetails();
             }}
-            rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-            className="font-semibold h-10 rounded-xl px-3.5"
+            rightIcon={<Icon name="arrow_forward" size="sm" aria-hidden="true" />}
             title="View full crop details & history"
           >
             Details

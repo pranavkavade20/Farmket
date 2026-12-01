@@ -12,23 +12,10 @@ import {
   Switch,
   Badge,
   PageSkeleton,
+  Icon,
+  type IconName,
 } from '@/components/ui';
-import {
-  ArrowLeft,
-  Package,
-  Leaf,
-  Image as ImageIcon,
-  Trash2,
-  UploadCloud,
-  CheckCircle2,
-  Calendar,
-  IndianRupee,
-  Layers,
-  ShieldCheck,
-  ShoppingCart,
-  Sparkles,
-} from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import type { Category, Product, ProductImage } from '@/types';
 
@@ -68,6 +55,7 @@ export const AddProduct: React.FC = () => {
 
   const { user } = useAuth();
   const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
 
   // Primary form state
   const [form, setForm] = useState<ProductFormData>({
@@ -360,6 +348,26 @@ export const AddProduct: React.FC = () => {
     ...categories.map((c) => ({ label: c.name, value: String(c.id) })),
   ];
 
+  const renderSectionHeader = (
+    icon: IconName,
+    title: string,
+    subtitle: string,
+    trailing?: React.ReactNode
+  ) => (
+    <div className="flex items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+      <div className="flex items-center gap-2.5">
+        <div className="h-9 w-9 rounded-[var(--radius-md)] bg-primary-container flex items-center justify-center text-on-primary-container shrink-0">
+          <Icon name={icon} size="sm" aria-hidden="true" />
+        </div>
+        <div>
+          <h3 className="[font:var(--type-title-medium)] text-on-surface">{title}</h3>
+          <p className="[font:var(--type-body-small)] text-on-surface-variant">{subtitle}</p>
+        </div>
+      </div>
+      {trailing}
+    </div>
+  );
+
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8 pb-16">
       {/* ── Page Header ── */}
@@ -376,84 +384,76 @@ export const AddProduct: React.FC = () => {
             : 'Publish fresh agricultural produce for verified regional buyers, institutions, and community pre-orders.'
         }
         actions={
-          <Link to="/dashboard/products">
-            <Button variant="outline" size="sm" className="gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to Inventory</span>
-            </Button>
+          <Link
+            to="/dashboard/products"
+            className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 [font:var(--type-label-large)] transition-colors state focus-ring touch-target"
+          >
+            <Icon name="arrow_back" size="sm" aria-hidden="true" />
+            <span>Back to Inventory</span>
           </Link>
         }
       />
 
       <motion.form
-        initial={{ opacity: 0, y: 12 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         onSubmit={handleSubmit}
         className="space-y-6"
       >
         {/* ── Section 1: Produce Media & Imagery ── */}
-        <div className="bg-surface rounded-2xl border border-border-subtle p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-brand-muted/40 border border-brand/20 flex items-center justify-center text-brand">
-                <ImageIcon className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="font-bold text-foreground text-base">Produce Media</h3>
-                <p className="text-xs text-foreground-secondary">
-                  High-resolution photography increases buyer pre-order conversion.
-                </p>
-              </div>
-            </div>
-            <span className="text-[11px] font-semibold text-foreground-secondary uppercase tracking-wider">
+        <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-6 space-y-4">
+          {renderSectionHeader(
+            'image',
+            'Produce Media',
+            'High-resolution photography increases buyer pre-order conversion.',
+            <span className="text-[length:var(--type-label-small)] font-medium text-on-surface-variant uppercase tracking-wider shrink-0">
               {imagePreview ? '1 Image Selected' : 'Required'}
             </span>
-          </div>
+          )}
 
           {/* Media Dropzone Area */}
           <div
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            className={`relative rounded-2xl border-2 border-dashed p-6 transition-all flex flex-col items-center justify-center text-center ${
-              isDragging
-                ? 'border-brand bg-brand-muted/20 ring-4 ring-brand/10'
-                : errors.image
-                ? 'border-danger/70 bg-danger-muted/10'
-                : 'border-border-strong bg-surface-elevated/40 hover:border-brand/60 hover:bg-surface-elevated'
-            }`}
+            className={`relative rounded-[var(--radius-card)] border-2 border-dashed p-6 transition-colors flex flex-col items-center justify-center text-center ${isDragging
+              ? 'border-primary bg-primary-container/30'
+              : errors.image
+                ? 'border-error bg-error-container/20'
+                : 'border-outline bg-surface-container hover:border-primary/60'
+              }`}
           >
             {imagePreview ? (
-              <div className="flex flex-col sm:flex-row items-center gap-6 w-full max-w-lg">
-                <div className="relative aspect-[4/3] w-48 rounded-xl overflow-hidden bg-surface border border-border-subtle shadow-sm shrink-0">
+              <div className="flex flex-col min-[600px]:flex-row items-center gap-6 w-full max-w-lg">
+                <div className="relative aspect-[4/3] w-48 rounded-[var(--radius-md)] overflow-hidden bg-surface border border-outline-variant shrink-0">
                   <img
                     src={imagePreview}
                     alt="Produce Preview"
                     className="h-full w-full object-cover"
                   />
                   <div className="absolute top-2 left-2">
-                    <Badge variant="brand" size="sm" className="shadow-xs backdrop-blur-md">
+                    <Badge variant="brand" size="sm">
                       Primary
                     </Badge>
                   </div>
                 </div>
 
-                <div className="flex-1 text-center sm:text-left space-y-2">
-                  <p className="text-sm font-bold text-foreground">
+                <div className="flex-1 text-center min-[600px]:text-left space-y-2">
+                  <p className="[font:var(--type-title-small)] text-on-surface">
                     {imageFile ? imageFile.name : 'Current Marketplace Image'}
                   </p>
-                  <p className="text-xs text-foreground-secondary">
+                  <p className="[font:var(--type-body-small)] text-on-surface-variant">
                     {imageFile
                       ? `${(imageFile.size / 1024 / 1024).toFixed(2)} MB • Ready to upload`
                       : 'Active primary image for this listing.'}
                   </p>
 
-                  <div className="flex flex-wrap gap-2 pt-2 justify-center sm:justify-start">
+                  <div className="flex flex-wrap gap-2 pt-2 justify-center min-[600px]:justify-start">
                     <label
                       htmlFor="produce-image-input"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface border border-border-subtle text-foreground hover:bg-state-hover cursor-pointer transition-colors shadow-2xs"
+                      className="inline-flex items-center gap-1.5 min-h-[var(--size-control-h)] px-3.5 rounded-[var(--radius-button)] [font:var(--type-label-large)] bg-surface border border-outline text-primary hover:bg-primary/5 cursor-pointer transition-colors state focus-ring touch-target"
                     >
-                      <UploadCloud className="h-3.5 w-3.5 text-brand" /> Replace Image
+                      <Icon name="cloud_upload" size="sm" aria-hidden="true" /> Replace Image
                     </label>
                     <button
                       type="button"
@@ -461,9 +461,9 @@ export const AddProduct: React.FC = () => {
                         setImageFile(null);
                         setImagePreview(null);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-danger hover:bg-danger-muted/30 transition-colors"
+                      className="inline-flex items-center gap-1.5 min-h-[var(--size-control-h)] px-3.5 rounded-[var(--radius-button)] [font:var(--type-label-large)] text-error hover:bg-error-container/50 transition-colors state focus-ring touch-target cursor-pointer"
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> Remove
+                      <Icon name="delete" size="sm" aria-hidden="true" /> Remove
                     </button>
                   </div>
                 </div>
@@ -473,13 +473,13 @@ export const AddProduct: React.FC = () => {
                 htmlFor="produce-image-input"
                 className="cursor-pointer flex flex-col items-center justify-center w-full py-6 group"
               >
-                <div className="h-14 w-14 rounded-2xl bg-surface border border-border-subtle flex items-center justify-center text-foreground-secondary mb-3 group-hover:scale-105 group-hover:text-brand transition-all shadow-xs">
-                  <UploadCloud className="h-7 w-7" />
+                <div className="h-14 w-14 rounded-[var(--radius-lg)] bg-surface border border-outline-variant flex items-center justify-center text-on-surface-variant mb-3 group-hover:text-primary transition-colors">
+                  <Icon name="cloud_upload" size="md" className="h-7 w-7" aria-hidden="true" />
                 </div>
-                <h4 className="text-sm font-bold text-foreground mb-1">
+                <h4 className="[font:var(--type-title-small)] text-on-surface mb-1">
                   Click or drag produce image to upload
                 </h4>
-                <p className="text-xs text-foreground-secondary max-w-sm">
+                <p className="[font:var(--type-body-small)] text-on-surface-variant max-w-sm">
                   Support PNG, JPG, or WebP up to 5MB. Showcase fresh harvest appearance.
                 </p>
               </label>
@@ -495,20 +495,22 @@ export const AddProduct: React.FC = () => {
           </div>
 
           {errors.image && (
-            <p className="text-xs font-semibold text-danger" role="alert">{errors.image}</p>
+            <p className="[font:var(--type-body-small)] font-medium text-error" role="alert">
+              {errors.image}
+            </p>
           )}
 
           {/* Existing Gallery in Edit Mode */}
           {isEditMode && existingImages.length > 1 && (
-            <div className="pt-3 border-t border-border-subtle space-y-2">
-              <span className="text-xs font-semibold text-foreground-secondary">
+            <div className="pt-3 border-t border-outline-variant space-y-2">
+              <span className="[font:var(--type-label-medium)] text-on-surface-variant">
                 Additional Gallery Photos ({existingImages.length}):
               </span>
               <div className="flex flex-wrap gap-3">
                 {existingImages.map((img) => (
                   <div
                     key={img.id}
-                    className="relative group h-16 w-16 rounded-xl overflow-hidden border border-border-subtle bg-surface-elevated"
+                    className="relative group h-16 w-16 rounded-[var(--radius-md)] overflow-hidden border border-outline-variant bg-surface-container"
                   >
                     <img
                       src={img.image}
@@ -519,11 +521,11 @@ export const AddProduct: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleDeleteExistingImage(img.id)}
-                        className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 focus:opacity-100 flex items-center justify-center text-white transition-opacity cursor-pointer focus-ring"
+                        className="absolute inset-0 bg-error-container/90 text-error opacity-90 min-[840px]:opacity-0 min-[840px]:group-hover:opacity-100 focus:opacity-100 flex items-center justify-center transition-opacity cursor-pointer focus-ring"
                         title="Delete image"
                         aria-label="Delete image"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Icon name="delete" size="sm" aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -534,21 +536,15 @@ export const AddProduct: React.FC = () => {
         </div>
 
         {/* ── Section 2: Basic Harvest Specifications ── */}
-        <div className="bg-surface rounded-2xl border border-border-subtle p-6 shadow-xs space-y-5">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-border-subtle">
-            <div className="h-9 w-9 rounded-xl bg-brand-muted/40 border border-brand/20 flex items-center justify-center text-brand">
-              <Package className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="font-bold text-foreground text-base">Harvest Specifications</h3>
-              <p className="text-xs text-foreground-secondary">
-                Accurate produce naming and category classification for catalog search.
-              </p>
-            </div>
-          </div>
+        <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-6 space-y-5">
+          {renderSectionHeader(
+            'inventory_2',
+            'Harvest Specifications',
+            'Accurate produce naming and category classification for catalog search.'
+          )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
+          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4">
+            <div className="min-[600px]:col-span-2">
               <Input
                 label="Produce Name *"
                 name="name"
@@ -561,7 +557,7 @@ export const AddProduct: React.FC = () => {
               />
             </div>
 
-            <div className="sm:col-span-2">
+            <div className="min-[600px]:col-span-2">
               <Select
                 label="Produce Category *"
                 name="category"
@@ -573,7 +569,7 @@ export const AddProduct: React.FC = () => {
               />
             </div>
 
-            <div className="sm:col-span-2">
+            <div className="min-[600px]:col-span-2">
               <Textarea
                 label="Produce Description *"
                 name="description"
@@ -590,137 +586,106 @@ export const AddProduct: React.FC = () => {
         </div>
 
         {/* ── Section 3: Pricing, Inventory & Scheduling ── */}
-        <div className="bg-surface rounded-2xl border border-border-subtle p-6 shadow-xs space-y-5">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-border-subtle">
-            <div className="h-9 w-9 rounded-xl bg-brand-muted/40 border border-brand/20 flex items-center justify-center text-brand">
-              <IndianRupee className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="font-bold text-foreground text-base">Pricing & Inventory</h3>
-              <p className="text-xs text-foreground-secondary">
-                Set fair producer pricing, bulk minimums, and projected harvest availability.
-              </p>
-            </div>
-          </div>
+        <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-6 space-y-5">
+          {renderSectionHeader(
+            'currency_rupee',
+            'Pricing & Inventory',
+            'Set fair producer pricing, bulk minimums, and projected harvest availability.'
+          )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
+          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4">
+            <Input
+              label="Unit Price (₹) *"
+              name="price"
+              type="number"
+              step="0.01"
+              min="0.01"
+              value={form.price}
+              onChange={handleChange}
+              placeholder="0.00"
+              icon={<Icon name="currency_rupee" size="sm" />}
+              error={errors.price}
+              required
+            />
+
+            <Select
+              label="Selling Unit *"
+              name="unit"
+              value={form.unit}
+              onChange={handleChange}
+              options={UNITS}
+            />
+
+            <Input
+              label={`Available Stock Quantity (${form.unit}) *`}
+              name="stock_quantity"
+              type="number"
+              min="0"
+              value={form.stock_quantity}
+              onChange={handleChange}
+              placeholder="100"
+              icon={<Icon name="layers" size="sm" />}
+              error={errors.stock_quantity}
+              helperText="Warehouse inventory available for instant dispatch."
+              required
+            />
+
+            <Input
+              label={`Minimum Order (${form.unit}) *`}
+              name="minimum_order"
+              type="number"
+              min="1"
+              value={form.minimum_order}
+              onChange={handleChange}
+              placeholder="1"
+              icon={<Icon name="shopping_cart" size="sm" />}
+              error={errors.minimum_order}
+              helperText="Minimum quantity a buyer can add to cart."
+            />
+
+            <div className="min-[600px]:col-span-2">
               <Input
-                label="Unit Price (₹) *"
-                name="price"
-                type="number"
-                step="0.01"
-                min="0.01"
-                value={form.price}
+                label="Target Harvest Date (Optional)"
+                type="date"
+                name="harvest_date"
+                value={form.harvest_date}
                 onChange={handleChange}
-                placeholder="0.00"
-                icon={<IndianRupee className="h-4 w-4 text-foreground-secondary" />}
-                error={errors.price}
-                required
+                icon={<Icon name="calendar_month" size="sm" />}
+                helperText="Setting a future harvest date allows buyers to pre-book upcoming supply."
               />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-foreground-secondary mb-1.5">
-                Selling Unit *
-              </label>
-              <Select
-                name="unit"
-                value={form.unit}
-                onChange={handleChange}
-                options={UNITS}
-              />
-            </div>
-
-            <div>
-              <Input
-                label={`Available Stock Quantity (${form.unit}) *`}
-                name="stock_quantity"
-                type="number"
-                min="0"
-                value={form.stock_quantity}
-                onChange={handleChange}
-                placeholder="100"
-                icon={<Layers className="h-4 w-4 text-foreground-secondary" />}
-                error={errors.stock_quantity}
-                helperText="Warehouse inventory available for instant dispatch."
-                required
-              />
-            </div>
-
-            <div>
-              <Input
-                label={`Minimum Order (${form.unit}) *`}
-                name="minimum_order"
-                type="number"
-                min="1"
-                value={form.minimum_order}
-                onChange={handleChange}
-                placeholder="1"
-                icon={<ShoppingCart className="h-4 w-4 text-foreground-secondary" />}
-                error={errors.minimum_order}
-                helperText="Minimum quantity a buyer can add to cart."
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-foreground-secondary mb-1.5">
-                Target Harvest Date (Optional)
-              </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-secondary">
-                  <Calendar className="h-4 w-4" />
-                </span>
-                <input
-                  type="date"
-                  name="harvest_date"
-                  value={form.harvest_date}
-                  onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-2.5 bg-surface border border-border-strong rounded-xl text-sm text-foreground focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all shadow-2xs"
-                />
-              </div>
-              <p className="text-xs text-foreground-secondary mt-1">
-                Setting a future harvest date allows buyers to pre-book upcoming supply.
-              </p>
             </div>
           </div>
         </div>
 
         {/* ── Section 4: Quality Verification & Marketplace Visibility ── */}
-        <div className="bg-surface rounded-2xl border border-border-subtle p-6 shadow-xs space-y-4">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-border-subtle">
-            <div className="h-9 w-9 rounded-xl bg-brand-muted/40 border border-brand/20 flex items-center justify-center text-brand">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="font-bold text-foreground text-base">Quality & Visibility</h3>
-              <p className="text-xs text-foreground-secondary">
-                Configure organic certification credentials and public listing status.
-              </p>
-            </div>
-          </div>
+        <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-6 space-y-4">
+          {renderSectionHeader(
+            'verified_user',
+            'Quality & Visibility',
+            'Configure organic certification credentials and public listing status.'
+          )}
 
           <div className="space-y-3">
-            <div className="p-4 rounded-xl bg-surface-elevated border border-border-subtle">
+            <div className="p-4 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
               <Switch
                 checked={form.is_organic}
                 onChange={(checked) => setForm((prev) => ({ ...prev, is_organic: checked }))}
                 label={
-                  <span className="flex items-center gap-2 font-bold text-foreground">
-                    <Leaf className="h-4 w-4 text-brand" /> Certified Organic Produce
+                  <span className="flex items-center gap-2 [font:var(--type-title-small)] text-on-surface">
+                    <Icon name="eco" size="sm" className="text-primary" aria-hidden="true" /> Certified Organic Produce
                   </span>
                 }
                 description="Display organic verification badge to health-conscious consumers."
               />
             </div>
 
-            <div className="p-4 rounded-xl bg-surface-elevated border border-border-subtle">
+            <div className="p-4 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
               <Switch
                 checked={form.is_available}
                 onChange={(checked) => setForm((prev) => ({ ...prev, is_available: checked }))}
                 label={
-                  <span className="flex items-center gap-2 font-bold text-foreground">
-                    <CheckCircle2 className="h-4 w-4 text-success" /> Available on Marketplace
+                  <span className="flex items-center gap-2 [font:var(--type-title-small)] text-on-surface">
+                    <Icon name="check_circle" size="sm" className="text-success" aria-hidden="true" /> Available on Marketplace
                   </span>
                 }
                 description={
@@ -733,12 +698,15 @@ export const AddProduct: React.FC = () => {
           </div>
 
           {/* Forward Supply Integration Notice */}
-          <div className="p-3.5 rounded-xl bg-brand-muted/20 border border-brand/20 flex items-start gap-3 text-xs text-foreground-secondary">
-            <Sparkles className="h-4 w-4 text-brand shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-[var(--radius-card)] bg-primary-container/35 border border-outline-variant flex items-start gap-3 [font:var(--type-body-small)] text-on-surface-variant">
+            <Icon name="auto_awesome" size="sm" className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
             <p>
               Looking to fund your crop cycle early? You can link this produce listing to an active field
               growth in{' '}
-              <Link to="/farmer/crops" className="font-bold text-brand hover:underline">
+              <Link
+                to="/farmer/crops"
+                className="font-medium text-primary hover:underline focus-ring rounded-[var(--radius-xs)]"
+              >
                 Crop Lifecycle Management
               </Link>{' '}
               to accept forward pre-bookings from buyers before harvest.
@@ -747,21 +715,24 @@ export const AddProduct: React.FC = () => {
         </div>
 
         {/* ── Form Actions Bar ── */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <Link to="/dashboard/products">
-            <Button type="button" variant="outline" size="lg" disabled={saving}>
-              Cancel
-            </Button>
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+          <Link
+            to="/dashboard/products"
+            aria-disabled={saving}
+            className={`inline-flex items-center justify-center min-h-[var(--size-control-h)] py-2.5 px-6 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 [font:var(--type-label-large)] transition-colors state focus-ring touch-target ${saving ? 'pointer-events-none opacity-50' : ''
+              }`}
+          >
+            Cancel
           </Link>
           <Button
             type="submit"
-            variant="brand"
+            variant="filled"
             size="lg"
             isLoading={saving}
             disabled={saving}
-            className="gap-2 min-w-[200px] shadow-sm"
+            className="gap-2 min-w-[200px]"
           >
-            <Package className="h-5 w-5" />
+            <Icon name="inventory_2" size="sm" aria-hidden="true" />
             <span>{isEditMode ? 'Update Produce Listing' : 'Publish Listing'}</span>
           </Button>
         </div>

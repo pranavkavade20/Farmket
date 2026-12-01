@@ -1,7 +1,7 @@
 import React from 'react';
 import type { AttentionItem } from '../utils/cropUtils';
-import { AlertCircle, Clock, Users, Sparkles, ChevronRight, Activity } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Icon } from '@/components/ui/Icon';
+import { Badge, Button } from '@/components/ui';
 
 interface CropNeedsAttentionProps {
   items: AttentionItem[];
@@ -16,15 +16,15 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
 }) => {
   if (items.length === 0) {
     return (
-      <div className="flex items-center gap-3 p-4 rounded-2xl bg-brand/5 border border-brand/20 text-foreground">
-        <div className="w-8 h-8 rounded-xl bg-brand/15 text-brand flex items-center justify-center shrink-0">
-          <Sparkles className="w-4 h-4" />
+      <div className="flex items-center gap-3 p-4 rounded-[var(--radius-card)] bg-primary-container/35 border border-outline-variant text-on-surface">
+        <div className="w-8 h-8 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+          <Icon name="auto_awesome" size="sm" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-foreground">
-            You're all caught up 🌱
+          <p className="[font:var(--type-label)] text-on-surface">
+            You're all caught up
           </p>
-          <p className="text-xs text-foreground-secondary">
+          <p className="[font:var(--type-caption)] text-on-surface-variant">
             All your crops are on schedule and there are no pending buyer requests.
           </p>
         </div>
@@ -34,25 +34,22 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-warning opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-warning"></span>
-          </span>
-          <h2 className="text-sm sm:text-base font-display font-bold text-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="inline-flex rounded-[var(--radius-full)] h-2.5 w-2.5 bg-warning shrink-0" />
+          <h2 className="[font:var(--type-subtitle)] text-on-surface truncate">
             Needs Attention
           </h2>
-          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-warning-muted text-warning border border-warning/20">
+          <Badge variant="warning" size="sm" className="shrink-0 tabular-nums">
             {items.length} {items.length === 1 ? 'action' : 'actions'}
-          </span>
+          </Badge>
         </div>
-        <span className="text-xs text-muted font-medium hidden sm:inline-block">
+        <span className="[font:var(--type-caption)] text-on-surface-variant hidden min-[600px]:inline-block shrink-0">
           Crops requiring updates or reservation reviews
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 gap-3">
         {items.map((item) => {
           const isOverdue = item.type === 'OVERDUE';
           const isReservation = item.type === 'PENDING_RESERVATIONS';
@@ -60,65 +57,64 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
           return (
             <div
               key={`${item.id}-${item.type}`}
-              className={`p-4 rounded-2xl bg-surface border transition-all duration-200 flex flex-col justify-between shadow-xs hover:shadow-md ${
+              className={`p-4 rounded-[var(--radius-card)] bg-surface border transition-colors flex flex-col justify-between ${
                 isOverdue
-                  ? 'border-danger/30 hover:border-danger/50'
+                  ? 'border-error/40 hover:border-error/70'
                   : isReservation
-                  ? 'border-warning/30 hover:border-warning/50'
-                  : 'border-border-subtle hover:border-brand/40'
+                  ? 'border-warning/40 hover:border-warning/70'
+                  : 'border-outline-variant hover:border-primary/50'
               }`}
             >
               <div>
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                  <div className="flex items-center gap-2 min-w-[min(100%,150px)] flex-1">
                     <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                      className={`w-7 h-7 rounded-[var(--radius-chip)] flex items-center justify-center shrink-0 ${
                         isOverdue
-                          ? 'bg-danger/10 text-danger'
+                          ? 'bg-error-container text-error'
                           : isReservation
-                          ? 'bg-warning/10 text-warning'
-                          : 'bg-brand/10 text-brand'
+                          ? 'bg-warning-container text-warning'
+                          : 'bg-primary-container text-on-primary-container'
                       }`}
                     >
-                      {isReservation ? (
-                        <Users className="w-4 h-4" />
-                      ) : isOverdue ? (
-                        <AlertCircle className="w-4 h-4" />
-                      ) : (
-                        <Clock className="w-4 h-4" />
-                      )}
+                      <Icon
+                        name={isReservation ? 'people' : isOverdue ? 'error' : 'schedule'}
+                        size="sm"
+                      />
                     </div>
-                    <h3 className="font-display font-bold text-foreground text-sm truncate">
+                    <h3 className="[font:var(--type-label)] text-on-surface truncate min-w-0">
                       {item.title}
                     </h3>
                   </div>
 
-                  <span
-                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${item.badgeClass}`}
+                  <Badge
+                    variant={isOverdue ? 'danger' : isReservation ? 'warning' : 'default'}
+                    size="sm"
+                    className="shrink-0 whitespace-nowrap"
                   >
                     {item.badgeLabel}
-                  </span>
+                  </Badge>
                 </div>
 
-                <p className="text-xs text-foreground-secondary line-clamp-2 mb-4 leading-relaxed">
+                <p className="[font:var(--type-caption)] text-on-surface-variant line-clamp-2 mb-4 leading-relaxed">
                   {item.subtitle}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 pt-2 border-t border-border-subtle">
+              <div className="flex items-center gap-2 pt-3 border-t border-outline-variant">
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => onViewDetails(item.id)}
-                  className="flex-1 text-xs py-2 h-auto rounded-xl gap-1"
+                  className="flex-1 gap-1"
                 >
                   View Details
-                  <ChevronRight className="w-3.5 h-3.5" />
+                  <Icon name="chevron_right" size="sm" />
                 </Button>
 
                 <Button
                   size="sm"
-                  variant={isOverdue ? 'danger' : 'brand'}
+                  variant={isOverdue ? 'danger' : 'filled'}
                   onClick={() => {
                     if (isReservation) {
                       onViewDetails(item.id);
@@ -126,9 +122,9 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
                       onUpdateStage(item.id);
                     }
                   }}
-                  className="flex-1 text-xs py-2 h-auto rounded-xl gap-1 font-semibold"
+                  className="flex-1 gap-1"
                 >
-                  <Activity className="w-3.5 h-3.5" />
+                  <Icon name="trending_up" size="sm" />
                   {isReservation ? 'Review' : 'Update Stage'}
                 </Button>
               </div>

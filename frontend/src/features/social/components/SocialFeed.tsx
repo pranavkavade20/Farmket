@@ -4,10 +4,10 @@ import { FeedCard } from './FeedCard';
 import { PostComposer } from './PostComposer';
 import { CommentPanel } from './CommentPanel';
 import { useAppSelector } from '@/app/hooks';
-import { Loader2, Plus, Sparkles, Sprout, Tag, Pin } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { EmptyState, Skeleton, Button } from '@/components/ui';
+import { EmptyState, FeedCardSkeleton, Button, Icon, type IconName } from '@/components/ui';
+import { cn } from '@/lib/utils/cn';
 import type { Post, Product } from '@/types';
 
 type FeedFilter = 'all' | 'prebooking' | 'harvest' | 'organic' | 'pinned';
@@ -18,6 +18,7 @@ export const SocialFeed: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<FeedFilter>('all');
   const { data, isFetching } = useGetFeedQuery(cursor);
   const { user } = useAppSelector((state) => state.auth);
+  const prefersReducedMotion = useReducedMotion();
   const navigate = useNavigate();
 
   const [showComposer, setShowComposer] = useState(false);
@@ -92,32 +93,33 @@ export const SocialFeed: React.FC = () => {
     });
   }, [posts, activeFilter]);
 
-  const filterTabs = [
-    { key: 'all' as FeedFilter, label: 'All Stories', icon: Sparkles },
-    { key: 'prebooking' as FeedFilter, label: 'Pre-Bookings', icon: Tag },
-    { key: 'harvest' as FeedFilter, label: 'Harvest Ready', icon: Sprout },
-    { key: 'pinned' as FeedFilter, label: 'Announcements', icon: Pin },
+  const filterTabs: { key: FeedFilter; label: string; icon: IconName }[] = [
+    { key: 'all', label: 'All Stories', icon: 'auto_awesome' },
+    { key: 'prebooking', label: 'Pre-Bookings', icon: 'sell' },
+    { key: 'harvest', label: 'Harvest Ready', icon: 'eco' },
+    { key: 'pinned', label: 'Announcements', icon: 'push_pin' },
   ];
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-0 relative">
-      {/* Category Filter Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-4 custom-scrollbar select-none">
+    <div className="max-w-[var(--size-feed-max)] mx-auto min-w-0 relative">
+      {/* Category Filter Chips */}
+      <div className="flex items-center gap-[var(--space-2)] overflow-x-auto py-[var(--space-2)] mb-[var(--space-4)] custom-scrollbar select-none">
         {filterTabs.map((tab) => {
-          const Icon = tab.icon;
           const isActive = activeFilter === tab.key;
           return (
             <button
               key={tab.key}
               type="button"
               onClick={() => setActiveFilter(tab.key)}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap border ${
+              aria-pressed={isActive}
+              className={cn(
+                'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] [font:var(--type-label)] whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target cursor-pointer',
                 isActive
-                  ? 'bg-brand text-on-brand border-brand shadow-xs'
-                  : 'bg-surface hover:bg-surface-elevated text-foreground-secondary border-border-subtle'
-              }`}
+                  ? 'bg-secondary-container text-on-secondary-container border-transparent'
+                  : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
+              )}
             >
-              <Icon size={13} className={isActive ? 'text-on-brand' : 'text-muted'} />
+              <Icon name={tab.icon} filled={isActive} size="sm" />
               <span>{tab.label}</span>
             </button>
           );
@@ -129,19 +131,32 @@ export const SocialFeed: React.FC = () => {
         <>
           <AnimatePresence>
             {!showComposer && (
-              <motion.button
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0, opacity: 0 }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setShowComposer(true)}
-                className="fixed bottom-6 right-6 md:bottom-10 md:right-10 h-14 w-14 sm:h-16 sm:w-16 bg-brand hover:bg-brand-hover text-on-brand rounded-full shadow-2xl flex items-center justify-center z-40 transition-all border-4 border-surface group"
-                title="Create a new farm update"
-                aria-label="Create a new farm update"
-              >
-                <Plus size={28} className="transition-transform group-hover:rotate-90 duration-200" />
-              </motion.button>
+              <div className="fixed bottom-[var(--space-6)] right-[var(--space-6)] min-[840px]:bottom-[var(--space-8)] min-[840px]:right-[var(--space-8)] z-40">
+                <motion.button
+                  type="button"
+                  initial={prefersReducedMotion ? false : { scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={prefersReducedMotion ? undefined : { scale: 0, opacity: 0 }}
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+                  onClick={() => {
+                    setActiveCommentPostId(null);
+                    setShowComposer(true);
+                  }}
+                  className="relative h-[var(--size-fab)] w-[var(--size-fab)] rounded-[var(--radius-fab)] bg-primary-container text-on-primary-container shadow-e3 flex items-center justify-center state focus-ring touch-target cursor-pointer group"
+                  title="Create a new farm update"
+                  aria-label="Create a new farm update"
+                >
+                  <Icon
+                    name="add"
+                    className={
+                      prefersReducedMotion
+                        ? undefined
+                        : 'transition-transform duration-[var(--motion-fast)] group-hover:rotate-90'
+                    }
+                  />
+                </motion.button>
+              </div>
             )}
           </AnimatePresence>
 
@@ -149,10 +164,11 @@ export const SocialFeed: React.FC = () => {
           <AnimatePresence>
             {showComposer && (
               <motion.div
-                initial={{ opacity: 0 }}
+                initial={prefersReducedMotion ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+                exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+                className="fixed inset-0 bg-scrim z-50 flex items-end min-[600px]:items-center justify-center p-0 min-[600px]:p-[var(--space-6)]"
                 onClick={(e) => {
                   if (e.target === e.currentTarget) setShowComposer(false);
                 }}
@@ -171,7 +187,7 @@ export const SocialFeed: React.FC = () => {
       )}
 
       {/* Feed Cards Column */}
-      <div className="space-y-6">
+      <div className="space-y-[var(--space-6)]">
         {filteredPosts.map((post) => (
           <FeedCard
             key={post.id}
@@ -187,39 +203,19 @@ export const SocialFeed: React.FC = () => {
 
       {/* Realistic Skeletons while Initial Fetch */}
       {isFetching && posts.length === 0 && (
-        <div className="space-y-6">
+        <div className="space-y-[var(--space-6)]">
           {[1, 2].map((i) => (
-            <div
-              key={i}
-              className="bg-surface rounded-3xl p-5 border border-border-subtle space-y-4"
-            >
-              <div className="flex items-center gap-3">
-                <Skeleton className="h-11 w-11 rounded-full flex-shrink-0" />
-                <div className="space-y-2 flex-1">
-                  <Skeleton className="h-4 w-32 rounded-md" />
-                  <Skeleton className="h-3 w-24 rounded-md" />
-                </div>
-              </div>
-              <Skeleton className="h-4 w-3/4 rounded-md" />
-              <Skeleton className="h-3 w-full rounded-md" />
-              <Skeleton className="h-64 sm:h-80 w-full rounded-2xl" />
-              <div className="flex justify-between items-center pt-2">
-                <div className="flex gap-4">
-                  <Skeleton className="h-6 w-12 rounded-full" />
-                  <Skeleton className="h-6 w-12 rounded-full" />
-                  <Skeleton className="h-6 w-12 rounded-full" />
-                </div>
-                <Skeleton className="h-6 w-8 rounded-full" />
-              </div>
-            </div>
+            <FeedCardSkeleton key={i} />
           ))}
         </div>
       )}
 
       {/* Empty State */}
       {!isFetching && filteredPosts.length === 0 && (
-        <div className="py-12">
+        <div className="py-[var(--space-8)]">
           <EmptyState
+            icon={<Icon name="newspaper" className="w-12 h-12" />}
+            iconVariant="brand"
             title={
               activeFilter === 'all'
                 ? 'No farm stories yet'
@@ -232,7 +228,11 @@ export const SocialFeed: React.FC = () => {
             }
             action={
               user?.user_type === 'farmer' ? (
-                <Button variant="brand" onClick={() => setShowComposer(true)} leftIcon={<Plus size={16} />}>
+                <Button
+                  variant="primary"
+                  onClick={() => setShowComposer(true)}
+                  leftIcon={<Icon name="add" size="sm" />}
+                >
                   Share First Update
                 </Button>
               ) : (
@@ -247,8 +247,12 @@ export const SocialFeed: React.FC = () => {
 
       {/* Infinite Scroll Fetching Indicator */}
       {isFetching && posts.length > 0 && (
-        <div className="flex items-center justify-center gap-2 py-8 text-xs font-semibold text-muted">
-          <Loader2 className="animate-spin text-brand" size={20} />
+        <div className="flex items-center justify-center gap-[var(--space-2)] py-[var(--space-8)] [font:var(--type-caption)] font-medium text-on-surface-variant">
+          <Icon
+            name="progress_activity"
+            size="sm"
+            className="animate-spin motion-reduce:animate-none text-primary"
+          />
           <span>Loading more farm stories...</span>
         </div>
       )}

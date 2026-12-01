@@ -1,8 +1,7 @@
-import { useEffect, useState, useRef } from 'react';
-import { Bell, CheckCircle2, MessageSquare, Leaf, AlertTriangle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
 import api from '@/lib/api';
 import { cn } from '@/lib/utils/cn';
+import { Icon, type IconName } from '@/components/ui/Icon';
 
 interface Notification {
   id: number;
@@ -13,173 +12,313 @@ interface Notification {
   notification_type?: string;
 }
 
+const getNotificationVisual = (
+  type?: string
+): { icon: IconName; containerClass: string } => {
+  switch (type) {
+    case 'chat_message':
+      return {
+        icon: 'chat',
+        containerClass: 'bg-secondary-container text-on-secondary-container',
+      };
+    case 'harvest_reminder':
+      return {
+        icon: 'eco',
+        containerClass: 'bg-success-container text-success',
+      };
+    case 'buyer_alert':
+      return {
+        icon: 'warning',
+        containerClass: 'bg-warning-container text-warning',
+      };
+    case 'system':
+    default:
+      return {
+        icon: 'notifications',
+        containerClass: 'bg-surface-variant text-on-surface-variant',
+      };
+  }
+};
+
 export default function NotificationCenter() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isMarkingAll, setIsMarkingAll] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const fetchLatestNotifications = async () => {
+    const res = await api.get('/notifications/');
+    return (res.data?.results || res.data || []) as Notification[];
+  };
 
   useEffect(() => {
-    const fetchNotifications = async () => {
-      try {
-        const res = await api.get('/notifications/');
-        if (res.data) {
-          setNotifications(res.data.results || res.data);
-        }
-      } catch (e) {
+    let active = true;
+    fetchLatestNotifications()
+      .then((items) => {
+        if (!active) return;
+        setNotifications(items);
+        setError(null);
+      })
+      .catch((e) => {
         console.error('Failed to fetch notifications', e);
-      }
+        if (active) setError('Unable to load notifications right now.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
     };
-    fetchNotifications();
   }, []);
 
-  // Close when clicking outside
+  const handleRetry = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const items = await fetchLatestNotifications();
+      setNotifications(items);
+    } catch (e) {
+      console.error('Failed to fetch notifications', e);
+      setError('Unable to load notifications right now.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
-    
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
-  const unreadCount = notifications.filter(n => !n.is_read).length;
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   const markAllAsRead = async () => {
+    if (isMarkingAll || unreadCount === 0) return;
+    setIsMarkingAll(true);
     try {
       await api.post('/notifications/mark_all_read/');
-      setNotifications(notifications.map(n => ({ ...n, is_read: true })));
+      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     } catch (e) {
       console.error('Failed to mark all as read', e);
-    }
-  };
-
-  const getNotificationIcon = (type?: string) => {
-    switch (type) {
-      case 'chat_message':
-        return <div className="bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 h-8 w-8 flex items-center justify-center rounded-full shrink-0"><MessageSquare className="h-4 w-4" /></div>;
-      case 'harvest_reminder':
-        return <div className="bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400 h-8 w-8 flex items-center justify-center rounded-full shrink-0"><Leaf className="h-4 w-4" /></div>;
-      case 'buyer_alert':
-        return <div className="bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400 h-8 w-8 flex items-center justify-center rounded-full shrink-0"><AlertTriangle className="h-4 w-4" /></div>;
-      case 'system':
-      default:
-        return <div className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400 h-8 w-8 flex items-center justify-center rounded-full shrink-0"><Bell className="h-4 w-4" /></div>;
+    } finally {
+      setIsMarkingAll(false);
     }
   };
 
   return (
     <div className="relative" ref={containerRef}>
-      <button 
+      <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
         aria-expanded={isOpen}
         aria-haspopup="true"
         className={cn(
-          "relative flex h-10 w-10 items-center justify-center rounded-full transition-all hover:scale-105 active:scale-95 focus-ring cursor-pointer",
-          isOpen ? "bg-state-hover text-foreground" : "text-foreground-secondary hover:bg-state-hover hover:text-foreground"
+          'relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center transition-colors state focus-ring touch-target cursor-pointer',
+          isOpen
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:text-on-surface'
         )}
       >
-        <Bell className="h-5 w-5" />
+        <Icon name="notifications" filled={isOpen} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-black text-on-brand shadow-sm ring-2 ring-background">
-            {unreadCount > 9 ? "9+" : unreadCount}
+          <span
+            style={{ font: 'var(--type-caption)', fontWeight: 700 }}
+            className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 text-on-error"
+          >
+            {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div 
-            initial={{ opacity: 0, y: 10, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            role="region"
-            aria-label="Notifications panel"
-            className="absolute right-0 mt-3 w-80 sm:w-96 bg-surface rounded-[1.5rem] shadow-2xl border border-border-subtle z-50 overflow-hidden origin-top-right"
-          >
-            <div className="p-4 border-b border-border-subtle flex justify-between items-center bg-background">
-              <h3 className="font-bold text-foreground flex items-center gap-2">
+      {isOpen && (
+        <div
+          role="region"
+          aria-label="Notifications panel"
+          className="max-[599px]:fixed max-[599px]:inset-x-4 max-[599px]:top-[calc(var(--size-topbar-h)+var(--space-2))] min-[600px]:absolute min-[600px]:right-0 min-[600px]:top-full min-[600px]:mt-2 min-[600px]:w-96 bg-surface-container rounded-[var(--radius-lg)] shadow-e2 border border-outline-variant z-50 overflow-hidden"
+        >
+          {/* Header */}
+          <div className="px-4 py-3 border-b border-outline-variant bg-surface flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <div className="order-1 flex items-center gap-2 min-w-0">
+              <h3 style={{ font: 'var(--type-subtitle)' }} className="text-on-surface">
                 Notifications
-                {unreadCount > 0 && (
-                  <span className="bg-brand-muted text-brand text-[10px] py-0.5 px-2 rounded-full font-black uppercase tracking-wider">
-                    {unreadCount} new
-                  </span>
-                )}
               </h3>
               {unreadCount > 0 && (
-                <button 
-                  type="button"
-                  onClick={markAllAsRead}
-                  className="text-xs text-brand font-bold hover:text-brand-hover transition-colors flex items-center gap-1 focus-ring rounded-md py-0.5 px-1 cursor-pointer"
+                <span
+                  style={{ font: 'var(--type-caption)', fontWeight: 500 }}
+                  className="bg-secondary-container text-on-secondary-container h-6 px-2 rounded-[var(--radius-chip)] inline-flex items-center shrink-0"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Mark all read
-                </button>
+                  {unreadCount} new
+                </span>
               )}
             </div>
-            
-            <div className="max-h-[24rem] overflow-y-auto custom-scrollbar bg-surface">
-              {notifications.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-                  <div className="h-12 w-12 rounded-full bg-state-hover flex items-center justify-center mb-3">
-                    <Bell className="h-5 w-5 text-muted" />
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                triggerRef.current?.focus();
+              }}
+              aria-label="Close notifications"
+              className="order-2 min-[600px]:hidden h-[var(--size-control-h)] w-[var(--size-control-h)] -mr-2 rounded-full inline-grid place-items-center text-on-surface-variant state focus-ring touch-target cursor-pointer"
+            >
+              <Icon name="close" />
+            </button>
+
+            {unreadCount > 0 && (
+              <div className="order-3 min-[600px]:order-2 w-full min-[600px]:w-auto flex justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={markAllAsRead}
+                  disabled={isMarkingAll}
+                  style={{ font: 'var(--type-label)' }}
+                  className="inline-flex items-center gap-1.5 h-[var(--size-chip-h)] px-3 -mr-2 min-[600px]:mr-0 rounded-[var(--radius-button)] text-primary state focus-ring touch-target disabled:opacity-[var(--state-disabled)] disabled:pointer-events-none cursor-pointer"
+                >
+                  <Icon name="check_circle" size="sm" />
+                  <span>Mark all read</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Body States: Loading / Error / Empty / List */}
+          <div className="max-h-[24rem] overflow-y-auto custom-scrollbar bg-surface-container">
+            {isLoading ? (
+              <div className="p-4 flex flex-col gap-4" role="status" aria-busy="true" aria-label="Loading notifications">
+                {[0, 1, 2].map((item) => (
+                  <div key={item} className="flex items-start gap-3">
+                    <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-full shrink-0 skeleton-pulse" />
+                    <div className="flex-1 flex flex-col gap-2">
+                      <div className="h-4 w-3/4 rounded-[var(--radius-xs)] skeleton-pulse" />
+                      <div className="h-3 w-full rounded-[var(--radius-xs)] skeleton-pulse" />
+                      <div className="h-3 w-1/3 rounded-[var(--radius-xs)] skeleton-pulse" />
+                    </div>
                   </div>
-                  <p className="text-foreground-secondary font-medium">You're all caught up!</p>
-                  <p className="text-xs text-muted mt-1">No new notifications right now.</p>
+                ))}
+              </div>
+            ) : error ? (
+              <div className="flex flex-col items-center justify-center py-10 px-6 text-center gap-3">
+                <Icon name="error" className="w-12 h-12 text-error" />
+                <div>
+                  <p style={{ font: 'var(--type-subtitle)' }} className="text-on-surface">
+                    Something went wrong
+                  </p>
+                  <p style={{ font: 'var(--type-body)' }} className="text-on-surface-variant mt-1 line-clamp-2">
+                    {error}
+                  </p>
                 </div>
-              ) : (
-                <div className="divide-y divide-border-subtle">
-                  {notifications.map(notif => (
-                    <div 
-                      key={notif.id} 
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  style={{ font: 'var(--type-label)' }}
+                  className="inline-flex items-center justify-center h-[var(--size-control-h)] px-6 rounded-[var(--radius-button)] bg-primary text-on-primary state focus-ring touch-target cursor-pointer"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : notifications.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 px-6 text-center gap-3">
+                <Icon name="notifications" className="w-12 h-12 text-on-surface-variant" />
+                <div>
+                  <p style={{ font: 'var(--type-subtitle)' }} className="text-on-surface">
+                    You&apos;re all caught up!
+                  </p>
+                  <p style={{ font: 'var(--type-body)' }} className="text-on-surface-variant mt-1 line-clamp-2">
+                    No new notifications right now.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="divide-y divide-outline-variant">
+                {notifications.map((notif) => {
+                  const visual = getNotificationVisual(notif.notification_type);
+                  return (
+                    <div
+                      key={notif.id}
                       className={cn(
-                        "p-4 transition-colors hover:bg-state-hover",
-                        !notif.is_read ? "bg-brand-muted/30" : ""
+                        'p-4 transition-colors',
+                        !notif.is_read ? 'bg-primary-container/30' : 'bg-surface'
                       )}
                     >
-                      <div className="flex items-start gap-3 relative">
-                        {!notif.is_read && (
-                          <div className="absolute -left-1 top-3.5 w-1.5 h-1.5 rounded-full bg-brand" />
-                        )}
-                        
-                        {getNotificationIcon(notif.notification_type)}
-                        
-                        <div className="flex-1">
-                          <h4 className={cn(
-                            "text-sm font-bold mb-1 leading-tight",
-                            !notif.is_read ? "text-foreground" : "text-foreground-secondary"
-                          )}>
-                            {notif.title}
-                          </h4>
-                          <p className="text-xs text-foreground-secondary leading-relaxed">
+                      <div className="flex items-start gap-3">
+                        <div
+                          className={cn(
+                            'h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-full grid place-items-center shrink-0',
+                            visual.containerClass
+                          )}
+                        >
+                          <Icon name={visual.icon} size="sm" />
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <h4
+                              style={{ font: 'var(--type-label)' }}
+                              className={cn(
+                                'leading-snug',
+                                !notif.is_read ? 'text-on-surface' : 'text-on-surface-variant'
+                              )}
+                            >
+                              {notif.title}
+                            </h4>
+                            {!notif.is_read && (
+                              <span
+                                className="h-2 w-2 rounded-full bg-primary mt-1.5 shrink-0"
+                                aria-label="Unread notification"
+                              />
+                            )}
+                          </div>
+                          <p
+                            style={{ font: 'var(--type-body)' }}
+                            className="text-on-surface-variant mt-1 break-words"
+                          >
                             {notif.message}
                           </p>
-                          <span className="text-[10px] font-semibold text-muted mt-2 block uppercase tracking-wider">
+                          <span
+                            style={{ font: 'var(--type-caption)' }}
+                            className="text-on-surface-variant mt-2 block"
+                          >
                             {new Date(notif.created_at).toLocaleDateString('en-US', {
                               month: 'short',
                               day: 'numeric',
                               hour: '2-digit',
-                              minute: '2-digit'
+                              minute: '2-digit',
                             })}
                           </span>
                         </div>
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

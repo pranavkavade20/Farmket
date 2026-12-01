@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 import { Button, type ButtonVariant } from './Button';
+import { Icon } from './Icon';
 
 export interface EmptyStateActionConfig {
   label: string;
@@ -10,7 +11,7 @@ export interface EmptyStateActionConfig {
 }
 
 export interface EmptyStateProps {
-  icon?: React.ReactNode;
+  icon?: React.ReactNode | null;
   iconVariant?: 'brand' | 'neutral' | 'warning' | 'danger';
   title: string;
   description?: string;
@@ -22,7 +23,7 @@ export interface EmptyStateProps {
 
 function renderAction(
   action?: React.ReactNode | EmptyStateActionConfig,
-  defaultVariant: ButtonVariant = 'brand'
+  defaultVariant: ButtonVariant = 'filled'
 ) {
   if (!action) return null;
   if (React.isValidElement(action)) return action;
@@ -43,7 +44,7 @@ function renderAction(
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
   icon,
-  iconVariant = 'brand',
+  iconVariant = 'neutral',
   title,
   description,
   action,
@@ -51,58 +52,55 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   className,
   size = 'md',
 }) => {
-  const iconSizeClasses = {
-    sm: 'h-12 w-12',
-    md: 'h-16 w-16',
-    lg: 'h-20 w-20',
-  };
-
   const padClasses = {
-    sm: 'py-8 px-4',
-    md: 'py-14 px-6',
-    lg: 'py-20 px-8',
+    sm: 'py-[var(--space-8)] px-[var(--space-4)]',
+    md: 'py-[var(--space-12)] px-[var(--space-6)]',
+    lg: 'py-[var(--space-16)] px-[var(--space-6)]',
   };
 
   const iconVariantClasses = {
-    brand: 'bg-brand-muted/50 border-brand/20 text-brand dark:text-brand-vivid',
-    neutral: 'bg-surface-elevated border-border-subtle text-foreground-secondary',
-    warning: 'bg-warning-muted/60 border-warning/30 text-warning',
-    danger: 'bg-danger-muted/60 border-danger/30 text-danger',
+    neutral: 'text-on-surface-variant',
+    brand: 'text-primary',
+    warning: 'text-warning',
+    danger: 'text-error',
   };
 
-  const renderedAction = renderAction(action, 'brand');
-  const renderedSecondaryAction = renderAction(secondaryAction, 'outline');
+  const renderedAction = renderAction(action, 'filled');
+  const renderedSecondaryAction = renderAction(secondaryAction, 'outlined');
+
+  const resolvedIcon =
+    icon === undefined ? <Icon name="inventory_2" className="w-12 h-12" /> : icon;
 
   return (
     <div
       role="status"
       className={cn(
-        'w-full flex flex-col items-center justify-center text-center rounded-2xl border border-dashed border-border-strong/70 bg-surface/50 backdrop-blur-xs',
+        'w-full flex flex-col items-center justify-center text-center rounded-[var(--radius-card)] bg-surface border border-outline-variant min-w-0',
         padClasses[size],
         className
       )}
     >
-      {icon && (
+      {resolvedIcon && (
         <div
+          aria-hidden="true"
           className={cn(
-            'rounded-2xl border flex items-center justify-center mb-5 shadow-xs transition-transform duration-200 hover:scale-105',
-            iconSizeClasses[size],
+            'w-12 h-12 flex items-center justify-center mb-[var(--space-4)] shrink-0 [&>svg]:size-full',
             iconVariantClasses[iconVariant]
           )}
         >
-          {icon}
+          {resolvedIcon}
         </div>
       )}
-      <h3 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2 tracking-tight">
+      <h3 className="[font:var(--type-title)] text-on-surface m-0 max-w-md">
         {title}
       </h3>
       {description && (
-        <p className="text-sm text-foreground-secondary max-w-md leading-relaxed mb-6 font-medium">
+        <p className="[font:var(--type-body)] text-on-surface-variant max-w-md mt-[var(--space-2)] m-0">
           {description}
         </p>
       )}
       {(renderedAction || renderedSecondaryAction) && (
-        <div className="flex flex-col sm:flex-row items-center gap-3">
+        <div className="mt-[var(--space-6)] flex flex-wrap items-center justify-center gap-[var(--space-3)]">
           {renderedAction}
           {renderedSecondaryAction}
         </div>

@@ -1,7 +1,6 @@
 import React from 'react';
-import { Badge, type BadgeVariant } from '@/components/ui';
+import { Badge, Icon, type BadgeVariant } from '@/components/ui';
 import type { CropStage } from '@/types/crops';
-import { Sprout, Leaf, Wheat, Package } from 'lucide-react';
 
 interface Props {
   stage: CropStage | string;
@@ -13,22 +12,22 @@ const STAGE_CONFIG: Record<string, { label: string; variant: BadgeVariant; icon:
   PLANTED: {
     label: 'Planted',
     variant: 'in-progress',
-    icon: <Sprout className="w-3.5 h-3.5 shrink-0 stroke-[2.2]" />,
+    icon: <Icon name="eco" size="sm" aria-hidden="true" />,
   },
   GROWING: {
     label: 'Growing',
     variant: 'success',
-    icon: <Leaf className="w-3.5 h-3.5 shrink-0 stroke-[2.2]" />,
+    icon: <Icon name="trending_up" size="sm" aria-hidden="true" />,
   },
   NEAR_HARVEST: {
     label: 'Near Harvest',
     variant: 'pending',
-    icon: <Wheat className="w-3.5 h-3.5 shrink-0 stroke-[2.2]" />,
+    icon: <Icon name="schedule" size="sm" aria-hidden="true" />,
   },
   HARVESTED: {
     label: 'Harvested',
     variant: 'success',
-    icon: <Package className="w-3.5 h-3.5 shrink-0 stroke-[2.2]" />,
+    icon: <Icon name="inventory_2" size="sm" aria-hidden="true" />,
   },
 };
 

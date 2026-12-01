@@ -1,16 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
-import {
-  AlertTriangle,
-  CircleDashed,
-  Send,
-  FileSearch,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Leaf,
-} from 'lucide-react';
 import type { OrderStatus } from '@/types';
+import { Icon } from './Icon';
 
 export type BadgeVariant =
   | 'default'
@@ -26,7 +17,6 @@ export type BadgeVariant =
   | 'sky'
   | 'berry'
   | 'neutral'
-  // Canonical status design variants from visual specification
   | 'pending'
   | 'in-progress'
   | 'submitted'
@@ -35,7 +25,7 @@ export type BadgeVariant =
   | 'expired';
 
 export interface BadgeProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   variant?: BadgeVariant;
   size?: 'sm' | 'md' | 'lg';
   shape?: 'rounded' | 'pill';
@@ -46,99 +36,68 @@ export interface BadgeProps {
 }
 
 const variantStyles: Record<BadgeVariant, string> = {
-  // 1. Pending (Amber / Orange)
-  pending:
-    'bg-[#FEF3C7]/80 text-[#B45309] border border-amber-500/20 dark:bg-[#2A1D0E]/80 dark:text-[#FB923C] dark:border-amber-500/25',
-  warning:
-    'bg-[#FEF3C7]/80 text-[#B45309] border border-amber-500/20 dark:bg-[#2A1D0E]/80 dark:text-[#FB923C] dark:border-amber-500/25',
-  orange:
-    'bg-[#FEF3C7]/80 text-[#B45309] border border-amber-500/20 dark:bg-[#2A1D0E]/80 dark:text-[#FB923C] dark:border-amber-500/25',
+  pending: 'bg-warning-container text-warning border border-warning/20',
+  warning: 'bg-warning-container text-warning border border-warning/20',
+  orange: 'bg-warning-container text-warning border border-warning/20',
 
-  // 2. In progress (Sky Blue)
-  'in-progress':
-    'bg-[#E0F2FE]/75 text-[#0284C7] border border-sky-500/20 dark:bg-[#0B2236]/80 dark:text-[#38BDF8] dark:border-sky-500/25',
-  info:
-    'bg-[#E0F2FE]/75 text-[#0284C7] border border-sky-500/20 dark:bg-[#0B2236]/80 dark:text-[#38BDF8] dark:border-sky-500/25',
-  sky:
-    'bg-[#E0F2FE]/75 text-[#0284C7] border border-sky-500/20 dark:bg-[#0B2236]/80 dark:text-[#38BDF8] dark:border-sky-500/25',
+  'in-progress': 'bg-secondary-container text-on-secondary-container border border-outline-variant',
+  info: 'bg-secondary-container text-on-secondary-container border border-outline-variant',
+  sky: 'bg-secondary-container text-on-secondary-container border border-outline-variant',
 
-  // 3. Submitted (Violet / Purple)
-  submitted:
-    'bg-[#EDE9FE]/75 text-[#7C3AED] border border-purple-500/20 dark:bg-[#1E1435]/80 dark:text-[#A78BFA] dark:border-purple-500/25',
-  berry:
-    'bg-[#EDE9FE]/75 text-[#7C3AED] border border-purple-500/20 dark:bg-[#1E1435]/80 dark:text-[#A78BFA] dark:border-purple-500/25',
+  submitted: 'bg-primary-container text-on-primary-container border border-primary/20',
+  berry: 'bg-primary-container text-on-primary-container border border-primary/20',
 
-  // 4. In review (Warm Yellow / Gold)
-  'in-review':
-    'bg-[#FEF9C3]/80 text-[#A16207] border border-yellow-500/20 dark:bg-[#26220D]/80 dark:text-[#FACC15] dark:border-yellow-500/25',
-  yellow:
-    'bg-[#FEF9C3]/80 text-[#A16207] border border-yellow-500/20 dark:bg-[#26220D]/80 dark:text-[#FACC15] dark:border-yellow-500/25',
+  'in-review': 'bg-warning-container text-warning border border-warning/20',
+  yellow: 'bg-warning-container text-warning border border-warning/20',
 
-  // 5. Success (Fresh Emerald / Green)
-  success:
-    'bg-[#DCFCE7]/75 text-[#15803D] border border-emerald-500/20 dark:bg-[#0E2818]/80 dark:text-[#4ADE80] dark:border-emerald-500/25',
-  brand:
-    'bg-[#DCFCE7]/75 text-[#15803D] border border-emerald-500/20 dark:bg-[#0E2818]/80 dark:text-[#4ADE80] dark:border-emerald-500/25',
+  success: 'bg-success-container text-success border border-success/20',
+  brand: 'bg-primary-container text-on-primary-container border border-primary/20',
 
-  // 6. Failed (Rose / Crimson)
-  failed:
-    'bg-[#FEE2E2]/75 text-[#B91C1C] border border-rose-500/20 dark:bg-[#2C1316]/80 dark:text-[#F87171] dark:border-rose-500/25',
-  danger:
-    'bg-[#FEE2E2]/75 text-[#B91C1C] border border-rose-500/20 dark:bg-[#2C1316]/80 dark:text-[#F87171] dark:border-rose-500/25',
-  tomato:
-    'bg-[#FEE2E2]/75 text-[#B91C1C] border border-rose-500/20 dark:bg-[#2C1316]/80 dark:text-[#F87171] dark:border-rose-500/25',
+  failed: 'bg-error-container text-error border border-error/20',
+  danger: 'bg-error-container text-error border border-error/20',
+  tomato: 'bg-error-container text-error border border-error/20',
 
-  // 7. Expired / Default / Neutral (Cool Slate / Gray)
-  expired:
-    'bg-[#F1F5F9] text-[#475569] border border-slate-500/20 dark:bg-[#1A2027]/80 dark:text-[#94A3B8] dark:border-slate-500/25',
-  default:
-    'bg-[#F1F5F9] text-[#475569] border border-slate-500/20 dark:bg-[#1A2027]/80 dark:text-[#94A3B8] dark:border-slate-500/25',
-  neutral:
-    'bg-[#F1F5F9] text-[#475569] border border-slate-500/20 dark:bg-[#1A2027]/80 dark:text-[#94A3B8] dark:border-slate-500/25',
+  expired: 'bg-surface-variant text-on-surface-variant border border-outline-variant',
+  default: 'bg-surface-variant text-on-surface-variant border border-outline-variant',
+  neutral: 'bg-surface-variant text-on-surface-variant border border-outline-variant',
 
-  // Outline
-  outline:
-    'bg-transparent border border-border-strong text-foreground-secondary hover:bg-surface-elevated',
+  outline: 'bg-transparent border border-outline text-on-surface-variant',
 };
 
-const sizeStyles = {
-  sm: 'px-2.5 py-1 text-xs gap-1.5 font-medium leading-none',
-  md: 'px-3 py-1.5 text-xs sm:text-[13px] gap-1.5 font-medium leading-none',
-  lg: 'px-3.5 py-2 text-sm gap-2 font-medium leading-none',
+const sizeStyles: Record<NonNullable<BadgeProps['size']>, string> = {
+  sm: 'min-h-6 px-[var(--space-2)] py-0.5 gap-[var(--space-1)]',
+  md: 'min-h-7 px-[var(--space-3)] py-1 gap-1.5',
+  lg: 'min-h-[var(--size-chip-h)] px-[var(--space-3)] py-1.5 gap-[var(--space-2)]',
 };
 
-const iconSizes = {
-  sm: 'w-3.5 h-3.5 shrink-0 stroke-[2.2]',
-  md: 'w-3.5 h-3.5 shrink-0 stroke-[2.2]',
-  lg: 'w-4 h-4 shrink-0 stroke-[2.2]',
+const iconSizes: Record<NonNullable<BadgeProps['size']>, string> = {
+  sm: 'w-3.5 h-3.5 shrink-0',
+  md: 'w-4 h-4 shrink-0',
+  lg: 'w-[var(--size-icon-sm)] h-[var(--size-icon-sm)] shrink-0',
 };
 
-// Canonical status icons directly mapped from design images
 const getCanonicalIcon = (variant: BadgeVariant, size: 'sm' | 'md' | 'lg') => {
   const iconCls = iconSizes[size];
   switch (variant) {
     case 'pending':
     case 'warning':
     case 'orange':
-      return <AlertTriangle className={iconCls} aria-hidden="true" />;
+      return <Icon name="warning" className={iconCls} />;
     case 'in-progress':
     case 'info':
     case 'sky':
-      return <CircleDashed className={iconCls} aria-hidden="true" />;
-    case 'submitted':
-    case 'berry':
-      return <Send className={iconCls} aria-hidden="true" />;
     case 'in-review':
     case 'yellow':
-      return <FileSearch className={iconCls} aria-hidden="true" />;
+    case 'expired':
+      return <Icon name="info" className={iconCls} />;
+    case 'submitted':
+    case 'berry':
     case 'success':
-      return <CheckCircle2 className={iconCls} aria-hidden="true" />;
+      return <Icon name="check_circle" className={iconCls} />;
     case 'failed':
     case 'danger':
     case 'tomato':
-      return <XCircle className={iconCls} aria-hidden="true" />;
-    case 'expired':
-      return <Clock className={iconCls} aria-hidden="true" />;
+      return <Icon name="error" className={iconCls} />;
     default:
       return null;
   }
@@ -154,7 +113,15 @@ export const Badge: React.FC<BadgeProps> = ({
   autoIcon = true,
   className,
 }) => {
-  // Resolve icon display
+  if (dot && !children) {
+    return (
+      <span
+        className="inline-block h-2 w-2 rounded-full bg-error shrink-0"
+        aria-hidden="true"
+      />
+    );
+  }
+
   let resolvedIcon: React.ReactNode = null;
   if (icon !== undefined) {
     resolvedIcon = icon || null;
@@ -162,12 +129,13 @@ export const Badge: React.FC<BadgeProps> = ({
     resolvedIcon = getCanonicalIcon(variant, size);
   }
 
-  const shapeClass = shape === 'pill' ? 'rounded-full' : 'rounded-[10px]';
+  const shapeClass = shape === 'pill' ? 'rounded-full' : 'rounded-[var(--radius-chip)]';
 
   return (
     <span
+      style={{ font: size === 'lg' ? 'var(--type-label)' : 'var(--type-caption)', fontWeight: 500 }}
       className={cn(
-        'inline-flex items-center tracking-normal shrink-0 transition-colors select-none whitespace-nowrap',
+        'inline-flex items-center shrink-0 transition-colors select-none whitespace-nowrap',
         shapeClass,
         variantStyles[variant],
         sizeStyles[size],
@@ -176,12 +144,15 @@ export const Badge: React.FC<BadgeProps> = ({
     >
       {dot && (
         <span
-          className="h-1.5 w-1.5 rounded-full bg-current shrink-0 animate-pulse"
+          className="h-2 w-2 rounded-full bg-current shrink-0"
           aria-hidden="true"
         />
       )}
       {resolvedIcon && (
-        <span className="shrink-0 inline-flex items-center justify-center" aria-hidden="true">
+        <span
+          className="shrink-0 inline-flex items-center justify-center [&_svg]:w-3.5 [&_svg]:h-3.5"
+          aria-hidden="true"
+        >
           {resolvedIcon}
         </span>
       )}
@@ -192,7 +163,6 @@ export const Badge: React.FC<BadgeProps> = ({
   );
 };
 
-// ── Canonical StatusBadge Component (Directly matches the visual design) ──────
 export type StatusBadgeType =
   | 'pending'
   | 'in-progress'
@@ -239,7 +209,6 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   );
 };
 
-// ── Status badge for orders ───────────────────────────────────────────────────
 export const OrderStatusBadge: React.FC<{
   status: OrderStatus | string;
   className?: string;
@@ -264,7 +233,6 @@ export const OrderStatusBadge: React.FC<{
   );
 };
 
-// ── Status badge for crop stages ──────────────────────────────────────────────
 export type CropStage = 'PLANTED' | 'GROWING' | 'NEAR_HARVEST' | 'HARVESTED';
 
 export const CropStageBadge: React.FC<{
@@ -272,7 +240,7 @@ export const CropStageBadge: React.FC<{
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }> = ({ stage, className, size = 'sm' }) => {
-  const map: Record<string, { label: string; variant: BadgeVariant; icon?: React.ReactNode }> = {
+  const map: Record<string, { label: string; variant: BadgeVariant }> = {
     PLANTED: { label: 'Planted', variant: 'in-progress' },
     GROWING: { label: 'Growing', variant: 'success' },
     NEAR_HARVEST: { label: 'Near Harvest', variant: 'pending' },
@@ -287,7 +255,6 @@ export const CropStageBadge: React.FC<{
   );
 };
 
-// ── Quality badge for organic produce ────────────────────────────────────────
 export const QualityBadge: React.FC<{
   isOrganic?: boolean;
   className?: string;
@@ -298,7 +265,7 @@ export const QualityBadge: React.FC<{
     <Badge
       variant="success"
       size={size}
-      icon={<Leaf className="w-3.5 h-3.5 stroke-[2.2]" />}
+      icon={<Icon name="eco" className="w-3.5 h-3.5" />}
       className={className}
     >
       <span>Organic</span>
@@ -306,24 +273,19 @@ export const QualityBadge: React.FC<{
   );
 };
 
-// ── Role badge for user types ────────────────────────────────────────────────
 export const RoleBadge: React.FC<{
   role: string;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }> = ({ role, className, size = 'sm' }) => {
   const map: Record<string, { label: string; variant: BadgeVariant }> = {
-    farmer: { label: 'Farmer', variant: 'success' },
+    farmer: { label: 'Farmer', variant: 'brand' },
     buyer: { label: 'Buyer', variant: 'in-progress' },
     admin: { label: 'Admin', variant: 'failed' },
   };
   const current = map[role.toLowerCase()] || { label: role, variant: 'default' };
   return (
-    <Badge
-      variant={current.variant}
-      size={size}
-      className={cn('uppercase text-[10px] tracking-wider font-bold', className)}
-    >
+    <Badge variant={current.variant} size={size} shape="pill" className={className}>
       {current.label}
     </Badge>
   );

@@ -1,10 +1,9 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
-import { Button, Input, Badge } from '@/components/ui';
+import { Button, Input, Badge, Icon } from '@/components/ui';
 import { useSEO } from '@/hooks';
-import { Mail, Lock, ArrowRight, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -26,6 +25,7 @@ const Login = () => {
     description: 'Sign in to access your direct agricultural marketplace dashboard.',
   });
 
+  const shouldReduceMotion = useReducedMotion();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,35 +59,43 @@ const Login = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      initial={shouldReduceMotion ? false : { y: 10 }}
+      animate={{ y: 0 }}
+      transition={
+        shouldReduceMotion
+          ? { duration: 0 }
+          : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+      }
       className="w-full text-center"
     >
-      <div className="flex justify-center mb-3">
+      <div className="flex justify-center mb-[var(--space-3)]">
         <Badge
           variant="brand"
-          size="sm"
-          icon={<ShieldCheck className="w-3.5 h-3.5 stroke-[2.2]" />}
+          size="md"
+          icon={<Icon name="verified_user" size="sm" />}
         >
           Secure Sign In
         </Badge>
       </div>
 
-      <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-2 tracking-tight">
+      <h1 className="[font:var(--type-headline)] text-on-surface mb-[var(--space-2)] m-0">
         Welcome Back
       </h1>
-      <p className="text-sm font-medium text-foreground-secondary mb-8">
+      <p className="[font:var(--type-body)] text-on-surface-variant mb-[var(--space-8)] m-0">
         New to Farmket?{' '}
         <Link
           to="/register"
-          className="font-semibold text-brand hover:underline underline-offset-4 transition-colors"
+          className="font-medium text-link hover:underline underline-offset-4 rounded-[var(--radius-xs)] focus-ring"
         >
           Create an account
         </Link>
       </p>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 text-left" noValidate>
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-[var(--space-5)] text-left"
+        noValidate
+      >
         <div>
           <Input
             id="email"
@@ -97,22 +105,21 @@ const Login = () => {
             placeholder="you@example.com"
             {...register('email')}
             error={errors.email?.message}
-            leftElement={<Mail className="h-4 w-4" />}
-            inputSize="lg"
+            leftElement={<Icon name="mail" size="sm" />}
           />
         </div>
 
         <div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-1)]">
             <label
               htmlFor="password"
-              className="text-xs font-bold uppercase tracking-wider text-foreground-secondary select-none"
+              className="[font:var(--type-caption)] font-medium text-on-surface-variant select-none"
             >
               Password
             </label>
             <Link
               to="/forgot-password"
-              className="text-xs font-semibold text-brand hover:underline underline-offset-4 transition-colors"
+              className="[font:var(--type-caption)] font-medium text-link hover:underline underline-offset-4 rounded-[var(--radius-xs)] focus-ring"
             >
               Forgot password?
             </Link>
@@ -124,21 +131,19 @@ const Login = () => {
             placeholder="••••••••"
             {...register('password')}
             error={errors.password?.message}
-            leftElement={<Lock className="h-4 w-4" />}
-            inputSize="lg"
+            leftElement={<Icon name="lock" size="sm" />}
             showPasswordToggle
           />
         </div>
 
-        <div className="pt-2">
+        <div className="pt-[var(--space-2)]">
           <Button
             type="submit"
-            variant="brand"
+            variant="primary"
             size="lg"
             fullWidth
             isLoading={isSubmitting}
-            rightIcon={!isSubmitting ? <ArrowRight className="w-4 h-4 ml-1" /> : undefined}
-            className="shadow-brand/25 font-bold"
+            rightIcon={!isSubmitting ? <Icon name="arrow_forward" size="sm" /> : undefined}
           >
             Sign In to Farmket
           </Button>

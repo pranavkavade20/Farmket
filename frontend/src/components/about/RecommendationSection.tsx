@@ -1,153 +1,173 @@
-import { motion } from 'framer-motion';
-import { Filter, Eye, Heart, Download } from 'lucide-react';
-import { floatingVariants, floatingSlightVariants } from '@/utils/animations';
-import { Container } from '@/components/ui';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Badge, Container, Icon, type IconName } from '@/components/ui';
+
+interface SignalNode {
+  icon: IconName;
+  label: string;
+  toneClassName: string;
+}
+
+const SIGNAL_NODES: SignalNode[] = [
+  {
+    icon: 'filter_list',
+    label: 'Search History',
+    toneClassName: 'bg-secondary-container text-on-secondary-container',
+  },
+  {
+    icon: 'visibility',
+    label: 'Product Views',
+    toneClassName: 'bg-warning-container text-warning',
+  },
+  {
+    icon: 'favorite',
+    label: 'Saved Items',
+    toneClassName: 'bg-error-container text-error',
+  },
+];
 
 export const RecommendationSection = () => {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
-    <section className="bg-background py-32 relative overflow-hidden min-h-[120vh]">
+    <section
+      aria-labelledby="recommendations-title"
+      className="w-full border-t border-outline-variant bg-surface py-[var(--space-12)] min-[840px]:py-[var(--space-16)]"
+    >
       <Container>
-        <motion.div 
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16 relative z-20"
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+          }
+          className="mx-auto mb-[var(--space-10)] min-[600px]:mb-[var(--space-12)] max-w-2xl text-center"
         >
-          <h2 className="text-3xl md:text-5xl font-display font-bold mb-4">How recommendations work.</h2>
-        <p className="text-lg text-foreground-secondary max-w-2xl mx-auto">
-          We synthesize thousands of data points in real-time to curate the perfect feed for every buyer.
-        </p>
-      </motion.div>
-
-      <div className="max-w-5xl mx-auto relative h-[800px] flex items-center justify-center mt-20">
-        
-        {/* Input Data Nodes (Left Side) */}
-        <div className="absolute left-0 top-1/2 -translate-y-1/2 flex flex-col gap-12 z-10 w-full md:w-auto px-6 md:px-0 md:-ml-12">
-          {[
-            { icon: Filter, label: "Search History", color: "bg-blue-500/20 text-blue-500", y: -100 },
-            { icon: Eye, label: "Product Views", color: "bg-orange-500/20 text-orange-500", y: 0 },
-            { icon: Heart, label: "Saved Items", color: "bg-pink-500/20 text-pink-500", y: 100 }
-          ].map((item, i) => (
-            <motion.div 
-              key={i}
-              initial={{ opacity: 0, x: -24 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.2, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <motion.div 
-                variants={floatingSlightVariants} 
-                animate="animate" 
-                style={{ animationDelay: `${i * 0.5}s` }}
-                className="flex items-center gap-4 bg-surface/80 backdrop-blur-sm p-4 rounded-xl border border-border-subtle shadow-sm w-48 relative"
-              >
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${item.color}`}>
-                  <item.icon className="w-5 h-5" />
-                </div>
-                <span className="font-medium text-sm">{item.label}</span>
-                
-                {/* Connector dot */}
-                <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-background border-2 border-border-strong rounded-full"></div>
-              </motion.div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Central AI Engine */}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 hidden md:block">
-          <motion.div 
-            animate={{ 
-              boxShadow: ["0 0 0 0 rgba(2, 143, 75, 0)", "0 0 0 30px rgba(2, 143, 75, 0.1)", "0 0 0 0 rgba(2, 143, 75, 0)"]
-            }}
-            transition={{ duration: 2, repeat: Infinity }}
-            className="w-32 h-32 bg-surface rounded-3xl border-2 border-brand flex items-center justify-center shadow-lg relative overflow-hidden"
+          <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] [font:var(--type-label)] text-on-secondary-container">
+            <Icon name="auto_awesome" size="sm" className="text-primary shrink-0" />
+            <span>Personalized Matching</span>
+          </div>
+          <h2
+            id="recommendations-title"
+            className="[font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface"
           >
-             <div className="absolute inset-0 bg-brand/5"></div>
-             <motion.div 
-                animate={{ rotate: 360 }} 
-                transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-                className="w-24 h-24 rounded-full border border-dashed border-brand/50"
-             />
-             <div className="absolute font-bold text-brand tracking-widest text-sm">ENGINE</div>
+            How recommendations work.
+          </h2>
+          <p className="mx-auto mt-[var(--space-4)] max-w-2xl [font:var(--type-body-large)] text-on-surface-variant">
+            We synthesize thousands of data points in real-time to curate the perfect feed for every buyer.
+          </p>
+        </motion.div>
+
+        {/* Responsive M3 3-Stage Recommendation Pipeline */}
+        <div className="grid grid-cols-1 items-center gap-[var(--space-4)] min-[840px]:grid-cols-12 min-[840px]:gap-[var(--space-6)]">
+          {/* Input Signal Nodes */}
+          <div className="min-[840px]:col-span-4 flex flex-col gap-[var(--space-3)] min-w-0">
+            {SIGNAL_NODES.map((node, index) => (
+              <motion.div
+                key={node.label}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { duration: 0.22, delay: index * 0.06, ease: [0.2, 0, 0, 1] }
+                }
+                className="flex items-center gap-[var(--space-3)] rounded-[var(--radius-card)] border border-outline-variant bg-background p-[var(--space-4)]"
+              >
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] ${node.toneClassName}`}
+                >
+                  <Icon name={node.icon} size="sm" />
+                </span>
+                <span className="[font:var(--type-subtitle)] text-on-surface truncate">
+                  {node.label}
+                </span>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Pipeline Connector + Engine Hub */}
+          <div className="min-[840px]:col-span-4 flex flex-col min-[840px]:flex-row items-center justify-center gap-[var(--space-3)] min-w-0">
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-background text-outline"
+            >
+              <Icon name="arrow_forward" size="sm" className="hidden min-[840px]:block" />
+              <Icon name="expand_more" size="sm" className="block min-[840px]:hidden" />
+            </span>
+
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.24, delay: 0.14, ease: [0.2, 0, 0, 1] }
+              }
+              className="flex w-full min-[840px]:w-auto flex-col items-center justify-center rounded-[var(--radius-panel)] border-2 border-primary bg-primary-container/35 px-[var(--space-6)] py-[var(--space-6)] text-center"
+            >
+              <span className="mb-[var(--space-3)] flex h-12 w-12 items-center justify-center rounded-full bg-primary text-on-primary">
+                <Icon name="auto_awesome" size="md" />
+              </span>
+              <span className="[font:var(--type-label)] tracking-wider text-primary">
+                ENGINE
+              </span>
+              <span className="mt-[var(--space-1)] [font:var(--type-caption)] text-on-surface-variant">
+                Real-time ranking
+              </span>
+            </motion.div>
+
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-background text-primary"
+            >
+              <Icon name="arrow_forward" size="sm" className="hidden min-[840px]:block" />
+              <Icon name="expand_more" size="sm" className="block min-[840px]:hidden" />
+            </span>
+          </div>
+
+          {/* Output Result Card */}
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.26, delay: 0.2, ease: [0.2, 0, 0, 1] }
+            }
+            className="min-[840px]:col-span-4 flex min-w-0 justify-center"
+          >
+            <div className="w-full max-w-sm rounded-[var(--radius-panel)] border border-outline-variant bg-background p-[var(--space-4)] shadow-e1">
+              <div className="relative mb-[var(--space-4)] flex h-36 w-full items-center justify-center overflow-hidden rounded-[var(--radius-card)] border border-outline-variant bg-primary-container">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface text-primary shadow-e1">
+                  <Icon name="eco" size="md" />
+                </span>
+                <div className="absolute right-[var(--space-2)] top-[var(--space-2)]">
+                  <Badge variant="brand" size="sm" icon={null}>
+                    98% Match
+                  </Badge>
+                </div>
+              </div>
+
+              <h3 className="[font:var(--type-subtitle)] text-on-surface">
+                Premium Russet Potatoes
+              </h3>
+              <p className="mt-[var(--space-1)] mb-[var(--space-4)] [font:var(--type-caption)] text-on-surface-variant">
+                Harvested 2 days ago · 15 miles away
+              </p>
+
+              <div className="inline-flex min-h-[var(--size-control-h)] w-full items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-4)] [font:var(--type-label)] text-on-primary">
+                <Icon name="download" size="sm" />
+                <span>Add to Order</span>
+              </div>
+            </div>
           </motion.div>
         </div>
-
-        {/* Connector Lines (Desktop) */}
-        <svg className="absolute inset-0 w-full h-full z-0 hidden md:block" style={{ pointerEvents: 'none' }}>
-          {/* Incoming Lines */}
-          <path d="M 200 300 Q 350 300 512 400" stroke="var(--color-border-strong)" strokeWidth="2" fill="none" />
-          <path d="M 200 400 Q 350 400 512 400" stroke="var(--color-border-strong)" strokeWidth="2" fill="none" />
-          <path d="M 200 500 Q 350 500 512 400" stroke="var(--color-border-strong)" strokeWidth="2" fill="none" />
-          
-          {/* Animated Flow Incoming */}
-          <motion.path 
-            d="M 200 300 Q 350 300 512 400" 
-            stroke="var(--semantic-info)" strokeWidth="3" fill="none" strokeDasharray="1000" 
-            animate={{ strokeDashoffset: [1000, 0] }} transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
-          />
-          <motion.path 
-            d="M 200 400 Q 350 400 512 400" 
-            stroke="var(--accent-orange)" strokeWidth="3" fill="none" strokeDasharray="1000" 
-            animate={{ strokeDashoffset: [1000, 0] }} transition={{ duration: 3, repeat: Infinity, ease: 'linear', delay: 0.5 }}
-          />
-          <motion.path 
-            d="M 200 500 Q 350 500 512 400" 
-            stroke="#EC4899" strokeWidth="3" fill="none" strokeDasharray="1000" 
-            animate={{ strokeDashoffset: [1000, 0] }} transition={{ duration: 3, repeat: Infinity, ease: 'linear', delay: 1 }}
-          />
-
-          {/* Outgoing Line */}
-          <path d="M 512 400 Q 650 400 800 400" stroke="var(--color-border-strong)" strokeWidth="2" fill="none" />
-          {/* Animated Flow Outgoing */}
-          <motion.path 
-            d="M 512 400 Q 650 400 800 400" 
-            stroke="var(--brand-primary)" strokeWidth="4" fill="none" strokeDasharray="1000" 
-            animate={{ strokeDashoffset: [1000, 0] }} transition={{ duration: 3, repeat: Infinity, ease: 'linear', delay: 1.5 }}
-          />
-        </svg>
-
-        {/* Output Result (Right Side) */}
-        <div className="absolute right-0 top-1/2 -translate-y-1/2 z-10 hidden md:block">
-           <motion.div 
-             initial={{ opacity: 0, scale: 0.9 }}
-             animate={{ opacity: 1, scale: 1 }}
-             transition={{ duration: 0.8, delay: 0.6 }}
-           >
-             <motion.div 
-               variants={floatingVariants}
-               animate="animate"
-               className="bg-surface rounded-2xl border border-border-strong shadow-xl p-4 w-72"
-             >
-               <div className="w-full h-40 bg-background rounded-xl border border-border-subtle mb-4 flex items-center justify-center overflow-hidden relative">
-                 <img src="https://images.unsplash.com/photo-1518977676601-b53f82aba655?q=80&w=600&auto=format&fit=crop" alt="Premium Potatoes" className="w-full h-full object-cover" />
-                 <div className="absolute top-2 right-2 bg-background/90 backdrop-blur text-brand text-xs font-bold px-2 py-1 rounded">98% Match</div>
-               </div>
-               <h4 className="font-bold mb-1">Premium Russet Potatoes</h4>
-               <p className="text-xs text-muted mb-4">Harvested 2 days ago • 15 miles away</p>
-               <div className="w-full bg-brand text-white py-2 rounded-lg text-center text-sm font-medium flex justify-center items-center gap-2">
-                 <Download className="w-4 h-4" /> Add to Order
-               </div>
-             </motion.div>
-           </motion.div>
-        </div>
-
-        {/* Mobile representation of result */}
-        <div className="absolute bottom-0 w-full px-6 flex justify-center md:hidden">
-           <motion.div 
-             initial={{ opacity: 0, y: 24 }}
-             animate={{ opacity: 1, y: 0 }}
-             transition={{ delay: 0.8, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-             className="bg-surface w-full rounded-2xl border border-border-strong shadow-xl p-4 max-w-sm"
-           >
-             <div className="text-center text-sm font-bold text-brand mb-4">AI Recommended Result</div>
-             <div className="w-full h-32 bg-muted/20 rounded-xl mb-3"></div>
-             <div className="w-2/3 h-4 bg-muted/30 rounded mb-2"></div>
-             <div className="w-1/2 h-3 bg-muted/20 rounded mb-4"></div>
-             <div className="w-full h-10 bg-brand/20 rounded-lg"></div>
-           </motion.div>
-        </div>
-
-        </div>
-
       </Container>
     </section>
   );

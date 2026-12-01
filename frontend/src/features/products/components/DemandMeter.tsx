@@ -1,4 +1,5 @@
-import { Flame, TrendingUp } from 'lucide-react';
+import { Icon, type IconName } from '@/components/ui';
+import { cn } from '@/lib/utils/cn';
 
 interface Props {
   reservationCount: number;
@@ -7,23 +8,34 @@ interface Props {
 
 export const DemandMeter = ({ reservationCount, className = '' }: Props) => {
   let demandLevel = 'Low';
-  let colorClass = 'text-green-600 bg-green-50';
-  let Icon = TrendingUp;
+  let toneClass = 'bg-primary-container text-on-primary-container border border-primary/20';
+  let iconClass = 'text-primary';
+  let iconName: IconName = 'trending_up';
 
   if (reservationCount > 50) {
     demandLevel = 'High';
-    colorClass = 'text-red-600 bg-red-50';
-    Icon = Flame;
+    toneClass = 'bg-error-container text-on-surface border border-error/20';
+    iconClass = 'text-error';
+    iconName = 'local_fire_department';
   } else if (reservationCount > 10) {
     demandLevel = 'Medium';
-    colorClass = 'text-orange-600 bg-orange-50';
+    toneClass = 'bg-warning-container text-on-surface border border-warning/20';
+    iconClass = 'text-warning';
   }
 
   return (
-    <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-full text-sm font-medium ${colorClass} ${className}`}>
-      <Icon className="w-4 h-4" />
+    <div
+      className={cn(
+        'inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-chip-h)] px-[var(--space-3)] py-[var(--space-1)] rounded-[var(--radius-button)] [font:var(--type-label)]',
+        toneClass,
+        className
+      )}
+    >
+      <Icon name={iconName} size="sm" className={iconClass} />
       <span>{demandLevel} Demand</span>
-      <span className="text-xs opacity-75 ml-1">({reservationCount} reserved)</span>
+      <span className="[font:var(--type-caption)] ml-[var(--space-1)]">
+        ({reservationCount} reserved)
+      </span>
     </div>
   );
 };

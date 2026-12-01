@@ -1,11 +1,11 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Info, CheckCircle2, AlertTriangle, AlertCircle, X } from 'lucide-react';
+import { Icon } from './Icon';
 
 export interface AlertProps {
   variant?: 'info' | 'success' | 'warning' | 'danger';
   title?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   icon?: React.ReactNode;
   onClose?: () => void;
   action?: React.ReactNode;
@@ -14,20 +14,28 @@ export interface AlertProps {
 
 const variantConfig = {
   info: {
-    container: 'bg-info-muted text-info border-info/30',
-    icon: <Info className="h-5 w-5 shrink-0 text-info" />,
+    container: 'bg-secondary-container text-on-secondary-container border-outline-variant',
+    textClass: 'text-on-secondary-container',
+    iconClass: 'text-primary',
+    iconName: 'info' as const,
   },
   success: {
-    container: 'bg-success-muted text-success border-success/30',
-    icon: <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />,
+    container: 'bg-success-container text-on-surface border-outline-variant',
+    textClass: 'text-on-surface',
+    iconClass: 'text-success',
+    iconName: 'check_circle' as const,
   },
   warning: {
-    container: 'bg-warning-muted text-warning border-warning/30',
-    icon: <AlertTriangle className="h-5 w-5 shrink-0 text-warning" />,
+    container: 'bg-warning-container text-on-surface border-outline-variant',
+    textClass: 'text-on-surface',
+    iconClass: 'text-warning',
+    iconName: 'warning' as const,
   },
   danger: {
-    container: 'bg-danger-muted text-danger border-danger/30',
-    icon: <AlertCircle className="h-5 w-5 shrink-0 text-danger" />,
+    container: 'bg-error-container text-on-surface border-outline-variant',
+    textClass: 'text-on-surface',
+    iconClass: 'text-error',
+    iconName: 'error' as const,
   },
 };
 
@@ -46,29 +54,45 @@ export const Alert: React.FC<AlertProps> = ({
     <div
       role="alert"
       className={cn(
-        'relative w-full rounded-xl border p-4 flex gap-3.5 items-start shadow-sm',
+        'relative w-full rounded-[var(--radius-card)] border p-[var(--space-4)] flex gap-[var(--space-3)] items-start min-w-0',
         config.container,
         className
       )}
     >
-      <div className="mt-0.5">{icon ?? config.icon}</div>
+      <div
+        aria-hidden="true"
+        className={cn(
+          'mt-0.5 shrink-0 [&>svg]:w-5 [&>svg]:h-5',
+          config.iconClass
+        )}
+      >
+        {icon ?? <Icon name={config.iconName} />}
+      </div>
       <div className="flex-1 min-w-0">
         {title && (
-          <h5 className="font-semibold text-sm leading-none tracking-tight mb-1 text-foreground">
+          <h5 className={cn('[font:var(--type-label)] mb-[var(--space-1)] m-0', config.textClass)}>
             {title}
           </h5>
         )}
-        <div className="text-sm opacity-90 leading-relaxed">{children}</div>
-        {action && <div className="mt-3 flex items-center gap-2">{action}</div>}
+        {children && (
+          <div className={cn('[font:var(--type-body)] leading-relaxed', config.textClass)}>
+            {children}
+          </div>
+        )}
+        {action && (
+          <div className="mt-[var(--space-3)] flex flex-wrap items-center gap-[var(--space-2)]">
+            {action}
+          </div>
+        )}
       </div>
       {onClose && (
         <button
           type="button"
           onClick={onClose}
-          className="p-1 -mr-1 -mt-1 rounded-lg opacity-70 hover:opacity-100 transition-opacity focus-ring"
+          className="state touch-target focus-ring shrink-0 w-8 h-8 -mr-1 -mt-1 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface cursor-pointer"
           aria-label="Dismiss alert"
         >
-          <X className="h-4 w-4" />
+          <Icon name="close" size="sm" />
         </button>
       )}
     </div>

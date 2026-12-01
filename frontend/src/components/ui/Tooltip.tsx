@@ -1,31 +1,51 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { cn } from '@/lib/utils/cn';
 
 export interface TooltipProps {
   content: React.ReactNode;
   children: React.ReactNode;
+  placement?: 'top' | 'bottom';
   className?: string;
 }
 
-export const Tooltip: React.FC<TooltipProps> = ({ content, children, className }) => {
+export const Tooltip: React.FC<TooltipProps> = ({
+  content,
+  children,
+  placement = 'top',
+  className,
+}) => {
   const [isVisible, setIsVisible] = useState(false);
+  const tooltipId = useId();
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      setIsVisible(false);
+    }
+  };
 
   return (
-    <div 
-      className="relative flex items-center group w-full"
+    <div
+      className="relative flex items-center w-full"
+      aria-describedby={isVisible ? tooltipId : undefined}
       onMouseEnter={() => setIsVisible(true)}
       onMouseLeave={() => setIsVisible(false)}
+      onFocus={() => setIsVisible(true)}
+      onBlur={() => setIsVisible(false)}
+      onKeyDown={handleKeyDown}
     >
       {children}
       {isVisible && (
-        <div className={cn(
-          "absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-xs z-50",
-          "px-3 py-1.5 text-xs font-medium text-background bg-foreground rounded-lg shadow-lg",
-          "pointer-events-none animate-in fade-in zoom-in-95 duration-200",
-          className
-        )}>
+        <div
+          id={tooltipId}
+          role="tooltip"
+          style={{ font: 'var(--type-caption)' }}
+          className={cn(
+            'pointer-events-none absolute left-1/2 -translate-x-1/2 z-50 w-max max-w-xs px-[var(--space-2)] py-[var(--space-1)] rounded-[var(--radius-xs)] bg-inverse-surface text-inverse-on-surface shadow-e2',
+            placement === 'top' ? 'bottom-full mb-[var(--space-2)]' : 'top-full mt-[var(--space-2)]',
+            className
+          )}
+        >
           {content}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-foreground" />
         </div>
       )}
     </div>

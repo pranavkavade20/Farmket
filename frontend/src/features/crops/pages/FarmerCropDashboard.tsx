@@ -12,46 +12,26 @@ import { CropNeedsAttention } from '../components/CropNeedsAttention';
 import { getCropAttentionItems } from '../utils/cropUtils';
 import { useAppDispatch } from '@/app/hooks';
 import { openAddTrackingModal, openStageUpdateModal, openCropDetail } from '../cropsSlice';
-import {
-  Sprout,
-  Plus,
-  LayoutGrid,
-  List,
-  Calendar as CalendarIcon,
-  Search,
-  X,
-  Sparkles,
-  Layers,
-  ArrowUpRight,
-  RefreshCw,
-  ChevronDown,
-} from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Alert, PageHeader, Badge, EmptyState } from '@/components/ui';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Button, Alert, PageHeader, Badge, EmptyState, Icon, IconButton, Skeleton } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 
-const SkeletonCard = ({ index = 0 }: { index?: number }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 10 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.25, delay: index * 0.04 }}
-    className="bg-surface rounded-2xl border border-border-subtle overflow-hidden flex flex-col h-[390px] shadow-xs"
-  >
-    <div className="h-40 bg-surface-elevated animate-pulse w-full" />
-    <div className="flex-1 p-5 flex flex-col justify-between space-y-3">
-      <div>
-        <div className="h-5 w-2/3 bg-surface-elevated rounded-md animate-pulse mb-2" />
-        <div className="h-3.5 w-1/3 bg-surface-elevated rounded-md animate-pulse mb-4" />
-        <div className="h-2 w-full bg-surface-elevated rounded-full animate-pulse mb-3" />
+const SkeletonCard = () => (
+  <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant overflow-hidden flex flex-col">
+    <Skeleton className="h-40 w-full rounded-none" />
+    <div className="flex-1 p-5 flex flex-col justify-between space-y-4">
+      <div className="space-y-2.5">
+        <Skeleton className="h-5 w-2/3" />
+        <Skeleton className="h-3.5 w-1/3" />
+        <Skeleton className="h-2 w-full rounded-full" />
       </div>
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="h-14 bg-surface-elevated rounded-xl animate-pulse" />
-        <div className="h-14 bg-surface-elevated rounded-xl animate-pulse" />
+        <Skeleton className="h-14 w-full rounded-[var(--radius-md)]" />
+        <Skeleton className="h-14 w-full rounded-[var(--radius-md)]" />
       </div>
-      <div className="h-10 bg-surface-elevated rounded-xl animate-pulse" />
+      <Skeleton className="h-10 w-full rounded-[var(--radius-button)]" />
     </div>
-  </motion.div>
+  </div>
 );
 
 export default function FarmerCropDashboard() {
@@ -159,8 +139,8 @@ export default function FarmerCropDashboard() {
           variant="danger"
           title="Couldn't load your crops"
           action={
-            <Button size="sm" variant="outline" onClick={() => refetch()} className="gap-1.5 rounded-xl">
-              <RefreshCw className="w-3.5 h-3.5" />
+            <Button size="sm" variant="outline" onClick={() => refetch()} className="gap-1.5">
+              <Icon name="refresh" size="sm" aria-hidden="true" />
               Try Again
             </Button>
           }
@@ -171,45 +151,64 @@ export default function FarmerCropDashboard() {
     );
   }
 
+  const viewTabs = [
+    { id: 'grid' as const, label: 'Cards', icon: 'grid_view' as const, title: 'Card Grid View' },
+    { id: 'table' as const, label: 'Table', icon: 'view_list' as const, title: 'Table View' },
+    { id: 'calendar' as const, label: 'Harvest Schedule', icon: 'calendar_month' as const, title: 'Harvest Schedule' },
+  ];
+
+  const filterChips = [
+    { id: 'ALL', label: 'All Crops', count: analytics.total },
+    { id: 'GROWING', label: 'Growing', count: analytics.growing },
+    { id: 'HARVEST_SOON', label: 'Harvest Soon', count: analytics.harvestSoon },
+    { id: 'READY_TO_SELL', label: 'Ready to Sell', count: analytics.readyToSell },
+    { id: 'HARVESTED', label: 'Completed', count: analytics.completed },
+  ];
+
   return (
-    <div className="w-full space-y-6 sm:space-y-8">
+    <div className="w-full space-y-6 min-[600px]:space-y-8">
       {/* 1. Header with PageHeader primitive */}
       <PageHeader
         title="My Crop Lifecycles"
         description="Monitor growth stages, forecast harvest dates, and manage pre-booking demand."
         badge={
-          <Badge variant="brand" className="font-bold">
+          <Badge variant="brand">
             {analytics.total} {analytics.total === 1 ? 'Crop' : 'Crops'}
           </Badge>
         }
         actions={
-          <div className="flex items-center gap-2.5 w-full sm:w-auto relative" ref={addMenuRef}>
+          <div className="flex items-center gap-2.5 w-full min-[600px]:w-auto relative" ref={addMenuRef}>
             <Button
               variant="outline"
               onClick={() => dispatch(openAddTrackingModal())}
-              className="flex-1 sm:flex-none h-10 px-4 rounded-xl gap-2 font-semibold"
+              className="flex-1 min-[600px]:flex-none gap-2"
             >
-              <Layers className="w-4 h-4 text-brand" />
+              <Icon name="layers" size="sm" className="text-primary" aria-hidden="true" />
               <span>Track Existing Crop</span>
             </Button>
 
-            <div className="relative flex-1 sm:flex-none">
+            <div className="relative flex-1 min-[600px]:flex-none">
               <Button
-                variant="brand"
+                variant="filled"
                 onClick={() => setIsAddMenuOpen((prev) => !prev)}
-                className="w-full sm:w-auto h-10 px-4 rounded-xl gap-1.5 font-bold shadow-xs"
-                aria-haspopup="true"
+                className="w-full min-[600px]:w-auto gap-1.5"
+                aria-haspopup="menu"
                 aria-expanded={isAddMenuOpen}
               >
-                <Plus className="w-4 h-4" />
+                <Icon name="add" size="sm" aria-hidden="true" />
                 <span>Add Crop</span>
-                <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', isAddMenuOpen && 'rotate-180')} />
+                <Icon
+                  name="expand_more"
+                  size="sm"
+                  className={cn('transition-transform', isAddMenuOpen && 'rotate-180')}
+                  aria-hidden="true"
+                />
               </Button>
 
               {/* Quick Choice Dropdown */}
               {isAddMenuOpen && (
                 <div
-                  className="absolute right-0 top-12 z-30 w-60 bg-surface rounded-2xl shadow-xl border border-border-subtle p-2 space-y-1 animate-in fade-in slide-in-from-top-2 duration-150"
+                  className="absolute right-0 top-12 z-30 w-64 bg-surface-container rounded-[var(--radius-card)] shadow-e2 border border-outline-variant p-2 space-y-1"
                   role="menu"
                 >
                   <button
@@ -219,14 +218,16 @@ export default function FarmerCropDashboard() {
                       setIsAddMenuOpen(false);
                       dispatch(openAddTrackingModal());
                     }}
-                    className="w-full flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-surface-elevated text-left text-xs font-semibold text-foreground transition-colors cursor-pointer group"
+                    className="w-full flex items-center gap-2.5 p-2.5 rounded-[var(--radius-sm)] hover:bg-surface-variant/60 text-left transition-colors state focus-ring cursor-pointer"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-brand/10 text-brand flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                      <Layers className="w-4 h-4" />
+                    <div className="w-8 h-8 rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                      <Icon name="layers" size="sm" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-foreground font-bold">Track Existing Product</p>
-                      <p className="text-[11px] text-muted truncate">From current catalog listings</p>
+                      <p className="[font:var(--type-label)] text-on-surface">Track Existing Product</p>
+                      <p className="[font:var(--type-caption)] text-on-surface-variant truncate">
+                        From current catalog listings
+                      </p>
                     </div>
                   </button>
 
@@ -234,14 +235,16 @@ export default function FarmerCropDashboard() {
                     to="/dashboard/products/new"
                     role="menuitem"
                     onClick={() => setIsAddMenuOpen(false)}
-                    className="w-full flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-surface-elevated text-left text-xs font-semibold text-foreground transition-colors group"
+                    className="w-full flex items-center gap-2.5 p-2.5 rounded-[var(--radius-sm)] hover:bg-surface-variant/60 text-left transition-colors state focus-ring"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-info/10 text-info flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                      <ArrowUpRight className="w-4 h-4" />
+                    <div className="w-8 h-8 rounded-[var(--radius-sm)] bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+                      <Icon name="north_east" size="sm" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-foreground font-bold">Create New Product</p>
-                      <p className="text-[11px] text-muted truncate">Create & track a new harvest</p>
+                      <p className="[font:var(--type-label)] text-on-surface">Create New Product</p>
+                      <p className="[font:var(--type-caption)] text-on-surface-variant truncate">
+                        Create & track a new harvest
+                      </p>
                     </div>
                   </Link>
                 </div>
@@ -267,26 +270,24 @@ export default function FarmerCropDashboard() {
 
       {/* 4. Controls: Search, Filter Chips & View Switcher */}
       <div className="space-y-3 pt-2">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex flex-col min-[600px]:flex-row items-stretch min-[600px]:items-center justify-between gap-3">
           {/* Search bar */}
-          <div className="relative flex-1 max-w-md w-full">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
+          <div className="relative flex-1 min-[600px]:max-w-md w-full flex items-center h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface-container border border-outline-variant focus-within:border-primary px-3.5 gap-2 transition-colors">
+            <Icon name="search" size="sm" className="text-on-surface-variant shrink-0 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
               placeholder="Search crops by name or variety..."
+              aria-label="Search crops by name or variety"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 bg-surface border border-border-strong rounded-xl text-xs sm:text-sm font-medium text-foreground placeholder-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all shadow-2xs"
+              className="w-full min-w-0 bg-transparent [font:var(--type-body)] text-on-surface placeholder:text-on-surface-variant focus:outline-none"
             />
             {searchQuery && (
-              <button
-                type="button"
+              <IconButton
+                icon="close"
+                label="Clear search"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-foreground rounded-full"
-                aria-label="Clear search"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+              />
             )}
           </div>
 
@@ -294,86 +295,57 @@ export default function FarmerCropDashboard() {
           <div
             role="tablist"
             aria-label="Crop display modes"
-            className="flex items-center self-end sm:self-auto gap-1 bg-surface border border-border-subtle p-1 rounded-xl shadow-2xs"
+            className="inline-flex items-center self-start min-[600px]:self-auto max-w-full overflow-x-auto custom-scrollbar gap-1 bg-surface-container border border-outline-variant p-0.5 rounded-[var(--radius-chip)] shrink-0"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'grid'}
-              onClick={() => setView('grid')}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-                view === 'grid'
-                  ? 'bg-surface-elevated text-brand shadow-xs border border-border-subtle font-bold'
-                  : 'text-muted hover:text-foreground border border-transparent'
-              )}
-              title="Card Grid View"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Cards</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'table'}
-              onClick={() => setView('table')}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-                view === 'table'
-                  ? 'bg-surface-elevated text-brand shadow-xs border border-border-subtle font-bold'
-                  : 'text-muted hover:text-foreground border border-transparent'
-              )}
-              title="Table View"
-            >
-              <List className="w-3.5 h-3.5" />
-              <span>Table</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'calendar'}
-              onClick={() => setView('calendar')}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-                view === 'calendar'
-                  ? 'bg-surface-elevated text-brand shadow-xs border border-border-subtle font-bold'
-                  : 'text-muted hover:text-foreground border border-transparent'
-              )}
-              title="Harvest Schedule"
-            >
-              <CalendarIcon className="w-3.5 h-3.5" />
-              <span>Harvest Schedule</span>
-            </button>
+            {viewTabs.map((tab) => {
+              const isSelected = view === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setView(tab.id)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 min-h-[var(--size-chip-h)] px-2.5 min-[600px]:px-3 rounded-[var(--radius-sm)] [font:var(--type-label)] whitespace-nowrap shrink-0 transition-colors state focus-ring touch-target cursor-pointer',
+                    isSelected
+                      ? 'bg-secondary-container text-on-secondary-container'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  )}
+                  title={tab.title}
+                >
+                  <Icon name={tab.icon} size="sm" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Filter Chips Row */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
-          {[
-            { id: 'ALL', label: 'All Crops', count: analytics.total },
-            { id: 'GROWING', label: 'Growing', count: analytics.growing },
-            { id: 'HARVEST_SOON', label: 'Harvest Soon', count: analytics.harvestSoon },
-            { id: 'READY_TO_SELL', label: 'Ready to Sell', count: analytics.readyToSell },
-            { id: 'HARVESTED', label: 'Completed', count: analytics.completed },
-          ].map((chip) => {
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+          {filterChips.map((chip) => {
             const isActive = filterStage === chip.id;
             return (
               <button
                 key={chip.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => setFilterStage(chip.id)}
                 className={cn(
-                  'flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-semibold transition-all cursor-pointer shrink-0 border',
+                  'inline-flex items-center gap-1.5 min-h-[var(--size-chip-h)] px-3.5 rounded-[var(--radius-chip)] [font:var(--type-label)] transition-colors cursor-pointer shrink-0 border state focus-ring touch-target',
                   isActive
-                    ? 'bg-brand text-on-brand border-brand shadow-xs'
-                    : 'bg-surface text-foreground-secondary border-border-strong hover:bg-surface-elevated hover:text-foreground'
+                    ? 'bg-secondary-container text-on-secondary-container border-transparent'
+                    : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-on-surface'
                 )}
               >
                 <span>{chip.label}</span>
                 <span
                   className={cn(
-                    'text-[10px] px-1.5 py-0.5 rounded-full font-bold',
-                    isActive ? 'bg-black/15 text-white' : 'bg-surface-elevated text-muted'
+                    '[font:var(--type-caption)] px-1.5 py-0.5 rounded-full font-medium tabular-nums',
+                    isActive
+                      ? 'bg-primary/15 text-primary'
+                      : 'bg-surface text-on-surface-variant'
                   )}
                 >
                   {chip.count}
@@ -385,95 +357,81 @@ export default function FarmerCropDashboard() {
       </div>
 
       {/* 5. Main Views Content */}
-      <AnimatePresence mode="wait">
-        {isLoading ? (
-          <motion.div
-            key="loading"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
-          >
-            {[1, 2, 3, 4, 5, 6].map((i, idx) => (
-              <SkeletonCard key={i} index={idx} />
-            ))}
-          </motion.div>
-        ) : (
-          <motion.div
-            key={view}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-          >
-            {/* Cards View */}
-            {view === 'grid' && (
-              <>
-                {crops && crops.length === 0 ? (
-                  /* Full Empty State: No crops at all */
-                  <EmptyState
-                    icon={<Sprout className="w-8 h-8 text-brand" />}
-                    iconVariant="brand"
-                    title="Start tracking your first crop"
-                    description="Add your crops to monitor growth stages, forecast harvest dates, and connect produce with interested buyers."
-                    action={{
-                      label: 'Track Your First Crop',
-                      icon: <Plus className="w-4 h-4" />,
-                      onClick: () => dispatch(openAddTrackingModal()),
-                    }}
-                    secondaryAction={{
-                      label: 'Add New Product',
-                      icon: <ArrowUpRight className="w-4 h-4" />,
-                      variant: 'outline',
-                      onClick: () => navigate('/dashboard/products/new'),
-                    }}
-                    className="max-w-2xl mx-auto py-16"
-                  />
-                ) : filteredCrops.length === 0 ? (
-                  /* Filter Empty State */
-                  <EmptyState
-                    icon={<Sparkles className="w-7 h-7 text-muted" />}
-                    iconVariant="neutral"
-                    title="No crops match your filters"
-                    description="Try searching with different terms or reset your active lifecycle stage filter."
-                    action={{
-                      label: 'Clear Filters',
-                      variant: 'outline',
-                      onClick: () => {
-                        setSearchQuery('');
-                        setFilterStage('ALL');
-                      },
-                    }}
-                    className="max-w-md mx-auto py-12"
-                  />
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch auto-rows-max">
-                    {filteredCrops.map((crop, index) => (
-                      <CropCard
-                        key={crop.id}
-                        crop={crop}
-                        index={index}
-                        onUpdateStage={(id) => dispatch(openStageUpdateModal(id))}
-                        onViewDetails={(id) => dispatch(openCropDetail(id))}
-                      />
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
+      {isLoading ? (
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 gap-5">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <SkeletonCard key={i} />
+          ))}
+        </div>
+      ) : (
+        <div key={view}>
+          {/* Cards View */}
+          {view === 'grid' && (
+            <>
+              {crops && crops.length === 0 ? (
+                /* Full Empty State: No crops at all */
+                <EmptyState
+                  icon={<Icon name="eco" size="md" className="h-8 w-8 text-primary" />}
+                  iconVariant="brand"
+                  title="Start tracking your first crop"
+                  description="Add your crops to monitor growth stages, forecast harvest dates, and connect produce with interested buyers."
+                  action={{
+                    label: 'Track Your First Crop',
+                    icon: <Icon name="add" size="sm" aria-hidden="true" />,
+                    onClick: () => dispatch(openAddTrackingModal()),
+                  }}
+                  secondaryAction={{
+                    label: 'Add New Product',
+                    icon: <Icon name="north_east" size="sm" aria-hidden="true" />,
+                    variant: 'outline',
+                    onClick: () => navigate('/dashboard/products/new'),
+                  }}
+                  className="max-w-2xl mx-auto py-16"
+                />
+              ) : filteredCrops.length === 0 ? (
+                /* Filter Empty State */
+                <EmptyState
+                  icon={<Icon name="auto_awesome" size="md" className="h-7 w-7 text-on-surface-variant" />}
+                  iconVariant="neutral"
+                  title="No crops match your filters"
+                  description="Try searching with different terms or reset your active lifecycle stage filter."
+                  action={{
+                    label: 'Clear Filters',
+                    variant: 'outline',
+                    onClick: () => {
+                      setSearchQuery('');
+                      setFilterStage('ALL');
+                    },
+                  }}
+                  className="max-w-md mx-auto py-12"
+                />
+              ) : (
+                <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 gap-5 items-stretch auto-rows-max">
+                  {filteredCrops.map((crop, index) => (
+                    <CropCard
+                      key={crop.id}
+                      crop={crop}
+                      index={index}
+                      onUpdateStage={(id) => dispatch(openStageUpdateModal(id))}
+                      onViewDetails={(id) => dispatch(openCropDetail(id))}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
 
-            {/* Table View */}
-            {view === 'table' && (
-              <div className="bg-surface rounded-2xl shadow-xs border border-border-subtle overflow-hidden">
-                <CropTable crops={filteredCrops} />
-              </div>
-            )}
+          {/* Table View */}
+          {view === 'table' && (
+            <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant overflow-hidden">
+              <CropTable crops={filteredCrops} />
+            </div>
+          )}
 
-            {/* Calendar View (Harvest Schedule Agenda) */}
-            {view === 'calendar' && <CropCalendar crops={filteredCrops} />}
-          </motion.div>
-        )}
-      </AnimatePresence>
+          {/* Calendar View (Harvest Schedule Agenda) */}
+          {view === 'calendar' && <CropCalendar crops={filteredCrops} />}
+        </div>
+      )}
 
       {/* 6. Collapsible Reservation Management Section */}
       <ReservationManagement />

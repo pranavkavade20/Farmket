@@ -1,83 +1,74 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowDown, ArrowRight } from 'lucide-react';
 import { DashboardMock } from './ui-mocks/DashboardMock';
-import { floatingVariants, ambientBackgroundVariants } from '@/utils/animations';
-import { Container } from '@/components/ui';
+import { Container, Icon } from '@/components/ui';
 
 export const AboutHero = () => {
   const prefersReducedMotion = useReducedMotion();
 
   return (
-    <section className="relative flex min-h-[680px] w-full items-center justify-center overflow-hidden bg-background py-24 sm:min-h-[740px] lg:min-h-[820px] lg:py-28">
-      {/* Background gradients */}
-      <div className="absolute inset-0 z-0">
-        <motion.div 
-          variants={ambientBackgroundVariants}
-          animate={prefersReducedMotion ? undefined : 'animate'}
-          className="absolute top-1/4 left-1/4 w-96 h-96 bg-brand/20 rounded-full blur-[120px] pointer-events-none" 
-        />
-        <motion.div 
-          variants={ambientBackgroundVariants}
-          animate={prefersReducedMotion ? undefined : 'animate'}
-          style={{ animationDelay: '2s' }}
-          className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-blue-500/10 rounded-full blur-[150px] pointer-events-none" 
-        />
-      </div>
-
-      <Container className="relative z-10 flex flex-col items-center justify-center text-center">
+    <section className="relative w-full overflow-hidden border-b border-outline-variant bg-background py-[var(--space-12)] min-[600px]:py-[var(--space-16)]">
+      <Container className="flex flex-col items-center justify-center text-center">
         <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className="z-20 mb-10 max-w-4xl sm:mb-12"
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+          }
+          className="max-w-4xl min-w-0"
         >
-          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.18em] text-brand">A more direct way to trade fresh produce</p>
-          <h1 className="mb-5 bg-gradient-to-b from-foreground to-foreground/70 bg-clip-text font-display text-4xl font-bold leading-[1.08] tracking-tight text-transparent drop-shadow-sm sm:text-6xl lg:text-7xl">
-            From the farm.<br className="hidden sm:block" /> Straight to your table.
+          <div className="mb-[var(--space-5)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] [font:var(--type-label)] text-on-secondary-container">
+            <Icon name="eco" size="sm" className="text-primary shrink-0" />
+            <span>A more direct way to trade fresh produce</span>
+          </div>
+
+          <h1 className="mb-[var(--space-5)] text-4xl min-[600px]:text-5xl min-[840px]:text-6xl font-normal leading-[1.1] tracking-tight text-on-surface">
+            From the farm.
+            <br className="hidden min-[600px]:block" />{' '}
+            <span className="font-medium text-primary">
+              Straight to your table.
+            </span>
           </h1>
-          <p className="mx-auto max-w-2xl text-base font-medium leading-relaxed text-foreground-secondary sm:text-xl">
+
+          <p className="mx-auto max-w-2xl [font:var(--type-body-large)] text-on-surface-variant">
             Farmket brings farmers and buyers together to discover fresh produce, connect directly, and make sourcing simpler.
           </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+
+          <div className="mt-[var(--space-8)] flex flex-col min-[600px]:flex-row items-stretch min-[600px]:items-center justify-center gap-[var(--space-3)] w-full min-[600px]:w-auto">
             <a
               href="#how-it-works"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-on-brand shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-6)] py-[var(--space-3)] [font:var(--type-label)] text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
             >
-              See how it works <ArrowDown aria-hidden="true" className="h-4 w-4" />
+              <span>See how it works</span>
+              <Icon name="expand_more" size="sm" />
             </a>
             <a
               href="#farmer-experience"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface/70 px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline bg-surface px-[var(--space-6)] py-[var(--space-3)] [font:var(--type-label)] text-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
             >
-              Explore the platform <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              <span>Explore the platform</span>
+              <Icon name="arrow_forward" size="sm" />
             </a>
           </div>
         </motion.div>
 
-        {/* Cinematic UI Presentation */}
-        <div className="w-full max-w-5xl perspective-1000 flex items-center justify-center relative z-10 flex-1">
-          {/* Entrance animation wrapper */}
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98, rotateX: 8, y: 24 }}
-            animate={{ opacity: 1, scale: 1, rotateX: 10, y: 0 }}
-            transition={{ duration: 0.8, delay: prefersReducedMotion ? 0 : 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full flex items-center justify-center"
-          >
-            {/* Continuous floating animation wrapper */}
-            <motion.div
-              variants={floatingVariants}
-              animate={prefersReducedMotion ? undefined : 'animate'}
-              className="w-full flex items-center justify-center"
-            >
-              <DashboardMock />
-            </motion.div>
-          </motion.div>
-        </div>
-
+        {/* Product Showcase Frame */}
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.36, delay: 0.08, ease: [0.2, 0, 0, 1] }
+          }
+          className="mt-[var(--space-10)] min-[600px]:mt-[var(--space-12)] flex w-full max-w-4xl min-w-0 justify-center"
+        >
+          <div className="flex w-full min-w-0 justify-center rounded-[var(--radius-panel)] border border-outline-variant bg-surface-container p-[var(--space-2)] min-[600px]:p-[var(--space-3)]">
+            <DashboardMock />
+          </div>
+        </motion.div>
       </Container>
-
-      {/* Overlay gradient to blend with next section */}
-      <div className="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-t from-background to-transparent z-30 pointer-events-none"></div>
     </section>
   );
 };

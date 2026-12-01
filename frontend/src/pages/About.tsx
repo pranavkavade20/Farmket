@@ -46,7 +46,7 @@ const About = () => {
   }, [prefersReducedMotion]);
 
   return (
-    <div className="flex flex-col bg-background text-foreground w-full min-h-screen">
+    <div className="flex min-h-dvh w-full min-w-0 flex-col bg-background text-on-surface">
       <AboutHero />
       <MarketplaceFlow />
       <FarmerStory />

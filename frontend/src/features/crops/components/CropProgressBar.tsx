@@ -20,8 +20,8 @@ export const CropProgressBar: React.FC<CropProgressBarProps> = ({
 
   const heightClasses = {
     sm: 'h-1.5',
-    md: 'h-2.5',
-    lg: 'h-3.5',
+    md: 'h-2',
+    lg: 'h-3',
   };
 
   const formattedStage = stage
@@ -29,20 +29,20 @@ export const CropProgressBar: React.FC<CropProgressBarProps> = ({
     : 'In Progress';
 
   return (
-    <div className={cn('w-full space-y-1.5', className)}>
+    <div className={cn('w-full space-y-[var(--space-2)]', className)}>
       {showLabel && (
-        <div className="flex justify-between items-center text-xs">
-          <span className="font-semibold text-foreground capitalize">
+        <div className="flex justify-between items-center gap-[var(--space-2)] [font:var(--type-caption)]">
+          <span className="font-medium text-on-surface capitalize">
             {stage ? formattedStage : 'Growth Progress'}
           </span>
-          <span className="font-bold text-brand tabular-nums">
+          <span className="font-medium text-primary tabular-nums">
             {safeProgress}%
           </span>
         </div>
       )}
       <div
         className={cn(
-          'w-full bg-border-subtle dark:bg-surface-elevated rounded-full overflow-hidden shadow-inner',
+          'w-full bg-surface-variant rounded-full overflow-hidden',
           heightClasses[size]
         )}
         role="progressbar"
@@ -52,13 +52,9 @@ export const CropProgressBar: React.FC<CropProgressBarProps> = ({
         aria-label={stage ? `${formattedStage} progress` : 'Crop growth progress'}
       >
         <div
-          className="h-full bg-brand rounded-full transition-all duration-500 ease-out relative"
+          className="h-full bg-primary rounded-full transition-all duration-[var(--motion-base)] ease-[var(--ease-standard)]"
           style={{ width: `${safeProgress}%` }}
-        >
-          {safeProgress > 15 && (
-            <div className="absolute inset-0 shimmer-wave opacity-30 rounded-full" />
-          )}
-        </div>
+        />
       </div>
     </div>
   );

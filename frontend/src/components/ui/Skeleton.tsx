@@ -1,29 +1,49 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 
-interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
+export type SkeletonRounded =
+  | 'xs'
+  | 'sm'
+  | 'md'
+  | 'lg'
+  | 'xl'
+  | '2xl'
+  | 'full'
+  | 'card'
+  | 'button'
+  | 'chip'
+  | 'input'
+  | 'media';
+
+export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   className?: string;
-  rounded?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
+  rounded?: SkeletonRounded;
 }
 
-const roundedMap = {
-  sm: 'rounded-sm',
-  md: 'rounded-md',
-  lg: 'rounded-lg',
-  xl: 'rounded-xl',
-  '2xl': 'rounded-2xl',
+const roundedMap: Record<SkeletonRounded, string> = {
+  xs: 'rounded-[var(--radius-xs)]',
+  sm: 'rounded-[var(--radius-xs)]',
+  md: 'rounded-[var(--radius-sm)]',
+  lg: 'rounded-[var(--radius-card)]',
+  xl: 'rounded-[var(--radius-card)]',
+  '2xl': 'rounded-[var(--radius-lg)]',
   full: 'rounded-full',
+  card: 'rounded-[var(--radius-card)]',
+  button: 'rounded-[var(--radius-button)]',
+  chip: 'rounded-[var(--radius-chip)]',
+  input: 'rounded-[var(--radius-input)]',
+  media: 'rounded-[var(--radius-media)]',
 };
 
 export const Skeleton: React.FC<SkeletonProps> = ({
   className,
-  rounded = 'xl',
+  rounded = 'card',
   ...props
 }) => (
   <div
+    aria-hidden="true"
     className={cn(
-      'relative overflow-hidden bg-border-subtle/80 dark:bg-surface-elevated/80',
-      'after:absolute after:inset-0 after:-translate-x-full after:animate-[shimmer_1.8s_infinite] after:bg-gradient-to-r after:from-transparent after:via-white/25 dark:after:via-white/5 after:to-transparent',
+      'skeleton-pulse motion-reduce:animate-none',
       roundedMap[rounded],
       className
     )}
@@ -33,20 +53,23 @@ export const Skeleton: React.FC<SkeletonProps> = ({
 
 export const ProductCardSkeleton: React.FC<{ className?: string }> = ({ className }) => (
   <div
+    role="status"
+    aria-busy="true"
+    aria-label="Loading product"
     className={cn(
-      'rounded-2xl p-4 bg-surface shadow-xs border border-border-subtle flex flex-col',
+      'rounded-[var(--radius-card)] p-[var(--space-4)] bg-surface border border-outline-variant flex flex-col min-w-0',
       className
     )}
   >
-    <Skeleton className="aspect-square w-full rounded-xl mb-4" />
-    <div className="space-y-3 flex-1 flex flex-col justify-between">
-      <div>
-        <Skeleton className="h-5 w-3/4 rounded-md mb-2" />
-        <Skeleton className="h-4 w-1/2 rounded-md" />
+    <Skeleton rounded="media" className="aspect-square w-full mb-[var(--space-4)]" />
+    <div className="space-y-[var(--space-3)] flex-1 flex flex-col justify-between">
+      <div className="space-y-[var(--space-2)]">
+        <Skeleton rounded="sm" className="h-5 w-3/4" />
+        <Skeleton rounded="sm" className="h-4 w-1/2" />
       </div>
-      <div className="flex justify-between items-center pt-2">
-        <Skeleton className="h-6 w-20 rounded-md" />
-        <Skeleton className="h-10 w-24 rounded-full" />
+      <div className="flex justify-between items-center pt-[var(--space-2)] gap-[var(--space-3)]">
+        <Skeleton rounded="sm" className="h-6 w-20" />
+        <Skeleton rounded="button" className="h-[var(--size-control-h)] w-24" />
       </div>
     </div>
   </div>
@@ -54,17 +77,20 @@ export const ProductCardSkeleton: React.FC<{ className?: string }> = ({ classNam
 
 export const StatCardSkeleton: React.FC<{ className?: string }> = ({ className }) => (
   <div
+    role="status"
+    aria-busy="true"
+    aria-label="Loading statistic"
     className={cn(
-      'rounded-2xl bg-surface shadow-xs border border-border-subtle p-6 space-y-4',
+      'rounded-[var(--radius-card)] bg-surface border border-outline-variant p-[var(--space-4)] min-[600px]:p-[var(--space-6)] space-y-[var(--space-4)] min-w-0',
       className
     )}
   >
-    <div className="flex items-center justify-between">
-      <Skeleton className="h-4 w-1/3 rounded-md" />
-      <Skeleton className="h-8 w-8 rounded-lg" />
+    <div className="flex items-center justify-between gap-[var(--space-3)]">
+      <Skeleton rounded="sm" className="h-4 w-1/3" />
+      <Skeleton rounded="chip" className="h-8 w-8 shrink-0" />
     </div>
-    <Skeleton className="h-8 w-1/2 rounded-md" />
-    <Skeleton className="h-3.5 w-2/3 rounded-md" />
+    <Skeleton rounded="sm" className="h-8 w-1/2" />
+    <Skeleton rounded="sm" className="h-3.5 w-2/3" />
   </div>
 );
 
@@ -74,12 +100,13 @@ export const TableRowSkeleton: React.FC<{ columns?: number; rows?: number }> = (
 }) => (
   <>
     {Array.from({ length: rows }).map((_, rIdx) => (
-      <tr key={rIdx} className="border-b border-border-subtle">
+      <tr key={rIdx} className="border-b border-outline-variant">
         {Array.from({ length: columns }).map((_, cIdx) => (
-          <td key={cIdx} className="px-5 py-4">
+          <td key={cIdx} className="px-[var(--space-4)] py-[var(--space-4)]">
             <Skeleton
+              rounded="sm"
               className={cn(
-                'h-4 rounded-md',
+                'h-4',
                 cIdx === 0 ? 'w-3/4' : cIdx === columns - 1 ? 'w-16 ml-auto' : 'w-1/2'
               )}
             />
@@ -91,23 +118,30 @@ export const TableRowSkeleton: React.FC<{ columns?: number; rows?: number }> = (
 );
 
 export const FeedCardSkeleton: React.FC = () => (
-  <div className="rounded-2xl bg-surface shadow-xs border border-border-subtle p-6 space-y-4">
-    <div className="flex items-center gap-3">
-      <Skeleton className="h-11 w-11 rounded-full shrink-0" />
-      <div className="space-y-2 flex-1">
-        <Skeleton className="h-4 w-1/3 rounded-md" />
-        <Skeleton className="h-3 w-1/5 rounded-md" />
+  <div
+    role="status"
+    aria-busy="true"
+    aria-label="Loading post"
+    className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-[var(--space-4)] space-y-[var(--space-4)] min-w-0"
+  >
+    <div className="flex items-center gap-[var(--space-3)]">
+      <Skeleton rounded="full" className="h-[var(--size-avatar)] w-[var(--size-avatar)] shrink-0" />
+      <div className="space-y-[var(--space-2)] flex-1 min-w-0">
+        <Skeleton rounded="sm" className="h-4 w-1/3" />
+        <Skeleton rounded="sm" className="h-3 w-1/5" />
       </div>
     </div>
-    <Skeleton className="h-4 w-full rounded-md" />
-    <Skeleton className="h-4 w-4/5 rounded-md" />
-    <Skeleton className="h-64 w-full rounded-2xl" />
-    <div className="flex items-center justify-between pt-2">
-      <div className="flex gap-4">
-        <Skeleton className="h-8 w-16 rounded-full" />
-        <Skeleton className="h-8 w-16 rounded-full" />
+    <div className="space-y-[var(--space-2)]">
+      <Skeleton rounded="sm" className="h-4 w-full" />
+      <Skeleton rounded="sm" className="h-4 w-4/5" />
+    </div>
+    <Skeleton rounded="media" className="aspect-[16/10] w-full" />
+    <div className="flex items-center justify-between pt-[var(--space-2)] border-t border-outline-variant">
+      <div className="flex gap-[var(--space-3)]">
+        <Skeleton rounded="button" className="h-[var(--size-control-h)] w-20" />
+        <Skeleton rounded="button" className="h-[var(--size-control-h)] w-20" />
       </div>
-      <Skeleton className="h-8 w-8 rounded-full" />
+      <Skeleton rounded="full" className="h-[var(--size-control-h)] w-[var(--size-control-h)]" />
     </div>
   </div>
 );

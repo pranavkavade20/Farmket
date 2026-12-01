@@ -4,22 +4,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useSEO } from '@/hooks';
 import { chatService, type Conversation, type ChatMessage, type ChatUser } from '@/features/chat';
 import { useAuth } from '@/features/auth';
-import {
-  MessageSquare,
-  Phone,
-  Info,
-  ArrowLeft,
-  ChevronDown,
-  Sprout,
-  ShieldCheck,
-  ExternalLink,
-  WifiOff,
-  FileText,
-  X,
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner';
 import { WS_BASE_URL } from '@/config/env';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils/cn';
 
 interface WsEventData {
@@ -41,7 +28,7 @@ import { MessageBubble } from '../components/MessageBubble';
 import { ChatInput } from '../components/ChatInput';
 import { ChatAvatar } from '../components/ChatAvatar';
 import { NewChatModal } from '../components/NewChatModal';
-import { Badge, Skeleton } from '@/components/ui';
+import { Badge, Button, EmptyState, Icon, IconButton, Skeleton } from '@/components/ui';
 
 export const Chat: React.FC = () => {
   useSEO({
@@ -52,6 +39,7 @@ export const Chat: React.FC = () => {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selected, setSelected] = useState<Conversation | null>(null);
@@ -68,6 +56,15 @@ export const Chat: React.FC = () => {
   const [isWsConnected, setIsWsConnected] = useState(false);
   const [showInfoDrawer, setShowInfoDrawer] = useState(false);
   const [isScrolledUp, setIsScrolledUp] = useState(false);
+
+  useEffect(() => {
+    if (!showInfoDrawer) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowInfoDrawer(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showInfoDrawer]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -615,21 +612,25 @@ export const Chat: React.FC = () => {
   );
 
   return (
-    <div className="h-full w-full flex relative overflow-hidden bg-background">
+    <div className="h-full w-full flex flex-col relative overflow-hidden bg-surface">
       {/* Offline / Reconnecting Banner */}
       {!isWsConnected && (
-        <div className="absolute top-0 left-0 right-0 z-30 bg-amber-500/90 text-white text-xs font-semibold py-1 px-4 flex items-center justify-center gap-2 backdrop-blur-xs shadow-xs">
-          <WifiOff className="h-3.5 w-3.5" />
+        <div
+          role="status"
+          style={{ font: 'var(--type-caption)', fontWeight: 500 }}
+          className="shrink-0 bg-warning-container text-warning border-b border-outline-variant py-1.5 px-4 flex items-center justify-center gap-2"
+        >
+          <Icon name="wifi_off" size="sm" />
           <span>Real-time link reconnecting. Messages will sync automatically.</span>
         </div>
       )}
 
-      <div className="w-full flex-1 flex overflow-hidden">
+      <div className="w-full flex-1 min-h-0 flex overflow-hidden">
         {/* Left Sidebar */}
         <div
           className={cn(
-            'w-full md:w-[360px] lg:w-[380px] flex-shrink-0 border-r border-border-subtle bg-surface/30 transition-all duration-200 z-10',
-            selected ? 'hidden md:block' : 'block'
+            'w-full min-[840px]:w-[256px] min-[1200px]:w-[340px] shrink-0 bg-surface-container transition-colors z-10',
+            selected ? 'hidden min-[840px]:block' : 'block'
           )}
         >
           <ChatSidebar
@@ -648,57 +649,65 @@ export const Chat: React.FC = () => {
         {/* Right Chat Thread Area */}
         <div
           className={cn(
-            'flex-1 flex flex-col min-w-0 bg-background relative',
-            !selected ? 'hidden md:flex' : 'flex'
+            'flex-1 flex flex-col min-w-0 min-h-0 bg-background relative',
+            !selected ? 'hidden min-[840px]:flex' : 'flex'
           )}
         >
           {selected ? (
             <>
               {/* Active Conversation Top Bar */}
-              <div className="h-20 flex-shrink-0 bg-surface/80 backdrop-blur-md border-b border-border-subtle px-4 sm:px-6 flex items-center justify-between z-10 transition-colors">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  {/* Mobile Back Button */}
-                  <button
-                    type="button"
+              <div className="min-h-[var(--size-topbar-h)] py-2 shrink-0 bg-surface border-b border-outline-variant px-4 min-[600px]:px-6 flex items-center justify-between gap-3 z-10 transition-colors">
+                <div className="flex items-center gap-3 min-w-0">
+                  {/* Compact & Medium Back Button */}
+                  <IconButton
+                    icon="arrow_back"
                     onClick={() => setSelected(null)}
-                    className="md:hidden p-2 -ml-1 text-muted hover:text-foreground hover:bg-surface-elevated rounded-xl transition-colors"
+                    className="min-[840px]:hidden -ml-2 shrink-0"
                     title="Back to conversations"
                     aria-label="Back to conversations"
-                  >
-                    <ArrowLeft className="h-5 w-5" />
-                  </button>
+                  />
 
                   <ChatAvatar
                     name={participantName}
                     src={participantAvatar}
-                    size={46}
+                    size={40}
                     online={isParticipantOnline}
                   />
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-extrabold text-foreground truncate text-base">
+                      <h3
+                        style={{ font: 'var(--type-subtitle)', fontWeight: 500 }}
+                        className="text-on-surface truncate"
+                      >
                         {participantName}
                       </h3>
                       {otherParticipant?.user_type && (
                         <Badge
                           variant={isParticipantFarmer ? 'brand' : 'default'}
                           size="sm"
-                          className="capitalize hidden sm:inline-flex"
+                          autoIcon={false}
+                          className="capitalize hidden min-[600px]:inline-flex"
                         >
                           {isParticipantFarmer ? 'Verified Farmer' : otherParticipant.user_type}
                         </Badge>
                       )}
                     </div>
 
-                    <p className="text-xs font-semibold text-muted flex items-center gap-1.5 mt-0.5">
+                    <p
+                      style={{ font: 'var(--type-caption)' }}
+                      className="text-on-surface-variant flex items-center gap-1.5 mt-0.5"
+                    >
                       {typingUser ? (
-                        <span className="text-brand font-bold animate-pulse">
+                        <span className="text-primary font-medium">
                           {typingUser.name} is typing...
                         </span>
                       ) : isParticipantOnline ? (
                         <>
-                          <span className="h-1.5 w-1.5 rounded-full bg-success inline-block" />
+                          <span
+                            className="h-2 w-2 rounded-full bg-success inline-block shrink-0"
+                            aria-hidden="true"
+                          />
                           <span className="text-success font-medium">Active now</span>
                         </>
                       ) : (
@@ -709,33 +718,23 @@ export const Chat: React.FC = () => {
                 </div>
 
                 {/* Right Top Header Actions */}
-                <div className="flex items-center gap-1 sm:gap-2">
-                  <button
-                    type="button"
+                <div className="flex items-center gap-1 shrink-0">
+                  <IconButton
+                    icon="call"
                     onClick={() => {
                       toast.info(`Calling ${participantName} directly...`);
                     }}
-                    className="p-2.5 rounded-xl text-muted hover:text-foreground hover:bg-surface-elevated transition-colors"
                     title="Direct call"
                     aria-label="Call user"
-                  >
-                    <Phone className="h-5 w-5" />
-                  </button>
+                  />
 
-                  <button
-                    type="button"
+                  <IconButton
+                    icon="info"
+                    selected={showInfoDrawer}
                     onClick={() => setShowInfoDrawer((v) => !v)}
-                    className={cn(
-                      'p-2.5 rounded-xl transition-colors',
-                      showInfoDrawer
-                        ? 'bg-brand text-on-brand'
-                        : 'text-muted hover:text-foreground hover:bg-surface-elevated'
-                    )}
                     title="Conversation info"
                     aria-label="Conversation info"
-                  >
-                    <Info className="h-5 w-5" />
-                  </button>
+                  />
                 </div>
               </div>
 
@@ -743,7 +742,7 @@ export const Chat: React.FC = () => {
               <div
                 ref={scrollRef}
                 onScroll={handleScroll}
-                className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 custom-scrollbar relative bg-surface/20"
+                className="flex-1 overflow-y-auto p-4 min-[600px]:p-6 space-y-5 custom-scrollbar relative bg-background"
               >
                 {loadingMsgs ? (
                   <div className="space-y-4 py-4">
@@ -755,35 +754,38 @@ export const Chat: React.FC = () => {
                           i % 2 === 0 ? 'justify-end' : 'justify-start'
                         )}
                       >
-                        {i % 2 !== 0 && <Skeleton className="h-8 w-8 rounded-full" />}
+                        {i % 2 !== 0 && (
+                          <Skeleton rounded="full" className="h-8 w-8 shrink-0" />
+                        )}
                         <Skeleton
+                          rounded="2xl"
                           className={cn(
-                            'rounded-2xl h-14',
-                            i % 2 === 0 ? 'w-48 bg-brand-muted/30' : 'w-64'
+                            'h-14',
+                            i % 2 === 0 ? 'w-48' : 'w-64'
                           )}
                         />
                       </div>
                     ))}
                   </div>
                 ) : messages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full py-16 text-center space-y-3">
-                    <div className="p-4 rounded-full bg-brand-muted/20 text-brand">
-                      <MessageSquare className="h-8 w-8" />
-                    </div>
-                    <p className="text-base font-bold text-foreground">
-                      Start your discussion with {participantName}
-                    </p>
-                    <p className="text-xs text-muted max-w-sm">
-                      Send a message, ask about crop harvest timelines, check organic certifications,
-                      or agree on delivery logistics.
-                    </p>
+                  <div className="flex items-center justify-center h-full py-8">
+                    <EmptyState
+                      icon={<Icon name="chat" className="w-10 h-10" />}
+                      iconVariant="brand"
+                      title={`Start your discussion with ${participantName}`}
+                      description="Send a message, ask about crop harvest timelines, check organic certifications, or agree on delivery logistics."
+                      className="border-0 bg-transparent max-w-sm"
+                    />
                   </div>
                 ) : (
                   groupedMessages.map((group) => (
                     <div key={group.date} className="space-y-4">
                       {/* Date Separator */}
                       <div className="flex justify-center my-3 select-none">
-                        <span className="px-3.5 py-1 bg-surface-elevated border border-border-subtle rounded-full text-[11px] font-bold text-muted shadow-2xs">
+                        <span
+                          style={{ font: 'var(--type-caption)', fontWeight: 500 }}
+                          className="px-3 py-1 bg-surface-container border border-outline-variant rounded-full text-on-surface-variant"
+                        >
                           {group.displayDate}
                         </span>
                       </div>
@@ -812,21 +814,33 @@ export const Chat: React.FC = () => {
 
                 {/* Live Typing Indicator */}
                 {typingUser && (
-                  <div className="flex items-center gap-2 text-xs text-muted ml-10 py-1">
-                    <div className="flex gap-1 items-center bg-surface-elevated px-3 py-1.5 rounded-full border border-border-subtle shadow-xs">
+                  <div className="flex items-center gap-2 ml-10 py-1">
+                    <div className="flex gap-1 items-center bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant shadow-e1">
                       <span
-                        className="w-1.5 h-1.5 bg-brand rounded-full animate-bounce"
+                        className={cn(
+                          'w-1.5 h-1.5 bg-primary rounded-full',
+                          !shouldReduceMotion && 'animate-bounce'
+                        )}
                         style={{ animationDelay: '0ms' }}
                       />
                       <span
-                        className="w-1.5 h-1.5 bg-brand rounded-full animate-bounce"
+                        className={cn(
+                          'w-1.5 h-1.5 bg-primary rounded-full',
+                          !shouldReduceMotion && 'animate-bounce'
+                        )}
                         style={{ animationDelay: '150ms' }}
                       />
                       <span
-                        className="w-1.5 h-1.5 bg-brand rounded-full animate-bounce"
+                        className={cn(
+                          'w-1.5 h-1.5 bg-primary rounded-full',
+                          !shouldReduceMotion && 'animate-bounce'
+                        )}
                         style={{ animationDelay: '300ms' }}
                       />
-                      <span className="text-[11px] font-semibold text-foreground ml-1">
+                      <span
+                        style={{ font: 'var(--type-caption)', fontWeight: 500 }}
+                        className="text-on-surface ml-1"
+                      >
                         {typingUser.name} is typing
                       </span>
                     </div>
@@ -835,24 +849,31 @@ export const Chat: React.FC = () => {
               </div>
 
               {/* Scroll to Bottom Button */}
-              <AnimatePresence>
-                {isScrolledUp && (
-                  <motion.button
-                    initial={{ opacity: 0, y: 10, scale: 0.9 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 10, scale: 0.9 }}
-                    onClick={() => scrollToBottom('smooth')}
-                    className="absolute bottom-24 right-6 z-20 p-2.5 rounded-full bg-surface border border-border-subtle shadow-lg text-foreground hover:bg-surface-elevated transition-transform active:scale-95 flex items-center gap-1.5 text-xs font-bold"
-                    aria-label="Scroll to bottom"
-                  >
-                    <ChevronDown className="h-4 w-4 text-brand" />
-                    <span className="hidden sm:inline">Latest</span>
-                  </motion.button>
-                )}
-              </AnimatePresence>
+              <div className="absolute bottom-24 right-6 z-20">
+                <AnimatePresence>
+                  {isScrolledUp && (
+                    <motion.button
+                      type="button"
+                      initial={
+                        shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 10, scale: 0.9 }
+                      }
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.9 }}
+                      transition={{ duration: shouldReduceMotion ? 0 : 0.15 }}
+                      onClick={() => scrollToBottom('smooth')}
+                      style={{ font: 'var(--type-label)' }}
+                      className="h-[var(--size-control-h)] px-3.5 rounded-full bg-surface-container border border-outline-variant shadow-e2 text-on-surface flex items-center gap-1.5 state focus-ring touch-target cursor-pointer"
+                      aria-label="Scroll to bottom"
+                    >
+                      <Icon name="expand_more" size="sm" className="text-primary" />
+                      <span className="hidden min-[600px]:inline">Latest</span>
+                    </motion.button>
+                  )}
+                </AnimatePresence>
+              </div>
 
               {/* Input Area */}
-              <div className="flex-shrink-0 bg-surface p-3 sm:p-4 border-t border-border-subtle transition-colors">
+              <div className="shrink-0 bg-surface p-3 min-[600px]:p-4 border-t border-outline-variant transition-colors">
                 <ChatInput
                   sending={sending}
                   onSend={handleSendMessage}
@@ -878,124 +899,154 @@ export const Chat: React.FC = () => {
               </div>
             </>
           ) : (
-            /* Empty State: No conversation selected (Desktop) */
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-surface/20">
-              <div className="w-24 h-24 bg-brand-muted/30 rounded-3xl flex items-center justify-center mb-6 shadow-xs border border-brand/20">
-                <Sprout className="h-12 w-12 text-brand" />
-              </div>
-
-              <h2 className="text-2xl font-display font-extrabold text-foreground mb-2 tracking-tight">
-                Fresh Harvest Direct Messages
-              </h2>
-
-              <p className="text-sm text-foreground-secondary max-w-md mx-auto leading-relaxed mb-8">
-                Connect directly with certified farmers and verified buyers. Negotiate harvest
-                schedules, pre-booking reservations, or discuss organic produce specs.
-              </p>
-
-              <button
-                type="button"
-                onClick={() => setIsNewChatOpen(true)}
-                className="px-6 py-3 bg-brand text-on-brand rounded-xl font-bold text-sm hover:bg-brand-hover shadow-md transition-all active:scale-95"
-              >
-                Start a New Conversation
-              </button>
+            /* Empty State: No conversation selected (Expanded >=840px) */
+            <div className="flex-1 flex items-center justify-center p-8 bg-background">
+              <EmptyState
+                icon={<Icon name="eco" className="w-12 h-12" />}
+                iconVariant="brand"
+                title="Fresh Harvest Direct Messages"
+                description="Connect directly with certified farmers and verified buyers. Negotiate harvest schedules, pre-booking reservations, or discuss organic produce specs."
+                action={{
+                  label: 'Start a New Conversation',
+                  onClick: () => setIsNewChatOpen(true),
+                  icon: <Icon name="add" size="sm" />,
+                }}
+                size="lg"
+                className="border-0 bg-transparent max-w-md"
+              />
             </div>
           )}
 
           {/* Slide-over Profile Info Drawer */}
           <AnimatePresence>
             {showInfoDrawer && selected && otherParticipant && (
-              <motion.div
-                initial={{ opacity: 0, x: 300 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 300 }}
-                transition={{ duration: 0.22, ease: 'easeOut' }}
-                className="absolute top-0 right-0 bottom-0 w-80 sm:w-96 bg-surface border-l border-border-subtle shadow-2xl z-20 flex flex-col overflow-y-auto custom-scrollbar"
-              >
-                {/* Drawer Header */}
-                <div className="p-4 border-b border-border-subtle flex items-center justify-between">
-                  <h4 className="font-extrabold text-foreground text-sm">Conversation Details</h4>
-                  <button
-                    type="button"
-                    onClick={() => setShowInfoDrawer(false)}
-                    className="p-1.5 rounded-full hover:bg-surface-elevated text-muted hover:text-foreground"
-                    aria-label="Close details"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {/* Profile Card */}
-                <div className="p-6 text-center border-b border-border-subtle space-y-3">
-                  <div className="flex justify-center">
-                    <ChatAvatar
-                      name={participantName}
-                      src={participantAvatar}
-                      size={72}
-                      online={isParticipantOnline}
+              <div className="absolute top-0 right-0 bottom-0 w-full min-[600px]:w-80 min-[1200px]:w-96 z-20 flex">
+                <motion.aside
+                  aria-label="Conversation details"
+                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, x: 300 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: 300 }}
+                  transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: 'easeOut' }}
+                  className="h-full w-full bg-surface border-l border-outline-variant shadow-e3 flex flex-col overflow-y-auto custom-scrollbar"
+                >
+                  {/* Drawer Header */}
+                  <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
+                    <h4
+                      style={{ font: 'var(--type-subtitle)', fontWeight: 500 }}
+                      className="text-on-surface"
+                    >
+                      Conversation Details
+                    </h4>
+                    <IconButton
+                      icon="close"
+                      onClick={() => setShowInfoDrawer(false)}
+                      aria-label="Close details"
                     />
                   </div>
-                  <div>
-                    <h3 className="text-base font-extrabold text-foreground">{participantName}</h3>
-                    <p className="text-xs text-muted">@{otherParticipant.username}</p>
-                  </div>
 
-                  <div className="flex justify-center gap-2 pt-1">
-                    <Badge variant={isParticipantFarmer ? 'brand' : 'default'} size="sm">
-                      {isParticipantFarmer ? 'Verified Farmer' : otherParticipant.user_type || 'Buyer'}
-                    </Badge>
-                    <Badge variant="outline" size="sm" className="gap-1">
-                      <ShieldCheck className="h-3 w-3 text-brand" />
-                      <span>Farmket Verified</span>
-                    </Badge>
-                  </div>
-
-                  {isParticipantFarmer && (
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/farmer/profile/${otherParticipant.id}`)}
-                      className="w-full mt-3 py-2 px-3 rounded-xl bg-brand-muted/20 hover:bg-brand-muted/30 text-brand text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      <span>Visit Farmer Storefront</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Shared Media Section */}
-                <div className="p-5 space-y-4">
-                  <h5 className="text-xs font-bold uppercase tracking-wider text-muted">
-                    Shared Media & Documents ({sharedMediaMessages.length})
-                  </h5>
-
-                  {sharedMediaMessages.length === 0 ? (
-                    <p className="text-xs text-muted italic">No media shared in this chat yet.</p>
-                  ) : (
-                    <div className="grid grid-cols-3 gap-2">
-                      {sharedMediaMessages.map((m) => (
-                        <div
-                          key={m.id}
-                          className="aspect-square rounded-xl bg-surface-elevated overflow-hidden border border-border-subtle relative group cursor-pointer"
-                          onClick={() => window.open(m.file_url!, '_blank')}
-                        >
-                          {m.message_type === 'image' ? (
-                            <img
-                              src={m.file_url!}
-                              alt="media"
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-muted">
-                              <FileText className="h-6 w-6" />
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                  {/* Profile Card */}
+                  <div className="p-6 text-center border-b border-outline-variant space-y-3">
+                    <div className="flex justify-center">
+                      <ChatAvatar
+                        name={participantName}
+                        src={participantAvatar}
+                        size={72}
+                        online={isParticipantOnline}
+                      />
                     </div>
-                  )}
-                </div>
-              </motion.div>
+                    <div>
+                      <h3
+                        style={{ font: 'var(--type-subtitle)', fontWeight: 600 }}
+                        className="text-on-surface"
+                      >
+                        {participantName}
+                      </h3>
+                      <p
+                        style={{ font: 'var(--type-caption)' }}
+                        className="text-on-surface-variant"
+                      >
+                        @{otherParticipant.username}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap justify-center gap-2 pt-1">
+                      <Badge
+                        variant={isParticipantFarmer ? 'brand' : 'default'}
+                        size="sm"
+                        autoIcon={false}
+                      >
+                        {isParticipantFarmer
+                          ? 'Verified Farmer'
+                          : otherParticipant.user_type || 'Buyer'}
+                      </Badge>
+                      <Badge
+                        variant="outline"
+                        size="sm"
+                        icon={<Icon name="verified_user" size="sm" className="text-primary" />}
+                      >
+                        Farmket Verified
+                      </Badge>
+                    </div>
+
+                    {isParticipantFarmer && (
+                      <Button
+                        type="button"
+                        variant="tonal"
+                        size="sm"
+                        fullWidth
+                        onClick={() => navigate(`/farmer/profile/${otherParticipant.id}`)}
+                        leftIcon={<Icon name="north_east" size="sm" />}
+                        className="mt-3"
+                      >
+                        Visit Farmer Storefront
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Shared Media Section */}
+                  <div className="p-5 space-y-4">
+                    <h5
+                      style={{ font: 'var(--type-caption)', fontWeight: 600 }}
+                      className="uppercase tracking-wider text-on-surface-variant"
+                    >
+                      Shared Media &amp; Documents ({sharedMediaMessages.length})
+                    </h5>
+
+                    {sharedMediaMessages.length === 0 ? (
+                      <p
+                        style={{ font: 'var(--type-caption)' }}
+                        className="text-on-surface-variant italic"
+                      >
+                        No media shared in this chat yet.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-3 gap-2">
+                        {sharedMediaMessages.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            className="aspect-square rounded-[var(--radius-card)] bg-surface-container overflow-hidden border border-outline-variant relative group cursor-pointer focus-ring state"
+                            onClick={() => window.open(m.file_url!, '_blank')}
+                            aria-label={m.file_name || 'Open shared media'}
+                          >
+                            {m.message_type === 'image' ? (
+                              <img
+                                src={m.file_url!}
+                                alt="media"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-on-surface-variant">
+                                <Icon name="description" />
+                              </div>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </motion.aside>
+              </div>
             )}
           </AnimatePresence>
         </div>

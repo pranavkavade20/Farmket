@@ -1,71 +1,97 @@
-import { motion } from 'framer-motion';
-import { Sparkles, BrainCircuit, Activity, Zap } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Button, Icon } from '@/components/ui';
+import { cn } from '@/lib/utils/cn';
 
-export const AIMock = ({ className = '', style }: { className?: string, style?: React.CSSProperties }) => {
+export const AIMock = ({
+  className = '',
+  style,
+}: {
+  className?: string;
+  style?: CSSProperties;
+}) => {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <motion.div
       style={style}
-      className={`relative w-80 rounded-2xl bg-surface-elevated border border-border-subtle shadow-2xl overflow-hidden backdrop-blur-xl flex flex-col ${className}`}
+      className={cn(
+        'relative flex w-full max-w-80 min-w-0 flex-col overflow-hidden rounded-[var(--radius-panel)] border border-outline-variant bg-surface text-on-surface shadow-e1',
+        className
+      )}
     >
       {/* Header */}
-      <div className="flex items-center gap-3 p-4 border-b border-border-subtle bg-background/50">
-        <div className="w-8 h-8 rounded-full bg-brand/10 border border-brand/30 flex items-center justify-center">
-          <BrainCircuit className="w-4 h-4 text-brand" />
+      <div className="flex items-center gap-[var(--space-3)] border-b border-outline-variant bg-surface-container p-[var(--space-4)]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+          <Icon name="auto_awesome" size="sm" />
         </div>
-        <div className="flex flex-col">
-          <span className="font-semibold text-sm">Farmket AI</span>
-          <span className="text-xs text-foreground-secondary flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse"></span>
-            Active Analysis
+        <div className="flex min-w-0 flex-col">
+          <span className="[font:var(--type-subtitle)] text-on-surface">
+            Farmket AI
+          </span>
+          <span className="flex items-center gap-[var(--space-1)] [font:var(--type-caption)] text-on-surface-variant">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+            <span>Active Analysis</span>
           </span>
         </div>
       </div>
 
       {/* Content */}
-      <div className="p-5 flex flex-col gap-4">
-        {/* Animated Processing State */}
-        <div className="flex items-center justify-between p-3 rounded-xl bg-surface border border-border-subtle shadow-inner relative overflow-hidden">
-          <motion.div
-            animate={{ x: ['-100%', '200%'] }}
-            transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
-            className="absolute top-0 bottom-0 w-1/2 bg-gradient-to-r from-transparent via-brand/10 to-transparent skew-x-12"
-          />
-          <div className="flex items-center gap-2 text-xs font-medium relative z-10">
-            <Activity className="w-3.5 h-3.5 text-foreground-secondary" />
-            Analyzing market trends
+      <div className="flex flex-col gap-[var(--space-4)] p-[var(--space-4)] min-[600px]:p-[var(--space-5)]">
+        {/* Status Indicator Row */}
+        <div className="flex items-center justify-between gap-[var(--space-2)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container px-[var(--space-3)] py-[var(--space-2)]">
+          <div className="flex min-w-0 items-center gap-[var(--space-2)] [font:var(--type-caption)] font-medium text-on-surface">
+            <Icon name="bar_chart" size="sm" className="shrink-0 text-on-surface-variant" />
+            <span className="truncate">Analyzing market trends</span>
           </div>
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
-            className="w-3.5 h-3.5 border-2 border-brand/30 border-t-brand rounded-full relative z-10"
-          />
+          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary-container text-primary">
+            <Icon name="check" size="sm" />
+          </span>
         </div>
 
         {/* Suggestion Card */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1, duration: 0.5 }}
-          className="flex flex-col gap-3 p-4 rounded-xl bg-brand/5 border border-brand/20 relative overflow-hidden"
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.24, delay: 0.12, ease: [0.2, 0, 0, 1] }
+          }
+          className="flex flex-col gap-[var(--space-3)] rounded-[var(--radius-card)] border border-primary/25 bg-primary-container/35 p-[var(--space-4)]"
         >
-          <div className="absolute top-0 right-0 w-16 h-16 bg-brand/10 rounded-bl-full pointer-events-none flex items-start justify-end p-2">
-            <Sparkles className="w-4 h-4 text-brand/50" />
+          <div className="flex items-center justify-between gap-[var(--space-2)]">
+            <div className="flex items-center gap-[var(--space-2)]">
+              <Icon name="trending_up" size="sm" className="shrink-0 text-primary" />
+              <span className="[font:var(--type-subtitle)] text-on-surface">
+                Price Optimization
+              </span>
+            </div>
+            <Icon name="auto_awesome" size="sm" className="shrink-0 text-primary" />
           </div>
-          
-          <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-brand" />
-            <span className="font-semibold text-sm">Price Optimization</span>
-          </div>
-          <p className="text-xs text-foreground-secondary leading-relaxed">
-            Based on current local demand and weather forecasts, increasing your price by <span className="font-bold text-foreground">8%</span> will maximize revenue without slowing sales velocity.
+
+          <p className="[font:var(--type-caption)] leading-relaxed text-on-surface-variant">
+            Based on current local demand and weather forecasts, increasing your price by{' '}
+            <span className="font-semibold tabular-nums text-on-surface">8%</span> will maximize revenue without slowing sales velocity.
           </p>
-          <div className="flex items-center gap-2 mt-1">
-            <button type="button" className="flex-1 py-1.5 rounded-lg bg-brand text-on-brand text-xs font-semibold shadow-sm hover:bg-brand/90 transition-colors focus-ring cursor-pointer">
+
+          <div className="mt-[var(--space-1)] flex items-center gap-[var(--space-2)]">
+            <Button
+              type="button"
+              variant="filled"
+              size="sm"
+              className="flex-1 whitespace-nowrap"
+            >
               Apply Strategy
-            </button>
-            <button type="button" className="flex-1 py-1.5 rounded-lg bg-surface border border-border-subtle text-foreground text-xs font-medium hover:bg-surface-elevated transition-colors focus-ring cursor-pointer">
+            </Button>
+            <Button
+              type="button"
+              variant="outlined"
+              size="sm"
+              className="flex-1 whitespace-nowrap"
+            >
               View Details
-            </button>
+            </Button>
           </div>
         </motion.div>
       </div>

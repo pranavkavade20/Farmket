@@ -1,21 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Heart,
-  MessageCircle,
-  Share2,
-  Bookmark,
-  ShoppingBag,
-  MapPin,
-  Pin,
-  VolumeX,
-  Volume2,
-  Calendar,
-  Sprout,
-  ShieldCheck,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
   useLikePostMutation,
@@ -25,8 +9,9 @@ import {
 } from '../api/socialApi';
 import { useAppSelector } from '@/app/hooks';
 import type { Post, Product } from '@/types';
-import { Badge, Button } from '@/components/ui';
+import { Badge, Button, Icon } from '@/components/ui';
 import { MEDIA_BASE_URL } from '@/config/env';
+import { cn } from '@/lib/utils/cn';
 import { toast } from 'sonner';
 
 interface FeedCardProps {
@@ -81,108 +66,120 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({
 }) => (
   <>
     {/* Like Button */}
-    <motion.button
+    <button
       type="button"
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.9 }}
       onClick={handleLike}
-      className={`flex ${
-        isDesktop ? 'flex-col' : ''
-      } items-center justify-center gap-1.5 transition-colors ${
-        isLiked ? 'text-danger' : 'text-muted hover:text-danger'
-      }`}
+      aria-pressed={isLiked}
+      className={cn(
+        'relative inline-flex items-center justify-center transition-colors duration-[var(--motion-fast)] cursor-pointer select-none state focus-ring touch-target',
+        isDesktop
+          ? 'flex-col gap-[var(--space-1)] w-full py-[var(--space-1)] rounded-[var(--radius-card)]'
+          : 'gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)]',
+        isLiked ? 'text-error' : 'text-on-surface-variant hover:text-error'
+      )}
       title="Like update"
       aria-label="Like update"
     >
-      <div
-        className={`p-2 rounded-2xl ${
-          isDesktop
-            ? isLiked
-              ? 'bg-danger/10 text-danger'
-              : 'bg-surface hover:bg-surface-elevated text-muted'
-            : ''
-        }`}
+      <span
+        className={cn(
+          'inline-grid place-items-center transition-colors',
+          isDesktop &&
+            cn(
+              'h-10 w-10 rounded-full border',
+              isLiked
+                ? 'bg-error-container text-error border-transparent'
+                : 'bg-surface border-outline-variant text-on-surface-variant'
+            )
+        )}
       >
-        <Heart
-          size={isDesktop ? 20 : 22}
-          fill={isLiked ? 'currentColor' : 'none'}
-          className={isLiked ? 'drop-shadow-xs' : ''}
-        />
-      </div>
-      <span className="font-bold text-xs select-none">{likesCount}</span>
-    </motion.button>
+        <Icon name="favorite" filled={isLiked} size="sm" />
+      </span>
+      <span className="[font:var(--type-caption)] font-medium tabular-nums">{likesCount}</span>
+    </button>
 
     {/* Comment Button */}
-    <motion.button
+    <button
       type="button"
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.9 }}
       onClick={() => onCommentClick(post.id)}
-      className={`flex ${
-        isDesktop ? 'flex-col' : ''
-      } items-center justify-center gap-1.5 text-muted hover:text-brand transition-colors`}
+      className={cn(
+        'relative inline-flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors duration-[var(--motion-fast)] cursor-pointer select-none state focus-ring touch-target',
+        isDesktop
+          ? 'flex-col gap-[var(--space-1)] w-full py-[var(--space-1)] rounded-[var(--radius-card)]'
+          : 'gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)]'
+      )}
       title="View comments"
       aria-label="View comments"
     >
-      <div
-        className={`p-2 rounded-2xl ${
-          isDesktop ? 'bg-surface hover:bg-surface-elevated text-muted' : ''
-        }`}
+      <span
+        className={cn(
+          'inline-grid place-items-center transition-colors',
+          isDesktop &&
+            'h-10 w-10 rounded-full bg-surface border border-outline-variant text-on-surface-variant'
+        )}
       >
-        <MessageCircle size={isDesktop ? 20 : 22} />
-      </div>
-      <span className="font-bold text-xs select-none">{post.comments_count}</span>
-    </motion.button>
+        <Icon name="chat" size="sm" />
+      </span>
+      <span className="[font:var(--type-caption)] font-medium tabular-nums">
+        {post.comments_count}
+      </span>
+    </button>
 
     {/* Share Button */}
-    <motion.button
+    <button
       type="button"
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.9 }}
       onClick={handleShare}
-      className={`flex ${
-        isDesktop ? 'flex-col' : ''
-      } items-center justify-center gap-1.5 text-muted hover:text-blue-500 transition-colors`}
+      className={cn(
+        'relative inline-flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors duration-[var(--motion-fast)] cursor-pointer select-none state focus-ring touch-target',
+        isDesktop
+          ? 'flex-col gap-[var(--space-1)] w-full py-[var(--space-1)] rounded-[var(--radius-card)]'
+          : 'gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)]'
+      )}
       title="Share update"
       aria-label="Share update"
     >
-      <div
-        className={`p-2 rounded-2xl ${
-          isDesktop ? 'bg-surface hover:bg-surface-elevated text-muted' : ''
-        }`}
+      <span
+        className={cn(
+          'inline-grid place-items-center transition-colors',
+          isDesktop &&
+            'h-10 w-10 rounded-full bg-surface border border-outline-variant text-on-surface-variant'
+        )}
       >
-        <Share2 size={isDesktop ? 20 : 22} />
-      </div>
-      {isDesktop && <span className="font-bold text-[11px] select-none">Share</span>}
-    </motion.button>
+        <Icon name="share" size="sm" />
+      </span>
+      {isDesktop && <span className="[font:var(--type-caption)] font-medium">Share</span>}
+    </button>
 
     {/* Bookmark Button */}
-    <motion.button
+    <button
       type="button"
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.9 }}
       onClick={handleSave}
-      className={`flex ${
-        isDesktop ? 'flex-col' : ''
-      } items-center justify-center gap-1.5 transition-colors ${
-        isSaved ? 'text-brand' : 'text-muted hover:text-brand'
-      }`}
+      aria-pressed={isSaved}
+      className={cn(
+        'relative inline-flex items-center justify-center transition-colors duration-[var(--motion-fast)] cursor-pointer select-none state focus-ring touch-target',
+        isDesktop
+          ? 'flex-col gap-[var(--space-1)] w-full py-[var(--space-1)] rounded-[var(--radius-card)]'
+          : 'gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)]',
+        isSaved ? 'text-primary' : 'text-on-surface-variant hover:text-primary'
+      )}
       title="Bookmark post"
       aria-label="Bookmark post"
     >
-      <div
-        className={`p-2 rounded-2xl ${
-          isDesktop
-            ? isSaved
-              ? 'bg-brand/10 text-brand'
-              : 'bg-surface hover:bg-surface-elevated text-muted'
-            : ''
-        }`}
+      <span
+        className={cn(
+          'inline-grid place-items-center transition-colors',
+          isDesktop &&
+            cn(
+              'h-10 w-10 rounded-full border',
+              isSaved
+                ? 'bg-primary-container text-on-primary-container border-transparent'
+                : 'bg-surface border-outline-variant text-on-surface-variant'
+            )
+        )}
       >
-        <Bookmark size={isDesktop ? 20 : 22} fill={isSaved ? 'currentColor' : 'none'} />
-      </div>
-      {isDesktop && <span className="font-bold text-[11px] select-none">Save</span>}
-    </motion.button>
+        <Icon name="bookmark" filled={isSaved} size="sm" />
+      </span>
+      {isDesktop && <span className="[font:var(--type-caption)] font-medium">Save</span>}
+    </button>
   </>
 );
 
@@ -193,6 +190,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
   isActive = false,
 }) => {
   const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
   const [likePost] = useLikePostMutation();
   const [unlikePost] = useUnlikePostMutation();
   const [savePost] = useSavePostMutation();
@@ -308,92 +306,104 @@ export const FeedCard: React.FC<FeedCardProps> = ({
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 16 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
-      className={`bg-surface rounded-3xl shadow-xs hover:shadow-md transition-all duration-300 border border-border-subtle overflow-hidden mb-6 ${
-        isActive ? 'ring-2 ring-brand/30' : ''
-      }`}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+      className={cn(
+        'bg-surface rounded-[var(--radius-card)] border overflow-hidden transition-colors duration-[var(--motion-fast)] min-w-0',
+        isActive ? 'border-primary ring-1 ring-primary' : 'border-outline-variant hover:border-outline'
+      )}
     >
-      <div className="flex flex-col md:flex-row">
+      <div className="flex flex-col min-[600px]:flex-row min-w-0">
         {/* Main Feed Content Column */}
         <div className="flex-1 min-w-0">
           {/* Farmer Header Strip */}
-          <div className="p-4 sm:p-5 flex items-center justify-between border-b border-border-subtle/50">
-            <div
-              className="flex items-center space-x-3 cursor-pointer group/author"
+          <div className="p-[var(--space-4)] min-[600px]:px-[var(--space-5)] flex items-center justify-between gap-[var(--space-3)] border-b border-outline-variant">
+            <button
+              type="button"
               onClick={navigateToFarmerProfile}
+              className="flex items-center gap-[var(--space-3)] text-left min-w-0 cursor-pointer group/author focus-ring rounded-[var(--radius-sm)]"
             >
               {/* Farmer Avatar */}
-              <div className="h-11 w-11 rounded-full bg-brand text-on-brand flex items-center justify-center font-bold text-base shadow-xs ring-2 ring-background transition-transform group-hover/author:scale-105">
+              <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-full bg-primary-container text-on-primary-container border border-outline-variant flex items-center justify-center [font:var(--type-label)] font-semibold shrink-0 overflow-hidden">
                 {post.farmer?.profile_picture ? (
                   <img
                     src={resolveMediaUrl(post.farmer.profile_picture)}
                     alt={farmerName}
-                    className="h-full w-full rounded-full object-cover"
+                    className="h-full w-full object-cover"
                   />
                 ) : (
                   <span>{farmerInitials}</span>
                 )}
               </div>
 
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <h3 className="font-extrabold text-foreground group-hover/author:text-brand transition-colors text-sm sm:text-base flex items-center gap-1.5">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-[var(--space-2)] min-w-0">
+                  <h3 className="[font:var(--type-subtitle)] text-on-surface group-hover/author:text-primary transition-colors truncate m-0">
                     {farmerName}
                   </h3>
-                  <Badge variant="success" size="sm" icon={<ShieldCheck className="h-3 w-3 stroke-[2.2]" />} className="py-0 px-1.5 text-[10px]">
-                    <span className="hidden sm:inline">Verified Producer</span>
+                  <Badge
+                    variant="success"
+                    size="sm"
+                    icon={<Icon name="verified_user" className="h-3.5 w-3.5" />}
+                  >
+                    <span className="hidden min-[600px]:inline">Verified Producer</span>
                   </Badge>
                   {post.is_pinned && (
-                    <span title="Pinned Announcement">
-                      <Pin size={13} className="text-brand rotate-45" />
+                    <span
+                      title="Pinned Announcement"
+                      aria-label="Pinned Announcement"
+                      className="text-primary inline-flex items-center"
+                    >
+                      <Icon name="push_pin" filled size="sm" className="rotate-45" />
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs text-muted flex items-center gap-1 mt-0.5">
+                <p className="[font:var(--type-caption)] text-on-surface-variant flex items-center gap-[var(--space-1)] mt-0.5 m-0">
                   {post.location && (
                     <>
-                      <MapPin size={12} className="text-muted flex-shrink-0" />
-                      <span className="truncate max-w-[130px] sm:max-w-[180px]">
+                      <Icon name="location_on" className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate max-w-[140px] min-[600px]:max-w-[200px]">
                         {post.location}
                       </span>
-                      <span>•</span>
+                      <span aria-hidden="true">•</span>
                     </>
                   )}
                   <span>{formatTimeAgo(post.created_at)}</span>
                 </p>
               </div>
-            </div>
+            </button>
 
             {/* Visit Storefront Quick Action */}
             {post.farmer?.id && (
-              <button
+              <Button
                 type="button"
+                variant="text"
+                size="sm"
                 onClick={navigateToFarmerProfile}
-                className="text-xs font-bold text-brand hover:underline hidden sm:block"
+                className="hidden min-[600px]:inline-flex shrink-0"
               >
                 View Farm
-              </button>
+              </Button>
             )}
           </div>
 
           {/* Caption & Post Body */}
-          <div className="px-4 sm:px-5 py-4 space-y-2">
+          <div className="px-[var(--space-4)] min-[600px]:px-[var(--space-5)] py-[var(--space-4)] space-y-[var(--space-2)]">
             {post.title && (
-              <h4 className="font-extrabold text-foreground text-base sm:text-lg tracking-tight">
+              <h4 className="[font:var(--type-title)] text-on-surface m-0">
                 {post.title}
               </h4>
             )}
 
-            <div className="text-foreground-secondary text-sm leading-relaxed whitespace-pre-wrap">
+            <div className="[font:var(--type-body)] text-on-surface-variant whitespace-pre-wrap break-words">
               {displayCaption}
               {isLongCaption && (
                 <button
                   type="button"
                   onClick={() => setIsCaptionExpanded(!isCaptionExpanded)}
-                  className="ml-1.5 text-brand hover:text-brand-hover font-bold text-xs focus:outline-none"
+                  className="ml-1.5 [font:var(--type-label)] text-primary hover:underline cursor-pointer focus-ring rounded-[var(--radius-xs)]"
                 >
                   {isCaptionExpanded ? 'Show less' : 'Read more'}
                 </button>
@@ -402,11 +412,11 @@ export const FeedCard: React.FC<FeedCardProps> = ({
 
             {/* Hashtag chips */}
             {post.hashtags && post.hashtags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-2">
+              <div className="flex flex-wrap gap-[var(--space-2)] pt-[var(--space-1)]">
                 {post.hashtags.map((tag: string, i: number) => (
                   <span
                     key={i}
-                    className="text-xs text-brand bg-brand-muted/20 px-2.5 py-0.5 rounded-full font-bold border border-brand/20 hover:bg-brand-muted/40 transition-colors cursor-pointer select-none"
+                    className="inline-flex items-center min-h-6 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container [font:var(--type-caption)] font-medium select-none"
                   >
                     #{tag.replace(/^#/, '')}
                   </span>
@@ -418,7 +428,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
           {/* Media Showcase Area */}
           {currentMedia && (
             <div
-              className="relative w-full bg-surface-elevated overflow-hidden group select-none aspect-[4/3] sm:aspect-[16/10]"
+              className="relative w-full bg-surface-container overflow-hidden group select-none aspect-[4/3] min-[600px]:aspect-[16/10]"
               onClick={handleMediaClick}
             >
               {isVideo ? (
@@ -433,18 +443,20 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                     playsInline
                     className="w-full h-full object-cover"
                   />
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsMuted(!isMuted);
-                    }}
-                    className="absolute bottom-4 right-4 bg-black/60 backdrop-blur-md text-white p-2.5 rounded-full shadow-lg transition-transform active:scale-90 z-20"
-                    title={isMuted ? 'Unmute audio' : 'Mute audio'}
-                    aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
-                  >
-                    {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-                  </button>
+                  <div className="absolute bottom-[var(--space-4)] right-[var(--space-4)] z-20">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsMuted(!isMuted);
+                      }}
+                      className="relative h-9 w-9 rounded-full bg-surface/90 text-on-surface border border-outline-variant shadow-e2 grid place-items-center state focus-ring touch-target cursor-pointer"
+                      title={isMuted ? 'Unmute audio' : 'Mute audio'}
+                      aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
+                    >
+                      <Icon name={isMuted ? 'volume_off' : 'volume_up'} size="sm" />
+                    </button>
+                  </div>
                 </>
               ) : (
                 <img
@@ -452,7 +464,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                   src={resolveMediaUrl(currentMedia.file)}
                   alt={post.title || 'Produce update'}
                   loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-102"
+                  className="w-full h-full object-cover"
                 />
               )}
 
@@ -461,56 +473,65 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                 <>
                   <AnimatePresence>
                     {currentMediaIndex > 0 && (
-                      <motion.button
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -10 }}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setCurrentMediaIndex((p) => p - 1);
-                        }}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/75 text-white p-2 rounded-full backdrop-blur-md transition-all z-20 shadow-md"
-                        aria-label="Previous image"
-                      >
-                        <ChevronLeft size={20} />
-                      </motion.button>
+                      <div className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 z-20">
+                        <motion.button
+                          initial={prefersReducedMotion ? false : { opacity: 0, x: -8 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={prefersReducedMotion ? undefined : { opacity: 0, x: -8 }}
+                          transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCurrentMediaIndex((p) => p - 1);
+                          }}
+                          className="relative h-9 w-9 rounded-full bg-surface/90 text-on-surface border border-outline-variant shadow-e2 grid place-items-center state focus-ring touch-target cursor-pointer"
+                          aria-label="Previous image"
+                        >
+                          <Icon name="chevron_left" size="sm" />
+                        </motion.button>
+                      </div>
                     )}
                   </AnimatePresence>
 
                   <AnimatePresence>
                     {currentMediaIndex < post.media.length - 1 && (
-                      <motion.button
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 10 }}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setCurrentMediaIndex((p) => p + 1);
-                        }}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/75 text-white p-2 rounded-full backdrop-blur-md transition-all z-20 shadow-md"
-                        aria-label="Next image"
-                      >
-                        <ChevronRight size={20} />
-                      </motion.button>
+                      <div className="absolute right-[var(--space-3)] top-1/2 -translate-y-1/2 z-20">
+                        <motion.button
+                          initial={prefersReducedMotion ? false : { opacity: 0, x: 8 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={prefersReducedMotion ? undefined : { opacity: 0, x: 8 }}
+                          transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCurrentMediaIndex((p) => p + 1);
+                          }}
+                          className="relative h-9 w-9 rounded-full bg-surface/90 text-on-surface border border-outline-variant shadow-e2 grid place-items-center state focus-ring touch-target cursor-pointer"
+                          aria-label="Next image"
+                        >
+                          <Icon name="chevron_right" size="sm" />
+                        </motion.button>
+                      </div>
                     )}
                   </AnimatePresence>
 
                   {/* Pagination Dots */}
-                  <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-1.5 z-10">
+                  <div className="absolute bottom-[var(--space-4)] left-0 right-0 flex justify-center gap-1.5 z-10 pointer-events-none">
                     {post.media.map((_, idx: number) => (
                       <div
                         key={idx}
-                        className={`h-1.5 rounded-full transition-all duration-300 shadow-xs ${
-                          idx === currentMediaIndex ? 'bg-white w-5' : 'bg-white/50 w-1.5'
-                        }`}
+                        className={cn(
+                          'h-1.5 rounded-full transition-all duration-[var(--motion-base)]',
+                          idx === currentMediaIndex
+                            ? 'bg-primary w-5 ring-1 ring-surface'
+                            : 'bg-surface/80 w-1.5 border border-outline-variant'
+                        )}
                       />
                     ))}
                   </div>
 
                   {/* Counter Badge */}
-                  <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md text-white font-bold text-[11px] px-2.5 py-1 rounded-full z-20 pointer-events-none">
+                  <div className="absolute top-[var(--space-4)] right-[var(--space-4)] bg-surface/90 text-on-surface border border-outline-variant shadow-e1 [font:var(--type-caption)] font-medium px-[var(--space-2)] py-0.5 rounded-[var(--radius-chip)] z-20 pointer-events-none tabular-nums">
                     {currentMediaIndex + 1} / {post.media.length}
                   </div>
                 </>
@@ -520,28 +541,28 @@ export const FeedCard: React.FC<FeedCardProps> = ({
 
           {/* Commerce Section: Pinned Harvest Product */}
           {post.product && (
-            <div className="m-4 sm:m-5 bg-surface-elevated/70 border border-border-subtle p-4 rounded-2xl shadow-2xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="m-[var(--space-4)] min-[600px]:m-[var(--space-5)] bg-surface-container border border-outline-variant p-[var(--space-4)] rounded-[var(--radius-panel)]">
+              <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-3)]">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-extrabold text-foreground truncate">
+                  <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+                    <p className="[font:var(--type-subtitle)] text-on-surface truncate m-0">
                       {post.product.name}
                     </p>
                     {post.product.is_prebookable && (
-                      <Badge variant="submitted" size="sm" className="font-extrabold uppercase">
-                        <span>Pre-book</span>
+                      <Badge variant="submitted" size="sm" autoIcon={false}>
+                        Pre-book
                       </Badge>
                     )}
                   </div>
 
-                  <p className="text-lg font-black text-brand mt-0.5">
+                  <p className="[font:var(--type-title)] text-primary mt-0.5 mb-0 tabular-nums">
                     ₹{post.product.price}
-                    <span className="text-xs font-medium text-muted ml-1">
+                    <span className="[font:var(--type-caption)] text-on-surface-variant ml-1">
                       / {post.product.unit || 'kg'}
                     </span>
                   </p>
 
-                  <p className="text-xs text-muted font-medium mt-0.5">
+                  <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5 m-0">
                     {post.product.market_state === 'READY_FOR_PREBOOKING'
                       ? 'Harvest pre-booking currently open'
                       : `${post.product.stock_quantity ?? 0} in stock ready for dispatch`}
@@ -551,16 +572,15 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                 {user?.user_type === 'buyer' && (
                   <Button
                     size="sm"
-                    variant="brand"
+                    variant="primary"
                     onClick={() => onBuyNowClick(post.product!)}
                     leftIcon={
-                      post.product.is_prebookable ? (
-                        <Calendar size={16} />
-                      ) : (
-                        <ShoppingBag size={16} />
-                      )
+                      <Icon
+                        name={post.product.is_prebookable ? 'calendar_month' : 'shopping_bag'}
+                        size="sm"
+                      />
                     }
-                    className="w-full sm:w-auto"
+                    className="w-full min-[600px]:w-auto shrink-0"
                   >
                     {post.product.is_prebookable ? 'Pre-Book Harvest' : 'Buy Fresh'}
                   </Button>
@@ -569,20 +589,28 @@ export const FeedCard: React.FC<FeedCardProps> = ({
 
               {/* Crop Stage & Harvest Countdown Progress */}
               {post.product.crop_stage && (
-                <div className="bg-surface p-3 rounded-xl border border-border-subtle mt-3 space-y-2">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-brand flex items-center gap-1.5 uppercase tracking-wide text-[11px]">
-                      <Sprout size={14} /> {post.product.crop_stage.replace(/_/g, ' ')}
+                <div className="bg-surface p-[var(--space-3)] rounded-[var(--radius-input)] border border-outline-variant mt-[var(--space-3)] space-y-[var(--space-2)]">
+                  <div className="flex flex-wrap justify-between items-center gap-[var(--space-2)]">
+                    <span className="[font:var(--type-caption)] font-medium text-primary flex items-center gap-1.5 uppercase tracking-wider">
+                      <Icon name="eco" className="w-3.5 h-3.5 shrink-0" />
+                      <span>{post.product.crop_stage.replace(/_/g, ' ')}</span>
                     </span>
-                    <span className="text-muted flex items-center gap-1 font-semibold text-[11px]">
-                      <Calendar size={12} />
-                      {post.product.harvest_countdown ?? 0} days to harvest
+                    <span className="[font:var(--type-caption)] text-on-surface-variant flex items-center gap-1 tabular-nums">
+                      <Icon name="calendar_month" className="w-3.5 h-3.5 shrink-0" />
+                      <span>{post.product.harvest_countdown ?? 0} days to harvest</span>
                     </span>
                   </div>
 
-                  <div className="w-full bg-surface-elevated rounded-full h-2 overflow-hidden border border-border-subtle/50">
+                  <div
+                    className="w-full bg-surface-variant rounded-full h-1.5 overflow-hidden"
+                    role="progressbar"
+                    aria-valuenow={Math.round(Math.min(100, post.product.progress_percentage || 0))}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Crop growth progress"
+                  >
                     <div
-                      className="bg-brand h-full rounded-full transition-all duration-700 ease-out"
+                      className="bg-primary h-full rounded-full transition-all duration-[var(--motion-slow)] ease-[var(--ease-standard)]"
                       style={{ width: `${Math.min(100, post.product.progress_percentage || 0)}%` }}
                     />
                   </div>
@@ -592,25 +620,23 @@ export const FeedCard: React.FC<FeedCardProps> = ({
           )}
 
           {/* Mobile Action Bar (Horizontal at the bottom) */}
-          <div className="md:hidden flex items-center justify-between p-3.5 px-5 border-t border-border-subtle bg-surface">
-            <div className="flex items-center justify-between w-full">
-              <ActionButtons
-                isDesktop={false}
-                isLiked={isLiked}
-                likesCount={likesCount}
-                handleLike={handleLike}
-                onCommentClick={onCommentClick}
-                post={post}
-                handleSave={handleSave}
-                isSaved={isSaved}
-                handleShare={handleShare}
-              />
-            </div>
+          <div className="min-[600px]:hidden flex items-center justify-between px-[var(--space-2)] py-[var(--space-2)] border-t border-outline-variant bg-surface">
+            <ActionButtons
+              isDesktop={false}
+              isLiked={isLiked}
+              likesCount={likesCount}
+              handleLike={handleLike}
+              onCommentClick={onCommentClick}
+              post={post}
+              handleSave={handleSave}
+              isSaved={isSaved}
+              handleShare={handleShare}
+            />
           </div>
         </div>
 
         {/* Desktop Vertical Action Column (on the right) */}
-        <div className="hidden md:flex flex-col items-center justify-center p-4 border-l border-border-subtle w-20 bg-surface-elevated/40 gap-6">
+        <div className="hidden min-[600px]:flex flex-col items-center justify-center p-[var(--space-3)] border-l border-outline-variant w-20 bg-surface-container gap-[var(--space-4)] shrink-0">
           <ActionButtons
             isDesktop={true}
             isLiked={isLiked}

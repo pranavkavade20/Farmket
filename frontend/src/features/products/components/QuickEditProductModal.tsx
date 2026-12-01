@@ -11,11 +11,11 @@ import {
   Select,
   Switch,
   Badge,
+  Icon,
 } from '@/components/ui';
 import { productService } from '../services/productService';
 import type { Product } from '@/types';
 import { toast } from 'sonner';
-import { Package, IndianRupee, Layers, ShieldCheck, ShoppingCart } from 'lucide-react';
 
 interface QuickEditProductModalProps {
   product: Product | null;
@@ -99,16 +99,16 @@ const QuickEditForm: React.FC<QuickEditFormProps> = ({ product, onClose, onSucce
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col">
-      <ModalHeader className="pb-4 border-b border-border-subtle">
+      <ModalHeader className="pb-4 border-b border-outline-variant">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-brand-muted/40 border border-brand/20 flex items-center justify-center text-brand shrink-0">
-            <Package className="h-5 w-5" />
+          <div className="h-10 w-10 rounded-[var(--radius-md)] bg-primary-container flex items-center justify-center text-on-primary-container shrink-0">
+            <Icon name="inventory_2" size="md" aria-hidden="true" />
           </div>
           <div>
-            <ModalTitle className="text-lg font-bold text-foreground">
+            <ModalTitle className="[font:var(--type-title-large)] text-on-surface">
               Quick Adjust Inventory
             </ModalTitle>
-            <ModalDescription className="text-xs text-foreground-secondary">
+            <ModalDescription className="[font:var(--type-body-small)] text-on-surface-variant">
               Update stock levels, unit pricing, and availability in real-time.
             </ModalDescription>
           </div>
@@ -117,8 +117,8 @@ const QuickEditForm: React.FC<QuickEditFormProps> = ({ product, onClose, onSucce
 
       <ModalContent className="py-4 space-y-4">
         {/* Product Summary Header Banner */}
-        <div className="flex items-center gap-3 p-3 rounded-xl bg-surface-elevated border border-border-subtle">
-          <div className="h-12 w-12 rounded-lg bg-surface border border-border-subtle overflow-hidden shrink-0 flex items-center justify-center">
+        <div className="flex items-center gap-3 p-3 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
+          <div className="h-12 w-12 rounded-[var(--radius-sm)] bg-surface border border-outline-variant overflow-hidden shrink-0 flex items-center justify-center">
             {primaryImage ? (
               <img
                 src={primaryImage}
@@ -126,107 +126,76 @@ const QuickEditForm: React.FC<QuickEditFormProps> = ({ product, onClose, onSucce
                 className="h-full w-full object-cover"
               />
             ) : (
-              <Package className="h-6 w-6 text-foreground-muted" />
+              <Icon name="inventory_2" size="md" className="text-on-surface-variant" aria-hidden="true" />
             )}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h4 className="font-bold text-sm text-foreground truncate">{product.name}</h4>
+              <h4 className="[font:var(--type-title-small)] text-on-surface truncate">{product.name}</h4>
               {product.is_organic && (
-                <Badge variant="success" size="sm" className="px-1.5 py-0 text-[10px]">
+                <Badge variant="success" size="sm" autoIcon={false}>
                   Organic
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-foreground-secondary uppercase tracking-wider mt-0.5">
+            <p className="[font:var(--type-label-small)] text-on-surface-variant uppercase tracking-wider mt-0.5 tabular-nums">
               {product.category_name || 'Produce'} • {product.views} Views
             </p>
           </div>
         </div>
 
         {/* Pricing & Unit */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-foreground mb-1">
-              Unit Price (₹) <span className="text-danger">*</span>
-            </label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-secondary">
-                <IndianRupee className="h-4 w-4" />
-              </span>
-              <Input
-                type="number"
-                step="0.01"
-                min="0.01"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="0.00"
-                className="pl-9"
-                error={errors.price}
-                required
-              />
-            </div>
-          </div>
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
+          <Input
+            label="Unit Price (₹) *"
+            type="number"
+            step="0.01"
+            min="0.01"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder="0.00"
+            icon={<Icon name="currency_rupee" size="sm" />}
+            error={errors.price}
+            required
+          />
 
-          <div>
-            <label className="block text-xs font-semibold text-foreground mb-1">
-              Selling Unit <span className="text-danger">*</span>
-            </label>
-            <Select
-              value={unit}
-              onChange={(e) => setUnit(e.target.value as UnitType)}
-              options={UNIT_OPTIONS}
-            />
-          </div>
+          <Select
+            label="Selling Unit *"
+            value={unit}
+            onChange={(e) => setUnit(e.target.value as UnitType)}
+            options={UNIT_OPTIONS}
+          />
         </div>
 
         {/* Stock Quantity & Min Order */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-foreground mb-1">
-              Current Stock ({unit}) <span className="text-danger">*</span>
-            </label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-secondary">
-                <Layers className="h-4 w-4" />
-              </span>
-              <Input
-                type="number"
-                min="0"
-                value={stockQuantity}
-                onChange={(e) => setStockQuantity(e.target.value)}
-                placeholder="0"
-                className="pl-9"
-                error={errors.stock}
-                required
-              />
-            </div>
-          </div>
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
+          <Input
+            label={`Current Stock (${unit}) *`}
+            type="number"
+            min="0"
+            value={stockQuantity}
+            onChange={(e) => setStockQuantity(e.target.value)}
+            placeholder="0"
+            icon={<Icon name="layers" size="sm" />}
+            error={errors.stock}
+            required
+          />
 
-          <div>
-            <label className="block text-xs font-semibold text-foreground mb-1">
-              Minimum Order Quantity ({unit})
-            </label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-secondary">
-                <ShoppingCart className="h-4 w-4" />
-              </span>
-              <Input
-                type="number"
-                min="1"
-                value={minOrder}
-                onChange={(e) => setMinOrder(e.target.value)}
-                placeholder="1"
-                className="pl-9"
-                error={errors.minOrder}
-              />
-            </div>
-          </div>
+          <Input
+            label={`Minimum Order Quantity (${unit})`}
+            type="number"
+            min="1"
+            value={minOrder}
+            onChange={(e) => setMinOrder(e.target.value)}
+            placeholder="1"
+            icon={<Icon name="shopping_cart" size="sm" />}
+            error={errors.minOrder}
+          />
         </div>
 
         {/* Availability & Organic Switches */}
-        <div className="space-y-3 pt-2 border-t border-border-subtle">
-          <div className="p-3 rounded-xl bg-surface-elevated/60 border border-border-subtle">
+        <div className="space-y-3 pt-2 border-t border-outline-variant">
+          <div className="p-3 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
             <Switch
               checked={isAvailable}
               onChange={setIsAvailable}
@@ -239,13 +208,13 @@ const QuickEditForm: React.FC<QuickEditFormProps> = ({ product, onClose, onSucce
             />
           </div>
 
-          <div className="p-3 rounded-xl bg-surface-elevated/60 border border-border-subtle">
+          <div className="p-3 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
             <Switch
               checked={isOrganic}
               onChange={setIsOrganic}
               label={
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-brand" /> Certified Organic Produce
+                  <Icon name="verified_user" size="sm" className="text-primary" aria-hidden="true" /> Certified Organic Produce
                 </span>
               }
               description="Show organic harvest verification badge on marketplace cards."
@@ -254,7 +223,7 @@ const QuickEditForm: React.FC<QuickEditFormProps> = ({ product, onClose, onSucce
         </div>
       </ModalContent>
 
-      <ModalFooter className="pt-3 border-t border-border-subtle flex items-center justify-end gap-2">
+      <ModalFooter className="pt-3 border-t border-outline-variant flex items-center justify-end gap-2">
         <Button
           type="button"
           variant="outline"
@@ -266,7 +235,7 @@ const QuickEditForm: React.FC<QuickEditFormProps> = ({ product, onClose, onSucce
         </Button>
         <Button
           type="submit"
-          variant="brand"
+          variant="filled"
           size="sm"
           isLoading={isSubmitting}
           disabled={isSubmitting}

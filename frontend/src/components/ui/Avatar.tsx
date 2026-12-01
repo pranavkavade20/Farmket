@@ -1,30 +1,48 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { cn } from '@/lib/utils/cn';
 
 export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   src?: string;
   alt?: string;
   fallback?: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  ring?: 'none' | 'unseen' | 'seen';
 }
 
 const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
-  ({ src, alt = 'Avatar', fallback, size = 'md', className, ...props }, ref) => {
-    const [imageError, setImageError] = React.useState(false);
+  ({ src, alt = 'Avatar', fallback, size = 'md', ring = 'none', className, ...props }, ref) => {
+    const [failedSrc, setFailedSrc] = useState<string | null>(null);
+    const imageError = Boolean(src && failedSrc === src);
 
-    const sizes = {
-      sm: 'h-8 w-8 text-xs',
-      md: 'h-10 w-10 text-sm',
-      lg: 'h-12 w-12 text-base',
-      xl: 'h-16 w-16 text-lg',
+    const sizes: Record<NonNullable<AvatarProps['size']>, string> = {
+      xs: 'h-6 w-6',
+      sm: 'h-8 w-8',
+      md: 'h-[var(--size-avatar)] w-[var(--size-avatar)]',
+      lg: 'h-14 w-14',
+      xl: 'h-16 w-16',
+    };
+
+    const typeStyle: Record<NonNullable<AvatarProps['size']>, string> = {
+      xs: 'var(--type-caption)',
+      sm: 'var(--type-caption)',
+      md: 'var(--type-label)',
+      lg: 'var(--type-subtitle)',
+      xl: 'var(--type-headline)',
+    };
+
+    const ringStyles: Record<NonNullable<AvatarProps['ring']>, string> = {
+      none: '',
+      unseen: 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_5px_var(--color-primary)]',
+      seen: 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-outline-variant)]',
     };
 
     return (
       <div
         ref={ref}
         className={cn(
-          'relative inline-flex items-center justify-center shrink-0 overflow-hidden rounded-full bg-surface border border-border-subtle shadow-sm',
+          'relative inline-flex items-center justify-center shrink-0 overflow-hidden rounded-full bg-primary-container text-on-primary-container',
           sizes[size],
+          ringStyles[ring],
           className
         )}
         {...props}
@@ -34,10 +52,13 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
             src={src}
             alt={alt}
             className="aspect-square h-full w-full object-cover"
-            onError={() => setImageError(true)}
+            onError={() => setFailedSrc(src ?? null)}
           />
         ) : (
-          <span className="font-medium text-foreground-secondary uppercase select-none">
+          <span
+            style={{ font: typeStyle[size], fontWeight: 500 }}
+            className="uppercase select-none leading-none"
+          >
             {fallback || alt?.charAt(0) || '?'}
           </span>
         )}

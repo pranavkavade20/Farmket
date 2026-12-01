@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Button, Input, Modal, Alert } from '@/components/ui';
+import { Button, Input, Modal, Alert, Icon } from '@/components/ui';
 import type { Product } from '@/types';
 import { productService } from '../services/productService';
 import { toast } from 'sonner';
-import { Bell, Sparkles } from 'lucide-react';
 
 export interface WaitlistModalProps {
   product: Product;
@@ -37,9 +36,9 @@ export const WaitlistModal: React.FC<WaitlistModalProps> = ({ product, isOpen, o
       description="Be immediately alerted when fresh allocations or next-cycle harvest spots become available."
       size="sm"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Alert variant="warning" icon={<Bell className="h-5 w-5 text-warning" />}>
-          <p className="text-xs text-foreground-secondary leading-relaxed">
+      <form onSubmit={handleSubmit} className="space-y-[var(--space-4)]">
+        <Alert variant="warning" icon={<Icon name="notifications" size="sm" />}>
+          <p className="[font:var(--type-caption)] text-on-surface leading-relaxed m-0">
             This crop allocation is currently fully committed. Joining the waitlist gives you priority access if the farmer increases estimated yield or if an existing reservation cancels.
           </p>
         </Alert>
@@ -57,22 +56,20 @@ export const WaitlistModal: React.FC<WaitlistModalProps> = ({ product, isOpen, o
           />
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-border-subtle">
+        <div className="flex justify-end gap-[var(--space-2)] pt-[var(--space-4)] border-t border-outline-variant">
           <Button
             type="button"
-            variant="outline"
+            variant="text"
             onClick={onClose}
             disabled={loading}
-            className="rounded-xl px-4"
           >
             Cancel
           </Button>
           <Button
             type="submit"
-            variant="brand"
+            variant="primary"
             isLoading={loading}
-            leftIcon={<Sparkles className="w-4 h-4" />}
-            className="rounded-xl px-5 font-bold shadow-xs"
+            leftIcon={<Icon name="auto_awesome" size="sm" />}
           >
             Join Waitlist
           </Button>

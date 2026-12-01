@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Loader2, MessageCircle, Heart, CornerDownRight } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useGetCommentsQuery, useAddCommentMutation } from '../api/socialApi';
 import { useAppSelector } from '@/app/hooks';
+import { Icon, IconButton } from '@/components/ui';
 import { MEDIA_BASE_URL } from '@/config/env';
+import { cn } from '@/lib/utils/cn';
 import { toast } from 'sonner';
 
 interface CommentPanelProps {
@@ -39,6 +40,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
   isInline = false,
 }) => {
   const { user: currentUser } = useAppSelector((state) => state.auth);
+  const prefersReducedMotion = useReducedMotion();
   const { data: comments, isLoading } = useGetCommentsQuery(postId as number, {
     skip: !isOpen || postId === null,
   });
@@ -63,14 +65,14 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
         onClose();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
   // Lock body scroll when drawer is open
   useEffect(() => {
     if (isOpen) {
-      const isMobile = window.innerWidth < 768;
+      const isMobile = window.innerWidth < 600;
       if (!isInline || isMobile) {
         document.body.style.overflow = 'hidden';
       }
@@ -117,9 +119,9 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
     const profilePic = resolveProfilePic(comment.user?.profile_picture);
 
     return (
-      <div key={comment.id} className="flex gap-3 mb-5 group">
+      <div key={comment.id} className="flex gap-[var(--space-3)] mb-[var(--space-5)] group">
         {/* Avatar */}
-        <div className="h-8 w-8 rounded-full bg-brand-muted/30 border border-brand/20 flex-shrink-0 flex items-center justify-center text-brand font-bold text-xs shadow-xs overflow-hidden">
+        <div className="h-8 w-8 rounded-full bg-primary-container border border-outline-variant shrink-0 flex items-center justify-center text-on-primary-container [font:var(--type-caption)] font-semibold overflow-hidden">
           {profilePic ? (
             <img src={profilePic} alt={authorName} className="h-full w-full object-cover" />
           ) : (
@@ -129,33 +131,35 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
 
         {/* Bubble */}
         <div className="flex-1 min-w-0">
-          <div className="bg-surface-elevated rounded-2xl p-3.5 shadow-xs border border-border-subtle">
-            <div className="flex items-baseline justify-between gap-2 mb-1">
-              <span className="font-bold text-xs sm:text-sm text-foreground truncate">
+          <div className="bg-surface rounded-[var(--radius-panel)] p-[var(--space-3)] border border-outline-variant">
+            <div className="flex items-baseline justify-between gap-[var(--space-2)] mb-[var(--space-1)]">
+              <span className="[font:var(--type-label)] text-on-surface truncate">
                 {authorName}
               </span>
-              <span className="text-[10px] text-muted flex-shrink-0">
+              <span className="[font:var(--type-caption)] text-on-surface-variant shrink-0">
                 {new Date(comment.created_at).toLocaleDateString('en-IN', {
                   month: 'short',
                   day: 'numeric',
                 })}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-foreground-secondary leading-relaxed whitespace-pre-wrap break-words">
+            <p className="[font:var(--type-body)] text-on-surface-variant whitespace-pre-wrap break-words m-0">
               {comment.content}
             </p>
           </div>
 
           {/* Comment micro-actions */}
-          <div className="flex items-center gap-4 mt-1.5 ml-2 text-[11px] font-semibold text-muted">
+          <div className="flex items-center gap-[var(--space-3)] mt-[var(--space-1)] ml-[var(--space-1)]">
             <button
               type="button"
               onClick={() => toggleCommentLike(comment.id)}
-              className={`flex items-center gap-1 hover:text-danger transition-colors ${
-                isLiked ? 'text-danger' : ''
-              }`}
+              aria-pressed={isLiked}
+              className={cn(
+                'relative inline-flex items-center gap-[var(--space-1)] min-h-8 px-[var(--space-2)] rounded-[var(--radius-button)] [font:var(--type-caption)] font-medium transition-colors state focus-ring touch-target cursor-pointer',
+                isLiked ? 'text-error' : 'text-on-surface-variant hover:text-error'
+              )}
             >
-              <Heart className={`h-3 w-3 ${isLiked ? 'fill-current' : ''}`} />
+              <Icon name="favorite" filled={isLiked} className="w-3.5 h-3.5" />
               <span>{isLiked ? 'Liked' : 'Like'}</span>
             </button>
 
@@ -165,9 +169,9 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
                 setCommentText(`@${comment.user?.username || ''} `);
                 inputRef.current?.focus();
               }}
-              className="flex items-center gap-1 hover:text-brand transition-colors"
+              className="relative inline-flex items-center gap-[var(--space-1)] min-h-8 px-[var(--space-2)] rounded-[var(--radius-button)] [font:var(--type-caption)] font-medium text-on-surface-variant hover:text-primary transition-colors state focus-ring touch-target cursor-pointer"
             >
-              <CornerDownRight className="h-3 w-3" />
+              <Icon name="subdirectory_arrow_right" className="w-3.5 h-3.5" />
               <span>Reply</span>
             </button>
           </div>
@@ -177,83 +181,98 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
   };
 
   const panelClasses = isInline
-    ? 'fixed inset-x-0 bottom-0 z-[70] h-[85vh] rounded-t-3xl md:relative md:inset-auto md:h-full md:w-full md:rounded-3xl md:z-10 bg-surface shadow-2xl md:shadow-xs border-t md:border border-border-subtle overflow-hidden flex flex-col'
-    : 'fixed inset-x-0 bottom-0 md:inset-x-auto md:right-0 md:top-0 md:bottom-0 md:w-[420px] lg:w-[460px] h-[85vh] md:h-full bg-surface shadow-2xl z-[70] flex flex-col md:rounded-l-3xl rounded-t-3xl md:rounded-tr-none overflow-hidden border-l border-border-subtle';
+    ? 'fixed inset-x-0 bottom-0 z-[70] h-[85dvh] rounded-t-[var(--radius-sheet)] min-[600px]:relative min-[600px]:inset-auto min-[600px]:h-full min-[600px]:w-full min-[600px]:rounded-[var(--radius-card)] min-[600px]:z-10 bg-surface-container text-on-surface shadow-e3 min-[600px]:shadow-none border-t min-[600px]:border border-outline-variant overflow-hidden flex flex-col'
+    : 'fixed inset-x-0 bottom-0 min-[600px]:inset-x-auto min-[600px]:right-0 min-[600px]:top-0 min-[600px]:bottom-0 min-[600px]:w-[420px] min-[840px]:w-[460px] h-[85dvh] min-[600px]:h-full bg-surface-container text-on-surface shadow-e3 z-[70] flex flex-col rounded-t-[var(--radius-sheet)] min-[600px]:rounded-l-[var(--radius-dialog)] min-[600px]:rounded-tr-none overflow-hidden border-t min-[600px]:border-t-0 min-[600px]:border-l border-outline-variant';
 
   return (
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
+          {/* Scrim Backdrop */}
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
             onClick={onClose}
-            className={`fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] ${
-              isInline ? 'md:hidden' : ''
-            }`}
+            className={cn(
+              'fixed inset-0 bg-scrim z-[60]',
+              isInline && 'min-[600px]:hidden'
+            )}
+            aria-hidden="true"
           />
 
-          {/* Drawer / Panel */}
+          {/* Drawer / Sheet Container */}
           <motion.div
-            initial={{ y: '100%', opacity: 1, x: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Comments"
+            initial={prefersReducedMotion ? false : { y: '100%', opacity: 1, x: 0 }}
             animate={{ y: 0, opacity: 1, x: 0 }}
-            exit={{ y: '100%', opacity: 1, x: 0 }}
-            transition={{ type: 'spring', damping: 28, stiffness: 260 }}
+            exit={prefersReducedMotion ? undefined : { y: '100%', opacity: 1, x: 0 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { type: 'spring', damping: 28, stiffness: 260 }
+            }
             className={panelClasses}
           >
-            {/* Mobile Drag Pill */}
+            {/* Mobile Drag Handle */}
             <div
-              className="md:hidden flex justify-center pt-3 pb-1 w-full cursor-pointer"
+              className="min-[600px]:hidden flex justify-center pt-[var(--space-3)] pb-[var(--space-1)] w-full cursor-pointer shrink-0"
               onClick={onClose}
+              aria-hidden="true"
             >
-              <div className="w-12 h-1 bg-border-strong rounded-full" />
+              <div className="w-8 h-1 rounded-full bg-[color-mix(in_srgb,var(--color-on-surface-variant)_40%,transparent)]" />
             </div>
 
             {/* Header */}
-            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-border-subtle sticky top-0 bg-surface/90 backdrop-blur-md z-10">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-brand-muted/30 text-brand">
-                  <MessageCircle size={18} />
+            <div className="flex items-center justify-between px-[var(--space-5)] min-[600px]:px-[var(--space-6)] py-[var(--space-4)] border-b border-outline-variant sticky top-0 bg-surface-container z-10 shrink-0">
+              <div className="flex items-center gap-[var(--space-3)] min-w-0">
+                <div
+                  className="h-10 w-10 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <Icon name="chat" size="sm" />
                 </div>
-                <div>
-                  <h3 className="font-extrabold text-base text-foreground">Comments</h3>
-                  <span className="text-xs text-muted">
+                <div className="min-w-0">
+                  <h3 className="[font:var(--type-title)] text-on-surface m-0">Comments</h3>
+                  <span className="[font:var(--type-caption)] text-on-surface-variant tabular-nums">
                     {comments?.length ?? 0} {comments?.length === 1 ? 'thought' : 'thoughts'}
                   </span>
                 </div>
               </div>
 
-              <button
-                type="button"
+              <IconButton
+                icon="close"
+                label="Close comments"
                 onClick={onClose}
-                className="p-2 text-muted hover:text-foreground hover:bg-surface-elevated rounded-xl transition-colors"
-                title="Close comments"
-                aria-label="Close comments"
-              >
-                <X size={18} />
-              </button>
+                className="-mr-2 shrink-0"
+              />
             </div>
 
             {/* Comment List */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto p-[var(--space-4)] min-[600px]:p-[var(--space-6)] custom-scrollbar">
               {isLoading ? (
-                <div className="flex flex-col items-center justify-center py-12 space-y-2">
-                  <Loader2 className="animate-spin text-brand" size={28} />
-                  <p className="text-xs text-muted">Loading comments...</p>
+                <div className="flex flex-col items-center justify-center py-[var(--space-12)] gap-[var(--space-2)]">
+                  <Icon
+                    name="progress_activity"
+                    className="w-7 h-7 animate-spin motion-reduce:animate-none text-primary"
+                  />
+                  <p className="[font:var(--type-caption)] text-on-surface-variant m-0">
+                    Loading comments...
+                  </p>
                 </div>
               ) : comments && comments.length > 0 ? (
                 <div className="flex flex-col">{comments.map(renderComment)}</div>
               ) : (
-                <div className="flex flex-col items-center justify-center h-full py-12 text-center text-muted space-y-3">
-                  <div className="w-14 h-14 bg-surface-elevated rounded-2xl flex items-center justify-center border border-border-subtle">
-                    <MessageCircle size={24} className="text-muted" />
+                <div className="flex flex-col items-center justify-center h-full py-[var(--space-12)] text-center gap-[var(--space-3)]">
+                  <div className="w-14 h-14 bg-surface rounded-[var(--radius-panel)] flex items-center justify-center border border-outline-variant text-on-surface-variant">
+                    <Icon name="chat" />
                   </div>
                   <div>
-                    <p className="font-bold text-foreground text-sm">No comments yet</p>
-                    <p className="text-xs text-muted max-w-[220px] mt-0.5">
+                    <p className="[font:var(--type-label)] text-on-surface m-0">No comments yet</p>
+                    <p className="[font:var(--type-caption)] text-on-surface-variant max-w-[220px] mt-1 mb-0">
                       Be the first to share your thoughts or ask the farmer about this harvest!
                     </p>
                   </div>
@@ -262,10 +281,13 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
             </div>
 
             {/* Comment Input Form */}
-            <div className="p-3 sm:p-4 border-t border-border-subtle bg-surface sticky bottom-0 z-10 shadow-xs">
-              <form onSubmit={handleSubmit} className="flex items-center gap-2.5">
+            <div className="p-[var(--space-3)] min-[600px]:p-[var(--space-4)] border-t border-outline-variant bg-surface sticky bottom-0 z-10 shrink-0">
+              <form onSubmit={handleSubmit} className="flex items-center gap-[var(--space-2)]">
                 {currentUser && (
-                  <div className="h-8 w-8 rounded-full bg-brand-muted/30 text-brand flex items-center justify-center text-xs font-bold border border-brand/20 flex-shrink-0">
+                  <div
+                    className="h-8 w-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center [font:var(--type-caption)] font-semibold border border-outline-variant shrink-0"
+                    aria-hidden="true"
+                  >
                     {(currentUser.first_name || currentUser.username || 'U').charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -276,21 +298,28 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
                     placeholder="Write a comment..."
-                    className="w-full bg-surface-elevated border border-border-subtle rounded-2xl py-2.5 pl-4 pr-11 text-xs sm:text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
+                    aria-label="Write a comment"
+                    className="w-full h-[var(--size-field-h)] bg-surface-container border border-outline rounded-[var(--radius-input)] pl-[var(--space-4)] pr-14 [font:var(--type-body)] text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
                   />
-                  <button
-                    type="submit"
-                    disabled={!commentText.trim() || isAdding}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-xl bg-brand text-on-brand hover:bg-brand-hover disabled:opacity-40 disabled:pointer-events-none transition-all"
-                    title="Send comment"
-                    aria-label="Send comment"
-                  >
-                    {isAdding ? (
-                      <Loader2 size={15} className="animate-spin" />
-                    ) : (
-                      <Send size={15} />
-                    )}
-                  </button>
+                  <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+                    <button
+                      type="submit"
+                      disabled={!commentText.trim() || isAdding}
+                      className="relative h-9 w-9 rounded-[var(--radius-button)] bg-primary text-on-primary inline-grid place-items-center state focus-ring cursor-pointer disabled:bg-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:pointer-events-none"
+                      title="Send comment"
+                      aria-label="Send comment"
+                    >
+                      {isAdding ? (
+                        <Icon
+                          name="progress_activity"
+                          size="sm"
+                          className="animate-spin motion-reduce:animate-none"
+                        />
+                      ) : (
+                        <Icon name="send" size="sm" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               </form>
             </div>

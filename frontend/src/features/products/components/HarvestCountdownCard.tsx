@@ -1,5 +1,4 @@
-import React from 'react';
-import { Clock, Calendar, Sparkles } from 'lucide-react';
+import { Icon } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 
 interface HarvestCountdownCardProps {
@@ -7,7 +6,10 @@ interface HarvestCountdownCardProps {
   className?: string;
 }
 
-export default function HarvestCountdownCard({ expectedDate, className }: HarvestCountdownCardProps) {
+export default function HarvestCountdownCard({
+  expectedDate,
+  className,
+}: HarvestCountdownCardProps) {
   const harvestDate = new Date(expectedDate);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -21,27 +23,25 @@ export default function HarvestCountdownCard({ expectedDate, className }: Harves
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand via-brand-hover to-brand-active text-white p-5 sm:p-6 shadow-md group',
+        'rounded-[var(--radius-card)] bg-primary-container text-on-primary-container border border-outline-variant p-[var(--space-5)] min-[600px]:p-[var(--space-6)]',
         className
       )}
     >
-      {/* Decorative background glow */}
-      <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10 blur-xl pointer-events-none group-hover:scale-110 transition-transform duration-500" />
-
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-        <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="p-1 rounded-lg bg-white/20 text-white">
-              <Clock className="w-3.5 h-3.5" />
+      <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-4)]">
+        <div className="min-w-0">
+          <div className="flex items-center gap-[var(--space-2)] mb-[var(--space-2)]">
+            <span className="w-7 h-7 rounded-[var(--radius-sm)] bg-primary text-on-primary inline-flex items-center justify-center shrink-0">
+              <Icon name="schedule" size="sm" />
             </span>
-            <h4 className="text-xs uppercase tracking-wider font-bold text-white/90">
+            <h4 className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-on-primary-container m-0">
               Expected Harvest
             </h4>
           </div>
-          <p className="text-2xl sm:text-3xl font-display font-extrabold tracking-tight">
+          <p className="[font:var(--type-headline)] min-[600px]:[font:var(--type-display)] tabular-nums text-on-primary-container m-0">
             {isPast ? (
-              <span className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-yellow-300" /> Harvest Ready
+              <span className="inline-flex items-center gap-[var(--space-2)]">
+                <Icon name="auto_awesome" className="text-primary" />
+                <span>Harvest Ready</span>
               </span>
             ) : isToday ? (
               'Harvesting Today!'
@@ -51,12 +51,17 @@ export default function HarvestCountdownCard({ expectedDate, className }: Harves
           </p>
         </div>
 
-        <div className="sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-white/15">
-          <p className="text-xs font-medium text-white/80 flex items-center sm:justify-end gap-1 mb-0.5">
-            <Calendar className="w-3 h-3" /> Target Date
+        <div className="min-[600px]:text-right pt-[var(--space-3)] min-[600px]:pt-0 border-t min-[600px]:border-t-0 border-primary/20 shrink-0">
+          <p className="[font:var(--type-caption)] text-on-primary-container flex items-center min-[600px]:justify-end gap-[var(--space-1)] mb-0.5 m-0">
+            <Icon name="calendar_month" className="w-3.5 h-3.5" />
+            <span>Target Date</span>
           </p>
-          <p className="text-sm font-bold text-white tracking-wide">
-            {harvestDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+          <p className="[font:var(--type-label)] text-on-primary-container m-0">
+            {harvestDate.toLocaleDateString(undefined, {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            })}
           </p>
         </div>
       </div>

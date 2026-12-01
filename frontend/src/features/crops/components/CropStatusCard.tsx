@@ -1,9 +1,8 @@
 import React from 'react';
-import { Calendar } from 'lucide-react';
+import { Icon } from '@/components/ui';
 import type { CropGrowth } from '@/types/crops';
 import { CropStageBadge } from './CropStageBadge';
 import { CropProgressBar } from './CropProgressBar';
-
 
 interface Props {
   crop: CropGrowth;
@@ -12,13 +11,13 @@ interface Props {
 
 export const CropStatusCard: React.FC<Props> = ({ crop, className = '' }) => {
   return (
-    <div className={`bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 ${className}`}>
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <h3 className="font-semibold text-lg text-gray-900 dark:text-white">
+    <div className={`bg-surface rounded-[var(--radius-card)] border border-outline-variant p-5 ${className}`}>
+      <div className="flex justify-between items-start gap-3 mb-4">
+        <div className="min-w-0">
+          <h3 className="[font:var(--type-subtitle)] text-on-surface truncate">
             {crop.crop_name}
           </h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="[font:var(--type-body)] text-on-surface-variant truncate">
             Farmer: {crop.farmer_name}
           </p>
         </div>
@@ -27,21 +26,21 @@ export const CropStatusCard: React.FC<Props> = ({ crop, className = '' }) => {
 
       <CropProgressBar progress={crop.progress} className="mb-5" />
 
-      <div className="grid grid-cols-2 gap-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+      <div className="grid grid-cols-2 gap-4 pt-4 border-t border-outline-variant">
         <div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5" />
+          <p className="[font:var(--type-caption)] text-on-surface-variant mb-1 flex items-center gap-1">
+            <Icon name="calendar_month" size="sm" aria-hidden="true" />
             Expected Harvest
           </p>
-          <p className="text-sm font-medium text-gray-900 dark:text-white">
+          <p className="[font:var(--type-label)] text-on-surface tabular-nums">
             {crop.expected_harvest_date ? new Date(crop.expected_harvest_date).toLocaleDateString() : 'N/A'}
           </p>
         </div>
         <div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+          <p className="[font:var(--type-caption)] text-on-surface-variant mb-1">
             Available Quantity
           </p>
-          <p className="text-sm font-medium text-gray-900 dark:text-white">
+          <p className="[font:var(--type-label)] text-on-surface tabular-nums">
             {crop.available_quantity} {crop.product_details?.unit || 'Units'}
           </p>
         </div>

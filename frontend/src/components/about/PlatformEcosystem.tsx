@@ -1,104 +1,103 @@
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { DashboardMock } from './ui-mocks/DashboardMock';
 import { ProductCardMock } from './ui-mocks/ProductCardMock';
 import { SearchInterfaceMock } from './ui-mocks/SearchInterfaceMock';
 import { AIMock } from './ui-mocks/AIMock';
-import { floatingVariants, pulseVariants } from '@/utils/animations';
-import { Container } from '@/components/ui';
+import { Container, Icon } from '@/components/ui';
 
 export const PlatformEcosystem = () => {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
-    <section className="py-32 bg-background relative overflow-hidden flex flex-col items-center">
-      <Container className="mb-20 text-center relative z-20">
+    <section
+      aria-labelledby="ecosystem-title"
+      className="w-full border-t border-outline-variant bg-background py-[var(--space-12)] min-[840px]:py-[var(--space-16)]"
+    >
+      <Container>
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+          }
+          className="mx-auto mb-[var(--space-10)] min-[600px]:mb-[var(--space-12)] max-w-2xl text-center"
         >
-          <h2 className="text-4xl md:text-5xl font-display font-bold mb-6">
+          <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] [font:var(--type-label)] text-on-secondary-container">
+            <Icon name="layers" size="sm" className="text-primary shrink-0" />
+            <span>Platform Architecture</span>
+          </div>
+          <h2
+            id="ecosystem-title"
+            className="[font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface"
+          >
             One unified ecosystem.
           </h2>
-          <p className="text-xl text-foreground-secondary max-w-2xl mx-auto">
+          <p className="mx-auto mt-[var(--space-4)] max-w-2xl [font:var(--type-body-large)] text-on-surface-variant">
             Every component works together seamlessly to bring the farm directly to the buyer, optimized at every step.
           </p>
         </motion.div>
+
+        <div className="grid grid-cols-1 gap-[var(--space-4)] min-[840px]:grid-cols-12 min-[840px]:gap-[var(--space-6)]">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+            }
+            className="min-[840px]:col-span-7 flex min-w-0 items-center justify-center rounded-[var(--radius-panel)] border border-outline-variant bg-surface-container p-[var(--space-3)] min-[600px]:p-[var(--space-5)]"
+          >
+            <DashboardMock className="w-full" />
+          </motion.div>
+
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.24, delay: 0.06, ease: [0.2, 0, 0, 1] }
+            }
+            className="min-[840px]:col-span-5 flex min-w-0 items-center justify-center rounded-[var(--radius-panel)] border border-outline-variant bg-surface-container p-[var(--space-3)] min-[600px]:p-[var(--space-5)]"
+          >
+            <SearchInterfaceMock className="w-full" />
+          </motion.div>
+
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.24, delay: 0.1, ease: [0.2, 0, 0, 1] }
+            }
+            className="min-[840px]:col-span-5 flex min-w-0 items-center justify-center rounded-[var(--radius-panel)] border border-outline-variant bg-surface-container p-[var(--space-3)] min-[600px]:p-[var(--space-5)]"
+          >
+            <AIMock />
+          </motion.div>
+
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.24, delay: 0.14, ease: [0.2, 0, 0, 1] }
+            }
+            className="min-[840px]:col-span-7 flex min-w-0 items-center justify-center rounded-[var(--radius-panel)] border border-outline-variant bg-surface-container p-[var(--space-3)] min-[600px]:p-[var(--space-5)]"
+          >
+            <ProductCardMock className="border-primary/40 ring-1 ring-primary/20" />
+          </motion.div>
+        </div>
       </Container>
-
-      <div className="w-full max-w-7xl h-[800px] relative perspective-1000 flex items-center justify-center">
-        <motion.div 
-          initial={{ scale: 0.95, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 1, delay: 0.2 }}
-          className="relative w-full h-full flex items-center justify-center"
-        >
-          {/* Central Glow */}
-          <motion.div 
-            variants={pulseVariants}
-            animate="animate"
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brand/10 rounded-full blur-[100px] -z-10" 
-          />
-
-          {/* Core Structure: Lines connecting everything */}
-          <motion.svg 
-            animate={{ rotate: 360 }}
-            transition={{ duration: 60, repeat: Infinity, ease: 'linear' }}
-            className="absolute inset-0 w-full h-full pointer-events-none -z-10 opacity-20 origin-center"
-          >
-            <line x1="50%" y1="20%" x2="50%" y2="80%" stroke="currentColor" strokeWidth="1" strokeDasharray="5 5" />
-            <line x1="20%" y1="50%" x2="80%" y2="50%" stroke="currentColor" strokeWidth="1" strokeDasharray="5 5" />
-            <circle cx="50%" cy="50%" r="200" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="5 5" />
-          </motion.svg>
-
-          {/* Left: Farmer Dashboard */}
-          <motion.div 
-            initial={{ opacity: 0, x: -40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="absolute left-[5%] top-1/2 -translate-y-1/2 z-10 hidden lg:block"
-          >
-            <motion.div variants={floatingVariants} animate="animate" style={{ animationDelay: '0s' }}>
-              <DashboardMock className="scale-[0.55] transform origin-left rotate-y-[15deg] opacity-80 blur-[1px] hover:blur-none hover:opacity-100 hover:z-50 transition-all duration-500" />
-            </motion.div>
-          </motion.div>
-
-          {/* Right: Buyer Search */}
-          <motion.div 
-            initial={{ opacity: 0, x: 40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
-            className="absolute right-[5%] top-1/2 -translate-y-1/2 z-10 hidden lg:block"
-          >
-            <motion.div variants={floatingVariants} animate="animate" style={{ animationDelay: '1.5s' }}>
-              <SearchInterfaceMock className="scale-[0.65] transform origin-right rotate-y-[-15deg] opacity-80 blur-[1px] hover:blur-none hover:opacity-100 hover:z-50 transition-all duration-500" />
-            </motion.div>
-          </motion.div>
-
-          {/* Top: AI Widget */}
-          <motion.div 
-            initial={{ opacity: 0, y: -40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            className="absolute top-[10%] left-1/2 -translate-x-1/2 z-30"
-          >
-            <motion.div variants={floatingVariants} animate="animate" style={{ animationDelay: '0.8s' }}>
-              <AIMock className="scale-[0.8] transform origin-top rotate-x-[15deg] shadow-2xl ring-1 ring-purple-500/30" />
-            </motion.div>
-          </motion.div>
-
-          {/* Center/Bottom: The Product uniting them all */}
-          <motion.div 
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.7 }}
-            className="absolute bottom-[15%] left-1/2 -translate-x-1/2 z-40"
-          >
-            <motion.div variants={floatingVariants} animate="animate" style={{ animationDelay: '2s' }}>
-              <ProductCardMock className="scale-[1.1] shadow-2xl ring-4 ring-brand/20 bg-surface-elevated/90 backdrop-blur-2xl" />
-            </motion.div>
-          </motion.div>
-
-        </motion.div>
-      </div>
     </section>
   );
 };

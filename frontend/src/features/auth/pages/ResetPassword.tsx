@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Input, Badge } from '@/components/ui';
+import { Alert, Button, Input, Badge, Icon } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { authService } from '@/features/auth/api/authService';
-import { Lock, ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck, KeyRound } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import axios from 'axios';
+import { cn } from '@/lib/utils/cn';
 
 const ResetPassword = () => {
   useSEO({
@@ -14,6 +14,7 @@ const ResetPassword = () => {
     description: 'Set a new secure password for your Farmket account.',
   });
 
+  const shouldReduceMotion = useReducedMotion();
   const [searchParams] = useSearchParams();
   const urlToken = searchParams.get('token') || '';
   const navigate = useNavigate();
@@ -81,71 +82,71 @@ const ResetPassword = () => {
   };
 
   const getStrengthMeta = () => {
-    if (strength <= 1) return { label: 'Weak', color: 'bg-danger', width: 'w-1/4' };
+    if (strength <= 1) return { label: 'Weak', color: 'bg-error', width: 'w-1/4' };
     if (strength === 2) return { label: 'Fair', color: 'bg-warning', width: 'w-2/4' };
     if (strength === 3) return { label: 'Good', color: 'bg-warning', width: 'w-3/4' };
-    return { label: 'Strong password', color: 'bg-brand', width: 'w-full' };
+    return { label: 'Strong password', color: 'bg-primary', width: 'w-full' };
   };
 
   const strengthMeta = getStrengthMeta();
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      initial={shouldReduceMotion ? false : { y: 10 }}
+      animate={{ y: 0 }}
+      transition={
+        shouldReduceMotion
+          ? { duration: 0 }
+          : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+      }
       className="w-full text-center"
     >
-      <div className="flex justify-center mb-3">
+      <div className="flex justify-center mb-[var(--space-3)]">
         <Badge
           variant="brand"
-          size="sm"
-          icon={<Lock className="w-3.5 h-3.5 stroke-[2.2]" />}
+          size="md"
+          icon={<Icon name="lock" size="sm" />}
         >
           Set New Password
         </Badge>
       </div>
 
-      <div className="mb-4 flex justify-center">
-        <div className="h-14 w-14 rounded-2xl bg-brand/10 border border-brand/20 flex items-center justify-center text-brand shadow-xs">
-          <Lock className="h-7 w-7" />
+      <div className="mb-[var(--space-4)] flex justify-center">
+        <div className="h-14 w-14 rounded-[var(--radius-panel)] bg-primary-container text-on-primary-container flex items-center justify-center">
+          <Icon name="lock" />
         </div>
       </div>
 
-      <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-2 tracking-tight">
+      <h1 className="[font:var(--type-headline)] text-on-surface mb-[var(--space-2)] m-0">
         {success ? 'Password Reset Complete' : 'Create New Password'}
       </h1>
 
-      <p className="text-sm font-medium text-foreground-secondary mb-6 max-w-sm mx-auto">
+      <p className="[font:var(--type-body)] text-on-surface-variant mb-[var(--space-6)] max-w-sm mx-auto">
         {success
           ? 'Your password has been securely updated. You can now sign in with your new credentials.'
           : 'Please create a strong new password that you have not recently used on Farmket.'}
       </p>
 
       {success ? (
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-brand/25 bg-brand/5 dark:bg-brand/10 p-4 flex items-start gap-3 text-left">
-            <CheckCircle2 className="h-5 w-5 text-brand shrink-0 mt-0.5" />
-            <p className="text-xs sm:text-sm font-medium text-foreground">
-              You are all set! For your security, any other active sessions have been safely logged
-              out.
-            </p>
-          </div>
+        <div className="space-y-[var(--space-4)] text-left">
+          <Alert variant="success">
+            You are all set! For your security, any other active sessions have been safely logged
+            out.
+          </Alert>
 
           <Button
             type="button"
-            variant="brand"
+            variant="primary"
             size="lg"
             fullWidth
             onClick={() => navigate('/login')}
-            rightIcon={<ArrowRight className="w-4 h-4 ml-1" />}
-            className="shadow-brand/25 font-bold"
+            rightIcon={<Icon name="arrow_forward" size="sm" />}
           >
             Sign In Now
           </Button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 text-left" noValidate>
+        <form onSubmit={handleSubmit} className="space-y-[var(--space-4)] text-left" noValidate>
           {!urlToken && (
             <div>
               <Input
@@ -155,9 +156,8 @@ const ResetPassword = () => {
                 placeholder="Paste token from email link"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
-                leftElement={<KeyRound className="h-4 w-4" />}
-                inputSize="md"
-                className="font-mono text-sm"
+                leftElement={<Icon name="key" size="sm" />}
+                className="font-mono"
                 required
               />
             </div>
@@ -171,20 +171,23 @@ const ResetPassword = () => {
               placeholder="Min. 8 characters"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              leftElement={<Lock className="h-4 w-4" />}
-              inputSize="md"
+              leftElement={<Icon name="lock" size="sm" />}
               showPasswordToggle
               required
             />
             {newPassword && (
-              <div className="mt-2 space-y-1.5">
-                <div className="flex gap-1 h-1.5 w-full bg-border-subtle rounded-full overflow-hidden">
+              <div className="mt-[var(--space-2)] space-y-[var(--space-2)]">
+                <div className="flex h-1.5 w-full bg-surface-variant rounded-full overflow-hidden">
                   <div
-                    className={`h-full transition-all duration-300 ${strengthMeta.width} ${strengthMeta.color}`}
+                    className={cn(
+                      'h-full transition-all duration-[var(--motion-base)] ease-[var(--ease-standard)]',
+                      strengthMeta.width,
+                      strengthMeta.color
+                    )}
                   />
                 </div>
-                <p className="text-xs font-bold text-foreground-secondary flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-brand" />
+                <p className="[font:var(--type-caption)] font-medium text-on-surface-variant flex items-center gap-[var(--space-1)] m-0">
+                  <Icon name="verified_user" size="sm" className="text-primary" />
                   <span>{strengthMeta.label}</span>
                 </p>
               </div>
@@ -199,33 +202,32 @@ const ResetPassword = () => {
               placeholder="Re-enter your new password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              leftElement={<Lock className="h-4 w-4" />}
-              inputSize="md"
+              leftElement={<Icon name="lock" size="sm" />}
               showPasswordToggle
               required
             />
           </div>
 
-          <div className="pt-2">
+          <div className="pt-[var(--space-2)]">
             <Button
               type="submit"
-              variant="brand"
+              variant="primary"
               size="lg"
               fullWidth
               isLoading={loading}
-              rightIcon={!loading ? <ArrowRight className="w-4 h-4 ml-1" /> : undefined}
-              className="shadow-brand/25 font-bold"
+              rightIcon={!loading ? <Icon name="arrow_forward" size="sm" /> : undefined}
             >
               Update Password
             </Button>
           </div>
 
-          <div className="pt-2 text-center">
+          <div className="pt-[var(--space-2)] text-center">
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-foreground-secondary hover:text-brand transition-colors"
+              className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target"
             >
-              <ArrowLeft className="h-4 w-4" /> Back to Sign In
+              <Icon name="arrow_back" size="sm" />
+              <span>Back to Sign In</span>
             </Link>
           </div>
         </form>

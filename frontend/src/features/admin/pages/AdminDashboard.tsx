@@ -1,19 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Users,
-  ShoppingBag,
-  Package,
-  IndianRupee,
-  Download,
-  Tractor,
-  Activity,
-  Leaf,
-  TrendingUp,
-  ArrowRight,
-  ShieldCheck,
-} from 'lucide-react';
-import {
   AreaChart,
   Area,
   XAxis,
@@ -26,60 +13,66 @@ import {
   PageHeader,
   Badge,
   Button,
+  Icon,
   PageSkeleton,
+  type IconName,
 } from '@/components/ui';
-import { KPICard, AdminAnalyticsNav } from '../components';
+import { KPICard, AdminAnalyticsNav, AdminChartTooltip } from '../components';
 import {
   adminAnalyticsService,
   type AdminExecutiveData,
 } from '../services/adminAnalyticsService';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: Array<{ value: number; name: string; color?: string }>;
-  label?: string;
-  prefix?: string;
-  suffix?: string;
-}
-
-const CustomChartTooltip: React.FC<CustomTooltipProps> = ({
-  active,
-  payload,
-  label,
-  prefix = '',
-  suffix = '',
-}) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="rounded-xl bg-surface border border-border-subtle p-3 shadow-lg backdrop-blur-md text-xs">
-        <p className="font-semibold text-foreground-secondary mb-1.5">{label}</p>
-        <div className="space-y-1">
-          {payload.map((entry, idx) => (
-            <div key={idx} className="flex items-center gap-2">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: entry.color || '#098541' }}
-              />
-              <span className="font-medium text-foreground-secondary capitalize">
-                {entry.name}:
-              </span>
-              <span className="font-bold text-foreground">
-                {prefix}
-                {entry.value.toLocaleString('en-IN')}
-                {suffix}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
+const SUITE_MODULES: Array<{
+  to: string;
+  icon: IconName;
+  iconTone: string;
+  title: string;
+  description: string;
+  cta: string;
+}> = [
+  {
+    to: '/dashboard/admin/users',
+    icon: 'people',
+    iconTone: 'bg-secondary-container border-outline-variant text-on-secondary-container',
+    title: 'User Analytics',
+    description:
+      'Monthly farmer vs buyer growth ratios, account verification status, and acquisition trends.',
+    cta: 'View User Cohorts',
+  },
+  {
+    to: '/dashboard/admin/marketplace',
+    icon: 'shopping_bag',
+    iconTone: 'bg-warning-container border-warning/20 text-warning',
+    title: 'Marketplace Analytics',
+    description:
+      'Order fulfillment pipelines, category demand share, and transaction status distribution.',
+    cta: 'View Order Pipelines',
+  },
+  {
+    to: '/dashboard/admin/crops',
+    icon: 'eco',
+    iconTone: 'bg-primary-container border-primary/20 text-on-primary-container',
+    title: 'Crop Analytics',
+    description:
+      'Upcoming regional harvests, top cultivated crops, and forward pre-booking volume tracking.',
+    cta: 'View Harvest Pipelines',
+  },
+  {
+    to: '/dashboard/admin/revenue',
+    icon: 'trending_up',
+    iconTone: 'bg-surface-container border-outline-variant text-primary',
+    title: 'Revenue Analytics',
+    description:
+      'Platform financial health, GMV velocity, fee collection, and monthly monetary reports.',
+    cta: 'View Financial Reports',
+  },
+];
 
 export const AdminDashboard: React.FC = () => {
+  const prefersReducedMotion = useReducedMotion();
   const [data, setData] = useState<AdminExecutiveData | null>(null);
   const [loading, setLoading] = useState(true);
   const [exportingType, setExportingType] = useState<string | null>(null);
@@ -130,7 +123,7 @@ export const AdminDashboard: React.FC = () => {
   const kpis = data.kpis;
 
   return (
-    <div className="w-full space-y-8 pb-16">
+    <div className="w-full space-y-6 min-[600px]:space-y-8 pb-16">
       {/* ── 1. Standardized Header with PageHeader ── */}
       <PageHeader
         title="Executive Overview"
@@ -144,20 +137,18 @@ export const AdminDashboard: React.FC = () => {
               onClick={() => handleExport('users')}
               isLoading={exportingType === 'users'}
               disabled={exportingType !== null}
-              className="gap-2"
             >
-              <Download className="h-4 w-4" />
+              <Icon name="download" size="sm" />
               <span>Export Users</span>
             </Button>
             <Button
-              variant="brand"
+              variant="filled"
               size="sm"
               onClick={() => handleExport('orders')}
               isLoading={exportingType === 'orders'}
               disabled={exportingType !== null}
-              className="gap-2 shadow-xs"
             >
-              <Download className="h-4 w-4" />
+              <Icon name="download" size="sm" />
               <span>Export Orders</span>
             </Button>
           </div>
@@ -168,11 +159,11 @@ export const AdminDashboard: React.FC = () => {
       <AdminAnalyticsNav />
 
       {/* ── 2. Tactile Executive KPI Bento (6 Cards) ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 gap-4">
         <KPICard
           title="Gross Revenue"
           value={fmtCurrency(kpis.total_revenue)}
-          icon={<IndianRupee className="h-4 w-4" />}
+          icon={<Icon name="currency_rupee" size="sm" />}
           description="Delivered GMV"
           variant="brand"
           delay={0}
@@ -180,7 +171,7 @@ export const AdminDashboard: React.FC = () => {
         <KPICard
           title="Active Users"
           value={kpis.active_users.toLocaleString('en-IN')}
-          icon={<Activity className="h-4 w-4" />}
+          icon={<Icon name="bar_chart" size="sm" />}
           description="Past 7 days active"
           variant="info"
           delay={0.05}
@@ -188,7 +179,7 @@ export const AdminDashboard: React.FC = () => {
         <KPICard
           title="Total Farmers"
           value={kpis.total_farmers.toLocaleString('en-IN')}
-          icon={<Tractor className="h-4 w-4" />}
+          icon={<Icon name="eco" size="sm" />}
           deltaLabel={`+${kpis.new_farmers_month} this mo`}
           description="Verified producers"
           variant="emerald"
@@ -197,7 +188,7 @@ export const AdminDashboard: React.FC = () => {
         <KPICard
           title="Total Buyers"
           value={kpis.total_buyers.toLocaleString('en-IN')}
-          icon={<Users className="h-4 w-4" />}
+          icon={<Icon name="people" size="sm" />}
           deltaLabel={`+${kpis.new_buyers_month} this mo`}
           description="Direct consumers"
           variant="purple"
@@ -206,7 +197,7 @@ export const AdminDashboard: React.FC = () => {
         <KPICard
           title="Lifetime Orders"
           value={kpis.total_orders.toLocaleString('en-IN')}
-          icon={<ShoppingBag className="h-4 w-4" />}
+          icon={<Icon name="shopping_bag" size="sm" />}
           description="Processed orders"
           variant="warning"
           delay={0.2}
@@ -214,7 +205,7 @@ export const AdminDashboard: React.FC = () => {
         <KPICard
           title="Active Produce"
           value={kpis.total_products.toLocaleString('en-IN')}
-          icon={<Package className="h-4 w-4" />}
+          icon={<Icon name="inventory_2" size="sm" />}
           deltaLabel={`+${kpis.new_products_month} this mo`}
           description="Market listings"
           variant="brand"
@@ -223,18 +214,18 @@ export const AdminDashboard: React.FC = () => {
       </div>
 
       {/* ── 3. Visual Charts Grid (Revenue Velocity & User Growth) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 min-[840px]:grid-cols-2 gap-4 min-[600px]:gap-6">
         {/* Revenue Velocity Chart */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs flex flex-col justify-between"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.12 }}
+          className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
         >
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-base font-bold text-foreground">Revenue Velocity</h3>
-              <p className="text-xs text-foreground-secondary">
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div className="min-w-0">
+              <h3 className="[font:var(--type-subtitle)] text-on-surface">Revenue Velocity</h3>
+              <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
                 Daily marketplace sales over the last 30 days.
               </p>
             </div>
@@ -243,43 +234,48 @@ export const AdminDashboard: React.FC = () => {
             </Badge>
           </div>
 
-          <div className="h-72 w-full">
+          <div className="h-72 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.revenue_trend} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <AreaChart data={data.revenue_trend} margin={{ top: 10, right: 10, left: 0, bottom: 4 }}>
                 <defs>
                   <linearGradient id="adminRevenueGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#098541" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#098541" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(150,150,150,0.15)" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="var(--color-outline-variant)"
+                  strokeOpacity={0.5}
+                />
                 <XAxis
                   dataKey="date"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 11, fontWeight: 500, fill: '#888' }}
-                  dy={6}
+                  tickMargin={8}
+                  minTickGap={24}
+                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
                 />
                 <YAxis
+                  width={44}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 11, fontWeight: 500, fill: '#888' }}
+                  tickMargin={8}
+                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
                   tickFormatter={(val: number) => `₹${val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}`}
                 />
-                <Tooltip
-                  content={
-                    <CustomChartTooltip prefix="₹" />
-                  }
-                />
+                <Tooltip content={<AdminChartTooltip prefix="₹" />} />
                 <Area
                   type="monotone"
                   dataKey="revenue"
                   name="Revenue"
-                  stroke="#098541"
+                  stroke="var(--color-primary)"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#adminRevenueGrad)"
-                  activeDot={{ r: 6, fill: '#098541', stroke: '#fff', strokeWidth: 2 }}
+                  isAnimationActive={!prefersReducedMotion}
+                  activeDot={{ r: 6, fill: 'var(--color-primary)', stroke: 'var(--color-surface)', strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -288,78 +284,87 @@ export const AdminDashboard: React.FC = () => {
 
         {/* User Acquisition Chart */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs flex flex-col justify-between"
+          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.16 }}
+          className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
         >
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-base font-bold text-foreground">User Acquisition Trajectory</h3>
-              <p className="text-xs text-foreground-secondary">
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div className="min-w-0">
+              <h3 className="[font:var(--type-subtitle)] text-on-surface">
+                User Acquisition Trajectory
+              </h3>
+              <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
                 Farmer and buyer registration curves over time.
               </p>
             </div>
-            <div className="flex items-center gap-3 text-xs">
-              <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                <span className="h-2 w-2 rounded-full bg-blue-500" /> Farmers
+            <div className="flex items-center gap-3 [font:var(--type-caption)] shrink-0">
+              <span className="flex items-center gap-1.5 font-medium text-on-surface">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary" /> Farmers
               </span>
-              <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                <span className="h-2 w-2 rounded-full bg-purple-500" /> Buyers
+              <span className="flex items-center gap-1.5 font-medium text-on-surface">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-warning" /> Buyers
               </span>
             </div>
           </div>
 
-          <div className="h-72 w-full">
+          <div className="h-72 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.user_trend} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <AreaChart data={data.user_trend} margin={{ top: 10, right: 10, left: 0, bottom: 4 }}>
                 <defs>
                   <linearGradient id="adminFarmersGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0.0} />
                   </linearGradient>
                   <linearGradient id="adminBuyersGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--color-warning)" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="var(--color-warning)" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(150,150,150,0.15)" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="var(--color-outline-variant)"
+                  strokeOpacity={0.5}
+                />
                 <XAxis
                   dataKey="date"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 11, fontWeight: 500, fill: '#888' }}
-                  dy={6}
+                  tickMargin={8}
+                  minTickGap={24}
+                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
                 />
                 <YAxis
+                  width={36}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 11, fontWeight: 500, fill: '#888' }}
+                  tickMargin={8}
+                  allowDecimals={false}
+                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
                 />
-                <Tooltip
-                  content={
-                    <CustomChartTooltip suffix=" users" />
-                  }
-                />
+                <Tooltip content={<AdminChartTooltip suffix=" users" />} />
                 <Area
                   type="monotone"
                   dataKey="farmers"
                   name="Farmers"
-                  stroke="#3b82f6"
+                  stroke="var(--color-primary)"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#adminFarmersGrad)"
-                  activeDot={{ r: 5, fill: '#3b82f6', stroke: '#fff', strokeWidth: 1.5 }}
+                  isAnimationActive={!prefersReducedMotion}
+                  activeDot={{ r: 5, fill: 'var(--color-primary)', stroke: 'var(--color-surface)', strokeWidth: 2 }}
                 />
                 <Area
                   type="monotone"
                   dataKey="buyers"
                   name="Buyers"
-                  stroke="#8b5cf6"
+                  stroke="var(--color-warning)"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#adminBuyersGrad)"
-                  activeDot={{ r: 5, fill: '#8b5cf6', stroke: '#fff', strokeWidth: 1.5 }}
+                  isAnimationActive={!prefersReducedMotion}
+                  activeDot={{ r: 5, fill: 'var(--color-warning)', stroke: 'var(--color-surface)', strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -369,10 +374,12 @@ export const AdminDashboard: React.FC = () => {
 
       {/* ── 4. Specialized Analytics Navigation Bento Hub ── */}
       <div className="space-y-4 pt-2">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-foreground">Specialized Analytics Suites</h3>
-            <p className="text-xs text-foreground-secondary">
+            <h3 className="[font:var(--type-subtitle)] text-on-surface">
+              Specialized Analytics Suites
+            </h3>
+            <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
               Deep-dive metrics across platform domains.
             </p>
           </div>
@@ -381,106 +388,48 @@ export const AdminDashboard: React.FC = () => {
           </Badge>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Module 1: User Analytics */}
-          <Link
-            to="/dashboard/admin/users"
-            className="group rounded-2xl bg-surface border border-border-subtle p-5 shadow-xs hover:border-brand hover:shadow-sm transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="h-10 w-10 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
-                <Users className="h-5 w-5" />
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
+          {SUITE_MODULES.map((mod) => (
+            <Link
+              key={mod.to}
+              to={mod.to}
+              className="state focus-ring group rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-5 hover:border-primary transition-colors flex flex-col justify-between"
+            >
+              <div>
+                <div
+                  className={`h-10 w-10 rounded-[var(--radius-chip)] border flex items-center justify-center mb-3 group-hover:scale-105 transition-transform duration-[var(--motion-fast)] ${mod.iconTone}`}
+                >
+                  <Icon name={mod.icon} size="md" />
+                </div>
+                <h4 className="[font:var(--type-label)] text-on-surface mb-1 group-hover:text-primary transition-colors">
+                  {mod.title}
+                </h4>
+                <p className="[font:var(--type-caption)] text-on-surface-variant leading-relaxed">
+                  {mod.description}
+                </p>
               </div>
-              <h4 className="font-bold text-foreground text-sm mb-1 group-hover:text-brand transition-colors">
-                User Analytics
-              </h4>
-              <p className="text-xs text-foreground-secondary leading-relaxed">
-                Monthly farmer vs buyer growth ratios, account verification status, and acquisition trends.
-              </p>
-            </div>
-            <div className="pt-4 mt-4 border-t border-border-subtle flex items-center justify-between text-xs font-semibold text-brand">
-              <span>View User Cohorts</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </div>
-          </Link>
-
-          {/* Module 2: Marketplace Analytics */}
-          <Link
-            to="/dashboard/admin/marketplace"
-            className="group rounded-2xl bg-surface border border-border-subtle p-5 shadow-xs hover:border-brand hover:shadow-sm transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="h-10 w-10 rounded-xl bg-warning-muted/40 border border-warning/20 text-warning flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
-                <ShoppingBag className="h-5 w-5" />
+              <div className="pt-4 mt-4 border-t border-outline-variant flex items-center justify-between [font:var(--type-caption)] font-medium text-primary">
+                <span>{mod.cta}</span>
+                <Icon
+                  name="arrow_forward"
+                  size="sm"
+                  className="transition-transform duration-[var(--motion-fast)] group-hover:translate-x-1"
+                />
               </div>
-              <h4 className="font-bold text-foreground text-sm mb-1 group-hover:text-brand transition-colors">
-                Marketplace Analytics
-              </h4>
-              <p className="text-xs text-foreground-secondary leading-relaxed">
-                Order fulfillment pipelines, category demand share, and transaction status distribution.
-              </p>
-            </div>
-            <div className="pt-4 mt-4 border-t border-border-subtle flex items-center justify-between text-xs font-semibold text-brand">
-              <span>View Order Pipelines</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </div>
-          </Link>
-
-          {/* Module 3: Crop Production Analytics */}
-          <Link
-            to="/dashboard/admin/crops"
-            className="group rounded-2xl bg-surface border border-border-subtle p-5 shadow-xs hover:border-brand hover:shadow-sm transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="h-10 w-10 rounded-xl bg-brand-muted/40 border border-brand/20 text-brand flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
-                <Leaf className="h-5 w-5" />
-              </div>
-              <h4 className="font-bold text-foreground text-sm mb-1 group-hover:text-brand transition-colors">
-                Crop Analytics
-              </h4>
-              <p className="text-xs text-foreground-secondary leading-relaxed">
-                Upcoming regional harvests, top cultivated crops, and forward pre-booking volume tracking.
-              </p>
-            </div>
-            <div className="pt-4 mt-4 border-t border-border-subtle flex items-center justify-between text-xs font-semibold text-brand">
-              <span>View Harvest Pipelines</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </div>
-          </Link>
-
-          {/* Module 4: Revenue Analytics */}
-          <Link
-            to="/dashboard/admin/revenue"
-            className="group rounded-2xl bg-surface border border-border-subtle p-5 shadow-xs hover:border-brand hover:shadow-sm transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="h-10 w-10 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
-                <TrendingUp className="h-5 w-5" />
-              </div>
-              <h4 className="font-bold text-foreground text-sm mb-1 group-hover:text-brand transition-colors">
-                Revenue Analytics
-              </h4>
-              <p className="text-xs text-foreground-secondary leading-relaxed">
-                Platform financial health, GMV velocity, fee collection, and monthly monetary reports.
-              </p>
-            </div>
-            <div className="pt-4 mt-4 border-t border-border-subtle flex items-center justify-between text-xs font-semibold text-brand">
-              <span>View Financial Reports</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </div>
-          </Link>
+            </Link>
+          ))}
         </div>
       </div>
 
       {/* ── 5. Platform Integrity Banner ── */}
-      <div className="rounded-2xl bg-surface border border-border-subtle p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-foreground-secondary">
+      <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 flex flex-col min-[600px]:flex-row items-start min-[600px]:items-center justify-between gap-3 [font:var(--type-caption)] text-on-surface-variant">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-brand shrink-0" />
+          <Icon name="verified_user" size="sm" className="text-primary shrink-0" />
           <span>
             Executive metrics are synced with real-time PostgreSQL database snapshots every 24 hours.
           </span>
         </div>
-        <span className="text-[11px] font-mono text-foreground-muted">
+        <span className="[font:var(--type-caption)] font-mono text-on-surface-variant shrink-0">
           Platform Version 2.0 • Fresh Harvest
         </span>
       </div>

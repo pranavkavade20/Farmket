@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Bell } from 'lucide-react';
+import { Button, Icon } from '@/components/ui';
 import { cropService } from '../services/cropService';
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
 interface Props {
   productSlug: string;
@@ -28,13 +28,16 @@ export default function BuyerSubscriptionButton({ productSlug }: Props) {
   };
 
   return (
-    <button
+    <Button
+      type="button"
+      variant="tonal"
+      size="lg"
+      fullWidth
+      isLoading={isLoading}
       onClick={handleSubscribe}
-      disabled={isLoading}
-      className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg font-medium transition-colors disabled:opacity-70 group"
+      leftIcon={!isLoading ? <Icon name="notifications" size="sm" /> : undefined}
     >
-      <Bell size={18} className="group-hover:animate-bounce" />
-      <span>{isLoading ? 'Subscribing...' : 'Notify Me When Ready'}</span>
-    </button>
+      {isLoading ? 'Subscribing...' : 'Notify Me When Ready'}
+    </Button>
   );
 }

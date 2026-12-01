@@ -1,25 +1,24 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import {
-  Sprout,
-  Store,
-  ClipboardList,
-  Tag,
-  ShoppingBag,
-  Search,
-  Scale,
-  CheckCircle2,
-  ArrowRight,
-} from 'lucide-react';
+import { Container, Icon, type IconName } from '@/components/ui';
 import { useAuth } from '@/features/auth';
+import { cn } from '@/lib/utils/cn';
 
 type RoleView = 'buyer' | 'farmer';
 
-const BUYER_STEPS = [
+interface JourneyStep {
+  step: string;
+  icon: IconName;
+  title: string;
+  description: string;
+  highlight: string;
+}
+
+const BUYER_STEPS: JourneyStep[] = [
   {
     step: '01',
-    icon: Search,
+    icon: 'search',
     title: 'Discover Produce by Category',
     description:
       'Browse fresh vegetables, fruits, grains, and staples or filter directly by crop category to inspect current farm listings.',
@@ -27,7 +26,7 @@ const BUYER_STEPS = [
   },
   {
     step: '02',
-    icon: Scale,
+    icon: 'balance',
     title: 'Evaluate Price, Unit & Stock',
     description:
       'Review clear per-unit pricing, available harvest quantities, and product details published directly by the seller.',
@@ -35,7 +34,7 @@ const BUYER_STEPS = [
   },
   {
     step: '03',
-    icon: ShoppingBag,
+    icon: 'shopping_bag',
     title: 'Add to Cart & Place Order',
     description:
       'Select the quantities you need, add produce items to your buyer cart, and complete your order through your account.',
@@ -43,10 +42,10 @@ const BUYER_STEPS = [
   },
 ];
 
-const FARMER_STEPS = [
+const FARMER_STEPS: JourneyStep[] = [
   {
     step: '01',
-    icon: Sprout,
+    icon: 'eco',
     title: 'Create Your Producer Account',
     description:
       'Register on Farmket and access your dedicated farmer dashboard designed for straightforward inventory management.',
@@ -54,7 +53,7 @@ const FARMER_STEPS = [
   },
   {
     step: '02',
-    icon: ClipboardList,
+    icon: 'assignment',
     title: 'List Harvest Lots & Units',
     description:
       'Add product photos, select the appropriate crop category, and specify your selling unit and available stock quantity.',
@@ -62,7 +61,7 @@ const FARMER_STEPS = [
   },
   {
     step: '03',
-    icon: Tag,
+    icon: 'sell',
     title: 'Set Your Own Selling Price',
     description:
       'Publish listings at your chosen price per unit so buyers across the marketplace can discover and purchase your produce.',
@@ -95,25 +94,23 @@ export const SuccessStoriesSection = () => {
     <section
       id="how-farmket-works"
       aria-labelledby="how-it-works-heading"
-      className="relative w-full bg-surface py-16 md:py-24 border-b border-border-subtle overflow-hidden font-sans transition-colors duration-300"
+      className="w-full bg-surface py-[var(--space-12)] min-[840px]:py-[var(--space-16)] border-b border-outline-variant"
     >
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <Container>
         {/* Section Header & Role Switcher */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-background border border-border-subtle mb-3">
-              <CheckCircle2 className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
-              <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
-                How Farmket Works
-              </span>
+        <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-end justify-between gap-[var(--space-6)] mb-[var(--space-10)]">
+          <div className="max-w-2xl min-w-0">
+            <div className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container [font:var(--type-label)] mb-[var(--space-4)]">
+              <Icon name="check_circle" size="sm" />
+              <span>How Farmket Works</span>
             </div>
             <h2
               id="how-it-works-heading"
-              className="text-3xl sm:text-4xl lg:text-5xl font-display font-black text-foreground tracking-tight leading-[1.1]"
+              className="[font:var(--type-display)] text-on-surface m-0"
             >
-              Built for both <span className="text-brand">farmers and buyers.</span>
+              Built for both <span className="text-primary">farmers and buyers.</span>
             </h2>
-            <p className="text-sm sm:text-base text-foreground-secondary mt-3 leading-relaxed">
+            <p className="[font:var(--type-body-large)] text-on-surface-variant mt-[var(--space-3)] mb-0">
               A clear, predictable workflow whether you are listing a fresh
               harvest from your farm or sourcing agricultural produce for your
               business or household.
@@ -124,20 +121,21 @@ export const SuccessStoriesSection = () => {
           <div
             role="tablist"
             aria-label="Choose workflow view"
-            className="inline-flex p-1.5 rounded-2xl bg-background border border-border-strong self-start lg:self-auto"
+            className="inline-flex flex-wrap p-[var(--space-1)] rounded-[var(--radius-button)] bg-surface-container border border-outline-variant self-start min-[840px]:self-auto shrink-0"
           >
             <button
               type="button"
               role="tab"
               aria-selected={selectedRole === 'buyer'}
               onClick={() => setSelectedRole('buyer')}
-              className={`inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+              className={cn(
+                'relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] cursor-pointer state focus-ring touch-target whitespace-nowrap',
                 selectedRole === 'buyer'
-                  ? 'bg-foreground text-background shadow-sm'
-                  : 'text-foreground-secondary hover:text-foreground'
-              }`}
+                  ? 'bg-primary-container text-on-primary-container'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              )}
             >
-              <Store className="w-4 h-4" aria-hidden="true" />
+              <Icon name="storefront" size="sm" />
               <span>Buyer Journey</span>
             </button>
             <button
@@ -145,77 +143,80 @@ export const SuccessStoriesSection = () => {
               role="tab"
               aria-selected={selectedRole === 'farmer'}
               onClick={() => setSelectedRole('farmer')}
-              className={`inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+              className={cn(
+                'relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] cursor-pointer state focus-ring touch-target whitespace-nowrap',
                 selectedRole === 'farmer'
-                  ? 'bg-foreground text-background shadow-sm'
-                  : 'text-foreground-secondary hover:text-foreground'
-              }`}
+                  ? 'bg-primary-container text-on-primary-container'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              )}
             >
-              <Sprout className="w-4 h-4" aria-hidden="true" />
+              <Icon name="eco" size="sm" />
               <span>Farmer Journey</span>
             </button>
           </div>
         </div>
 
         {/* 3-Step Journey Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 mb-10">
-          {activeSteps.map((item, idx) => {
-            const StepIcon = item.icon;
-            return (
-              <motion.div
-                key={`${selectedRole}-${item.step}`}
-                initial={shouldReduceMotion ? undefined : { opacity: 0, y: 14 }}
-                animate={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: idx * 0.07 }}
-                className="bg-background rounded-2xl p-6 sm:p-8 border border-border-subtle flex flex-col justify-between hover:border-border-strong transition-colors"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-6">
-                    <div className="w-12 h-12 rounded-xl bg-surface border border-border-subtle flex items-center justify-center text-brand">
-                      <StepIcon className="w-6 h-6" aria-hidden="true" />
-                    </div>
-                    <span className="text-xs font-bold uppercase tracking-widest text-foreground-secondary px-2.5 py-1 rounded-md bg-surface border border-border-subtle">
-                      Step {item.step}
-                    </span>
+        <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-[var(--space-4)] min-[1200px]:gap-[var(--space-6)] mb-[var(--space-8)]">
+          {activeSteps.map((item, idx) => (
+            <motion.div
+              key={`${selectedRole}-${item.step}`}
+              initial={shouldReduceMotion ? false : { y: 8 }}
+              animate={{ y: 0 }}
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0 }
+                  : { duration: 0.24, delay: idx * 0.05, ease: [0.2, 0, 0, 1] }
+              }
+              className="bg-background rounded-[var(--radius-card)] p-[var(--space-6)] border border-outline-variant flex flex-col justify-between min-w-0"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-5)]">
+                  <div className="w-12 h-12 rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                    <Icon name={item.icon} />
                   </div>
-
-                  <h3 className="font-bold text-lg sm:text-xl text-foreground mb-2.5 leading-snug">
-                    {item.title}
-                  </h3>
-
-                  <p className="text-foreground-secondary text-sm leading-relaxed mb-6">
-                    {item.description}
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-border-subtle mt-auto flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-brand shrink-0" />
-                  <span className="text-foreground text-xs font-semibold">
-                    {item.highlight}
+                  <span className="inline-flex items-center h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] bg-surface border border-outline-variant [font:var(--type-caption)] font-medium uppercase tracking-wider text-on-surface-variant">
+                    Step {item.step}
                   </span>
                 </div>
-              </motion.div>
-            );
-          })}
+
+                <h3 className="[font:var(--type-title)] text-on-surface mb-[var(--space-2)] m-0">
+                  {item.title}
+                </h3>
+
+                <p className="[font:var(--type-body)] text-on-surface-variant mb-[var(--space-6)] m-0">
+                  {item.description}
+                </p>
+              </div>
+
+              <div className="pt-[var(--space-4)] border-t border-outline-variant mt-auto flex items-center gap-[var(--space-2)]">
+                <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                <span className="[font:var(--type-caption)] font-medium text-on-surface">
+                  {item.highlight}
+                </span>
+              </div>
+            </motion.div>
+          ))}
         </div>
 
         {/* Role Summary Bar with Concrete Benefits & Direct Action */}
-        <div className="rounded-2xl bg-background border border-border-strong p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          <div className="space-y-2.5">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-brand">
+        <div className="rounded-[var(--radius-card)] bg-surface-container border border-outline-variant p-[var(--space-6)] flex flex-col min-[840px]:flex-row items-start min-[840px]:items-center justify-between gap-[var(--space-6)]">
+          <div className="space-y-[var(--space-3)] min-w-0">
+            <h3 className="[font:var(--type-subtitle)] uppercase tracking-wider text-primary m-0">
               {selectedRole === 'buyer'
                 ? 'Why Buyers Source on Farmket'
                 : 'Why Farmers Sell on Farmket'}
             </h3>
-            <ul className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-6 pt-1">
+            <ul className="grid grid-cols-1 min-[600px]:grid-cols-3 gap-[var(--space-4)] pt-[var(--space-1)]">
               {activeBenefits.map((benefit) => (
                 <li
                   key={benefit}
-                  className="flex items-start gap-2.5 text-xs sm:text-sm text-foreground font-medium leading-relaxed"
+                  className="flex items-start gap-[var(--space-2)] [font:var(--type-body)] text-on-surface min-w-0"
                 >
-                  <CheckCircle2
-                    className="w-4 h-4 text-brand shrink-0 mt-0.5"
-                    aria-hidden="true"
+                  <Icon
+                    name="check_circle"
+                    size="sm"
+                    className="text-primary shrink-0 mt-0.5"
                   />
                   <span>{benefit}</span>
                 </li>
@@ -223,27 +224,27 @@ export const SuccessStoriesSection = () => {
             </ul>
           </div>
 
-          <div className="shrink-0 w-full lg:w-auto">
+          <div className="shrink-0 w-full min-[840px]:w-auto">
             {selectedRole === 'buyer' ? (
               <Link
                 to="/marketplace"
-                className="w-full lg:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl bg-foreground text-background text-sm font-semibold hover:bg-foreground/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className="relative w-full min-[840px]:w-auto inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
               >
                 <span>Explore Available Produce</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <Icon name="arrow_forward" size="sm" />
               </Link>
             ) : (
               <Link
                 to={user ? '/dashboard/products/add' : '/register'}
-                className="w-full lg:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl bg-foreground text-background text-sm font-semibold hover:bg-foreground/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className="relative w-full min-[840px]:w-auto inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
               >
                 <span>{user ? 'Add New Product Listing' : 'Create Farmer Account'}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <Icon name="arrow_forward" size="sm" />
               </Link>
             )}
           </div>
         </div>
-      </div>
+      </Container>
     </section>
   );
 };

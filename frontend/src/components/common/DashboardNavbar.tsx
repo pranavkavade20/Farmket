@@ -3,14 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { useTheme } from '@/context';
 import { useCart } from '@/features/buyer';
-import {
-  Menu,
-  Sun,
-  Moon,
-  ShoppingCart,
-  Search,
-  Store,
-} from 'lucide-react';
+import { Icon } from '@/components/ui/Icon';
 import { cn } from '@/lib/utils/cn';
 import NotificationCenter from './NotificationCenter';
 import NavUserDropdown from './NavUserDropdown';
@@ -40,87 +33,86 @@ export const DashboardNavbar = ({
   return (
     <header
       className={cn(
-        'h-14 flex items-center justify-between gap-2.5 sm:gap-4 px-3 sm:px-6 lg:px-8 bg-surface/90 backdrop-blur-md border-b border-border-subtle shrink-0 z-30 transition-colors',
+        'h-[var(--size-topbar-h)] flex items-center justify-between gap-2 min-[600px]:gap-4 px-3 min-[600px]:px-4 min-[840px]:px-6 bg-background shrink-0 z-30',
         className
       )}
     >
-      {/* Left: Mobile Sidebar Toggle & Search Bar */}
-      <div className="flex items-center gap-2 sm:gap-4 flex-1 max-w-xl min-w-0">
-        {/* Mobile Sidebar Hamburger Toggle */}
+      {/* Left: Drawer Toggle (<840px) & Google Pill Search (48px tall, max 720px) */}
+      <div className="flex items-center gap-2 min-[600px]:gap-3 flex-1 min-w-0">
         <button
           type="button"
           onClick={onToggleMobileSidebar}
-          aria-label="Toggle navigation sidebar"
-          className="flex lg:hidden h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-border-subtle bg-surface hover:bg-state-hover text-foreground transition-colors focus-ring cursor-pointer shrink-0"
+          aria-label="Open navigation menu"
+          className="min-[840px]:hidden h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant state focus-ring touch-target shrink-0 cursor-pointer"
         >
-          <Menu className="h-4 w-4" />
+          <Icon name="menu" />
         </button>
 
-        {/* Global Search Bar */}
-        <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-md min-w-0">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted">
-            <Search className="h-4 w-4" />
-          </div>
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex items-center gap-2 min-[600px]:gap-3 h-[var(--size-search-h)] px-3 min-[600px]:px-4 rounded-[var(--radius-search)] bg-surface-variant text-on-surface-variant flex-1 max-w-[720px] min-w-0 focus-within:outline focus-within:outline-2 focus-within:outline-primary focus-within:outline-offset-2 transition-colors"
+        >
+          <Icon name="search" className="text-on-surface-variant shrink-0" />
+          <label htmlFor="dashboard-global-search" className="sr-only">
+            Search produce and orders
+          </label>
           <input
+            id="dashboard-global-search"
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search produce, orders..."
-            className="w-full pl-9 pr-8 sm:pr-12 py-1.5 text-xs sm:text-sm bg-background border border-border-subtle rounded-xl text-foreground placeholder:text-muted/70 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-all truncate"
+            placeholder="Search"
+            aria-label="Search produce and orders"
+            style={{ font: 'var(--type-body-large)' }}
+            className="flex-1 min-w-0 border-0 outline-none bg-transparent text-on-surface placeholder:text-on-surface-variant"
           />
-          <div className="absolute inset-y-0 right-0 pr-2.5 hidden sm:flex items-center pointer-events-none">
-            <kbd className="text-[10px] font-semibold text-muted bg-surface-elevated border border-border-subtle px-1.5 py-0.5 rounded-md">
-              ↵
-            </kbd>
-          </div>
         </form>
       </div>
 
-      {/* Right: Quick actions, Theme, Cart, Notifications, User */}
-      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-        {/* Quick link to public marketplace */}
+      {/* Right: Quick Marketplace Link, Theme Toggle, Notifications, Cart, User */}
+      <div className="flex items-center gap-1 min-[600px]:gap-2 shrink-0">
         <Link
           to="/marketplace"
           title="Browse Public Marketplace"
-          className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-foreground-secondary hover:text-foreground hover:bg-state-hover border border-transparent hover:border-border-subtle transition-all"
+          style={{ font: 'var(--type-label)' }}
+          className="hidden min-[840px]:inline-flex items-center gap-2 h-[var(--size-control-h)] px-3 rounded-[var(--radius-button)] text-primary state focus-ring touch-target"
         >
-          <Store className="h-3.5 w-3.5 text-brand" />
+          <Icon name="storefront" size="sm" />
           <span>Marketplace</span>
         </Link>
 
-        {/* Theme toggle */}
         <button
           type="button"
           onClick={toggleDark}
-          aria-label="Toggle dark mode"
-          className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full text-foreground-secondary transition-all hover:bg-state-hover hover:text-foreground border border-transparent hover:border-border-subtle focus-ring cursor-pointer"
+          aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+          className="h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant state focus-ring touch-target cursor-pointer"
         >
-          {isDark ? <Sun className="h-4 w-4 text-amber-500" /> : <Moon className="h-4 w-4" />}
+          <Icon name={isDark ? 'light_mode' : 'dark_mode'} />
         </button>
 
         {user && (
           <>
-            {/* Notification Center */}
             <NotificationCenter />
 
-            {/* Cart Icon for Buyers */}
             {user.user_type === 'buyer' && (
               <Link
                 to="/cart"
                 aria-label={`Shopping cart with ${itemCount} items`}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary transition-all hover:bg-state-hover hover:text-foreground relative border border-transparent hover:border-border-subtle focus-ring"
+                className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant state focus-ring touch-target"
               >
-                <ShoppingCart className="h-4 w-4" />
+                <Icon name="shopping_cart" />
                 {itemCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand shadow-xs">
+                  <span
+                    style={{ font: 'var(--type-caption)', fontWeight: 700 }}
+                    className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 text-on-error"
+                  >
                     {itemCount > 9 ? '9+' : itemCount}
                   </span>
                 )}
               </Link>
             )}
 
-            {/* User Dropdown */}
-            <div className="pl-1 sm:pl-2 ml-1 border-l border-border-subtle">
+            <div className="min-[600px]:pl-2 min-[600px]:ml-1 min-[600px]:border-l min-[600px]:border-outline-variant">
               <NavUserDropdown />
             </div>
           </>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { closeReservationModal } from '../cropsSlice';
 import { useReserveCropMutation, useGetCropDetailsQuery } from '../cropsApi';
-import { Loader2, Package, Sprout, Calendar, Sparkles } from 'lucide-react';
+import { Icon } from '@/components/ui/Icon';
 import { toast } from 'sonner';
 import { Modal, Button, Input, Alert } from '@/components/ui';
 
@@ -66,23 +66,28 @@ export const ReservationModal: React.FC = () => {
     >
       {isLoadingCrop || !crop ? (
         <div className="p-10 flex flex-col items-center justify-center space-y-3">
-          <Loader2 className="w-8 h-8 animate-spin text-brand" />
-          <p className="text-xs text-muted font-medium">Loading crop harvest details...</p>
+          <Icon name="progress_activity" size="md" className="h-8 w-8 animate-spin text-primary" />
+          <p className="[font:var(--type-caption)] text-on-surface-variant font-medium">
+            Loading crop harvest details...
+          </p>
         </div>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
           {/* Crop Overview Banner */}
-          <Alert variant="info" icon={<Sprout className="h-5 w-5 text-brand" />}>
+          <Alert variant="info" icon={<Icon name="eco" size="sm" />}>
             <div className="space-y-1">
-              <p className="font-bold text-foreground text-sm">{cropName}</p>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-secondary">
+              <p className="[font:var(--type-label)] text-on-secondary-container">{cropName}</p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 [font:var(--type-caption)] text-on-secondary-container/90">
                 <span>
-                  <strong>Available:</strong> {crop.available_quantity} {unit}
+                  <strong className="font-medium text-on-secondary-container">Available:</strong>{' '}
+                  <span className="tabular-nums">
+                    {crop.available_quantity} {unit}
+                  </span>
                 </span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-muted" />
-                  <strong>Expected:</strong>{' '}
+                <span aria-hidden="true" className="hidden min-[600px]:inline">•</span>
+                <span className="inline-flex items-center gap-1">
+                  <Icon name="calendar_month" size="sm" />
+                  <strong className="font-medium text-on-secondary-container">Expected:</strong>{' '}
                   {new Date(crop.expected_harvest_date).toLocaleDateString(undefined, {
                     month: 'short',
                     day: 'numeric',
@@ -105,7 +110,7 @@ export const ReservationModal: React.FC = () => {
               value={quantity || ''}
               onChange={(e) => setQuantity(Number(e.target.value))}
               placeholder={`Up to ${maxAvailable} ${unit}`}
-              icon={<Package className="h-4 w-4 text-muted" />}
+              icon={<Icon name="inventory_2" size="sm" />}
               helperText={`Farmer confirmation required. Maximum order: ${maxAvailable} ${unit}`}
               required
             />
@@ -113,30 +118,28 @@ export const ReservationModal: React.FC = () => {
 
           {/* Cost Estimate Preview */}
           {estimatedCost && (
-            <div className="flex items-center justify-between p-3 rounded-xl bg-surface-elevated/50 border border-border-subtle text-xs">
-              <span className="text-muted font-medium">Estimated Harvest Value</span>
-              <span className="text-brand font-bold text-sm">{estimatedCost}</span>
+            <div className="flex items-center justify-between p-3 rounded-[var(--radius-chip)] bg-surface border border-outline-variant [font:var(--type-caption)]">
+              <span className="text-on-surface-variant font-medium">Estimated Harvest Value</span>
+              <span className="text-primary [font:var(--type-label)] tabular-nums">{estimatedCost}</span>
             </div>
           )}
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border-subtle">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-outline-variant">
             <Button
               type="button"
               variant="outline"
               onClick={handleClose}
               disabled={isReserving}
-              className="rounded-xl px-4"
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              variant="brand"
+              variant="filled"
               disabled={isReserving || quantity <= 0 || quantity > maxAvailable}
               isLoading={isReserving}
-              leftIcon={<Sparkles className="w-4 h-4" />}
-              className="rounded-xl px-5 font-bold shadow-xs"
+              leftIcon={<Icon name="auto_awesome" size="sm" />}
             >
               Confirm Pre-booking
             </Button>

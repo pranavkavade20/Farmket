@@ -18,32 +18,31 @@ import {
   Modal,
   Alert,
   Avatar,
+  Icon,
+  IconButton,
+  Skeleton,
 } from '@/components/ui';
 import { CropStageBadge } from '../components/CropStageBadge';
-import {
-  CalendarCheck,
-  Search,
-  X,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Package,
-  Sprout,
-  Calendar,
-  MessageSquare,
-  Sparkles,
-  Store,
-  Layers,
-} from 'lucide-react';
 import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils/cn';
 
 type StatusFilter = 'ALL' | 'PENDING' | 'CONFIRMED' | 'CANCELLED';
 
+function getInitials(name?: string | null): string {
+  const clean = (name || 'Farmer').trim();
+  if (!clean) return 'F';
+  const parts = clean.split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return clean.slice(0, 2).toUpperCase();
+}
+
 export default function PreBookings() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion() ?? false;
   const isFarmer = user?.user_type === 'farmer';
 
   useSEO({
@@ -165,8 +164,43 @@ export default function PreBookings() {
     }).format(total);
   };
 
+  const metricCards = [
+    {
+      label: isFarmer ? 'Pending Approvals' : 'Awaiting Approval',
+      value: stats.pending,
+      icon: 'schedule' as const,
+      iconBoxClass: 'bg-warning-container text-warning',
+    },
+    {
+      label: 'Confirmed Harvests',
+      value: stats.confirmed,
+      icon: 'check_circle' as const,
+      iconBoxClass: 'bg-success-container text-success',
+    },
+    {
+      label: isFarmer ? 'Total Reserved Produce' : 'Reserved Produce',
+      value: stats.totalQuantity,
+      unitLabel: 'units',
+      icon: 'inventory_2' as const,
+      iconBoxClass: 'bg-primary-container text-on-primary-container',
+    },
+    {
+      label: isFarmer ? 'Connected Buyers' : 'Connected Farmers',
+      value: stats.uniqueUsers,
+      icon: 'layers' as const,
+      iconBoxClass: 'bg-secondary-container text-on-secondary-container',
+    },
+  ];
+
+  const statusTabs = [
+    { key: 'ALL', label: 'All', count: stats.total },
+    { key: 'PENDING', label: 'Pending', count: stats.pending },
+    { key: 'CONFIRMED', label: 'Confirmed', count: stats.confirmed },
+    { key: 'CANCELLED', label: 'Cancelled', count: stats.cancelled },
+  ] as const;
+
   return (
-    <div className="space-y-6 sm:space-y-8 max-w-7xl mx-auto pb-12">
+    <div className="space-y-6 min-[600px]:space-y-8 max-w-7xl mx-auto pb-12">
       {/* 1. Header */}
       <PageHeader
         title={isFarmer ? 'Harvest Pre-Bookings' : 'My Pre-Bookings'}
@@ -176,26 +210,30 @@ export default function PreBookings() {
             : 'Track crops reserved directly from farmers before harvest to secure the freshest produce.'
         }
         badge={
-          <Badge variant={isFarmer ? 'brand' : 'submitted'} className="font-bold">
-            <CalendarCheck className="w-3.5 h-3.5 mr-1" />
+          <Badge
+            variant={isFarmer ? 'brand' : 'submitted'}
+            icon={<Icon name="event_available" size="sm" aria-hidden="true" />}
+          >
             {isFarmer ? 'Farmer Allocations' : 'Buyer Reservations'}
           </Badge>
         }
         actions={
           <div className="flex items-center gap-2.5">
             {isFarmer ? (
-              <Link to="/farmer/crops">
-                <Button variant="outline" className="rounded-xl h-10 px-4 font-semibold gap-2">
-                  <Sprout className="w-4 h-4 text-brand" />
-                  <span>Crop Lifecycle</span>
-                </Button>
+              <Link
+                to="/farmer/crops"
+                className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 [font:var(--type-label)] transition-colors state focus-ring touch-target"
+              >
+                <Icon name="eco" size="sm" aria-hidden="true" />
+                <span>Crop Lifecycle</span>
               </Link>
             ) : (
-              <Link to="/marketplace?prebookable=true">
-                <Button variant="brand" className="rounded-xl h-10 px-4 font-bold gap-2 shadow-xs">
-                  <Store className="w-4 h-4" />
-                  <span>Browse Pre-Bookable Crops</span>
-                </Button>
+              <Link
+                to="/marketplace?prebookable=true"
+                className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] bg-primary text-on-primary hover:bg-primary/90 [font:var(--type-label)] transition-colors state focus-ring touch-target"
+              >
+                <Icon name="storefront" size="sm" aria-hidden="true" />
+                <span>Browse Pre-Bookable Crops</span>
               </Link>
             )}
           </div>
@@ -203,90 +241,57 @@ export default function PreBookings() {
       />
 
       {/* 2. Key Metrics Bar */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* Metric 1: Pending */}
-        <div className="bg-surface rounded-2xl border border-border-subtle p-4 sm:p-5 shadow-xs flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-muted uppercase tracking-wider">
-              {isFarmer ? 'Pending Approvals' : 'Awaiting Approval'}
-            </p>
-            <p className="text-xl sm:text-2xl font-display font-bold text-foreground">
-              {stats.pending}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-warning-muted/40 text-warning flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5" />
-          </div>
-        </div>
-
-        {/* Metric 2: Confirmed */}
-        <div className="bg-surface rounded-2xl border border-border-subtle p-4 sm:p-5 shadow-xs flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-muted uppercase tracking-wider">
-              Confirmed Harvests
-            </p>
-            <p className="text-xl sm:text-2xl font-display font-bold text-foreground">
-              {stats.confirmed}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-success-muted/40 text-success flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-        </div>
-
-        {/* Metric 3: Quantity */}
-        <div className="bg-surface rounded-2xl border border-border-subtle p-4 sm:p-5 shadow-xs flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-muted uppercase tracking-wider">
-              {isFarmer ? 'Total Reserved Produce' : 'Reserved Produce'}
-            </p>
-            <p className="text-xl sm:text-2xl font-display font-bold text-foreground">
-              {stats.totalQuantity} <span className="text-xs font-medium text-muted">units</span>
+      <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-3 min-[600px]:gap-4">
+        {metricCards.map((card) => (
+          <div
+            key={card.label}
+            className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-3.5 min-[600px]:p-5 flex flex-col justify-between gap-2.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[length:var(--type-caption-size)] leading-[var(--type-caption-line)] font-medium text-on-surface-variant uppercase tracking-wider">
+                {card.label}
+              </p>
+              <div
+                className={cn(
+                  'w-8 h-8 min-[600px]:w-9 min-[600px]:h-9 rounded-[var(--radius-md)] flex items-center justify-center shrink-0',
+                  card.iconBoxClass
+                )}
+              >
+                <Icon name={card.icon} size="sm" aria-hidden="true" />
+              </div>
+            </div>
+            <p className="text-[length:var(--type-title-size)] min-[600px]:text-[length:var(--type-headline-size)] leading-tight font-bold tabular-nums text-on-surface">
+              {card.value}{' '}
+              {card.unitLabel && (
+                <span className="[font:var(--type-caption)] text-on-surface-variant">
+                  {card.unitLabel}
+                </span>
+              )}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
-            <Package className="w-5 h-5" />
-          </div>
-        </div>
-
-        {/* Metric 4: Total Requests / Farmers */}
-        <div className="bg-surface rounded-2xl border border-border-subtle p-4 sm:p-5 shadow-xs flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-muted uppercase tracking-wider">
-              {isFarmer ? 'Connected Buyers' : 'Connected Farmers'}
-            </p>
-            <p className="text-xl sm:text-2xl font-display font-bold text-foreground">
-              {stats.uniqueUsers}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-info-muted/40 text-info flex items-center justify-center shrink-0">
-            <Layers className="w-5 h-5" />
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* 3. Controls & Filter Tabs */}
       <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex flex-col min-[840px]:flex-row items-stretch min-[840px]:items-center justify-between gap-3">
           {/* Search Input */}
-          <div className="relative flex-1 max-w-md w-full">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
+          <div className="relative flex-1 min-[840px]:max-w-md w-full flex items-center h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface-container border border-outline-variant focus-within:border-primary px-3.5 gap-2 transition-colors">
+            <Icon name="search" size="sm" className="text-on-surface-variant shrink-0 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
               placeholder={isFarmer ? 'Search by buyer or crop name...' : 'Search by farmer or crop name...'}
+              aria-label={isFarmer ? 'Search by buyer or crop name' : 'Search by farmer or crop name'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 bg-surface border border-border-strong rounded-xl text-xs sm:text-sm font-medium text-foreground placeholder-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all shadow-2xs"
+              className="w-full min-w-0 bg-transparent [font:var(--type-body)] text-on-surface placeholder:text-on-surface-variant focus:outline-none"
             />
             {searchQuery && (
-              <button
-                type="button"
+              <IconButton
+                icon="close"
+                label="Clear search"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-foreground rounded-full"
-                aria-label="Clear search"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+              />
             )}
           </div>
 
@@ -294,16 +299,9 @@ export default function PreBookings() {
           <div
             role="tablist"
             aria-label="Filter by reservation status"
-            className="flex items-center gap-1 bg-surface border border-border-subtle p-1 rounded-xl shadow-2xs overflow-x-auto"
+            className="flex items-center gap-1 bg-surface-container border border-outline-variant p-0.5 rounded-[var(--radius-chip)] overflow-x-auto custom-scrollbar"
           >
-            {(
-              [
-                { key: 'ALL', label: 'All', count: stats.total },
-                { key: 'PENDING', label: 'Pending', count: stats.pending },
-                { key: 'CONFIRMED', label: 'Confirmed', count: stats.confirmed },
-                { key: 'CANCELLED', label: 'Cancelled', count: stats.cancelled },
-              ] as const
-            ).map((tab) => {
+            {statusTabs.map((tab) => {
               const isActive = statusFilter === tab.key;
               return (
                 <button
@@ -313,17 +311,19 @@ export default function PreBookings() {
                   aria-selected={isActive}
                   onClick={() => setStatusFilter(tab.key)}
                   className={cn(
-                    'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer',
+                    'min-h-[var(--size-chip-h)] px-3 rounded-[var(--radius-sm)] [font:var(--type-label)] transition-colors whitespace-nowrap inline-flex items-center gap-1.5 state focus-ring touch-target cursor-pointer',
                     isActive
-                      ? 'bg-brand text-on-brand shadow-xs'
-                      : 'text-foreground-secondary hover:text-foreground hover:bg-surface-elevated'
+                      ? 'bg-secondary-container text-on-secondary-container'
+                      : 'text-on-surface-variant hover:text-on-surface'
                   )}
                 >
                   <span>{tab.label}</span>
                   <span
                     className={cn(
-                      'text-[10px] px-1.5 py-0.2 rounded-full font-bold',
-                      isActive ? 'bg-white/20 text-white' : 'bg-surface-elevated text-muted'
+                      '[font:var(--type-caption)] px-1.5 py-0.5 rounded-full font-medium tabular-nums',
+                      isActive
+                        ? 'bg-primary/15 text-primary'
+                        : 'bg-surface text-on-surface-variant'
                     )}
                   >
                     {tab.count}
@@ -336,317 +336,306 @@ export default function PreBookings() {
       </div>
 
       {/* 4. Main Reservations Grid / List */}
-      <AnimatePresence mode="wait">
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div
-                key={i}
-                className="bg-surface rounded-2xl border border-border-subtle p-5 space-y-4 animate-pulse shadow-xs"
-              >
-                <div className="h-32 bg-surface-elevated rounded-xl w-full" />
-                <div className="h-4 bg-surface-elevated rounded w-3/4" />
-                <div className="h-3 bg-surface-elevated rounded w-1/2" />
-                <div className="h-10 bg-surface-elevated rounded-xl w-full" />
-              </div>
-            ))}
-          </div>
-        ) : filteredReservations.length === 0 ? (
-          stats.total === 0 ? (
-            /* Total Empty State */
-            <EmptyState
-              icon={<CalendarCheck className="w-8 h-8 text-brand" />}
-              iconVariant="brand"
-              title={isFarmer ? 'No pre-booking requests yet' : 'No pre-booked crops yet'}
-              description={
-                isFarmer
-                  ? 'When buyers browse your active crops and place pre-booking reservations before harvest day, they will appear here for your approval.'
-                  : 'Pre-booking allows you to reserve upcoming crops directly from verified local farmers while they are still growing, ensuring guaranteed fresh deliveries.'
-              }
-              action={
-                isFarmer
-                  ? {
-                      label: 'View Crop Lifecycle',
-                      icon: <Sprout className="w-4 h-4" />,
-                      onClick: () => navigate('/farmer/crops'),
-                    }
-                  : {
-                      label: 'Explore Pre-Bookable Harvests',
-                      icon: <Store className="w-4 h-4" />,
-                      onClick: () => navigate('/marketplace?prebookable=true'),
-                    }
-              }
-              className="max-w-xl mx-auto py-16"
-            />
-          ) : (
-            /* Filter Empty State */
-            <EmptyState
-              icon={<Sparkles className="w-7 h-7 text-muted" />}
-              iconVariant="neutral"
-              title="No pre-bookings match your search or filter"
-              description="Try adjusting your filter status or search term to view matching reservations."
-              action={{
-                label: 'Reset Filters',
-                variant: 'outline',
-                onClick: () => {
-                  setStatusFilter('ALL');
-                  setSearchQuery('');
-                },
-              }}
-              className="max-w-md mx-auto py-12"
-            />
-          )
+      {isLoading ? (
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 gap-5">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-5 space-y-4"
+            >
+              <Skeleton className="h-32 w-full rounded-[var(--radius-md)]" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
+              <Skeleton className="h-10 w-full rounded-[var(--radius-button)]" />
+            </div>
+          ))}
+        </div>
+      ) : filteredReservations.length === 0 ? (
+        stats.total === 0 ? (
+          /* Total Empty State */
+          <EmptyState
+            icon={<Icon name="event_available" size="md" className="h-8 w-8 text-primary" />}
+            iconVariant="brand"
+            title={isFarmer ? 'No pre-booking requests yet' : 'No pre-booked crops yet'}
+            description={
+              isFarmer
+                ? 'When buyers browse your active crops and place pre-booking reservations before harvest day, they will appear here for your approval.'
+                : 'Pre-booking allows you to reserve upcoming crops directly from verified local farmers while they are still growing, ensuring guaranteed fresh deliveries.'
+            }
+            action={
+              isFarmer
+                ? {
+                    label: 'View Crop Lifecycle',
+                    icon: <Icon name="eco" size="sm" aria-hidden="true" />,
+                    onClick: () => navigate('/farmer/crops'),
+                  }
+                : {
+                    label: 'Explore Pre-Bookable Harvests',
+                    icon: <Icon name="storefront" size="sm" aria-hidden="true" />,
+                    onClick: () => navigate('/marketplace?prebookable=true'),
+                  }
+            }
+            className="max-w-xl mx-auto py-16"
+          />
         ) : (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch"
-          >
-            {filteredReservations.map((res) => {
-              const isActionLoading = actionInProgressId === res.id;
-              const estimatedTotal = formatPrice(res.price, res.quantity_reserved);
+          /* Filter Empty State */
+          <EmptyState
+            icon={<Icon name="auto_awesome" size="md" className="h-7 w-7 text-on-surface-variant" />}
+            iconVariant="neutral"
+            title="No pre-bookings match your search or filter"
+            description="Try adjusting your filter status or search term to view matching reservations."
+            action={{
+              label: 'Reset Filters',
+              variant: 'outline',
+              onClick: () => {
+                setStatusFilter('ALL');
+                setSearchQuery('');
+              },
+            }}
+            className="max-w-md mx-auto py-12"
+          />
+        )
+      ) : (
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 gap-5 items-stretch">
+          {filteredReservations.map((res) => {
+            const isActionLoading = actionInProgressId === res.id;
+            const estimatedTotal = formatPrice(res.price, res.quantity_reserved);
+            const contactName = isFarmer ? res.buyer_name : res.farmer_name || 'Verified Grower';
 
-              return (
-                <motion.div
-                  key={res.id}
-                  layout
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2 }}
-                  className="bg-surface rounded-2xl border border-border-subtle overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md hover:border-brand/40 transition-all group"
-                >
-                  <div>
-                    {/* Header Image / Thumbnail Banner */}
-                    <div className="relative h-40 bg-surface-elevated overflow-hidden">
-                      {res.image ? (
-                        <img
-                          src={res.image}
-                          alt={res.crop_name}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-brand/10 via-surface to-brand/5 text-muted">
-                          <Sprout className="w-10 h-10 text-brand stroke-1" />
-                          <span className="text-[11px] font-semibold text-foreground-secondary mt-1">
-                            Farm Harvest Allocation
-                          </span>
-                        </div>
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+            return (
+              <motion.div
+                key={res.id}
+                layout={!prefersReducedMotion}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.2 }}
+                className="bg-surface rounded-[var(--radius-card)] border border-outline-variant overflow-hidden flex flex-col justify-between hover:border-primary/40 hover:shadow-e1 transition-colors group"
+              >
+                <div>
+                  {/* Header Image / Thumbnail Banner */}
+                  <div className="relative h-36 bg-surface-container border-b border-outline-variant overflow-hidden">
+                    {res.image ? (
+                      <img
+                        src={res.image}
+                        alt={res.crop_name}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-primary-container/35 text-on-surface-variant gap-1">
+                        <Icon name="eco" size="md" className="h-8 w-8 text-primary" aria-hidden="true" />
+                        <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">
+                          Farm Harvest Allocation
+                        </span>
+                      </div>
+                    )}
 
-                      {/* Top Badges */}
-                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                        <StatusBadge
-                          status={
-                            res.reservation_status === 'CONFIRMED'
-                              ? 'success'
-                              : res.reservation_status === 'CANCELLED'
-                              ? 'failed'
-                              : res.reservation_status === 'PENDING'
-                              ? 'pending'
-                              : 'expired'
-                          }
-                          label={
-                            res.reservation_status === 'PENDING'
-                              ? 'Pending Approval'
-                              : res.reservation_status === 'CONFIRMED'
-                              ? 'Confirmed'
-                              : res.reservation_status === 'CANCELLED'
-                              ? 'Cancelled'
-                              : res.reservation_status
-                          }
+                    {/* Top Badges */}
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
+                      <StatusBadge
+                        status={
+                          res.reservation_status === 'CONFIRMED'
+                            ? 'success'
+                            : res.reservation_status === 'CANCELLED'
+                            ? 'failed'
+                            : res.reservation_status === 'PENDING'
+                            ? 'pending'
+                            : 'expired'
+                        }
+                        label={
+                          res.reservation_status === 'PENDING'
+                            ? 'Pending Approval'
+                            : res.reservation_status === 'CONFIRMED'
+                            ? 'Confirmed'
+                            : res.reservation_status === 'CANCELLED'
+                            ? 'Cancelled'
+                            : res.reservation_status
+                        }
+                        size="sm"
+                      />
+
+                      {res.crop_stage && (
+                        <CropStageBadge
+                          stage={res.crop_stage}
                           size="sm"
-                          className="font-bold shadow-xs backdrop-blur-md"
                         />
+                      )}
+                    </div>
+                  </div>
 
-                        {res.crop_stage && (
-                          <CropStageBadge
-                            stage={res.crop_stage}
-                            size="sm"
-                            className="shadow-xs backdrop-blur-md"
-                          />
-                        )}
-                      </div>
-
-                      {/* Bottom Image Title */}
-                      <div className="absolute bottom-3 left-3 right-3">
-                        <p className="text-white font-display font-bold text-base sm:text-lg leading-tight drop-shadow-sm truncate">
-                          {res.crop_name}
-                        </p>
-                        <p className="text-white/80 text-xs flex items-center gap-1.5 mt-0.5">
-                          <Calendar className="w-3 h-3 text-white/70" />
-                          <span>
-                            Est. Harvest:{' '}
-                            {res.expected_harvest_date || res.expected_delivery_date
-                              ? new Date(
-                                  res.expected_harvest_date || res.expected_delivery_date!
-                                ).toLocaleDateString(undefined, {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  year: 'numeric',
-                                })
-                              : 'Upcoming'}
-                          </span>
-                        </p>
-                      </div>
+                  {/* Card Content Details */}
+                  <div className="p-4 min-[600px]:p-5 space-y-4">
+                    {/* Crop Heading & Harvest Date */}
+                    <div>
+                      <h3
+                        className="[font:var(--type-subtitle)] text-on-surface truncate"
+                        title={res.crop_name}
+                      >
+                        {res.crop_name}
+                      </h3>
+                      <p className="[font:var(--type-caption)] text-on-surface-variant flex items-center gap-1.5 mt-0.5 tabular-nums">
+                        <Icon name="calendar_month" size="sm" className="text-on-surface-variant shrink-0" aria-hidden="true" />
+                        <span>
+                          Est. Harvest:{' '}
+                          {res.expected_harvest_date || res.expected_delivery_date
+                            ? new Date(
+                                res.expected_harvest_date || res.expected_delivery_date!
+                              ).toLocaleDateString(undefined, {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })
+                            : 'Upcoming'}
+                        </span>
+                      </p>
                     </div>
 
-                    {/* Card Content Details */}
-                    <div className="p-4 sm:p-5 space-y-4">
-                      {/* Person Details (Buyer or Farmer) */}
-                      <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-elevated/40 border border-border-subtle">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <Avatar
-                            fallback={isFarmer ? res.buyer_name : res.farmer_name || 'Farmer'}
-                            alt={isFarmer ? res.buyer_name : res.farmer_name || 'Farmer'}
-                            size="sm"
-                            className="ring-1 ring-border-subtle"
-                          />
-                          <div className="min-w-0">
-                            <p className="text-xs text-muted font-medium">
-                              {isFarmer ? 'Requested by Buyer' : 'Farm Producer'}
-                            </p>
-                            <p className="text-xs sm:text-sm font-bold text-foreground truncate">
-                              {isFarmer ? res.buyer_name : res.farmer_name || 'Verified Grower'}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Direct Chat / Contact */}
-                        <Link
-                          to={`/messages?user=${isFarmer ? res.buyer : res.farmer_id || ''}`}
-                          aria-label={`Message ${isFarmer ? res.buyer_name : res.farmer_name || 'Grower'}`}
-                          className="p-2 rounded-lg bg-surface border border-border-subtle hover:border-brand text-muted hover:text-brand transition-colors cursor-pointer shrink-0"
-                          title="Send Message"
-                        >
-                          <MessageSquare className="w-4 h-4" />
-                        </Link>
-                      </div>
-
-                      {/* Quantity & Estimated Total Summary */}
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="p-2.5 rounded-xl bg-surface-elevated/20 border border-border-subtle">
-                          <span className="text-[10px] text-muted font-semibold uppercase tracking-wider block">
-                            Reserved Quantity
-                          </span>
-                          <span className="font-bold text-sm text-foreground">
-                            {res.quantity_reserved} {res.unit || 'units'}
-                          </span>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-surface-elevated/20 border border-border-subtle">
-                          <span className="text-[10px] text-muted font-semibold uppercase tracking-wider block">
-                            Estimated Total
-                          </span>
-                          <span className="font-bold text-sm text-brand">
-                            {estimatedTotal || 'TBD at Harvest'}
-                          </span>
+                    {/* Person Details (Buyer or Farmer) */}
+                    <div className="flex items-center justify-between gap-3 p-3 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Avatar
+                          fallback={getInitials(contactName)}
+                          alt={contactName}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <p className="[font:var(--type-caption)] text-on-surface-variant">
+                            {isFarmer ? 'Requested by Buyer' : 'Farm Producer'}
+                          </p>
+                          <p className="[font:var(--type-label)] text-on-surface truncate">
+                            {contactName}
+                          </p>
                         </div>
                       </div>
 
-                      {/* Reservation Timestamp */}
-                      <div className="flex items-center justify-between text-[11px] text-muted pt-1 border-t border-border-subtle">
-                        <span>Requested on</span>
-                        <span className="font-medium text-foreground-secondary">
-                          {new Date(res.reserved_at).toLocaleDateString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                          })}
+                      {/* Direct Chat / Contact */}
+                      <Link
+                        to={`/messages?user=${isFarmer ? res.buyer : res.farmer_id || ''}`}
+                        aria-label={`Message ${isFarmer ? res.buyer_name : res.farmer_name || 'Grower'}`}
+                        className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] bg-surface border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary transition-colors state focus-ring touch-target shrink-0"
+                        title="Send Message"
+                      >
+                        <Icon name="chat" size="sm" aria-hidden="true" />
+                      </Link>
+                    </div>
+
+                    {/* Quantity & Estimated Total Summary */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="p-2.5 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant">
+                        <span className="text-[length:var(--type-caption-size)] leading-[var(--type-caption-line)] text-on-surface-variant font-medium uppercase tracking-wider block">
+                          Reserved Quantity
+                        </span>
+                        <span className="[font:var(--type-label)] text-on-surface tabular-nums">
+                          {res.quantity_reserved} {res.unit || 'units'}
+                        </span>
+                      </div>
+                      <div className="p-2.5 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant">
+                        <span className="text-[length:var(--type-caption-size)] leading-[var(--type-caption-line)] text-on-surface-variant font-medium uppercase tracking-wider block">
+                          Estimated Total
+                        </span>
+                        <span className="[font:var(--type-label)] text-primary tabular-nums">
+                          {estimatedTotal || 'TBD at Harvest'}
                         </span>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Actions Bar */}
-                  <div className="p-4 sm:p-5 pt-0">
-                    {/* FARMER ACTIONS */}
-                    {isFarmer ? (
-                      res.reservation_status === 'PENDING' ? (
-                        <div className="flex items-center gap-2 pt-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setConfirmRejectModal(res)}
-                            disabled={isActionLoading || isRejecting || isApproving}
-                            leftIcon={<XCircle className="w-3.5 h-3.5 text-danger" />}
-                            className="flex-1 text-danger border-danger/30 hover:bg-danger-muted/30 h-9 rounded-xl font-semibold"
-                          >
-                            Reject
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="brand"
-                            size="sm"
-                            onClick={() => handleApprove(res)}
-                            disabled={isActionLoading || isRejecting || isApproving}
-                            isLoading={isActionLoading && isApproving}
-                            leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
-                            className="flex-1 h-9 rounded-xl font-bold shadow-xs"
-                          >
-                            Approve
-                          </Button>
-                        </div>
-                      ) : res.reservation_status === 'CONFIRMED' ? (
-                        <div className="w-full text-center py-2 px-3 bg-success-muted/20 border border-success-subtle rounded-xl text-xs font-semibold text-success flex items-center justify-center gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Harvest allocation secured</span>
-                        </div>
-                      ) : (
-                        <div className="w-full text-center py-2 px-3 bg-surface-elevated/40 border border-border-subtle rounded-xl text-xs font-medium text-muted">
-                          Reservation {res.reservation_status.toLowerCase()}
-                        </div>
-                      )
-                    ) : (
-                      /* BUYER ACTIONS */
-                      res.reservation_status === 'PENDING' ? (
-                        <div className="flex items-center gap-2 pt-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setConfirmCancelModal(res)}
-                            disabled={isActionLoading || isCancelling}
-                            className="w-full text-danger border-danger/30 hover:bg-danger-muted/30 h-9 rounded-xl font-semibold gap-1.5"
-                          >
-                            <XCircle className="w-3.5 h-3.5" />
-                            <span>Cancel Reservation</span>
-                          </Button>
-                        </div>
-                      ) : res.reservation_status === 'CONFIRMED' ? (
-                        <div className="space-y-2 pt-2">
-                          <div className="w-full text-center py-2 px-3 bg-success-muted/20 border border-success-subtle rounded-xl text-xs font-semibold text-success flex items-center justify-center gap-1.5">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Confirmed by Farmer</span>
-                          </div>
-                          {res.product_slug && (
-                            <Link to={`/marketplace/${res.product_slug}`} className="block w-full">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                fullWidth
-                                className="h-8 rounded-xl text-xs font-semibold"
-                              >
-                                View Marketplace Listing
-                              </Button>
-                            </Link>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="w-full text-center py-2 px-3 bg-surface-elevated/40 border border-border-subtle rounded-xl text-xs font-medium text-muted">
-                          Pre-booking {res.reservation_status.toLowerCase()}
-                        </div>
-                      )
-                    )}
+                    {/* Reservation Timestamp */}
+                    <div className="flex items-center justify-between [font:var(--type-caption)] text-on-surface-variant pt-2 border-t border-outline-variant">
+                      <span>Requested on</span>
+                      <span className="font-medium text-on-surface tabular-nums">
+                        {new Date(res.reserved_at).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    </div>
                   </div>
-                </motion.div>
-              );
-            })}
-          </motion.div>
-        )}
-      </AnimatePresence>
+                </div>
+
+                {/* Actions Bar */}
+                <div className="p-4 min-[600px]:p-5 pt-0">
+                  {/* FARMER ACTIONS */}
+                  {isFarmer ? (
+                    res.reservation_status === 'PENDING' ? (
+                      <div className="flex items-center gap-2 pt-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setConfirmRejectModal(res)}
+                          disabled={isActionLoading || isRejecting || isApproving}
+                          leftIcon={<Icon name="cancel" size="sm" aria-hidden="true" />}
+                          className="flex-1 text-error shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-error)_35%,transparent)] hover:bg-error-container/40"
+                        >
+                          Reject
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="filled"
+                          size="sm"
+                          onClick={() => handleApprove(res)}
+                          disabled={isActionLoading || isRejecting || isApproving}
+                          isLoading={isActionLoading && isApproving}
+                          leftIcon={<Icon name="check_circle" size="sm" aria-hidden="true" />}
+                          className="flex-1"
+                        >
+                          Approve
+                        </Button>
+                      </div>
+                    ) : res.reservation_status === 'CONFIRMED' ? (
+                      <div className="w-full text-center py-2 px-3 bg-success-container rounded-[var(--radius-md)] [font:var(--type-caption)] font-medium text-success flex items-center justify-center gap-1.5">
+                        <Icon name="check_circle" size="sm" aria-hidden="true" />
+                        <span>Harvest allocation secured</span>
+                      </div>
+                    ) : (
+                      <div className="w-full text-center py-2 px-3 bg-surface-container border border-outline-variant rounded-[var(--radius-md)] [font:var(--type-caption)] font-medium text-on-surface-variant">
+                        Reservation {res.reservation_status.toLowerCase()}
+                      </div>
+                    )
+                  ) : (
+                    /* BUYER ACTIONS */
+                    res.reservation_status === 'PENDING' ? (
+                      <div className="flex items-center gap-2 pt-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setConfirmCancelModal(res)}
+                          disabled={isActionLoading || isCancelling}
+                          className="w-full text-error shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-error)_35%,transparent)] hover:bg-error-container/40 gap-1.5"
+                        >
+                          <Icon name="cancel" size="sm" aria-hidden="true" />
+                          <span>Cancel Reservation</span>
+                        </Button>
+                      </div>
+                    ) : res.reservation_status === 'CONFIRMED' ? (
+                      <div className="space-y-2 pt-2">
+                        <div className="w-full text-center py-2 px-3 bg-success-container rounded-[var(--radius-md)] [font:var(--type-caption)] font-medium text-success flex items-center justify-center gap-1.5">
+                          <Icon name="check_circle" size="sm" aria-hidden="true" />
+                          <span>Confirmed by Farmer</span>
+                        </div>
+                        {res.product_slug && (
+                          <Link
+                            to={`/marketplace/${res.product_slug}`}
+                            className="w-full inline-flex items-center justify-center min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 [font:var(--type-label)] transition-colors state focus-ring touch-target"
+                          >
+                            View Marketplace Listing
+                          </Link>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="w-full text-center py-2 px-3 bg-surface-container border border-outline-variant rounded-[var(--radius-md)] [font:var(--type-caption)] font-medium text-on-surface-variant">
+                        Pre-booking {res.reservation_status.toLowerCase()}
+                      </div>
+                    )
+                  )}
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
 
       {/* 5. Confirmation Modals */}
       {/* Buyer Cancel Reservation Modal */}
@@ -658,8 +647,8 @@ export default function PreBookings() {
         size="sm"
       >
         <div className="space-y-4">
-          <Alert variant="warning" icon={<Clock className="w-5 h-5 text-warning" />}>
-            <p className="text-xs text-foreground font-medium">
+          <Alert variant="warning" icon={<Icon name="schedule" size="sm" className="text-warning" aria-hidden="true" />}>
+            <p className="[font:var(--type-caption)] text-on-surface font-medium">
               Cancelling will release your reserved{' '}
               <strong>
                 {confirmCancelModal?.quantity_reserved} {confirmCancelModal?.unit || 'units'}
@@ -668,13 +657,12 @@ export default function PreBookings() {
             </p>
           </Alert>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border-subtle">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-outline-variant">
             <Button
               type="button"
               variant="outline"
               onClick={() => setConfirmCancelModal(null)}
               disabled={isCancelling}
-              className="rounded-xl px-4"
             >
               Keep Reservation
             </Button>
@@ -683,7 +671,6 @@ export default function PreBookings() {
               variant="danger"
               onClick={handleConfirmCancel}
               isLoading={isCancelling}
-              className="rounded-xl px-4 font-bold"
             >
               Yes, Cancel Reservation
             </Button>
@@ -700,8 +687,8 @@ export default function PreBookings() {
         size="sm"
       >
         <div className="space-y-4">
-          <Alert variant="warning" icon={<XCircle className="w-5 h-5 text-warning" />}>
-            <p className="text-xs text-foreground font-medium">
+          <Alert variant="warning" icon={<Icon name="cancel" size="sm" className="text-warning" aria-hidden="true" />}>
+            <p className="[font:var(--type-caption)] text-on-surface font-medium">
               Rejecting will notify <strong>{confirmRejectModal?.buyer_name}</strong> and return{' '}
               <strong>
                 {confirmRejectModal?.quantity_reserved} {confirmRejectModal?.unit || 'units'}
@@ -710,13 +697,12 @@ export default function PreBookings() {
             </p>
           </Alert>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border-subtle">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-outline-variant">
             <Button
               type="button"
               variant="outline"
               onClick={() => setConfirmRejectModal(null)}
               disabled={isRejecting}
-              className="rounded-xl px-4"
             >
               Dismiss
             </Button>
@@ -725,7 +711,6 @@ export default function PreBookings() {
               variant="danger"
               onClick={handleConfirmReject}
               isLoading={isRejecting}
-              className="rounded-xl px-4 font-bold"
             >
               Yes, Reject Request
             </Button>

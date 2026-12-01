@@ -1,16 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Users,
-  Tractor,
-  ShoppingBag,
-  Activity,
-  Download,
-  BarChart2,
-  PieChart as PieIcon,
-  Layers,
-  ArrowUpRight,
-} from 'lucide-react';
-import {
   BarChart,
   Bar,
   XAxis,
@@ -27,6 +16,7 @@ import {
   PageHeader,
   Badge,
   Button,
+  Icon,
   PageSkeleton,
   Table,
   TableHeader,
@@ -45,11 +35,13 @@ import {
   type AdminUserData,
 } from '../services/adminAnalyticsService';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
+import { cn } from '@/lib/utils/cn';
 
-const PIE_COLORS = ['#10b981', '#0284c7'];
+const PIE_COLORS = ['var(--color-primary)', 'var(--color-warning)'];
 
 export const UserAnalytics: React.FC = () => {
+  const prefersReducedMotion = useReducedMotion();
   const [data, setData] = useState<AdminUserData | null>(null);
   const [loading, setLoading] = useState(true);
   const [chartMode, setChartMode] = useState<'grouped' | 'stacked'>('grouped');
@@ -88,16 +80,11 @@ export const UserAnalytics: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="space-y-6">
-        <PageSkeleton />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const growthList = data?.user_growth || [];
-  
-  // Aggregate stats if not directly from backend
+
   const calculatedFarmers = growthList.reduce((acc, curr) => acc + (curr.farmer || 0), 0);
   const calculatedBuyers = growthList.reduce((acc, curr) => acc + (curr.buyer || 0), 0);
   const totalFarmers = data?.total_farmers ?? calculatedFarmers;
@@ -107,8 +94,25 @@ export const UserAnalytics: React.FC = () => {
   const buyerRatio = totalFarmers > 0 ? (totalBuyers / totalFarmers).toFixed(1) : '0';
 
   const userDistributionData = [
-    { name: 'Farmers', value: totalFarmers, color: '#10b981' },
-    { name: 'Buyers', value: totalBuyers, color: '#0284c7' },
+    { name: 'Farmers', value: totalFarmers },
+    { name: 'Buyers', value: totalBuyers },
+  ];
+
+  const roleSummary = [
+    {
+      label: 'Farmers',
+      subtitle: 'Agricultural producers',
+      count: totalFarmers,
+      dotClass: 'bg-primary',
+      pctClass: 'text-primary',
+    },
+    {
+      label: 'Buyers',
+      subtitle: 'Consumers & wholesalers',
+      count: totalBuyers,
+      dotClass: 'bg-warning',
+      pctClass: 'text-warning',
+    },
   ];
 
   return (
@@ -117,21 +121,16 @@ export const UserAnalytics: React.FC = () => {
       <PageHeader
         title="User Growth & Demographics"
         description="Monitor producer onboarding, consumer acquisition velocity, cohort composition, and active platform retention."
-        badge={
-          <Badge variant="outline" className="border-brand/30 bg-brand-muted/30 text-brand">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand animate-pulse mr-1" />
-            User Intelligence
-          </Badge>
-        }
+        badge={<Badge variant="brand">User Intelligence</Badge>}
         backLink={{
           to: '/dashboard/admin/executive',
           label: 'Executive Hub',
         }}
         actions={
           <Button
-            variant="secondary"
+            variant="tonal"
             size="sm"
-            leftIcon={<Download className="h-4 w-4" />}
+            leftIcon={<Icon name="download" size="sm" />}
             onClick={handleExport}
             isLoading={exporting}
           >
@@ -144,11 +143,11 @@ export const UserAnalytics: React.FC = () => {
       <AdminAnalyticsNav />
 
       {/* ── Top Metric Bento (4 KPIs) ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
         <KPICard
           title="Total Producers"
           value={totalFarmers.toLocaleString('en-IN')}
-          icon={<Tractor className="h-5 w-5" />}
+          icon={<Icon name="eco" size="sm" />}
           deltaLabel={
             data?.new_farmers_month
               ? `+${data.new_farmers_month} this month`
@@ -161,7 +160,7 @@ export const UserAnalytics: React.FC = () => {
         <KPICard
           title="Total Buyers"
           value={totalBuyers.toLocaleString('en-IN')}
-          icon={<ShoppingBag className="h-5 w-5" />}
+          icon={<Icon name="shopping_bag" size="sm" />}
           deltaLabel={
             data?.new_buyers_month
               ? `+${data.new_buyers_month} this month`
@@ -174,7 +173,7 @@ export const UserAnalytics: React.FC = () => {
         <KPICard
           title="Buyer / Farmer Ratio"
           value={`${buyerRatio} : 1`}
-          icon={<Activity className="h-5 w-5" />}
+          icon={<Icon name="trending_up" size="sm" />}
           description="Marketplace demand-supply liquidity"
           variant="brand"
           delay={0.1}
@@ -182,7 +181,7 @@ export const UserAnalytics: React.FC = () => {
         <KPICard
           title="Active Users (7d)"
           value={activeUsers.toLocaleString('en-IN')}
-          icon={<Users className="h-5 w-5" />}
+          icon={<Icon name="people" size="sm" />}
           deltaLabel={
             totalUsers > 0
               ? `${Math.round((activeUsers / totalUsers) * 100)}% weekly reach`
@@ -195,148 +194,152 @@ export const UserAnalytics: React.FC = () => {
       </div>
 
       {/* ── Main Visualizations (Trajectory + Distribution) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 min-[1200px]:grid-cols-12 gap-4 min-[600px]:gap-6">
         {/* Left: Monthly Registration Trajectory */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="lg:col-span-8 rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs flex flex-col justify-between"
+          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
+          className="min-[1200px]:col-span-8 rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
         >
           <div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <div>
+            <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-4 mb-6">
+              <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <BarChart2 className="h-5 w-5 text-brand" />
-                  <h3 className="text-base font-bold text-foreground">
+                  <Icon name="bar_chart" size="md" className="text-primary shrink-0" />
+                  <h3 className="[font:var(--type-subtitle)] text-on-surface">
                     Monthly Registration Trajectory
                   </h3>
                 </div>
-                <p className="text-xs text-foreground-secondary mt-1">
-                  Six-month onboarding velocity comparing producers versus retail & commercial buyers.
+                <p className="[font:var(--type-caption)] text-on-surface-variant mt-1">
+                  Six-month onboarding velocity comparing producers versus retail &amp; commercial buyers.
                 </p>
               </div>
 
               {/* Grouped vs Stacked Switch */}
-              <div className="inline-flex rounded-xl bg-surface-elevated p-1 border border-border-subtle shrink-0 self-start sm:self-auto">
-                <button
-                  type="button"
-                  onClick={() => setChartMode('grouped')}
-                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all ${
-                    chartMode === 'grouped'
-                      ? 'bg-surface text-foreground shadow-2xs'
-                      : 'text-foreground-secondary hover:text-foreground'
-                  }`}
-                >
-                  Grouped
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChartMode('stacked')}
-                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all ${
-                    chartMode === 'stacked'
-                      ? 'bg-surface text-foreground shadow-2xs'
-                      : 'text-foreground-secondary hover:text-foreground'
-                  }`}
-                >
-                  Stacked
-                </button>
+              <div
+                role="tablist"
+                aria-label="Chart display mode"
+                className="inline-flex rounded-[var(--radius-chip)] bg-surface-container p-1 border border-outline-variant gap-1 shrink-0 self-start min-[600px]:self-auto"
+              >
+                {(['grouped', 'stacked'] as const).map((mode) => {
+                  const selected = chartMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setChartMode(mode)}
+                      className={cn(
+                        'state focus-ring touch-target min-h-[var(--size-chip-h)] px-3 [font:var(--type-caption)] font-medium rounded-[var(--radius-sm)] transition-colors duration-[var(--motion-fast)] border capitalize cursor-pointer',
+                        selected
+                          ? 'bg-primary-container text-on-primary-container border-primary/20'
+                          : 'border-transparent text-on-surface-variant hover:text-on-surface'
+                      )}
+                    >
+                      {mode}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="h-80 w-full">
+            <div className="h-80 w-full min-w-0">
               {growthList.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={growthList}
-                    margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
+                    margin={{ top: 10, right: 10, left: 0, bottom: 4 }}
                   >
                     <CartesianGrid
                       strokeDasharray="3 3"
                       vertical={false}
-                      stroke="var(--border-subtle)"
-                      opacity={0.6}
+                      stroke="var(--color-outline-variant)"
+                      strokeOpacity={0.5}
                     />
                     <XAxis
                       dataKey="month"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: 'var(--color-foreground-secondary)' }}
-                      dy={10}
+                      tickMargin={8}
+                      tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
                     />
                     <YAxis
+                      width={36}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: 'var(--color-foreground-secondary)' }}
+                      tickMargin={8}
+                      tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
                       allowDecimals={false}
                     />
                     <Tooltip
                       content={<AdminChartTooltip suffix=" users" />}
-                      cursor={{ fill: 'var(--border-subtle)', opacity: 0.3 }}
+                      cursor={{ fill: 'var(--color-surface-variant)', opacity: 0.4 }}
                     />
                     <Legend
                       verticalAlign="top"
                       align="right"
                       iconType="circle"
                       iconSize={8}
-                      wrapperStyle={{ paddingBottom: '16px', fontSize: '12px' }}
+                      wrapperStyle={{ paddingBottom: '12px', font: 'var(--type-caption)' }}
                     />
                     <Bar
                       dataKey="farmer"
                       name="Farmers"
-                      fill="#10b981"
+                      fill="var(--color-primary)"
+                      isAnimationActive={!prefersReducedMotion}
                       stackId={chartMode === 'stacked' ? 'a' : undefined}
                       radius={
                         chartMode === 'stacked'
                           ? [0, 0, 0, 0]
                           : [6, 6, 0, 0]
                       }
-                      maxBarSize={48}
+                      maxBarSize={44}
                     />
                     <Bar
                       dataKey="buyer"
                       name="Buyers"
-                      fill="#0284c7"
+                      fill="var(--color-warning)"
+                      isAnimationActive={!prefersReducedMotion}
                       stackId={chartMode === 'stacked' ? 'a' : undefined}
                       radius={[6, 6, 0, 0]}
-                      maxBarSize={48}
+                      maxBarSize={44}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs text-foreground-secondary">
+                <div className="h-full flex items-center justify-center [font:var(--type-caption)] text-on-surface-variant">
                   No registration trend history available.
                 </div>
               )}
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-border-subtle/60 flex items-center justify-between text-xs text-foreground-secondary">
+          <div className="mt-4 pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-2 [font:var(--type-caption)] text-on-surface-variant">
             <span className="flex items-center gap-1.5 font-medium">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary shrink-0" />
               Producers Lead Conversion
             </span>
-            <span className="text-foreground-secondary">
-              Updated automatically every 24h
-            </span>
+            <span>Updated automatically every 24h</span>
           </div>
         </motion.div>
 
         {/* Right: User Base Demographics & Share */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-          className="lg:col-span-4 rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs flex flex-col justify-between"
+          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: 0.08 }}
+          className="min-[1200px]:col-span-4 rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
         >
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <PieIcon className="h-5 w-5 text-brand" />
-              <h3 className="text-base font-bold text-foreground">
+              <Icon name="people" size="md" className="text-primary shrink-0" />
+              <h3 className="[font:var(--type-subtitle)] text-on-surface">
                 Role Demographics
               </h3>
             </div>
-            <p className="text-xs text-foreground-secondary mb-4">
+            <p className="[font:var(--type-caption)] text-on-surface-variant mb-4">
               Aggregate ecosystem participant proportion.
             </p>
 
@@ -352,8 +355,10 @@ export const UserAnalytics: React.FC = () => {
                     paddingAngle={4}
                     dataKey="value"
                     nameKey="name"
+                    stroke="none"
+                    isAnimationActive={!prefersReducedMotion}
                   >
-                    {userDistributionData.map((entry, index) => (
+                    {userDistributionData.map((_entry, index) => (
                       <Cell
                         key={`cell-${index}`}
                         fill={PIE_COLORS[index % PIE_COLORS.length]}
@@ -374,10 +379,10 @@ export const UserAnalytics: React.FC = () => {
 
               {/* Center Metric */}
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-xs font-semibold text-foreground-secondary">
+                <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">
                   Total Users
                 </span>
-                <span className="text-lg font-black text-foreground">
+                <span className="[font:var(--type-title)] font-medium text-on-surface tabular-nums">
                   {totalUsers.toLocaleString('en-IN')}
                 </span>
               </div>
@@ -385,56 +390,39 @@ export const UserAnalytics: React.FC = () => {
 
             {/* Custom Legend / Metric Chips */}
             <div className="space-y-3 mt-4">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-surface-elevated border border-border-subtle">
-                <div className="flex items-center gap-2.5">
-                  <span className="h-3 w-3 rounded-full bg-emerald-500 shrink-0" />
-                  <div>
-                    <p className="text-xs font-bold text-foreground">Farmers</p>
-                    <p className="text-[11px] text-foreground-secondary">
-                      Agricultural producers
+              {roleSummary.map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-between gap-2 p-3 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span aria-hidden="true" className={cn('h-3 w-3 rounded-full shrink-0', item.dotClass)} />
+                    <div className="min-w-0">
+                      <p className="[font:var(--type-label)] text-on-surface">{item.label}</p>
+                      <p className="[font:var(--type-caption)] text-on-surface-variant truncate">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0 tabular-nums">
+                    <p className="[font:var(--type-label)] text-on-surface">
+                      {item.count.toLocaleString('en-IN')}
+                    </p>
+                    <p className={cn('[font:var(--type-caption)] font-medium', item.pctClass)}>
+                      {totalUsers > 0
+                        ? `${((item.count / totalUsers) * 100).toFixed(1)}%`
+                        : '0%'}
                     </p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-xs font-black text-foreground">
-                    {totalFarmers.toLocaleString('en-IN')}
-                  </p>
-                  <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                    {totalUsers > 0
-                      ? `${((totalFarmers / totalUsers) * 100).toFixed(1)}%`
-                      : '0%'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between p-3 rounded-xl bg-surface-elevated border border-border-subtle">
-                <div className="flex items-center gap-2.5">
-                  <span className="h-3 w-3 rounded-full bg-sky-500 shrink-0" />
-                  <div>
-                    <p className="text-xs font-bold text-foreground">Buyers</p>
-                    <p className="text-[11px] text-foreground-secondary">
-                      Consumers & wholesalers
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs font-black text-foreground">
-                    {totalBuyers.toLocaleString('en-IN')}
-                  </p>
-                  <p className="text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-                    {totalUsers > 0
-                      ? `${((totalBuyers / totalUsers) * 100).toFixed(1)}%`
-                      : '0%'}
-                  </p>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-border-subtle/60 text-xs text-foreground-secondary flex items-center justify-between">
+          <div className="mt-5 pt-4 border-t border-outline-variant [font:var(--type-caption)] text-on-surface-variant flex items-center justify-between">
             <span>Healthy balance threshold</span>
-            <span className="font-semibold text-success flex items-center gap-1">
-              <ArrowUpRight className="h-3.5 w-3.5" /> Optimal
+            <span className="font-medium text-success flex items-center gap-1">
+              <Icon name="north_east" size="sm" /> Optimal
             </span>
           </div>
         </motion.div>
@@ -442,88 +430,104 @@ export const UserAnalytics: React.FC = () => {
 
       {/* ── Monthly Cohort Breakdown Table ── */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.2 }}
-        className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs"
+        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: 0.14 }}
+        className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6"
       >
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
-            <Layers className="h-5 w-5 text-brand" />
-            <h3 className="text-base font-bold text-foreground">
+            <Icon name="layers" size="md" className="text-primary shrink-0" />
+            <h3 className="[font:var(--type-subtitle)] text-on-surface">
               Historical Monthly Inflow
             </h3>
           </div>
-          <span className="text-xs font-semibold text-foreground-secondary">
+          <span className="[font:var(--type-caption)] font-medium text-on-surface-variant tabular-nums">
             {growthList.length} Reporting Cycles
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border-subtle hover:bg-transparent">
-                <TableHead className="font-bold text-foreground">Month / Cohort</TableHead>
-                <TableHead className="font-bold text-foreground text-right">Farmers Joined</TableHead>
-                <TableHead className="font-bold text-foreground text-right">Buyers Joined</TableHead>
-                <TableHead className="font-bold text-foreground text-right">Total New</TableHead>
-                <TableHead className="font-bold text-foreground text-right">Producer Share</TableHead>
-                <TableHead className="font-bold text-foreground text-right">Ecosystem Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {growthList.length > 0 ? (
-                growthList.map((row, idx) => {
-                  const monthlyTotal = (row.farmer || 0) + (row.buyer || 0);
-                  const farmerPct =
-                    monthlyTotal > 0
-                      ? Math.round(((row.farmer || 0) / monthlyTotal) * 100)
-                      : 0;
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-3 min-[840px]:px-[var(--space-4)] whitespace-nowrap">
+                <span className="min-[600px]:hidden">Month</span>
+                <span className="hidden min-[600px]:inline">Month / Cohort</span>
+              </TableHead>
+              <TableHead className="hidden min-[600px]:table-cell px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap">
+                Farmers Joined
+              </TableHead>
+              <TableHead className="hidden min-[600px]:table-cell px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap">
+                Buyers Joined
+              </TableHead>
+              <TableHead className="px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap">
+                <span className="min-[600px]:hidden">Total</span>
+                <span className="hidden min-[600px]:inline">Total New</span>
+              </TableHead>
+              <TableHead className="hidden min-[840px]:table-cell px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap">
+                Producer Share
+              </TableHead>
+              <TableHead className="px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap">
+                <span className="min-[600px]:hidden">Status</span>
+                <span className="hidden min-[600px]:inline">Ecosystem Status</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {growthList.length > 0 ? (
+              growthList.map((row, idx) => {
+                const monthlyTotal = (row.farmer || 0) + (row.buyer || 0);
+                const farmerPct =
+                  monthlyTotal > 0
+                    ? Math.round(((row.farmer || 0) / monthlyTotal) * 100)
+                    : 0;
 
-                  return (
-                    <TableRow key={idx} className="border-border-subtle hover:bg-surface-elevated/50">
-                      <TableCell className="font-semibold text-foreground">
-                        {row.month}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <span className="inline-flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          {(row.farmer || 0).toLocaleString('en-IN')}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <span className="inline-flex items-center gap-1.5 font-bold text-sky-600 dark:text-sky-400">
-                          <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                          {(row.buyer || 0).toLocaleString('en-IN')}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right font-black text-foreground">
-                        {monthlyTotal.toLocaleString('en-IN')}
-                      </TableCell>
-                      <TableCell className="text-right text-xs font-semibold text-foreground-secondary">
-                        {farmerPct}%
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Badge
-                          variant={monthlyTotal > 0 ? 'success' : 'outline'}
-                          size="sm"
-                        >
-                          {monthlyTotal > 0 ? 'Active Inflow' : 'Steady'}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-foreground-secondary text-xs">
-                    No historical cohorts recorded yet.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                return (
+                  <TableRow key={idx}>
+                    <TableCell className="px-3 min-[840px]:px-[var(--space-4)] [font:var(--type-label)] text-on-surface whitespace-nowrap">
+                      <span>{row.month}</span>
+                      <span className="min-[600px]:hidden block [font:var(--type-caption)] font-normal text-on-surface-variant tabular-nums mt-0.5">
+                        {(row.farmer || 0).toLocaleString('en-IN')} F · {(row.buyer || 0).toLocaleString('en-IN')} B
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden min-[600px]:table-cell px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-primary">
+                        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary" />
+                        {(row.farmer || 0).toLocaleString('en-IN')}
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden min-[600px]:table-cell px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-warning">
+                        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-warning" />
+                        {(row.buyer || 0).toLocaleString('en-IN')}
+                      </span>
+                    </TableCell>
+                    <TableCell className="px-3 min-[840px]:px-[var(--space-4)] text-right [font:var(--type-label)] text-on-surface whitespace-nowrap tabular-nums">
+                      {monthlyTotal.toLocaleString('en-IN')}
+                    </TableCell>
+                    <TableCell className="hidden min-[840px]:table-cell px-3 min-[840px]:px-[var(--space-4)] text-right [font:var(--type-caption)] font-medium text-on-surface-variant whitespace-nowrap tabular-nums">
+                      {farmerPct}%
+                    </TableCell>
+                    <TableCell className="px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap">
+                      <Badge
+                        variant={monthlyTotal > 0 ? 'success' : 'outline'}
+                        size="sm"
+                      >
+                        {monthlyTotal > 0 ? 'Active Inflow' : 'Steady'}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            ) : (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center py-8 text-on-surface-variant [font:var(--type-caption)]">
+                  No historical cohorts recorded yet.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </motion.div>
     </div>
   );

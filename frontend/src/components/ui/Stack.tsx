@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 
-interface StackProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface StackProps extends React.HTMLAttributes<HTMLDivElement> {
   as?: React.ElementType;
   direction?: 'row' | 'col';
   align?: 'start' | 'center' | 'end' | 'stretch';
@@ -11,24 +11,26 @@ interface StackProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export const Stack = React.forwardRef<HTMLDivElement, StackProps>(
-  ({ 
-    className, 
-    as: Component = 'div', 
-    direction = 'col', 
-    align, 
-    justify, 
-    gap = 'md',
-    wrap = false,
-    ...props 
-  }, ref) => {
-    
+  (
+    {
+      className,
+      as: Component = 'div',
+      direction = 'col',
+      align,
+      justify,
+      gap = 'md',
+      wrap = false,
+      ...props
+    },
+    ref
+  ) => {
     const gapClasses = {
-      none: 'gap-0',
-      xs: 'gap-2',
-      sm: 'gap-4',
-      md: 'gap-6',
-      lg: 'gap-8',
-      xl: 'gap-12'
+      none: 'gap-[var(--space-0)]',
+      xs: 'gap-[var(--space-2)]',
+      sm: 'gap-[var(--space-4)]',
+      md: 'gap-[var(--space-6)]',
+      lg: 'gap-[var(--space-8)]',
+      xl: 'gap-[var(--space-12)]',
     };
 
     const alignClasses = {
@@ -50,7 +52,7 @@ export const Stack = React.forwardRef<HTMLDivElement, StackProps>(
       <Component
         ref={ref}
         className={cn(
-          'flex',
+          'flex min-w-0',
           direction === 'col' ? 'flex-col' : 'flex-row',
           align && alignClasses[align],
           justify && justifyClasses[justify],

@@ -130,7 +130,7 @@ const Home = () => {
   }, [products]);
 
   return (
-    <div className="flex flex-col bg-background w-full min-h-screen transition-colors duration-300 text-foreground">
+    <div className="flex flex-col bg-background w-full min-h-dvh text-on-surface">
       {/* 1. Hero: Value proposition & dual Farmer/Buyer entry points */}
       <HeroSection />
 
@@ -138,7 +138,7 @@ const Home = () => {
       <SocialProofSection />
 
       {/* 3. Product Category Discovery */}
-      <Section className="bg-background border-b border-border-subtle" spacing="lg">
+      <Section className="bg-background border-b border-outline-variant" spacing="lg">
         <Container>
           <PopularCategories
             categories={categoriesList}
@@ -148,7 +148,7 @@ const Home = () => {
       </Section>
 
       {/* 4. Featured Agricultural Produce with working category filtering */}
-      <Section className="bg-surface/40 border-b border-border-subtle" spacing="lg">
+      <Section className="bg-surface border-b border-outline-variant" spacing="lg">
         <Container>
           <WeeklyBestSelling
             products={filteredFeaturedProducts}
@@ -163,7 +163,7 @@ const Home = () => {
 
       {/* 5. Additional Marketplace Listings (when more than 8 featured items exist) */}
       {!isLoadingProducts && additionalProducts.length > 0 && (
-        <Section className="bg-background border-b border-border-subtle" spacing="lg">
+        <Section className="bg-background border-b border-outline-variant" spacing="lg">
           <Container>
             <ProductGridSection
               title="More Fresh Arrivals"

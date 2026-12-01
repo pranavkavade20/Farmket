@@ -1,13 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
-import {
-  Scale,
-  PackageSearch,
-  UserCheck,
-  ShoppingBag,
-} from 'lucide-react';
 import { analyticsService, type PlatformStats } from '@/features/farmer';
-import { Container, Skeleton } from '@/components/ui';
+import { Container, Icon, Skeleton, type IconName } from '@/components/ui';
 
 function formatStatConfig(rawNumber: number) {
   if (rawNumber >= 1_000_000) {
@@ -79,35 +73,41 @@ const AnimatedCounter = ({
   return (
     <div
       ref={ref}
-      className="text-3xl sm:text-4xl lg:text-5xl font-display font-black text-foreground tracking-tight mb-1 flex items-baseline"
+      className="[font:var(--type-display)] text-on-surface mb-[var(--space-1)] flex items-baseline"
     >
       <span className="tabular-nums">{display}</span>
-      <span className="text-2xl sm:text-3xl text-brand ml-0.5">{suffix}</span>
+      <span className="[font:var(--type-headline)] text-primary ml-0.5">{suffix}</span>
     </div>
   );
 };
 
-const PLATFORM_CAPABILITIES = [
+interface CapabilityItem {
+  icon: IconName;
+  title: string;
+  description: string;
+}
+
+const PLATFORM_CAPABILITIES: CapabilityItem[] = [
   {
-    icon: Scale,
+    icon: 'balance',
     title: 'Direct Unit Pricing',
     description:
       'Farmers publish exact prices per kg, crate, or quintal. Buyers see true base rates with zero distributor inflation.',
   },
   {
-    icon: PackageSearch,
+    icon: 'inventory_2',
     title: 'Structured Category Discovery',
     description:
       'Browse fresh produce organized by agricultural harvest type with real-time stock availability on every listing.',
   },
   {
-    icon: UserCheck,
+    icon: 'verified_user',
     title: 'Dedicated Producer Controls',
     description:
       'Farmers manage crop lifecycle tracking, active harvest lots, and unit pricing directly from their mobile or desktop.',
   },
   {
-    icon: ShoppingBag,
+    icon: 'shopping_cart',
     title: 'Transparent Settlement',
     description:
       'Direct order fulfillment with direct digital checkout and immediate confirmation for farm pickups and dispatches.',
@@ -197,65 +197,65 @@ export const SocialProofSection = () => {
   return (
     <section
       aria-labelledby="platform-proof-heading"
-      className="w-full bg-surface border-b border-border-subtle py-14 sm:py-20"
+      className="w-full bg-surface border-b border-outline-variant py-[var(--space-12)] min-[840px]:py-[var(--space-16)]"
     >
       <Container>
         {/* Metric proof row */}
         {loading ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+          <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-6)] mb-[var(--space-12)] pb-[var(--space-10)] border-b border-outline-variant">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="p-4">
-                <Skeleton className="h-10 w-28 mb-2" />
-                <Skeleton className="h-4 w-36" />
+              <div key={i} className="space-y-[var(--space-2)]">
+                <Skeleton rounded="sm" className="h-10 w-28 max-w-full" />
+                <Skeleton rounded="sm" className="h-4 w-36 max-w-full" />
               </div>
             ))}
           </div>
         ) : positiveStats.length > 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 mb-16 pb-12 border-b border-border-subtle">
+          <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-6)] mb-[var(--space-12)] pb-[var(--space-10)] border-b border-outline-variant">
             {positiveStats.map((item, idx) => (
-              <div key={idx} className="flex flex-col items-start">
+              <div key={idx} className="flex flex-col items-start min-w-0">
                 <AnimatedCounter
                   target={item.target}
                   suffix={item.suffix}
                   isMillion={item.isMillion}
                 />
-                <span className="text-xs sm:text-sm font-semibold text-foreground-secondary">
+                <span className="[font:var(--type-body)] text-on-surface-variant">
                   {item.label}
                 </span>
               </div>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 mb-16 pb-12 border-b border-border-subtle">
-            <div>
-              <div className="text-3xl sm:text-4xl font-display font-black text-foreground">
+          <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-6)] mb-[var(--space-12)] pb-[var(--space-10)] border-b border-outline-variant">
+            <div className="min-w-0">
+              <div className="[font:var(--type-display)] text-on-surface tabular-nums">
                 0%
               </div>
-              <span className="text-xs sm:text-sm font-semibold text-foreground-secondary">
+              <span className="[font:var(--type-body)] text-on-surface-variant">
                 Intermediary Cuts
               </span>
             </div>
-            <div>
-              <div className="text-3xl sm:text-4xl font-display font-black text-foreground">
+            <div className="min-w-0">
+              <div className="[font:var(--type-display)] text-on-surface tabular-nums">
                 100%
               </div>
-              <span className="text-xs sm:text-sm font-semibold text-foreground-secondary">
+              <span className="[font:var(--type-body)] text-on-surface-variant">
                 Transparent Pricing
               </span>
             </div>
-            <div>
-              <div className="text-3xl sm:text-4xl font-display font-black text-foreground">
+            <div className="min-w-0">
+              <div className="[font:var(--type-display)] text-on-surface tabular-nums">
                 24hr
               </div>
-              <span className="text-xs sm:text-sm font-semibold text-foreground-secondary">
+              <span className="[font:var(--type-body)] text-on-surface-variant">
                 Harvest-to-Buyer Freshness
               </span>
             </div>
-            <div>
-              <div className="text-3xl sm:text-4xl font-display font-black text-foreground">
+            <div className="min-w-0">
+              <div className="[font:var(--type-display)] text-on-surface tabular-nums">
                 150+
               </div>
-              <span className="text-xs sm:text-sm font-semibold text-foreground-secondary">
+              <span className="[font:var(--type-body)] text-on-surface-variant">
                 Verified Farm Hubs
               </span>
             </div>
@@ -263,44 +263,41 @@ export const SocialProofSection = () => {
         )}
 
         {/* Section Heading */}
-        <div className="text-left mb-10 max-w-2xl">
-          <span className="text-xs font-bold uppercase tracking-wider text-brand block mb-2">
+        <div className="text-left mb-[var(--space-8)] max-w-[75ch]">
+          <span className="[font:var(--type-label)] text-primary block mb-[var(--space-2)]">
             Why Farmket
           </span>
           <h2
             id="platform-proof-heading"
-            className="text-2xl sm:text-3xl lg:text-4xl font-display font-black tracking-tight text-foreground leading-tight"
+            className="[font:var(--type-headline)] text-on-surface m-0"
           >
             Built for direct agricultural commerce.
           </h2>
-          <p className="text-sm sm:text-base text-foreground-secondary mt-2 leading-relaxed">
+          <p className="[font:var(--type-body-large)] text-on-surface-variant mt-[var(--space-2)] m-0">
             Eliminating opacity and multi-tier broker markups through verified digital trade infrastructure.
           </p>
         </div>
 
         {/* Platform capability cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {PLATFORM_CAPABILITIES.map((cap, i) => {
-            const Icon = cap.icon;
-            return (
-              <div
-                key={i}
-                className="bg-background rounded-2xl border border-border-subtle p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card hover:border-border-strong group"
-              >
-                <div>
-                  <div className="h-10 w-10 rounded-xl bg-surface border border-border-subtle flex items-center justify-center text-brand mb-5 group-hover:bg-brand/10 transition-colors">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-base font-bold text-foreground mb-2">
-                    {cap.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-foreground-secondary leading-relaxed">
-                    {cap.description}
-                  </p>
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-4)]">
+          {PLATFORM_CAPABILITIES.map((cap, i) => (
+            <div
+              key={i}
+              className="bg-surface-container rounded-[var(--radius-card)] border border-outline-variant p-[var(--space-6)] flex flex-col justify-between min-w-0"
+            >
+              <div>
+                <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container flex items-center justify-center mb-[var(--space-4)]">
+                  <Icon name={cap.icon} />
                 </div>
+                <h3 className="[font:var(--type-subtitle)] text-on-surface mb-[var(--space-2)] m-0">
+                  {cap.title}
+                </h3>
+                <p className="[font:var(--type-body)] text-on-surface-variant m-0">
+                  {cap.description}
+                </p>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       </Container>
     </section>

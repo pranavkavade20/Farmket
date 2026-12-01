@@ -1,21 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Button, Input, Badge } from '@/components/ui';
+import { Alert, Button, Input, Badge, Icon } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { authService } from '@/features/auth/api/authService';
 import { useAuth } from '@/features/auth';
-import {
-  CheckCircle2,
-  XCircle,
-  Mail,
-  ArrowRight,
-  ArrowLeft,
-  RefreshCw,
-  Sparkles,
-} from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import axios from 'axios';
+import { cn } from '@/lib/utils/cn';
 
 const VerifyEmail = () => {
   useSEO({
@@ -23,6 +15,7 @@ const VerifyEmail = () => {
     description: 'Confirm your Farmket account email address.',
   });
 
+  const shouldReduceMotion = useReducedMotion();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const navigate = useNavigate();
@@ -94,22 +87,32 @@ const VerifyEmail = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      initial={shouldReduceMotion ? false : { y: 10 }}
+      animate={{ y: 0 }}
+      transition={
+        shouldReduceMotion
+          ? { duration: 0 }
+          : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+      }
       className="w-full text-center"
     >
       {status === 'verifying' && (
-        <div className="py-6 flex flex-col items-center">
-          <div className="mb-4 flex justify-center">
-            <div className="h-14 w-14 rounded-2xl bg-brand/10 border border-brand/20 flex items-center justify-center text-brand shadow-xs">
-              <RefreshCw className="h-7 w-7 animate-spin" />
+        <div className="py-[var(--space-6)] flex flex-col items-center">
+          <div className="mb-[var(--space-4)] flex justify-center">
+            <div className="h-14 w-14 rounded-[var(--radius-panel)] bg-primary-container text-on-primary-container flex items-center justify-center">
+              <Icon
+                name="refresh"
+                className={cn(
+                  'w-7 h-7',
+                  !shouldReduceMotion && 'animate-spin motion-reduce:animate-none'
+                )}
+              />
             </div>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-2">
+          <h1 className="[font:var(--type-headline)] text-on-surface mb-[var(--space-2)] m-0">
             Verifying Your Email
           </h1>
-          <p className="text-sm font-medium text-foreground-secondary max-w-sm">
+          <p className="[font:var(--type-body)] text-on-surface-variant max-w-sm m-0">
             Please wait a moment while we securely confirm your account credentials...
           </p>
         </div>
@@ -117,38 +120,37 @@ const VerifyEmail = () => {
 
       {status === 'success' && (
         <div>
-          <div className="flex justify-center mb-3">
+          <div className="flex justify-center mb-[var(--space-3)]">
             <Badge
               variant="brand"
-              size="sm"
-              icon={<Sparkles className="w-3.5 h-3.5 stroke-[2.2]" />}
+              size="md"
+              icon={<Icon name="auto_awesome" size="sm" />}
             >
               Verified
             </Badge>
           </div>
 
-          <div className="mb-4 flex justify-center">
-            <div className="h-14 w-14 rounded-2xl bg-brand/10 border border-brand/25 flex items-center justify-center text-brand shadow-xs">
-              <CheckCircle2 className="h-7 w-7" />
+          <div className="mb-[var(--space-4)] flex justify-center">
+            <div className="h-14 w-14 rounded-[var(--radius-panel)] bg-primary-container text-on-primary-container flex items-center justify-center">
+              <Icon name="check_circle" />
             </div>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-2 tracking-tight">
+          <h1 className="[font:var(--type-headline)] text-on-surface mb-[var(--space-2)] m-0">
             Email Confirmed!
           </h1>
-          <p className="text-sm font-medium text-foreground-secondary mb-6 max-w-sm mx-auto">
+          <p className="[font:var(--type-body)] text-on-surface-variant mb-[var(--space-6)] max-w-sm mx-auto">
             Your Farmket email is verified. You now have full access to create crop listings,
             transact in the marketplace, and direct message farmers and buyers.
           </p>
 
           <Button
             type="button"
-            variant="brand"
+            variant="primary"
             size="lg"
             fullWidth
             onClick={() => navigate(user ? '/dashboard' : '/login')}
-            rightIcon={<ArrowRight className="w-4 h-4 ml-1" />}
-            className="shadow-brand/25 font-bold"
+            rightIcon={<Icon name="arrow_forward" size="sm" />}
           >
             Continue to {user ? 'Dashboard' : 'Sign In'}
           </Button>
@@ -157,59 +159,56 @@ const VerifyEmail = () => {
 
       {status === 'error' && (
         <div>
-          <div className="flex justify-center mb-3">
+          <div className="flex justify-center mb-[var(--space-3)]">
             <Badge
               variant="danger"
-              size="sm"
-              icon={<XCircle className="w-3.5 h-3.5 stroke-[2.2]" />}
+              size="md"
+              icon={<Icon name="cancel" size="sm" />}
             >
               Verification Failed
             </Badge>
           </div>
 
-          <div className="mb-4 flex justify-center">
-            <div className="h-14 w-14 rounded-2xl bg-danger/10 border border-danger/25 flex items-center justify-center text-danger shadow-xs">
-              <XCircle className="h-7 w-7" />
+          <div className="mb-[var(--space-4)] flex justify-center">
+            <div className="h-14 w-14 rounded-[var(--radius-panel)] bg-error-container text-error flex items-center justify-center">
+              <Icon name="cancel" />
             </div>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-2 tracking-tight">
+          <h1 className="[font:var(--type-headline)] text-on-surface mb-[var(--space-2)] m-0">
             Link Invalid or Expired
           </h1>
-          <p className="text-sm font-medium text-foreground-secondary mb-6 max-w-sm mx-auto">
+          <p className="[font:var(--type-body)] text-on-surface-variant mb-[var(--space-6)] max-w-sm mx-auto">
             {errorMessage}
           </p>
 
-          <div className="rounded-2xl border border-border-subtle bg-surface-elevated/40 p-5 text-left mb-4">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-foreground-secondary mb-3 flex items-center gap-1.5">
-              <RefreshCw className="h-3.5 w-3.5 text-brand" /> Request New Verification Link
+          <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-5)] text-left mb-[var(--space-4)]">
+            <h2 className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-on-surface-variant mb-[var(--space-3)] flex items-center gap-[var(--space-2)] m-0">
+              <Icon name="refresh" size="sm" className="text-primary" />
+              <span>Request New Verification Link</span>
             </h2>
             {resendSent ? (
-              <div className="rounded-xl border border-brand/25 bg-brand/5 dark:bg-brand/10 p-3 flex items-start gap-2.5">
-                <CheckCircle2 className="h-4 w-4 text-brand shrink-0 mt-0.5" />
-                <p className="text-xs font-medium text-foreground">
-                  A fresh verification link was sent to{' '}
-                  <span className="font-bold">{resendEmail}</span>. Please check your inbox.
-                </p>
-              </div>
+              <Alert variant="success">
+                A fresh verification link was sent to{' '}
+                <span className="font-medium text-on-surface">{resendEmail}</span>. Please check
+                your inbox.
+              </Alert>
             ) : (
-              <form onSubmit={handleResend} className="space-y-3.5">
+              <form onSubmit={handleResend} className="space-y-[var(--space-4)]">
                 <Input
                   type="email"
                   placeholder="Enter your email"
                   value={resendEmail}
                   onChange={(e) => setResendEmail(e.target.value)}
-                  leftElement={<Mail className="h-4 w-4" />}
-                  inputSize="md"
+                  leftElement={<Icon name="mail" size="sm" />}
                   required
                 />
                 <Button
                   type="submit"
-                  variant="brand"
+                  variant="primary"
                   size="md"
                   fullWidth
                   isLoading={resending}
-                  className="font-bold"
                 >
                   Send New Link
                 </Button>
@@ -220,9 +219,10 @@ const VerifyEmail = () => {
           <div className="text-center">
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-foreground-secondary hover:text-brand transition-colors"
+              className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target"
             >
-              <ArrowLeft className="h-4 w-4" /> Back to Sign In
+              <Icon name="arrow_back" size="sm" />
+              <span>Back to Sign In</span>
             </Link>
           </div>
         </div>
@@ -230,49 +230,47 @@ const VerifyEmail = () => {
 
       {status === 'idle' && (
         <div>
-          <div className="flex justify-center mb-3">
+          <div className="flex justify-center mb-[var(--space-3)]">
             <Badge
               variant="brand"
-              size="sm"
-              icon={<Mail className="w-3.5 h-3.5 stroke-[2.2]" />}
+              size="md"
+              icon={<Icon name="mail" size="sm" />}
             >
               Email Verification
             </Badge>
           </div>
 
-          <div className="mb-4 flex justify-center">
-            <div className="h-14 w-14 rounded-2xl bg-brand/10 border border-brand/20 flex items-center justify-center text-brand shadow-xs">
-              <Mail className="h-7 w-7" />
+          <div className="mb-[var(--space-4)] flex justify-center">
+            <div className="h-14 w-14 rounded-[var(--radius-panel)] bg-primary-container text-on-primary-container flex items-center justify-center">
+              <Icon name="mail" />
             </div>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-2 tracking-tight">
+          <h1 className="[font:var(--type-headline)] text-on-surface mb-[var(--space-2)] m-0">
             Verify Your Email
           </h1>
-          <p className="text-sm font-medium text-foreground-secondary mb-6 max-w-sm mx-auto">
+          <p className="[font:var(--type-body)] text-on-surface-variant mb-[var(--space-6)] max-w-sm mx-auto">
             Enter your account email below to receive a secure link to confirm your address.
           </p>
 
           {resendSent ? (
-            <div className="space-y-4">
-              <div className="rounded-2xl border border-brand/25 bg-brand/5 dark:bg-brand/10 p-4 flex items-start gap-3 text-left">
-                <CheckCircle2 className="h-5 w-5 text-brand shrink-0 mt-0.5" />
-                <p className="text-xs sm:text-sm font-medium text-foreground">
-                  Verification email sent! Please check your inbox and click the link to confirm your
-                  account.
-                </p>
-              </div>
-              <div className="pt-2">
+            <div className="space-y-[var(--space-4)] text-left">
+              <Alert variant="success">
+                Verification email sent! Please check your inbox and click the link to confirm your
+                account.
+              </Alert>
+              <div className="pt-[var(--space-2)] text-center">
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-foreground-secondary hover:text-brand transition-colors"
+                  className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target"
                 >
-                  <ArrowLeft className="h-4 w-4" /> Back to Sign In
+                  <Icon name="arrow_back" size="sm" />
+                  <span>Back to Sign In</span>
                 </Link>
               </div>
             </div>
           ) : (
-            <form onSubmit={handleResend} className="space-y-4 text-left">
+            <form onSubmit={handleResend} className="space-y-[var(--space-4)] text-left">
               <div>
                 <Input
                   id="email"
@@ -281,32 +279,31 @@ const VerifyEmail = () => {
                   placeholder="you@example.com"
                   value={resendEmail}
                   onChange={(e) => setResendEmail(e.target.value)}
-                  leftElement={<Mail className="h-4 w-4" />}
-                  inputSize="lg"
+                  leftElement={<Icon name="mail" size="sm" />}
                   required
                 />
               </div>
 
-              <div className="pt-1">
+              <div className="pt-[var(--space-1)]">
                 <Button
                   type="submit"
-                  variant="brand"
+                  variant="primary"
                   size="lg"
                   fullWidth
                   isLoading={resending}
-                  rightIcon={!resending ? <ArrowRight className="w-4 h-4 ml-1" /> : undefined}
-                  className="shadow-brand/25 font-bold"
+                  rightIcon={!resending ? <Icon name="arrow_forward" size="sm" /> : undefined}
                 >
                   Send Verification Link
                 </Button>
               </div>
 
-              <div className="pt-2 text-center">
+              <div className="pt-[var(--space-2)] text-center">
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-foreground-secondary hover:text-brand transition-colors"
+                  className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target"
                 >
-                  <ArrowLeft className="h-4 w-4" /> Back to Sign In
+                  <Icon name="arrow_back" size="sm" />
+                  <span>Back to Sign In</span>
                 </Link>
               </div>
             </form>

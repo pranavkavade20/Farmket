@@ -1,15 +1,6 @@
 import React from 'react';
-import { Badge, type BadgeVariant } from '@/components/ui';
+import { Badge, Icon, type BadgeVariant } from '@/components/ui';
 import type { Product } from '@/types';
-import {
-  Clock,
-  Sprout,
-  Send,
-  FileSearch,
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
-} from 'lucide-react';
 
 interface Props {
   product: Product;
@@ -24,49 +15,49 @@ const getBadgeConfig = (
     case 'UPCOMING':
       return {
         variant: 'expired',
-        icon: <Clock className="w-3.5 h-3.5 stroke-[2.2]" />,
+        icon: <Icon name="schedule" size="sm" />,
         label: 'Upcoming',
       };
     case 'GROWING':
       return {
         variant: 'success',
-        icon: <Sprout className="w-3.5 h-3.5 stroke-[2.2]" />,
+        icon: <Icon name="eco" size="sm" />,
         label: 'Growing',
       };
     case 'READY_FOR_PREBOOKING':
       return {
         variant: 'submitted',
-        icon: <Send className="w-3.5 h-3.5 stroke-[2.2]" />,
+        icon: <Icon name="send" size="sm" />,
         label: 'Pre-Booking Open',
       };
     case 'READY_TO_HARVEST':
       return {
         variant: 'in-review',
-        icon: <FileSearch className="w-3.5 h-3.5 stroke-[2.2]" />,
+        icon: <Icon name="manage_search" size="sm" />,
         label: 'Harvesting Soon',
       };
     case 'AVAILABLE_NOW':
       return {
         variant: 'success',
-        icon: <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />,
+        icon: <Icon name="check_circle" size="sm" />,
         label: 'Available Now',
       };
     case 'LOW_STOCK':
       return {
         variant: 'pending',
-        icon: <AlertTriangle className="w-3.5 h-3.5 stroke-[2.2]" />,
+        icon: <Icon name="warning" size="sm" />,
         label: 'Low Stock',
       };
     case 'SOLD_OUT':
       return {
         variant: 'failed',
-        icon: <XCircle className="w-3.5 h-3.5 stroke-[2.2]" />,
+        icon: <Icon name="cancel" size="sm" />,
         label: 'Sold Out',
       };
     default:
       return {
         variant: 'expired',
-        icon: <Clock className="w-3.5 h-3.5 stroke-[2.2]" />,
+        icon: <Icon name="schedule" size="sm" />,
         label: 'Status Pending',
       };
   }

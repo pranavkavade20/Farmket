@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils/cn';
-import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { TableRowSkeleton } from './Skeleton';
+import { Icon } from './Icon';
+import { Skeleton, TableRowSkeleton } from './Skeleton';
 import { EmptyState, type EmptyStateActionConfig } from './EmptyState';
 import { Button } from './Button';
 
@@ -42,6 +42,17 @@ export interface DataTableProps<T> {
   };
   className?: string;
 }
+
+const UnsortedIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    className={cn('w-[var(--size-icon-sm)] h-[var(--size-icon-sm)] shrink-0', className)}
+  >
+    <path d="M12 5.83 15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z" />
+  </svg>
+);
 
 export function DataTable<T extends Record<string, unknown> | { id?: string | number }>({
   columns,
@@ -108,13 +119,26 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
   const isEmpty = !isLoading && sortedData.length === 0;
 
   return (
-    <div className={cn('w-full flex flex-col space-y-4', className)}>
+    <div className={cn('w-full min-w-0 flex flex-col gap-[var(--space-4)]', className)}>
       {/* Mobile Card Stack Fallback (if renderMobileCard is provided) */}
       {renderMobileCard && (
-        <div className="block sm:hidden space-y-3">
+        <div className="block min-[600px]:hidden space-y-[var(--space-3)] min-w-0">
           {isLoading ? (
             Array.from({ length: skeletonRows }).map((_, i) => (
-              <div key={i} className="p-4 rounded-2xl bg-surface border border-border-subtle animate-pulse h-28" />
+              <div
+                key={i}
+                role="status"
+                aria-busy="true"
+                aria-label="Loading row"
+                className="p-[var(--space-4)] rounded-[var(--radius-card)] bg-surface border border-outline-variant space-y-[var(--space-3)]"
+              >
+                <div className="flex items-center justify-between gap-[var(--space-3)]">
+                  <Skeleton rounded="sm" className="h-4 w-2/5" />
+                  <Skeleton rounded="chip" className="h-6 w-16" />
+                </div>
+                <Skeleton rounded="sm" className="h-3.5 w-3/5" />
+                <Skeleton rounded="sm" className="h-3.5 w-1/3" />
+              </div>
             ))
           ) : isEmpty ? (
             <EmptyState
@@ -128,10 +152,22 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
             sortedData.map((row, idx) => (
               <div
                 key={(row as { id?: string | number }).id ?? idx}
+                role={onRowClick ? 'button' : undefined}
+                tabIndex={onRowClick ? 0 : undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
+                onKeyDown={
+                  onRowClick
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onRowClick(row);
+                        }
+                      }
+                    : undefined
+                }
                 className={cn(
-                  'transition-all duration-200',
-                  onRowClick && 'cursor-pointer active:scale-[0.99]'
+                  'min-w-0 rounded-[var(--radius-card)] transition-colors duration-[var(--motion-fast)] [transition-timing-function:var(--ease-standard)]',
+                  onRowClick && 'state focus-ring cursor-pointer'
                 )}
               >
                 {renderMobileCard(row, idx)}
@@ -144,15 +180,15 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
       {/* Standard Table (always rendered on tablet/desktop, hidden on mobile if renderMobileCard provided) */}
       <div
         className={cn(
-          'w-full rounded-2xl border border-border-subtle bg-surface shadow-xs overflow-hidden',
-          renderMobileCard ? 'hidden sm:block' : 'block'
+          'w-full min-w-0 rounded-[var(--radius-card)] border border-outline-variant bg-surface overflow-hidden',
+          renderMobileCard ? 'hidden min-[600px]:block' : 'block'
         )}
       >
         <div className="w-full overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left border-collapse text-sm">
+          <table className="w-full text-left border-collapse [font:var(--type-body)] text-on-surface">
             {/* Header */}
             <thead>
-              <tr className="border-b border-border-subtle bg-surface-elevated/70">
+              <tr className="border-b border-outline-variant bg-surface-container">
                 {columns.map((col) => {
                   const isSorted = activeSortKey === col.key;
                   const align = col.align || 'left';
@@ -160,8 +196,20 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                   return (
                     <th
                       key={col.key}
+                      aria-sort={
+                        col.sortable
+                          ? isSorted
+                            ? activeSortDir === 'asc'
+                              ? 'ascending'
+                              : 'descending'
+                            : 'none'
+                          : undefined
+                      }
                       className={cn(
-                        'px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-foreground-secondary select-none whitespace-nowrap',
+                        'h-[var(--size-list-row)] px-[var(--space-4)] [font:var(--type-label)] text-on-surface-variant select-none whitespace-nowrap',
+                        align === 'right' && 'text-right',
+                        align === 'center' && 'text-center',
+                        align === 'left' && 'text-left',
                         col.headerClassName
                       )}
                     >
@@ -170,20 +218,25 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                           type="button"
                           onClick={() => handleSort(col.key)}
                           className={cn(
-                            'inline-flex items-center gap-1.5 hover:text-foreground transition-colors group cursor-pointer focus-ring rounded-md',
+                            'state touch-target focus-ring inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-1)] rounded-[var(--radius-xs)] text-on-surface-variant hover:text-on-surface cursor-pointer',
+                            align === 'left' && '-ml-2',
+                            align === 'right' && '-mr-2',
                             alignClasses[align]
                           )}
                         >
                           <span>{col.header}</span>
-                          <span className="text-muted group-hover:text-foreground">
+                          <span className="inline-flex items-center">
                             {isSorted ? (
-                              activeSortDir === 'asc' ? (
-                                <ChevronUp className="w-3.5 h-3.5 text-brand" />
-                              ) : (
-                                <ChevronDown className="w-3.5 h-3.5 text-brand" />
-                              )
+                              <Icon
+                                name="expand_more"
+                                size="sm"
+                                className={cn(
+                                  'text-primary transition-transform duration-[var(--motion-fast)]',
+                                  activeSortDir === 'asc' && 'rotate-180'
+                                )}
+                              />
                             ) : (
-                              <ChevronsUpDown className="w-3.5 h-3.5 opacity-50 group-hover:opacity-100" />
+                              <UnsortedIcon className="text-on-surface-variant" />
                             )}
                           </span>
                         </button>
@@ -199,116 +252,130 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
             </thead>
 
             {/* Body */}
-            <tbody className="divide-y divide-border-subtle/80">
-              {isLoading ? (
-                <TableRowSkeleton columns={columns.length} rows={skeletonRows} />
-              ) : isEmpty ? (
-                <tr>
-                  <td colSpan={columns.length} className="py-12 px-6">
-                    <EmptyState
-                      icon={emptyState?.icon}
-                      title={emptyState?.title || 'No data found'}
-                      description={emptyState?.description || 'There are no records to display at this time.'}
-                      action={emptyState?.action}
-                      size="sm"
-                    />
-                  </td>
-                </tr>
-              ) : (
-                sortedData.map((row, rIdx) => (
-                  <tr
-                    key={(row as { id?: string | number }).id ?? rIdx}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    className={cn(
-                      'transition-colors duration-150',
-                      onRowClick ? 'cursor-pointer hover:bg-state-hover active:bg-state-active' : 'hover:bg-state-hover/50'
-                    )}
-                  >
-                    {columns.map((col) => {
-                      const align = col.align || 'left';
-                      const cellContent = col.render
-                        ? col.render(row, rIdx)
-                        : (row as Record<string, unknown>)[col.key] != null
-                        ? String((row as Record<string, unknown>)[col.key])
-                        : null;
+            {(isLoading || sortedData.length > 0) && (
+              <tbody className="divide-y divide-outline-variant">
+                {isLoading ? (
+                  <TableRowSkeleton columns={columns.length} rows={skeletonRows} />
+                ) : (
+                  sortedData.map((row, rIdx) => (
+                    <tr
+                      key={(row as { id?: string | number }).id ?? rIdx}
+                      tabIndex={onRowClick ? 0 : undefined}
+                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                      onKeyDown={
+                        onRowClick
+                          ? (e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onRowClick(row);
+                              }
+                            }
+                          : undefined
+                      }
+                      className={cn(
+                        'transition-colors duration-[var(--motion-fast)] [transition-timing-function:var(--ease-standard)]',
+                        onRowClick
+                          ? 'focus-ring cursor-pointer hover:bg-state-hover active:bg-state-active'
+                          : 'hover:bg-state-hover'
+                      )}
+                    >
+                      {columns.map((col) => {
+                        const align = col.align || 'left';
+                        const cellContent = col.render
+                          ? col.render(row, rIdx)
+                          : (row as Record<string, unknown>)[col.key] != null
+                          ? String((row as Record<string, unknown>)[col.key])
+                          : null;
 
-                      return (
-                        <td
-                          key={col.key}
-                          className={cn(
-                            'px-5 py-4 align-middle text-foreground font-medium',
-                            align === 'right' && 'text-right',
-                            align === 'center' && 'text-center',
-                            align === 'left' && 'text-left',
-                            col.className
-                          )}
-                        >
-                          {cellContent}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))
-              )}
-            </tbody>
+                        return (
+                          <td
+                            key={col.key}
+                            className={cn(
+                              'px-[var(--space-4)] py-[var(--space-3)] align-middle [font:var(--type-body)] text-on-surface',
+                              align === 'right' && 'text-right',
+                              align === 'center' && 'text-center',
+                              align === 'left' && 'text-left',
+                              col.className
+                            )}
+                          >
+                            {cellContent}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            )}
           </table>
         </div>
 
+        {isEmpty && (
+          <div className="p-[var(--space-2)] min-[600px]:p-[var(--space-4)]">
+            <EmptyState
+              icon={emptyState?.icon}
+              title={emptyState?.title || 'No data found'}
+              description={emptyState?.description || 'There are no records to display at this time.'}
+              action={emptyState?.action}
+              size="sm"
+              className="border-0"
+            />
+          </div>
+        )}
+
         {/* Pagination Footer */}
         {pagination && pagination.totalPages > 1 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 border-t border-border-subtle bg-surface-elevated/40 text-xs text-foreground-secondary">
-            <div className="font-medium">
+          <div className="flex flex-col min-[600px]:flex-row items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] border-t border-outline-variant bg-surface-container [font:var(--type-body)] text-on-surface-variant">
+            <div>
               {pagination.totalCount !== undefined ? (
                 <span>
                   Showing{' '}
-                  <strong className="text-foreground font-semibold">
+                  <strong className="font-medium text-on-surface tabular-nums">
                     {Math.min(
                       (pagination.currentPage - 1) * (pagination.pageSize || 10) + 1,
                       pagination.totalCount
                     )}
                   </strong>{' '}
                   to{' '}
-                  <strong className="text-foreground font-semibold">
+                  <strong className="font-medium text-on-surface tabular-nums">
                     {Math.min(
                       pagination.currentPage * (pagination.pageSize || 10),
                       pagination.totalCount
                     )}
                   </strong>{' '}
                   of{' '}
-                  <strong className="text-foreground font-semibold">
+                  <strong className="font-medium text-on-surface tabular-nums">
                     {pagination.totalCount}
                   </strong>{' '}
                   results
                 </span>
               ) : (
                 <span>
-                  Page <strong className="text-foreground font-semibold">{pagination.currentPage}</strong> of{' '}
-                  <strong className="text-foreground font-semibold">{pagination.totalPages}</strong>
+                  Page <strong className="font-medium text-on-surface tabular-nums">{pagination.currentPage}</strong> of{' '}
+                  <strong className="font-medium text-on-surface tabular-nums">{pagination.totalPages}</strong>
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-[var(--space-2)]">
               <Button
-                variant="outline"
+                variant="outlined"
                 size="sm"
-                className="h-8 px-2.5 rounded-lg text-xs"
                 disabled={pagination.currentPage <= 1 || isLoading}
                 onClick={() => pagination.onPageChange(pagination.currentPage - 1)}
-                leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}
+                leftIcon={<Icon name="chevron_left" size="sm" />}
               >
                 Previous
               </Button>
-              <span className="px-2 font-semibold text-foreground">
+              <span className="px-[var(--space-2)] [font:var(--type-label)] text-on-surface tabular-nums">
                 {pagination.currentPage} / {pagination.totalPages}
               </span>
               <Button
-                variant="outline"
+                variant="outlined"
                 size="sm"
-                className="h-8 px-2.5 rounded-lg text-xs"
                 disabled={pagination.currentPage >= pagination.totalPages || isLoading}
                 onClick={() => pagination.onPageChange(pagination.currentPage + 1)}
-                rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
+                rightIcon={<Icon name="chevron_right" size="sm" />}
               >
                 Next
               </Button>

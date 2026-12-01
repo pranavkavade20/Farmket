@@ -7,24 +7,20 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, variant = 'default', ...props }, ref) => {
-    const variantStyles = {
-      default:
-        'border border-border-subtle bg-surface text-foreground shadow-xs',
+    const variantStyles: Record<NonNullable<CardProps['variant']>, string> = {
+      default: 'border border-outline-variant bg-surface text-on-surface',
       interactive:
-        'border border-border-subtle bg-surface text-foreground shadow-xs card-hover cursor-pointer hover:border-brand/40',
-      elevated:
-        'border border-border-subtle bg-surface-elevated text-foreground shadow-md',
-      outline:
-        'border border-border-strong bg-transparent text-foreground',
-      flat:
-        'border border-transparent bg-surface-elevated/60 text-foreground',
+        'border border-outline-variant bg-surface text-on-surface cursor-pointer state focus-ring hover:border-outline',
+      elevated: 'border border-outline-variant bg-surface-container text-on-surface shadow-e1',
+      outline: 'border border-outline bg-transparent text-on-surface',
+      flat: 'border border-transparent bg-surface-container text-on-surface',
     };
 
     return (
       <div
         ref={ref}
         className={cn(
-          'rounded-2xl transition-all duration-200 ease-out',
+          'min-w-0 rounded-[var(--radius-card)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
           variantStyles[variant],
           className
         )}
@@ -39,21 +35,19 @@ const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('flex flex-col space-y-1.5 p-5 sm:p-6', className)}
+      className={cn('flex flex-col gap-[var(--space-1)] p-[var(--space-4)]', className)}
       {...props}
     />
   )
 );
 CardHeader.displayName = 'CardHeader';
 
-const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLHeadingElement>>(
-  ({ className, ...props }, ref) => (
+const CardTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(
+  ({ className, style, ...props }, ref) => (
     <h3
       ref={ref}
-      className={cn(
-        'font-display font-bold leading-none tracking-tight text-foreground',
-        className
-      )}
+      style={{ font: 'var(--type-subtitle)', ...style }}
+      className={cn('text-on-surface', className)}
       {...props}
     />
   )
@@ -61,10 +55,11 @@ const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HT
 CardTitle.displayName = 'CardTitle';
 
 const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(
-  ({ className, ...props }, ref) => (
+  ({ className, style, ...props }, ref) => (
     <p
       ref={ref}
-      className={cn('text-sm font-medium text-foreground-secondary', className)}
+      style={{ font: 'var(--type-body)', ...style }}
+      className={cn('text-on-surface-variant', className)}
       {...props}
     />
   )
@@ -73,7 +68,11 @@ CardDescription.displayName = 'CardDescription';
 
 const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('p-5 sm:p-6 pt-0 sm:pt-0', className)} {...props} />
+    <div
+      ref={ref}
+      className={cn('px-[var(--space-4)] pb-[var(--space-4)]', className)}
+      {...props}
+    />
   )
 );
 CardContent.displayName = 'CardContent';
@@ -82,7 +81,10 @@ const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('flex items-center p-5 sm:p-6 pt-0 sm:pt-0', className)}
+      className={cn(
+        'flex items-center gap-[var(--space-2)] px-[var(--space-4)] pb-[var(--space-4)]',
+        className
+      )}
       {...props}
     />
   )

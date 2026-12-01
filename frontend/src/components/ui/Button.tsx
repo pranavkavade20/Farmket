@@ -1,13 +1,16 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Loader2 } from 'lucide-react';
 
 export type ButtonVariant =
   | 'primary'
+  | 'filled'
   | 'brand'
   | 'secondary'
+  | 'tonal'
   | 'outline'
+  | 'outlined'
   | 'ghost'
+  | 'text'
   | 'danger'
   | 'success'
   | 'link'
@@ -22,6 +25,30 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   fullWidth?: boolean;
 }
 
+const ButtonSpinner = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    className="h-[var(--size-icon-sm)] w-[var(--size-icon-sm)] animate-spin text-current"
+    aria-hidden="true"
+  >
+    <circle
+      cx="12"
+      cy="12"
+      r="9"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      className="opacity-25"
+    />
+    <path
+      d="M21 12a9 9 0 0 0-9-9"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -34,58 +61,77 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       fullWidth = false,
       children,
       disabled,
+      style,
       ...props
     },
     ref
   ) => {
+    const isTextButton = variant === 'ghost' || variant === 'text';
+    const isLink = variant === 'link';
+
     const baseStyles =
-      'inline-flex items-center justify-center font-semibold transition-all duration-200 ease-out focus-ring active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none relative select-none whitespace-nowrap cursor-pointer';
+      'relative inline-flex items-center justify-center rounded-[var(--radius-button)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] select-none whitespace-nowrap cursor-pointer state focus-ring touch-target disabled:pointer-events-none';
+
+    const filledDisabled =
+      'disabled:bg-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:shadow-none';
+    const textDisabled =
+      'disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]';
+    const outlineDisabled =
+      'disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-surface)_12%,transparent)]';
 
     const variants: Record<ButtonVariant, string> = {
-      // Signature Farmket brand emerald primary CTA
-      primary:
-        'bg-brand text-on-brand hover:bg-brand-hover active:bg-brand-active shadow-sm hover:shadow-brand/20 active:translate-y-0 hover:-translate-y-0.5 border border-transparent',
-      // Explicit brand variant synonymous with primary
-      brand:
-        'bg-brand text-on-brand hover:bg-brand-hover active:bg-brand-active shadow-sm hover:shadow-brand/20 active:translate-y-0 hover:-translate-y-0.5 border border-transparent',
-      // Neutral elevated card surface with subtle border
-      secondary:
-        'bg-surface-elevated text-foreground border border-border-strong hover:bg-state-hover hover:border-foreground-secondary/40 shadow-xs active:translate-y-0 hover:-translate-y-0.5',
-      // Clean transparent outline button
-      outline:
-        'bg-transparent text-foreground border border-border-strong hover:bg-state-hover hover:border-foreground-secondary/60 active:translate-y-0 hover:-translate-y-0.5',
-      // Subtle ghost button
-      ghost:
-        'bg-transparent text-foreground-secondary hover:text-foreground hover:bg-state-hover',
-      // High-contrast neutral button (dark in light mode, light in dark mode)
-      neutral:
-        'bg-foreground text-background hover:bg-foreground/90 shadow-sm border border-transparent active:bg-foreground/80',
-      // Destructive action
-      danger:
-        'bg-danger text-white hover:bg-danger/90 active:bg-danger/80 shadow-sm border border-transparent active:translate-y-0 hover:-translate-y-0.5',
-      // Semantic success (maps to brand)
-      success:
-        'bg-brand text-on-brand hover:bg-brand-hover active:bg-brand-active shadow-sm border border-transparent active:translate-y-0 hover:-translate-y-0.5',
-      // Inline text link
-      link:
-        'bg-transparent text-brand hover:underline underline-offset-4 p-0 h-auto font-medium',
+      primary: cn('bg-primary text-on-primary', filledDisabled),
+      filled: cn('bg-primary text-on-primary', filledDisabled),
+      brand: cn('bg-primary text-on-primary', filledDisabled),
+      success: cn('bg-primary text-on-primary', filledDisabled),
+      secondary: cn('bg-secondary-container text-on-secondary-container', filledDisabled),
+      tonal: cn('bg-secondary-container text-on-secondary-container', filledDisabled),
+      outline: cn(
+        'bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)]',
+        outlineDisabled
+      ),
+      outlined: cn(
+        'bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)]',
+        outlineDisabled
+      ),
+      ghost: cn('bg-transparent text-on-surface-variant hover:text-on-surface', textDisabled),
+      text: cn('bg-transparent text-primary', textDisabled),
+      danger: cn('bg-error text-on-error', filledDisabled),
+      neutral: cn('bg-inverse-surface text-inverse-on-surface', filledDisabled),
+      link: cn(
+        'bg-transparent text-link hover:underline underline-offset-4 p-0 min-h-0 h-auto min-w-0 rounded-[var(--radius-xs)]',
+        textDisabled
+      ),
     };
 
-    const sizes = {
-      sm: 'min-h-[36px] py-1.5 px-3 text-xs font-semibold rounded-xl gap-1.5',
-      md: 'min-h-[44px] py-2 px-4.5 text-sm font-semibold rounded-xl gap-2',
-      lg: 'min-h-[48px] py-2.5 px-6 text-base font-semibold rounded-xl gap-2.5',
-      xl: 'min-h-[54px] py-3.5 px-8 text-base font-bold rounded-2xl gap-3',
-      icon: 'h-11 w-11 min-h-[44px] min-w-[44px] p-0 rounded-xl justify-center',
+    const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
+      sm: cn(
+        'min-h-[var(--size-control-h)] min-w-[64px] gap-[var(--space-2)]',
+        isTextButton ? 'px-[var(--space-3)]' : 'px-[var(--space-4)]'
+      ),
+      md: cn(
+        'min-h-[var(--size-control-h)] min-w-[64px] gap-[var(--space-2)]',
+        isTextButton ? 'px-[var(--space-3)]' : 'px-[var(--space-6)]'
+      ),
+      lg: cn(
+        'min-h-[var(--size-search-h)] min-w-[64px] gap-[var(--space-2)]',
+        isTextButton ? 'px-[var(--space-4)]' : 'px-[var(--space-6)]'
+      ),
+      xl: cn(
+        'min-h-[var(--size-search-h)] min-w-[64px] gap-[var(--space-2)]',
+        isTextButton ? 'px-[var(--space-4)]' : 'px-[var(--space-8)]'
+      ),
+      icon: 'h-[var(--size-control-h)] w-[var(--size-control-h)] min-w-[var(--size-control-h)] p-0 rounded-full',
     };
 
     return (
       <button
         ref={ref}
+        style={{ font: 'var(--type-label)', ...style }}
         className={cn(
           baseStyles,
           variants[variant],
-          variant !== 'link' && sizes[size],
+          !isLink && sizes[size],
           fullWidth && 'w-full',
           className
         )}
@@ -95,17 +141,34 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         <span
           className={cn(
-            'inline-flex items-center justify-center gap-2',
+            'inline-flex items-center justify-center gap-[var(--space-2)]',
             isLoading && 'opacity-0'
           )}
         >
-          {leftIcon && <span className="shrink-0" aria-hidden="true">{leftIcon}</span>}
+          {leftIcon && (
+            <span
+              className="shrink-0 inline-flex items-center justify-center [&_svg]:w-[var(--size-icon-sm)] [&_svg]:h-[var(--size-icon-sm)]"
+              aria-hidden="true"
+            >
+              {leftIcon}
+            </span>
+          )}
           {children}
-          {rightIcon && <span className="shrink-0" aria-hidden="true">{rightIcon}</span>}
+          {rightIcon && (
+            <span
+              className="shrink-0 inline-flex items-center justify-center [&_svg]:w-[var(--size-icon-sm)] [&_svg]:h-[var(--size-icon-sm)]"
+              aria-hidden="true"
+            >
+              {rightIcon}
+            </span>
+          )}
         </span>
         {isLoading && (
-          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" role="status">
-            <Loader2 className="h-4 w-4 animate-spin text-current" aria-hidden="true" />
+          <span
+            className="absolute inset-0 inline-flex items-center justify-center pointer-events-none"
+            role="status"
+          >
+            <ButtonSpinner />
             <span className="sr-only">Loading...</span>
           </span>
         )}

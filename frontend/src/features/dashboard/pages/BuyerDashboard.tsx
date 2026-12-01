@@ -1,17 +1,60 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth, authService } from '@/features/auth';
 import { useSEO } from '@/hooks';
-import { Button, OrderStatusBadge, Badge } from '@/components/ui';
-import { ShoppingBag, Clock, ArrowRight, User, Search, CalendarCheck } from 'lucide-react';
-import { motion } from 'framer-motion';
+import {
+  Badge,
+  EmptyState,
+  Icon,
+  OrderStatusBadge,
+  PageHeader,
+  Skeleton,
+  type IconName,
+} from '@/components/ui';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { Order, DashboardStats } from '@/types';
 import { orderService } from '@/features/orders';
 import { useGetReservationsQuery } from '@/features/crops/cropsApi';
-import { toast } from "sonner";
+import { toast } from 'sonner';
+import { cn } from '@/lib/utils/cn';
+
+interface QuickActionItem {
+  to: string;
+  label: string;
+  icon: IconName;
+  toneClass: string;
+}
+
+const BUYER_QUICK_ACTIONS: QuickActionItem[] = [
+  {
+    to: '/dashboard/orders',
+    label: 'Track Orders',
+    icon: 'schedule',
+    toneClass: 'bg-primary-container text-on-primary-container',
+  },
+  {
+    to: '/dashboard/prebookings',
+    label: 'Pre-Bookings',
+    icon: 'event_available',
+    toneClass: 'bg-secondary-container text-on-secondary-container',
+  },
+  {
+    to: '/marketplace',
+    label: 'Discover Farmers',
+    icon: 'search',
+    toneClass: 'bg-warning-container text-warning',
+  },
+  {
+    to: '/dashboard/profile',
+    label: 'Profile Settings',
+    icon: 'person',
+    toneClass: 'bg-surface-variant text-on-surface-variant',
+  },
+];
 
 const BuyerDashboard = () => {
   const { user } = useAuth();
+  const shouldReduceMotion = useReducedMotion();
   useSEO({ title: 'Buyer Dashboard', description: 'Manage your orders.' });
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -20,181 +63,327 @@ const BuyerDashboard = () => {
   const [ordersLoading, setOrdersLoading] = useState(true);
 
   const { data: reservations, isLoading: isReservationsLoading } = useGetReservationsQuery();
-  const activePrebookings = reservations?.filter(
-    (r) => r.reservation_status === 'PENDING' || r.reservation_status === 'CONFIRMED'
-  ) || [];
+  const activePrebookings =
+    reservations?.filter(
+      (r) => r.reservation_status === 'PENDING' || r.reservation_status === 'CONFIRMED'
+    ) || [];
 
   useEffect(() => {
-    authService.getDashboardStats().then(setStats).catch(() => toast.error('Could not load dashboard stats')).finally(() => setStatsLoading(false));
-    orderService.getOrders().then((res) => setRecentOrders(res.results.slice(0, 4))).catch(() => { }).finally(() => setOrdersLoading(false));
+    authService
+      .getDashboardStats()
+      .then(setStats)
+      .catch(() => toast.error('Could not load dashboard stats'))
+      .finally(() => setStatsLoading(false));
+    orderService
+      .getOrders()
+      .then((res) => setRecentOrders(res.results.slice(0, 4)))
+      .catch(() => {})
+      .finally(() => setOrdersLoading(false));
   }, []);
 
-  const fmt = (n: string | number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(typeof n === 'string' ? parseFloat(n) : n);
-  const fmtDate = (s: string) => new Date(s).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  const fmt = (n: string | number) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(typeof n === 'string' ? parseFloat(n) : n);
+  const fmtDate = (s: string) =>
+    new Date(s).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+
+  const motionTransition = (delay = 0) =>
+    shouldReduceMotion
+      ? { duration: 0 }
+      : { duration: 0.24, delay, ease: [0.2, 0, 0, 1] as const };
 
   return (
-    <div className="w-full space-y-8">
+    <div className="w-full space-y-[var(--space-6)] min-[600px]:space-y-[var(--space-8)] min-w-0">
       {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground tracking-tight">
-          Welcome back, <span className="text-brand">{user?.first_name || user?.username}</span> 👋
-        </h1>
-        <p className="text-sm font-medium text-foreground-secondary mt-1">Discover fresh produce and manage your orders seamlessly.</p>
+      <motion.div
+        initial={shouldReduceMotion ? false : { y: 8 }}
+        animate={{ y: 0 }}
+        transition={motionTransition(0)}
+      >
+        <PageHeader
+          title={
+            <>
+              Welcome back, <span className="text-primary">{user?.first_name || user?.username}</span> 👋
+            </>
+          }
+          description="Discover fresh produce and manage your orders seamlessly."
+        />
       </motion.div>
 
       {/* Top Section: Hero + Quick Links */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-[var(--space-4)] min-[600px]:gap-[var(--space-6)]">
         {/* Hero Card */}
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 }}
-          className="lg:col-span-1 rounded-2xl bg-gradient-to-br from-brand to-brand-hover p-8 flex flex-col justify-between text-white shadow-md relative overflow-hidden"
+        <motion.div
+          initial={shouldReduceMotion ? false : { y: 8 }}
+          animate={{ y: 0 }}
+          transition={motionTransition(0.05)}
+          className="min-[840px]:col-span-1 rounded-[var(--radius-card)] bg-primary-container text-on-primary-container border border-outline-variant p-[var(--space-6)] flex flex-col justify-between gap-[var(--space-6)] min-w-0"
         >
-          <div className="absolute top-0 right-0 p-4 opacity-20">
-             <ShoppingBag className="w-32 h-32" />
-          </div>
-          <div className="relative z-10">
-            <h2 className="text-2xl font-display font-bold leading-tight mb-2 max-w-[200px]">
+          <div>
+            <div className="w-[var(--size-avatar)] h-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-primary text-on-primary flex items-center justify-center mb-[var(--space-4)]">
+              <Icon name="shopping_bag" size="sm" />
+            </div>
+            <h2 className="[font:var(--type-headline)] text-on-primary-container mb-[var(--space-2)] m-0">
               Explore Fresh Produce
             </h2>
-            <p className="text-brand-muted text-sm mb-6 max-w-[220px]">
+            <p className="[font:var(--type-body)] text-on-primary-container m-0">
               Browse the marketplace for the best local farm products available today.
             </p>
           </div>
-          <Link to="/marketplace" className="relative z-10 w-fit">
-            <Button variant="secondary" className="bg-white text-brand hover:bg-emerald-50 rounded-xl px-6 font-bold shadow-sm border-0">
-              Go to Marketplace
-            </Button>
+          <Link
+            to="/marketplace"
+            className="relative w-fit inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
+          >
+            <span>Go to Marketplace</span>
+            <Icon name="arrow_forward" size="sm" />
           </Link>
         </motion.div>
 
         {/* Quick Services */}
-        <motion.div 
-          initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }}
-          className="lg:col-span-2 flex flex-col gap-3"
+        <motion.div
+          initial={shouldReduceMotion ? false : { y: 8 }}
+          animate={{ y: 0 }}
+          transition={motionTransition(0.08)}
+          className="min-[840px]:col-span-2 flex flex-col gap-[var(--space-3)] min-w-0"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-foreground">Quick Actions</h3>
+            <h3 className="[font:var(--type-subtitle)] text-on-surface m-0">
+              Quick Actions
+            </h3>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 h-full">
-            <Link to="/dashboard/orders" className="rounded-xl border border-border-subtle bg-surface p-4 sm:p-5 flex flex-col items-center justify-center text-center hover:border-brand transition-colors group shadow-sm">
-               <div className="h-11 w-11 rounded-full bg-brand/10 flex items-center justify-center mb-2.5 group-hover:bg-brand/20 transition-colors">
-                 <Clock className="w-5 h-5 text-brand" />
-               </div>
-               <span className="text-xs sm:text-sm font-semibold text-foreground">Track Orders</span>
-            </Link>
-            <Link to="/dashboard/prebookings" className="rounded-xl border border-border-subtle bg-surface p-4 sm:p-5 flex flex-col items-center justify-center text-center hover:border-brand transition-colors group shadow-sm">
-               <div className="h-11 w-11 rounded-full bg-brand/10 flex items-center justify-center mb-2.5 group-hover:bg-brand/20 transition-colors">
-                 <CalendarCheck className="w-5 h-5 text-brand" />
-               </div>
-               <span className="text-xs sm:text-sm font-semibold text-foreground">Pre-Bookings</span>
-            </Link>
-            <Link to="/marketplace" className="rounded-xl border border-border-subtle bg-surface p-4 sm:p-5 flex flex-col items-center justify-center text-center hover:border-accent-orange transition-colors group shadow-sm">
-               <div className="h-11 w-11 rounded-full bg-accent-orange/10 flex items-center justify-center mb-2.5 group-hover:bg-accent-orange/20 transition-colors">
-                 <Search className="w-5 h-5 text-accent-orange" />
-               </div>
-               <span className="text-xs sm:text-sm font-semibold text-foreground">Discover Farmers</span>
-            </Link>
-            <Link to="/dashboard/profile" className="rounded-xl border border-border-subtle bg-surface p-4 sm:p-5 flex flex-col items-center justify-center text-center hover:border-info transition-colors group shadow-sm">
-               <div className="h-11 w-11 rounded-full bg-info/10 flex items-center justify-center mb-2.5 group-hover:bg-info/20 transition-colors">
-                 <User className="w-5 h-5 text-info" />
-               </div>
-               <span className="text-xs sm:text-sm font-semibold text-foreground">Profile Settings</span>
-            </Link>
+          <div className="grid grid-cols-2 min-[600px]:grid-cols-4 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)] flex-1">
+            {BUYER_QUICK_ACTIONS.map((item) => (
+              <Link
+                key={item.label}
+                to={item.to}
+                className="relative rounded-[var(--radius-card)] border border-outline-variant bg-surface p-[var(--space-4)] min-[600px]:p-[var(--space-5)] flex flex-col items-center justify-center gap-[var(--space-3)] text-center transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:border-outline state focus-ring touch-target min-w-0"
+              >
+                <div
+                  className={cn(
+                    'h-11 w-11 rounded-full flex items-center justify-center shrink-0',
+                    item.toneClass
+                  )}
+                >
+                  <Icon name={item.icon} />
+                </div>
+                <span className="[font:var(--type-label)] text-on-surface">
+                  {item.label}
+                </span>
+              </Link>
+            ))}
           </div>
         </motion.div>
       </div>
 
       {/* Main Grid: Orders & Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-[var(--space-4)] min-[600px]:gap-[var(--space-6)]">
         {/* Recent Orders List */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="lg:col-span-2 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-foreground">Recent Orders</h3>
-            <Link to="/dashboard/orders" className="text-xs font-semibold text-brand hover:underline">View all</Link>
+        <motion.div
+          initial={shouldReduceMotion ? false : { y: 8 }}
+          animate={{ y: 0 }}
+          transition={motionTransition(0.1)}
+          className="min-[840px]:col-span-2 flex flex-col gap-[var(--space-3)] min-w-0"
+        >
+          <div className="flex items-center justify-between gap-[var(--space-2)]">
+            <h3 className="[font:var(--type-subtitle)] text-on-surface m-0">
+              Recent Orders
+            </h3>
+            <Link
+              to="/dashboard/orders"
+              className="relative inline-flex items-center min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target whitespace-nowrap"
+            >
+              View all
+            </Link>
           </div>
-          <div className="rounded-xl bg-surface border border-border-subtle shadow-sm overflow-hidden flex flex-col">
-            <div className="divide-y divide-border-subtle">
-              {ordersLoading ? [1, 2, 3].map(i => <div key={i} className="flex items-center justify-between px-5 py-4"><div className="space-y-2"><div className="h-4 w-32 animate-pulse rounded bg-border-strong" /><div className="h-3 w-20 animate-pulse rounded bg-border-subtle" /></div><div className="h-6 w-20 animate-pulse rounded-full bg-border-strong" /></div>) : recentOrders.length === 0 ? <div className="px-5 py-10 text-center"><p className="text-sm text-foreground-secondary mb-2">No orders yet.</p><Link to="/marketplace" className="text-brand font-semibold text-sm hover:underline">Shop now →</Link></div> : recentOrders.map(order => (
-                <Link to={`/dashboard/orders/${order.id}`} key={order.id} className="group flex items-center justify-between px-5 py-4 hover:bg-state-hover transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-lg bg-background border border-border-subtle flex items-center justify-center text-foreground-secondary group-hover:text-brand transition-colors shadow-sm">
-                      <ShoppingBag className="w-4 h-4" />
+          <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant overflow-hidden flex flex-col">
+            {ordersLoading ? (
+              <div className="divide-y divide-outline-variant">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between gap-[var(--space-4)] px-[var(--space-4)] min-[600px]:px-[var(--space-5)] py-[var(--space-4)] min-h-[var(--size-list-row-tall)]"
+                  >
+                    <div className="flex items-center gap-[var(--space-3)] flex-1 min-w-0">
+                      <Skeleton
+                        rounded="sm"
+                        className="h-[var(--size-avatar)] w-[var(--size-avatar)] shrink-0"
+                      />
+                      <div className="space-y-[var(--space-2)] flex-1 min-w-0">
+                        <Skeleton rounded="sm" className="h-4 w-32" />
+                        <Skeleton rounded="sm" className="h-3 w-20" />
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground group-hover:text-brand transition-colors">{(order as Order & { order_number?: string }).order_number ?? `ORD-${String(order.id).padStart(4, '0')}`}</p>
-                      <p className="text-xs text-foreground-secondary mt-0.5">{fmtDate(order.created_at)}</p>
+                    <Skeleton rounded="chip" className="h-6 w-20 shrink-0" />
+                  </div>
+                ))}
+              </div>
+            ) : recentOrders.length === 0 ? (
+              <EmptyState
+                size="sm"
+                className="border-0 rounded-none"
+                icon={<Icon name="shopping_bag" className="w-10 h-10" />}
+                title="No orders yet."
+                action={
+                  <Link
+                    to="/marketplace"
+                    className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-secondary-container text-on-secondary-container [font:var(--type-label)] state focus-ring touch-target"
+                  >
+                    <span>Shop now</span>
+                    <Icon name="arrow_forward" size="sm" />
+                  </Link>
+                }
+              />
+            ) : (
+              <div className="divide-y divide-outline-variant">
+                {recentOrders.map((order) => (
+                  <Link
+                    to={`/dashboard/orders/${order.id}`}
+                    key={order.id}
+                    className="relative flex items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] min-[600px]:px-[var(--space-5)] py-[var(--space-3)] min-h-[var(--size-list-row-tall)] state focus-ring min-w-0"
+                  >
+                    <div className="flex items-center gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)] min-w-0 flex-1">
+                      <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface-variant shrink-0">
+                        <Icon name="shopping_bag" size="sm" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="[font:var(--type-subtitle)] text-on-surface truncate m-0">
+                          {(order as Order & { order_number?: string }).order_number ??
+                            `ORD-${String(order.id).padStart(4, '0')}`}
+                        </p>
+                        <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5 m-0">
+                          {fmtDate(order.created_at)}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-6">
-                    <div className="hidden sm:block"><OrderStatusBadge status={order.status} /></div>
-                    <span className="text-sm font-bold text-foreground w-20 text-right">{fmt(order.total_amount)}</span>
-                    <ArrowRight className="w-4 h-4 text-border-strong group-hover:text-foreground transition-colors" />
-                  </div>
-                </Link>
-              ))}
-            </div>
+                    <div className="flex items-center gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)] shrink-0">
+                      <div className="hidden min-[600px]:block">
+                        <OrderStatusBadge status={order.status} />
+                      </div>
+                      <span className="[font:var(--type-label)] tabular-nums text-on-surface text-right">
+                        {fmt(order.total_amount)}
+                      </span>
+                      <Icon
+                        name="chevron_right"
+                        size="sm"
+                        className="text-on-surface-variant shrink-0"
+                      />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </motion.div>
 
         {/* Stats Overview */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="flex flex-col gap-3">
-          <h3 className="text-sm font-bold text-foreground">Order Statistics</h3>
-          <div className="flex flex-col gap-4">
+        <motion.div
+          initial={shouldReduceMotion ? false : { y: 8 }}
+          animate={{ y: 0 }}
+          transition={motionTransition(0.12)}
+          className="flex flex-col gap-[var(--space-3)] min-w-0"
+        >
+          <h3 className="[font:var(--type-subtitle)] text-on-surface m-0">
+            Order Statistics
+          </h3>
+          <div className="flex flex-col gap-[var(--space-3)]">
             {[
-              { label: 'Total Orders', value: stats?.total_orders, icon: <ShoppingBag className="w-4 h-4 text-brand" />, loading: statsLoading },
-              { label: 'Pending Orders', value: stats?.pending_orders, icon: <Clock className="w-4 h-4 text-warning" />, loading: statsLoading },
+              {
+                label: 'Total Orders',
+                value: stats?.total_orders,
+                icon: 'shopping_bag' as IconName,
+                toneClass: 'bg-primary-container text-on-primary-container',
+                loading: statsLoading,
+              },
+              {
+                label: 'Pending Orders',
+                value: stats?.pending_orders,
+                icon: 'schedule' as IconName,
+                toneClass: 'bg-warning-container text-warning',
+                loading: statsLoading,
+              },
             ].map((s) => (
-              <div key={s.label} className="rounded-xl bg-surface border border-border-subtle p-5 shadow-sm flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-semibold text-foreground-secondary mb-1">{s.label}</p>
-                  {s.loading ? <div className="h-6 w-16 animate-pulse bg-border-strong rounded-md" /> : <p className="text-xl font-bold text-foreground">{s.value ?? 0}</p>}
+              <div
+                key={s.label}
+                className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-[var(--space-4)] min-[600px]:p-[var(--space-5)] flex items-center justify-between gap-[var(--space-3)] min-w-0"
+              >
+                <div className="min-w-0">
+                  <p className="[font:var(--type-body)] text-on-surface-variant mb-[var(--space-1)] m-0">
+                    {s.label}
+                  </p>
+                  {s.loading ? (
+                    <Skeleton rounded="sm" className="h-7 w-16" />
+                  ) : (
+                    <p className="[font:var(--type-headline)] tabular-nums text-on-surface m-0">
+                      {s.value ?? 0}
+                    </p>
+                  )}
                 </div>
-                <div className="h-10 w-10 rounded-full bg-background flex items-center justify-center border border-border-subtle shadow-sm">
-                  {s.icon}
+                <div
+                  className={cn(
+                    'h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-full flex items-center justify-center shrink-0',
+                    s.toneClass
+                  )}
+                >
+                  <Icon name={s.icon} size="sm" />
                 </div>
               </div>
             ))}
           </div>
 
           {/* Active Pre-Bookings Card */}
-          <div className="rounded-xl bg-surface border border-border-subtle p-5 shadow-sm space-y-3 mt-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-brand/10 text-brand flex items-center justify-center">
-                  <CalendarCheck className="w-4 h-4" />
+          <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-[var(--space-4)] min-[600px]:p-[var(--space-5)] space-y-[var(--space-3)] mt-[var(--space-2)] min-w-0">
+            <div className="flex items-center justify-between gap-[var(--space-2)]">
+              <div className="flex items-center gap-[var(--space-2)] min-w-0">
+                <div className="h-8 w-8 rounded-[var(--radius-sm)] bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+                  <Icon name="event_available" size="sm" />
                 </div>
-                <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">
+                <h4 className="[font:var(--type-label)] text-on-surface truncate m-0">
                   Active Pre-Bookings
                 </h4>
               </div>
-              <Link to="/dashboard/prebookings" className="text-xs font-semibold text-brand hover:underline">
+              <Link
+                to="/dashboard/prebookings"
+                className="relative inline-flex items-center min-h-[var(--size-control-h)] px-[var(--space-2)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target whitespace-nowrap"
+              >
                 View all
               </Link>
             </div>
 
             {isReservationsLoading ? (
-              <div className="h-16 bg-surface-elevated animate-pulse rounded-lg" />
+              <Skeleton rounded="card" className="h-16 w-full" />
             ) : activePrebookings.length === 0 ? (
-              <div className="text-center py-3">
-                <p className="text-xs text-muted">No active pre-bookings</p>
+              <div className="text-center py-[var(--space-3)]">
+                <p className="[font:var(--type-body)] text-on-surface-variant m-0">
+                  No active pre-bookings
+                </p>
                 <Link
                   to="/marketplace?prebookable=true"
-                  className="text-xs font-semibold text-brand hover:underline mt-1 inline-block"
+                  className="relative inline-flex items-center gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target mt-[var(--space-1)]"
                 >
-                  Pre-book fresh harvests →
+                  <span>Pre-book fresh harvests</span>
+                  <Icon name="arrow_forward" size="sm" />
                 </Link>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-[var(--space-2)]">
                 {activePrebookings.slice(0, 3).map((res) => (
                   <Link
                     key={res.id}
                     to="/dashboard/prebookings"
-                    className="p-2.5 rounded-lg bg-surface-elevated/40 border border-border-subtle flex items-center justify-between hover:border-brand transition-colors block text-xs"
+                    className="relative p-[var(--space-3)] rounded-[var(--radius-sm)] bg-surface-container border border-outline-variant flex items-center justify-between gap-[var(--space-2)] hover:border-outline state focus-ring min-w-0"
                   >
-                    <div className="min-w-0 pr-2">
-                      <p className="font-bold text-foreground truncate">{res.crop_name}</p>
-                      <p className="text-[11px] text-muted truncate">
+                    <div className="min-w-0 pr-[var(--space-2)]">
+                      <p className="[font:var(--type-label)] text-on-surface truncate m-0">
+                        {res.crop_name}
+                      </p>
+                      <p className="[font:var(--type-caption)] text-on-surface-variant truncate m-0">
                         {res.quantity_reserved} {res.unit || 'units'} • {res.farmer_name || 'Farmer'}
                       </p>
                     </div>

@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X } from 'lucide-react';
+import React, { useCallback, useEffect, useId, useRef } from 'react';
 import { cn } from '@/lib/utils/cn';
+import { IconButton } from './IconButton';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -11,14 +10,15 @@ export interface ModalProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  variant?: 'dialog' | 'sheet';
   showCloseButton?: boolean;
   className?: string;
   closeOnBackdropClick?: boolean;
 }
 
-const sizeClasses = {
-  sm: 'max-w-md',
-  md: 'max-w-lg',
+const sizeClasses: Record<NonNullable<ModalProps['size']>, string> = {
+  sm: 'max-w-[440px]',
+  md: 'max-w-[560px]',
   lg: 'max-w-2xl',
   xl: 'max-w-4xl',
   full: 'max-w-6xl',
@@ -32,14 +32,16 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   footer,
   size = 'md',
+  variant = 'dialog',
   showCloseButton = true,
   className,
   closeOnBackdropClick = true,
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedElement = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
-  // Keyboard navigation & accessibility
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -47,10 +49,9 @@ export const Modal: React.FC<ModalProps> = ({
         return;
       }
 
-      // Basic focus trapping
       if (e.key === 'Tab' && modalRef.current) {
         const focusableElements = modalRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
         );
         if (focusableElements.length === 0) return;
 
@@ -70,162 +71,182 @@ export const Modal: React.FC<ModalProps> = ({
   );
 
   useEffect(() => {
-    if (isOpen) {
-      previouslyFocusedElement.current = document.activeElement as HTMLElement | null;
-      document.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
+    if (!isOpen) return;
 
-      // Focus first focusable element or modal container
-      setTimeout(() => {
-        if (modalRef.current) {
-          const firstFocusable = modalRef.current.querySelector<HTMLElement>(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-          );
-          if (firstFocusable) {
-            firstFocusable.focus();
-          } else {
-            modalRef.current.focus();
-          }
-        }
-      }, 50);
-    } else {
-      document.body.style.overflow = '';
-      if (previouslyFocusedElement.current) {
-        previouslyFocusedElement.current.focus();
+    previouslyFocusedElement.current = document.activeElement as HTMLElement | null;
+    document.addEventListener('keydown', handleKeyDown);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const timer = window.setTimeout(() => {
+      if (!modalRef.current) return;
+      const firstFocusable = modalRef.current.querySelector<HTMLElement>(
+        'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      );
+      if (firstFocusable) {
+        firstFocusable.focus();
+      } else {
+        modalRef.current.focus();
       }
-    }
+    }, 30);
 
     return () => {
+      window.clearTimeout(timer);
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
+      document.body.style.overflow = prevOverflow;
+      previouslyFocusedElement.current?.focus();
     };
   }, [isOpen, handleKeyDown]);
 
-  const titleId = title ? 'modal-dialog-title' : undefined;
-  const descriptionId = description ? 'modal-dialog-description' : undefined;
+  if (!isOpen) return null;
+
+  const isSheet = variant === 'sheet';
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          aria-describedby={descriptionId}
-        >
-          {/* Backdrop with smooth blur */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm"
-            onClick={closeOnBackdropClick ? onClose : undefined}
-          />
-
-          {/* Dialog / Bottom Sheet on mobile */}
-          <motion.div
-            ref={modalRef}
-            tabIndex={-1}
-            initial={{ opacity: 0, scale: 0.96, y: 24 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 24 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className={cn(
-              'relative z-10 w-full rounded-t-3xl sm:rounded-3xl bg-surface border border-border-subtle shadow-2xl overflow-hidden max-h-[92vh] sm:max-h-[85vh] flex flex-col focus:outline-none',
-              sizeClasses[size],
-              className
-            )}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Mobile Sheet Drag Indicator */}
-            <div className="w-12 h-1.5 rounded-full bg-border-strong/60 mx-auto mt-2.5 mb-1 sm:hidden shrink-0" />
-
-            {/* Header */}
-            {(title || showCloseButton) && (
-              <div className="flex items-start justify-between p-5 sm:p-6 border-b border-border-subtle shrink-0">
-                <div className="min-w-0 pr-4">
-                  {title && (
-                    <h2
-                      id={titleId}
-                      className="text-xl sm:text-2xl font-display font-bold text-foreground tracking-tight truncate"
-                    >
-                      {title}
-                    </h2>
-                  )}
-                  {description && (
-                    <p
-                      id={descriptionId}
-                      className="text-xs sm:text-sm text-foreground-secondary mt-1 font-medium leading-relaxed"
-                    >
-                      {description}
-                    </p>
-                  )}
-                </div>
-                {showCloseButton && (
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="p-2 -mr-2 -mt-1 rounded-full text-foreground-secondary hover:text-foreground hover:bg-state-hover transition-colors focus-ring shrink-0 cursor-pointer"
-                    aria-label="Close dialog"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Content Body */}
-            <div className="p-5 sm:p-6 overflow-y-auto custom-scrollbar flex-1">
-              {children}
-            </div>
-
-            {/* Footer */}
-            {footer && (
-              <div className="p-4 sm:p-6 border-t border-border-subtle bg-surface-elevated/70 flex flex-wrap items-center justify-end gap-3 shrink-0">
-                {footer}
-              </div>
-            )}
-          </motion.div>
-        </div>
+    <div
+      className={cn(
+        'fixed inset-0 z-50 flex justify-center',
+        isSheet
+          ? 'items-end p-0 min-[600px]:items-center min-[600px]:p-6'
+          : 'items-end min-[600px]:items-center p-0 min-[600px]:p-6'
       )}
-    </AnimatePresence>
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
+      aria-describedby={description ? descriptionId : undefined}
+    >
+      {/* Scrim Backdrop */}
+      <div
+        className="fixed inset-0 bg-scrim transition-opacity duration-[var(--motion-base)] ease-[var(--ease-decelerate)]"
+        onClick={closeOnBackdropClick ? onClose : undefined}
+        aria-hidden="true"
+      />
+
+      {/* Dialog / Bottom Sheet Surface Container */}
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className={cn(
+          'relative z-10 w-full bg-surface-container text-on-surface border border-outline-variant shadow-e3 overflow-hidden flex flex-col max-h-[90dvh] focus:outline-none',
+          'rounded-t-[var(--radius-sheet)] min-[600px]:rounded-[var(--radius-dialog)]',
+          sizeClasses[size],
+          className
+        )}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Bottom Sheet Drag Handle (<600px or explicit sheet) */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            'w-8 h-1 rounded-full bg-[color-mix(in_srgb,var(--color-on-surface-variant)_40%,transparent)] mx-auto mt-[var(--space-4)] shrink-0',
+            !isSheet && 'min-[600px]:hidden'
+          )}
+        />
+
+        {/* Header */}
+        {(title || description || showCloseButton) && (
+          <div className="flex items-start justify-between gap-[var(--space-4)] px-[var(--space-6)] pt-[var(--space-5)] pb-[var(--space-3)] shrink-0">
+            <div className="min-w-0 flex-1">
+              {title && (
+                <h2
+                  id={titleId}
+                  style={{ font: 'var(--type-headline)' }}
+                  className="text-on-surface break-words"
+                >
+                  {title}
+                </h2>
+              )}
+              {description && (
+                <p
+                  id={descriptionId}
+                  style={{ font: 'var(--type-body)' }}
+                  className="text-on-surface-variant mt-1"
+                >
+                  {description}
+                </p>
+              )}
+            </div>
+            {showCloseButton && (
+              <IconButton
+                icon="close"
+                label="Close dialog"
+                onClick={onClose}
+                className="-mr-2 -mt-1 shrink-0"
+              />
+            )}
+          </div>
+        )}
+
+        {/* Content Body */}
+        <div className="px-[var(--space-6)] py-[var(--space-3)] overflow-y-auto custom-scrollbar flex-1">
+          {children}
+        </div>
+
+        {/* Footer Actions */}
+        {footer && (
+          <div className="px-[var(--space-6)] pb-[var(--space-6)] pt-[var(--space-3)] flex flex-wrap items-center justify-end gap-[var(--space-2)] shrink-0">
+            {footer}
+          </div>
+        )}
+      </div>
+    </div>
   );
 };
+
+export type SheetProps = Omit<ModalProps, 'variant'>;
+
+export const Sheet: React.FC<SheetProps> = (props) => (
+  <Modal {...props} variant="sheet" />
+);
 
 export const ModalHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   className,
   ...props
 }) => (
   <div
-    className={cn('flex flex-col space-y-1.5 p-5 sm:p-6 border-b border-border-subtle shrink-0', className)}
+    className={cn(
+      'flex flex-col gap-[var(--space-1)] px-[var(--space-6)] pt-[var(--space-6)] pb-[var(--space-3)] shrink-0',
+      className
+    )}
     {...props}
   />
 );
 
 export const ModalTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({
   className,
+  style,
   ...props
 }) => (
   <h2
-    className={cn('text-xl sm:text-2xl font-display font-bold text-foreground leading-none tracking-tight', className)}
+    style={{ font: 'var(--type-headline)', ...style }}
+    className={cn('text-on-surface', className)}
     {...props}
   />
 );
 
 export const ModalDescription: React.FC<React.HTMLAttributes<HTMLParagraphElement>> = ({
   className,
+  style,
   ...props
 }) => (
-  <p className={cn('text-sm text-foreground-secondary font-medium leading-relaxed', className)} {...props} />
+  <p
+    style={{ font: 'var(--type-body)', ...style }}
+    className={cn('text-on-surface-variant', className)}
+    {...props}
+  />
 );
 
 export const ModalContent: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   className,
   ...props
 }) => (
-  <div className={cn('p-5 sm:p-6 overflow-y-auto custom-scrollbar flex-1', className)} {...props} />
+  <div
+    className={cn(
+      'px-[var(--space-6)] py-[var(--space-3)] overflow-y-auto custom-scrollbar flex-1',
+      className
+    )}
+    {...props}
+  />
 );
 
 export const ModalFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
@@ -234,7 +255,7 @@ export const ModalFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
   <div
     className={cn(
-      'p-4 sm:p-6 border-t border-border-subtle bg-surface-elevated/70 flex flex-wrap items-center justify-end gap-3 shrink-0',
+      'px-[var(--space-6)] pb-[var(--space-6)] pt-[var(--space-3)] flex flex-wrap items-center justify-end gap-[var(--space-2)] shrink-0',
       className
     )}
     {...props}

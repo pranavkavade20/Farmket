@@ -1,18 +1,18 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { cn } from '@/lib/utils/cn';
 
-export interface SwitchProps {
+export interface SwitchProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'> {
   checked?: boolean;
   onChange?: (checked: boolean) => void;
   label?: React.ReactNode;
   description?: React.ReactNode;
-  disabled?: boolean;
-  className?: string;
-  id?: string;
 }
 
 export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
-  ({ checked = false, onChange, label, description, disabled, className, id }, ref) => {
+  ({ checked = false, onChange, label, description, disabled = false, className, id, type = 'button', ...props }, ref) => {
+    const generatedId = useId();
+    const switchId = id ?? generatedId;
+
     const handleClick = () => {
       if (!disabled) {
         onChange?.(!checked);
@@ -20,39 +20,77 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
     };
 
     return (
-      <div className={cn('flex items-center justify-between gap-4', className)}>
+      <div className={cn('flex items-center justify-between gap-[var(--space-4)] text-left', className)}>
         {(label || description) && (
-          <div className="flex flex-col">
+          <label
+            htmlFor={switchId}
+            className={cn(
+              'flex flex-col min-w-0 select-none',
+              disabled ? 'cursor-not-allowed' : 'cursor-pointer'
+            )}
+          >
             {label && (
-              <span className="text-sm font-semibold text-foreground leading-tight">
+              <span
+                style={{ font: 'var(--type-label)' }}
+                className={cn(
+                  disabled
+                    ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
+                    : 'text-on-surface'
+                )}
+              >
                 {label}
               </span>
             )}
             {description && (
-              <span className="text-xs text-foreground-secondary mt-0.5">
+              <span
+                style={{ font: 'var(--type-caption)' }}
+                className={cn(
+                  'mt-0.5',
+                  disabled
+                    ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
+                    : 'text-on-surface-variant'
+                )}
+              >
                 {description}
               </span>
             )}
-          </div>
+          </label>
         )}
+
         <button
           ref={ref}
-          id={id}
-          type="button"
+          id={switchId}
+          type={type}
           role="switch"
           aria-checked={checked}
           disabled={disabled}
           onClick={handleClick}
           className={cn(
-            'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-ring',
-            checked ? 'bg-brand' : 'bg-border-strong',
-            disabled && 'opacity-50 cursor-not-allowed'
+            'group relative inline-flex items-center shrink-0 h-8 w-[52px] rounded-full border-2 transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus-ring touch-target',
+            disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+            disabled
+              ? checked
+                ? 'bg-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] border-transparent'
+                : 'bg-[color-mix(in_srgb,var(--color-surface-variant)_12%,transparent)] border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)]'
+              : checked
+              ? 'bg-primary border-primary'
+              : 'bg-surface-variant border-outline'
           )}
+          {...props}
         >
+          {/* Thumb (16px off -> 24px on, symmetrical inset inside 52x32 track) */}
           <span
+            aria-hidden="true"
             className={cn(
-              'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out',
-              checked ? 'translate-x-5' : 'translate-x-0'
+              'pointer-events-none inline-block rounded-full transition-all duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
+              checked ? 'h-6 w-6 translate-x-[22px]' : 'h-4 w-4 translate-x-[6px]',
+              disabled
+                ? checked
+                  ? 'bg-surface'
+                  : 'bg-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
+                : checked
+                ? 'bg-on-primary'
+                : 'bg-outline group-hover:bg-on-surface-variant'
             )}
           />
         </button>

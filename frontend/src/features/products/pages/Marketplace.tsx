@@ -1,30 +1,21 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSEO } from '@/hooks';
 import { ProductCard, productService } from '@/features/products';
 import {
-  ProductCardSkeleton,
-  Button,
-  Container,
-  Checkbox,
-  EmptyState,
   Badge,
+  Button,
+  Checkbox,
+  Container,
+  EmptyState,
+  Icon,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+  Modal,
+  ProductCardSkeleton,
 } from '@/components/ui';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Search,
-  X,
-  ChevronDown,
-  Check,
-  RotateCcw,
-  Sparkles,
-  ChevronLeft,
-  ChevronRight,
-  SlidersHorizontal,
-  Layers,
-  Clock,
-  Leaf,
-} from 'lucide-react';
 import type { Product, Category } from '@/types';
 import { useCart } from '@/features/buyer';
 import { useAuth } from '@/features/auth';
@@ -75,44 +66,46 @@ const FilterSidebar = ({
   activeFilterCount,
   clearFilters,
 }: FilterSidebarProps) => (
-  <div className={cn('flex flex-col gap-6', className)}>
+  <div className={cn('flex flex-col gap-[var(--space-6)]', className)}>
     {/* Categories Filter */}
     <div>
-      <div className="flex items-center justify-between mb-3 px-1">
-        <h3 className="text-xs font-bold text-foreground-secondary uppercase tracking-wider">
+      <div className="flex items-center justify-between mb-[var(--space-3)] px-[var(--space-1)]">
+        <h3 className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider m-0">
           Categories
         </h3>
         {selectedCategory && (
           <button
             type="button"
             onClick={() => setSelectedCategory('')}
-            className="text-[11px] font-semibold text-brand hover:underline cursor-pointer"
+            className="[font:var(--type-caption)] font-medium text-primary hover:underline rounded-[var(--radius-xs)] focus-ring cursor-pointer"
           >
             Reset
           </button>
         )}
       </div>
 
-      <div className="space-y-1 flex flex-col">
+      <div className="space-y-[var(--space-1)] flex flex-col">
         <button
           type="button"
           onClick={() => setSelectedCategory('')}
           className={cn(
-            'flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-left cursor-pointer',
+            'relative flex items-center gap-[var(--space-3)] min-h-[var(--size-control-h)] px-[var(--space-3)] py-[var(--space-2)] rounded-[var(--radius-button)] [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] text-left state focus-ring cursor-pointer',
             !selectedCategory
-              ? 'bg-brand text-on-brand shadow-xs'
-              : 'text-foreground-secondary hover:text-foreground hover:bg-state-hover'
+              ? 'bg-secondary-container text-on-secondary-container'
+              : 'text-on-surface-variant hover:text-on-surface'
           )}
         >
           <div
             className={cn(
-              'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-sm transition-colors',
-              !selectedCategory ? 'bg-white/20 text-white' : 'bg-surface-elevated text-brand'
+              'w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 transition-colors',
+              !selectedCategory
+                ? 'bg-primary text-on-primary'
+                : 'bg-surface-container text-on-surface-variant'
             )}
           >
-            <Layers className="h-4 w-4" />
+            <Icon name="layers" size="sm" />
           </div>
-          <span className="truncate">All Categories</span>
+          <span className="truncate flex-1">All Categories</span>
         </button>
 
         {categories.map((cat) => {
@@ -123,16 +116,18 @@ const FilterSidebar = ({
               type="button"
               onClick={() => setSelectedCategory(cat.slug)}
               className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-left cursor-pointer',
+                'relative flex items-center gap-[var(--space-3)] min-h-[var(--size-control-h)] px-[var(--space-3)] py-[var(--space-2)] rounded-[var(--radius-button)] [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] text-left state focus-ring cursor-pointer',
                 isSelected
-                  ? 'bg-brand text-on-brand shadow-xs'
-                  : 'text-foreground-secondary hover:text-foreground hover:bg-state-hover'
+                  ? 'bg-secondary-container text-on-secondary-container'
+                  : 'text-on-surface-variant hover:text-on-surface'
               )}
             >
               <div
                 className={cn(
-                  'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 overflow-hidden text-xs font-bold transition-colors',
-                  isSelected ? 'bg-white/20 text-white' : 'bg-surface-elevated text-foreground-secondary'
+                  'w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 overflow-hidden [font:var(--type-caption)] font-medium transition-colors',
+                  isSelected
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-container text-on-surface-variant'
                 )}
               >
                 {cat.image ? (
@@ -145,8 +140,10 @@ const FilterSidebar = ({
               {typeof cat.product_count === 'number' && (
                 <span
                   className={cn(
-                    'text-[10px] font-bold px-1.5 py-0.5 rounded-full',
-                    isSelected ? 'bg-white/20 text-white' : 'bg-surface-elevated text-muted'
+                    '[font:var(--type-caption)] px-[var(--space-2)] py-0.5 rounded-[var(--radius-chip)] shrink-0',
+                    isSelected
+                      ? 'bg-surface text-on-surface'
+                      : 'bg-surface-container text-on-surface-variant'
                   )}
                 >
                   {cat.product_count}
@@ -159,9 +156,9 @@ const FilterSidebar = ({
     </div>
 
     {/* Quality & Certification */}
-    <div className="pt-4 border-t border-border-subtle px-1 space-y-3">
-      <h3 className="text-xs font-bold text-foreground-secondary mb-1 uppercase tracking-wider">
-        Harvest & Standards
+    <div className="pt-[var(--space-4)] border-t border-outline-variant px-[var(--space-1)] space-y-[var(--space-3)]">
+      <h3 className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider m-0">
+        Harvest &amp; Standards
       </h3>
       <Checkbox
         id="prebook-filter"
@@ -181,15 +178,15 @@ const FilterSidebar = ({
 
     {/* Clear all active filters */}
     {activeFilterCount > 0 && (
-      <div className="pt-2">
+      <div className="pt-[var(--space-2)]">
         <Button
+          type="button"
           variant="outline"
           size="sm"
           fullWidth
           onClick={clearFilters}
-          className="gap-2 font-bold"
+          leftIcon={<Icon name="refresh" size="sm" />}
         >
-          <RotateCcw className="h-3.5 w-3.5" />
           Reset All Filters ({activeFilterCount})
         </Button>
       </div>
@@ -224,25 +221,10 @@ const Marketplace = () => {
   const [page, setPage] = useState(1);
 
   const [showMobileFilters, setShowMobileFilters] = useState(false);
-  const [isSortOpen, setIsSortOpen] = useState(false);
   const [total, setTotal] = useState(0);
-  const sortDropdownRef = useRef<HTMLDivElement>(null);
 
   const pageSize = 12;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-
-  // Close sort popover on click outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (sortDropdownRef.current && !sortDropdownRef.current.contains(event.target as Node)) {
-        setIsSortOpen(false);
-      }
-    };
-    if (isSortOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isSortOpen]);
 
   // Load Categories on mount
   useEffect(() => {
@@ -324,7 +306,6 @@ const Marketplace = () => {
   const handleSortChange = (opt: SortOption) => {
     setPage(1);
     setSortBy(opt);
-    setIsSortOpen(false);
   };
 
   const clearFilters = () => {
@@ -356,23 +337,21 @@ const Marketplace = () => {
   );
 
   return (
-    <Container className="py-6 sm:py-8 min-h-screen flex flex-col gap-6">
+    <Container className="py-[var(--space-6)] min-[600px]:py-[var(--space-8)] min-h-dvh flex flex-col gap-[var(--space-6)]">
       {/* Discovery Hero & Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-border-subtle">
-        <div className="space-y-1.5 max-w-2xl">
-          <div className="flex items-center gap-2">
-            <Badge
-              variant="brand"
-              size="sm"
-              icon={<Sparkles className="w-3.5 h-3.5 stroke-[2.2]" />}
-            >
-              Direct Farm Marketplace
-            </Badge>
-          </div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-display font-bold text-foreground tracking-tight">
+      <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-end justify-between gap-[var(--space-4)] pb-[var(--space-4)] border-b border-outline-variant min-w-0">
+        <div className="space-y-[var(--space-2)] max-w-2xl min-w-0">
+          <Badge
+            variant="brand"
+            size="md"
+            icon={<Icon name="auto_awesome" size="sm" />}
+          >
+            Direct Farm Marketplace
+          </Badge>
+          <h1 className="[font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface m-0">
             Explore Fresh Harvests
           </h1>
-          <p className="text-xs sm:text-sm font-medium text-foreground-secondary">
+          <p className="[font:var(--type-body)] text-on-surface-variant m-0">
             {isLoading
               ? 'Loading farm harvest catalog...'
               : `Discovered ${total} harvest${total !== 1 ? 's' : ''} available directly from farmers`}
@@ -380,10 +359,13 @@ const Marketplace = () => {
         </div>
 
         {/* Global Search & Action Controls */}
-        <div className="flex items-center gap-2.5 w-full md:w-auto">
-          {/* Search Bar */}
-          <div className="relative flex-1 md:w-72 sm:md:w-80">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none" />
+        <div className="flex flex-wrap min-[600px]:flex-nowrap items-center gap-[var(--space-3)] w-full min-[840px]:w-auto">
+          {/* Google Material Search Pill */}
+          <div className="relative flex-1 min-w-0 min-[840px]:w-80">
+            <Icon
+              name="search"
+              className="absolute left-[var(--space-4)] top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+            />
             <input
               type="text"
               placeholder="Search produce, farmer, crop..."
@@ -392,89 +374,66 @@ const Marketplace = () => {
                 setPage(1);
                 setSearch(e.target.value);
               }}
-              className="w-full h-11 rounded-xl border border-border-strong bg-surface py-2 pl-10 pr-9 text-xs sm:text-sm font-medium shadow-xs text-foreground placeholder:text-muted/70 transition-all focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
+              className="w-full h-[var(--size-search-h)] rounded-[var(--radius-search)] border border-outline-variant bg-surface-variant pl-11 pr-10 [font:var(--type-body)] text-on-surface placeholder:text-on-surface-variant transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus:bg-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
             {search && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch('');
-                  setPage(1);
-                }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-foreground transition-colors cursor-pointer"
-                aria-label="Clear search"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+              <div className="absolute right-[var(--space-2)] top-1/2 -translate-y-1/2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setPage(1);
+                  }}
+                  className="relative h-8 w-8 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface state focus-ring cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <Icon name="close" size="sm" />
+                </button>
+              </div>
             )}
           </div>
 
-          {/* Sort Dropdown */}
-          <div className="relative hidden sm:block" ref={sortDropdownRef}>
-            <button
-              type="button"
-              onClick={() => setIsSortOpen((prev) => !prev)}
-              aria-haspopup="listbox"
-              aria-expanded={isSortOpen}
-              className="flex items-center justify-between gap-2 h-11 min-w-[170px] rounded-xl border border-border-strong bg-surface px-3.5 text-xs sm:text-sm font-semibold shadow-xs transition-all hover:bg-state-hover focus-ring cursor-pointer"
-            >
-              <span className="truncate">{selectedSortLabel}</span>
-              <ChevronDown
-                className={cn(
-                  'h-4 w-4 text-foreground-secondary transition-transform duration-200 shrink-0',
-                  isSortOpen && 'rotate-180 text-brand'
-                )}
-              />
-            </button>
-
-            <AnimatePresence>
-              {isSortOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                  transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                  role="listbox"
-                  className="absolute right-0 mt-2 w-52 rounded-2xl bg-surface p-1.5 shadow-xl border border-border-strong z-50 overflow-hidden origin-top-right"
+          {/* Sort Menu (>= 600px) */}
+          <div className="hidden min-[600px]:block shrink-0">
+            <Menu>
+              <MenuTrigger>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  rightIcon={<Icon name="expand_more" size="sm" />}
+                  className="min-w-[180px] justify-between"
                 >
-                  {SORT_OPTIONS.map((option) => {
-                    const isSelected = sortBy === option.value;
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => handleSortChange(option.value)}
-                        className={cn(
-                          'w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer',
-                          isSelected
-                            ? 'bg-brand/10 text-brand font-bold'
-                            : 'text-foreground hover:bg-state-hover'
-                        )}
-                      >
-                        <span>{option.label}</span>
-                        {isSelected && <Check className="h-3.5 w-3.5 text-brand" />}
-                      </button>
-                    );
-                  })}
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  <span className="truncate">{selectedSortLabel}</span>
+                </Button>
+              </MenuTrigger>
+              <MenuContent align="end">
+                {SORT_OPTIONS.map((option) => (
+                  <MenuItem
+                    key={option.value}
+                    selected={sortBy === option.value}
+                    icon={sortBy === option.value ? 'check' : undefined}
+                    onClick={() => handleSortChange(option.value)}
+                  >
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </MenuContent>
+            </Menu>
           </div>
 
-          {/* Mobile Filter Toggle */}
+          {/* Mobile/Medium Filter Sheet Toggle (< 840px) */}
           <Button
             type="button"
             variant="outline"
-            size="md"
-            className="lg:hidden h-11 px-3 gap-1.5 font-bold"
+            size="lg"
+            className="min-[840px]:hidden shrink-0"
+            leftIcon={<Icon name="tune" size="sm" />}
             onClick={() => setShowMobileFilters(true)}
           >
-            <SlidersHorizontal className="h-4 w-4" />
-            <span className="text-xs">Filters</span>
+            <span>Filters</span>
             {activeFilterCount > 0 && (
-              <span className="h-4 min-w-[16px] px-1 rounded-full bg-brand text-on-brand text-[10px] font-bold flex items-center justify-center">
+              <span className="inline-flex items-center justify-center h-[18px] min-w-[18px] px-1 rounded-full bg-primary text-on-primary [font:var(--type-caption)] font-medium">
                 {activeFilterCount}
               </span>
             )}
@@ -482,52 +441,61 @@ const Marketplace = () => {
         </div>
       </div>
 
-      {/* Horizontal Category & Quick-Chips Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+      {/* Horizontal M3 Filter Chips Bar */}
+      <div className="flex items-center gap-[var(--space-2)] overflow-x-auto pb-[var(--space-1)] custom-scrollbar">
         <button
           type="button"
           onClick={() => handleCategoryChange('')}
           className={cn(
-            'px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer shrink-0 border',
+            'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] [font:var(--type-label)] whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring cursor-pointer',
             !selectedCategory
-              ? 'bg-brand text-on-brand border-brand shadow-xs font-bold'
-              : 'border-border-subtle bg-surface text-foreground-secondary hover:text-foreground hover:border-border-strong'
+              ? 'bg-secondary-container text-on-secondary-container border-transparent'
+              : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
           )}
         >
-          All Produce
+          {!selectedCategory && <Icon name="check" size="sm" />}
+          <span>All Produce</span>
         </button>
 
-        {/* Pre-bookable Quick Filter Pill */}
+        {/* Pre-bookable Quick Filter Chip */}
         <button
           type="button"
           onClick={() => handlePrebookChange(!prebookOnly)}
           className={cn(
-            'px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer shrink-0 border flex items-center gap-1.5',
+            'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] [font:var(--type-label)] whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring cursor-pointer',
             prebookOnly
-              ? 'bg-brand text-on-brand border-brand shadow-xs font-bold'
-              : 'border-border-subtle bg-surface text-foreground-secondary hover:text-foreground hover:border-border-strong'
+              ? 'bg-secondary-container text-on-secondary-container border-transparent'
+              : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
           )}
         >
-          <Clock className="w-3.5 h-3.5 text-warning" />
+          <Icon
+            name={prebookOnly ? 'check' : 'schedule'}
+            size="sm"
+            className={prebookOnly ? undefined : 'text-warning'}
+          />
           <span>Pre-Bookable Harvests</span>
         </button>
 
-        {/* Organic Quick Filter Pill */}
+        {/* Organic Quick Filter Chip */}
         <button
           type="button"
           onClick={() => handleOrganicChange(!organicOnly)}
           className={cn(
-            'px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer shrink-0 border flex items-center gap-1.5',
+            'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] [font:var(--type-label)] whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring cursor-pointer',
             organicOnly
-              ? 'bg-brand text-on-brand border-brand shadow-xs font-bold'
-              : 'border-border-subtle bg-surface text-foreground-secondary hover:text-foreground hover:border-border-strong'
+              ? 'bg-secondary-container text-on-secondary-container border-transparent'
+              : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
           )}
         >
-          <Leaf className="w-3.5 h-3.5 text-brand" />
+          <Icon
+            name={organicOnly ? 'check' : 'eco'}
+            size="sm"
+            className={organicOnly ? undefined : 'text-primary'}
+          />
           <span>Organic</span>
         </button>
 
-        <div className="h-4 w-px bg-border-strong shrink-0 mx-1" />
+        <div className="h-4 w-px bg-outline-variant shrink-0 mx-[var(--space-1)]" />
 
         {categories.map((cat) => {
           const isSelected = selectedCategory === cat.slug;
@@ -537,18 +505,21 @@ const Marketplace = () => {
               type="button"
               onClick={() => handleCategoryChange(cat.slug)}
               className={cn(
-                'px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer shrink-0 border flex items-center gap-1.5',
+                'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] [font:var(--type-label)] whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring cursor-pointer',
                 isSelected
-                  ? 'bg-brand text-on-brand border-brand shadow-xs font-bold'
-                  : 'border-border-subtle bg-surface text-foreground-secondary hover:text-foreground hover:border-border-strong'
+                  ? 'bg-secondary-container text-on-secondary-container border-transparent'
+                  : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
               )}
             >
+              {isSelected && <Icon name="check" size="sm" />}
               <span>{cat.name}</span>
               {typeof cat.product_count === 'number' && (
                 <span
                   className={cn(
-                    'text-[10px] px-1.5 py-0.2 rounded-full font-bold',
-                    isSelected ? 'bg-white/20 text-white' : 'bg-surface-elevated text-muted'
+                    '[font:var(--type-caption)] px-[var(--space-1)] rounded-[var(--radius-xs)]',
+                    isSelected
+                      ? 'bg-surface text-on-surface'
+                      : 'bg-surface-container text-on-surface-variant'
                   )}
                 >
                   {cat.product_count}
@@ -560,10 +531,10 @@ const Marketplace = () => {
       </div>
 
       {/* Main Catalog View: Sidebar + Grid */}
-      <div className="flex flex-col lg:flex-row gap-8 items-start flex-1 min-h-[500px]">
-        {/* Desktop Sticky Filter Sidebar */}
-        <aside className="hidden lg:block w-64 shrink-0 sticky top-24">
-          <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-xs">
+      <div className="flex flex-col min-[840px]:flex-row gap-[var(--space-6)] items-start flex-1 min-h-[500px] min-w-0">
+        {/* Desktop Sticky Filter Sidebar (>= 840px) */}
+        <aside className="hidden min-[840px]:block w-64 shrink-0 sticky top-24">
+          <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-[var(--space-4)]">
             <FilterSidebar
               categories={categories}
               selectedCategory={selectedCategory}
@@ -578,119 +549,89 @@ const Marketplace = () => {
           </div>
         </aside>
 
-        {/* Mobile Filter Drawer */}
-        <AnimatePresence>
-          {showMobileFilters && (
-            <>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 bg-background/60 backdrop-blur-sm z-50 lg:hidden"
-                onClick={() => setShowMobileFilters(false)}
-              />
-              <motion.div
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-                className="fixed inset-y-0 right-0 w-full max-w-xs sm:max-w-sm bg-surface shadow-2xl z-50 p-6 overflow-y-auto lg:hidden flex flex-col rounded-l-3xl border-l border-border-subtle"
-              >
-                <div className="flex items-center justify-between pb-4 border-b border-border-subtle mb-6">
-                  <div className="flex items-center gap-2">
-                    <SlidersHorizontal className="h-4 w-4 text-brand" />
-                    <h2 className="text-base font-display font-bold text-foreground">
-                      Filter Catalog
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowMobileFilters(false)}
-                    className="p-1.5 rounded-lg text-foreground-secondary hover:text-foreground hover:bg-state-hover transition-colors focus-ring"
-                    aria-label="Close filters"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
+        {/* Mobile/Medium Filter Sheet (< 840px) */}
+        <Modal
+          isOpen={showMobileFilters}
+          onClose={() => setShowMobileFilters(false)}
+          variant="sheet"
+          title="Filter Catalog"
+          footer={
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={() => setShowMobileFilters(false)}
+            >
+              View Harvests
+            </Button>
+          }
+        >
+          <div className="space-y-[var(--space-6)]">
+            {/* Mobile Sort options inside sheet */}
+            <div className="min-[600px]:hidden">
+              <h3 className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider mb-[var(--space-2)] m-0">
+                Sort Harvests
+              </h3>
+              <div className="grid grid-cols-1 gap-[var(--space-1)]">
+                {SORT_OPTIONS.map((opt) => {
+                  const isSelected = sortBy === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => handleSortChange(opt.value)}
+                      className={cn(
+                        'relative flex items-center justify-between min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-left transition-colors state focus-ring cursor-pointer',
+                        isSelected
+                          ? 'bg-secondary-container text-on-secondary-container'
+                          : 'text-on-surface hover:text-primary'
+                      )}
+                    >
+                      <span>{opt.label}</span>
+                      {isSelected && <Icon name="check" size="sm" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-                {/* Mobile Sort options inside drawer */}
-                <div className="mb-6 sm:hidden">
-                  <h3 className="text-xs font-bold text-foreground-secondary uppercase tracking-wider mb-2">
-                    Sort Harvests
-                  </h3>
-                  <div className="grid grid-cols-1 gap-1.5">
-                    {SORT_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => handleSortChange(opt.value)}
-                        className={cn(
-                          'flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-left transition-colors',
-                          sortBy === opt.value
-                            ? 'bg-brand/10 text-brand font-bold'
-                            : 'text-foreground hover:bg-state-hover'
-                        )}
-                      >
-                        <span>{opt.label}</span>
-                        {sortBy === opt.value && <Check className="h-3.5 w-3.5 text-brand" />}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <FilterSidebar
-                  className="flex-1"
-                  categories={categories}
-                  selectedCategory={selectedCategory}
-                  setSelectedCategory={handleCategoryChange}
-                  organicOnly={organicOnly}
-                  setOrganicOnly={handleOrganicChange}
-                  prebookOnly={prebookOnly}
-                  setPrebookOnly={handlePrebookChange}
-                  activeFilterCount={activeFilterCount}
-                  clearFilters={clearFilters}
-                />
-
-                <div className="mt-8 pt-4 border-t border-border-subtle">
-                  <Button
-                    type="button"
-                    variant="brand"
-                    size="lg"
-                    fullWidth
-                    onClick={() => setShowMobileFilters(false)}
-                    className="font-bold shadow-brand/20"
-                  >
-                    View Harvests
-                  </Button>
-                </div>
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
+            <FilterSidebar
+              categories={categories}
+              selectedCategory={selectedCategory}
+              setSelectedCategory={handleCategoryChange}
+              organicOnly={organicOnly}
+              setOrganicOnly={handleOrganicChange}
+              prebookOnly={prebookOnly}
+              setPrebookOnly={handlePrebookChange}
+              activeFilterCount={activeFilterCount}
+              clearFilters={clearFilters}
+            />
+          </div>
+        </Modal>
 
         {/* Product Cards Grid & Empty States */}
-        <div className="flex-1 w-full flex flex-col">
+        <div className="flex-1 w-full min-w-0 flex flex-col">
           {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-3 gap-[var(--space-4)] min-[600px]:gap-[var(--space-5)]">
               {Array.from({ length: 9 }).map((_, i) => (
                 <ProductCardSkeleton key={i} />
               ))}
             </div>
           ) : products.length === 0 ? (
-            <div className="flex-1 w-full flex items-center justify-center py-16 px-4 rounded-3xl border border-dashed border-border-strong bg-surface/50">
-              <EmptyState
-                icon={<Search className="h-8 w-8 text-brand" />}
-                title="No farm harvests found"
-                description="We couldn't find any produce matching your current filters. Try changing your search keywords or resetting filters."
-                action={{
-                  label: 'Clear All Filters',
-                  onClick: clearFilters,
-                }}
-              />
-            </div>
+            <EmptyState
+              icon={<Icon name="search" className="w-12 h-12" />}
+              iconVariant="brand"
+              title="No farm harvests found"
+              description="We couldn't find any produce matching your current filters. Try changing your search keywords or resetting filters."
+              action={{
+                label: 'Clear All Filters',
+                onClick: clearFilters,
+              }}
+            />
           ) : (
-            <div className="space-y-8">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className="space-y-[var(--space-8)]">
+              <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-3 gap-[var(--space-4)] min-[600px]:gap-[var(--space-5)]">
                 {products.map((product) => (
                   <ProductCard
                     key={product.id}
@@ -700,31 +641,30 @@ const Marketplace = () => {
                 ))}
               </div>
 
-              {/* Modernized Catalog Pagination */}
+              {/* Catalog Pagination */}
               {totalPages > 1 && (
-                <div className="pt-6 border-t border-border-subtle flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <p className="text-xs font-medium text-foreground-secondary">
+                <div className="pt-[var(--space-6)] border-t border-outline-variant flex flex-col min-[600px]:flex-row items-center justify-between gap-[var(--space-4)]">
+                  <p className="[font:var(--type-body)] text-on-surface-variant m-0">
                     Showing {(page - 1) * pageSize + 1} to{' '}
                     {Math.min(page * pageSize, total)} of {total} harvests
                   </p>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-[var(--space-2)]">
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       disabled={page <= 1}
+                      leftIcon={<Icon name="chevron_left" size="sm" />}
                       onClick={() => {
                         setPage((p) => Math.max(1, p - 1));
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className="px-2.5 h-8 gap-1 font-semibold"
                     >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                      <span>Previous</span>
+                      Previous
                     </Button>
 
-                    <div className="flex items-center gap-1 px-1">
+                    <div className="flex items-center gap-[var(--space-1)] px-[var(--space-1)]">
                       {Array.from({ length: totalPages }, (_, idx) => idx + 1)
                         .filter(
                           (p) =>
@@ -738,7 +678,9 @@ const Marketplace = () => {
                           return (
                             <div key={p} className="flex items-center">
                               {hasGap && (
-                                <span className="px-1.5 text-xs text-muted">…</span>
+                                <span className="px-[var(--space-2)] [font:var(--type-body)] text-on-surface-variant">
+                                  …
+                                </span>
                               )}
                               <button
                                 type="button"
@@ -746,11 +688,12 @@ const Marketplace = () => {
                                   setPage(p);
                                   window.scrollTo({ top: 0, behavior: 'smooth' });
                                 }}
+                                aria-current={p === page ? 'page' : undefined}
                                 className={cn(
-                                  'h-8 w-8 rounded-lg text-xs font-bold transition-colors cursor-pointer',
+                                  'relative h-[var(--size-control-h)] min-w-[var(--size-control-h)] px-[var(--space-2)] rounded-full [font:var(--type-label)] transition-colors state focus-ring touch-target cursor-pointer',
                                   p === page
-                                    ? 'bg-brand text-on-brand shadow-xs'
-                                    : 'text-foreground-secondary hover:bg-state-hover hover:text-foreground'
+                                    ? 'bg-primary text-on-primary'
+                                    : 'text-on-surface-variant hover:text-on-surface'
                                 )}
                               >
                                 {p}
@@ -765,14 +708,13 @@ const Marketplace = () => {
                       variant="outline"
                       size="sm"
                       disabled={page >= totalPages}
+                      rightIcon={<Icon name="chevron_right" size="sm" />}
                       onClick={() => {
                         setPage((p) => Math.min(totalPages, p + 1));
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className="px-2.5 h-8 gap-1 font-semibold"
                     >
-                      <span>Next</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
+                      Next
                     </Button>
                   </div>
                 </div>

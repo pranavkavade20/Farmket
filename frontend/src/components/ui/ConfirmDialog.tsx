@@ -1,8 +1,8 @@
 import React from 'react';
+import { cn } from '@/lib/utils/cn';
 import { Modal } from './Modal';
 import { Button } from './Button';
-import { AlertTriangle, AlertCircle, HelpCircle } from 'lucide-react';
-import { cn } from '@/lib/utils/cn';
+import { Icon } from './Icon';
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -31,19 +31,19 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 }) => {
   const iconVariants = {
     danger: {
-      defaultIcon: <AlertCircle className="w-6 h-6 text-danger" />,
-      bg: 'bg-danger-muted/60 border-danger/30',
+      defaultIcon: <Icon name="error" />,
+      badgeClass: 'bg-error-container text-error',
       confirmButtonVariant: 'danger' as const,
     },
     warning: {
-      defaultIcon: <AlertTriangle className="w-6 h-6 text-warning" />,
-      bg: 'bg-warning-muted/60 border-warning/30',
-      confirmButtonVariant: 'brand' as const,
+      defaultIcon: <Icon name="warning" />,
+      badgeClass: 'bg-warning-container text-warning',
+      confirmButtonVariant: 'primary' as const,
     },
     brand: {
-      defaultIcon: <HelpCircle className="w-6 h-6 text-brand" />,
-      bg: 'bg-brand-muted/60 border-brand/30',
-      confirmButtonVariant: 'brand' as const,
+      defaultIcon: <Icon name="info" />,
+      badgeClass: 'bg-primary-container text-on-primary-container',
+      confirmButtonVariant: 'primary' as const,
     },
   };
 
@@ -56,12 +56,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       size="sm"
       showCloseButton={!isLoading}
       footer={
-        <div className="flex items-center justify-end gap-3 w-full">
+        <div className="flex items-center justify-end gap-[var(--space-2)] w-full">
           <Button
-            variant="outline"
+            variant="text"
             onClick={onClose}
             disabled={isLoading}
-            className="flex-1 sm:flex-none"
           >
             {cancelLabel}
           </Button>
@@ -69,27 +68,27 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             variant={currentVariant.confirmButtonVariant}
             onClick={onConfirm}
             isLoading={isLoading}
-            className="flex-1 sm:flex-none"
           >
             {confirmLabel}
           </Button>
         </div>
       }
     >
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 py-2">
+      <div className="flex flex-col gap-[var(--space-4)] pt-[var(--space-1)]">
         <div
           className={cn(
-            'w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 shadow-xs',
-            currentVariant.bg
+            'h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-full flex items-center justify-center shrink-0',
+            currentVariant.badgeClass
           )}
+          aria-hidden="true"
         >
           {icon || currentVariant.defaultIcon}
         </div>
-        <div className="space-y-1">
-          <h3 className="text-lg font-display font-bold text-foreground">
+        <div className="flex flex-col gap-[var(--space-2)]">
+          <h3 style={{ font: 'var(--type-headline)' }} className="text-on-surface">
             {title}
           </h3>
-          <p className="text-sm text-foreground-secondary leading-relaxed font-medium">
+          <p style={{ font: 'var(--type-body)' }} className="text-on-surface-variant">
             {description}
           </p>
         </div>

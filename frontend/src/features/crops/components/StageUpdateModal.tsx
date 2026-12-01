@@ -6,8 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { closeStageUpdateModal } from '../cropsSlice';
 import { useUpdateCropStageMutation, useGetCropDetailsQuery } from '../cropsApi';
 import { toast } from 'sonner';
-import { Modal, Button, Textarea } from '@/components/ui';
-import { Sprout, Leaf, Wheat, PackageCheck, Check, Sparkles } from 'lucide-react';
+import { Modal, Button, Textarea, Badge } from '@/components/ui';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { cn } from '@/lib/utils/cn';
 import type { CropStage } from '@/types/crops';
 
@@ -22,7 +22,7 @@ interface StageOption {
   id: CropStage;
   label: string;
   description: string;
-  icon: React.ElementType;
+  iconName: IconName;
 }
 
 const STAGE_OPTIONS: StageOption[] = [
@@ -30,25 +30,25 @@ const STAGE_OPTIONS: StageOption[] = [
     id: 'PLANTED',
     label: 'Planted',
     description: 'Seeds sown, initial germination underway',
-    icon: Sprout,
+    iconName: 'eco',
   },
   {
     id: 'GROWING',
     label: 'Actively Growing',
     description: 'Vegetative growth, irrigation & foliage development',
-    icon: Leaf,
+    iconName: 'trending_up',
   },
   {
     id: 'NEAR_HARVEST',
     label: 'Near Harvest',
     description: 'Crops maturing, expected to harvest within 14 days',
-    icon: Wheat,
+    iconName: 'schedule',
   },
   {
     id: 'HARVESTED',
     label: 'Harvested',
     description: 'Harvest complete, ready to distribute to buyers',
-    icon: PackageCheck,
+    iconName: 'inventory_2',
   },
 ];
 
@@ -119,16 +119,36 @@ export const StageUpdateModal: React.FC = () => {
           : 'Advance lifecycle stages and keep waitlisted buyers informed.'
       }
       size="md"
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleClose}
+            disabled={isLoading}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="stage-update-form"
+            variant="filled"
+            isLoading={isLoading}
+            leftIcon={<Icon name="auto_awesome" size="sm" />}
+          >
+            Update Stage
+          </Button>
+        </>
+      }
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form id="stage-update-form" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         {/* Interactive Stage Cards */}
         <div className="space-y-2">
-          <label className="block text-xs uppercase tracking-wider font-bold text-muted">
+          <label className="block [font:var(--type-caption)] uppercase tracking-wider font-medium text-on-surface-variant">
             Select New Stage *
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="radiogroup" aria-label="Growth Stage">
+          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-2.5" role="radiogroup" aria-label="Growth Stage">
             {STAGE_OPTIONS.map((opt) => {
-              const Icon = opt.icon;
               const isSelected = selectedStage === opt.id;
               const isCurrent = currentCrop?.stage === opt.id;
 
@@ -140,37 +160,37 @@ export const StageUpdateModal: React.FC = () => {
                   aria-checked={isSelected}
                   onClick={() => setValue('stage', opt.id, { shouldValidate: true })}
                   className={cn(
-                    'p-3.5 rounded-2xl border text-left transition-all duration-150 flex items-start gap-3 cursor-pointer group',
+                    'state focus-ring p-3.5 rounded-[var(--radius-card)] border text-left transition-colors flex items-start gap-3 cursor-pointer group',
                     isSelected
-                      ? 'border-brand bg-brand/5 ring-2 ring-brand/20 shadow-xs'
-                      : 'border-border-subtle bg-surface hover:bg-surface-elevated hover:border-border-strong'
+                      ? 'border-primary bg-primary-container/35'
+                      : 'border-outline-variant bg-surface hover:bg-surface-container hover:border-outline'
                   )}
                 >
                   <div
                     className={cn(
-                      'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105',
+                      'w-9 h-9 rounded-[var(--radius-chip)] flex items-center justify-center shrink-0 transition-colors',
                       isSelected
-                        ? 'bg-brand text-on-brand shadow-xs'
-                        : 'bg-surface-elevated text-muted border border-border-subtle'
+                        ? 'bg-primary text-on-primary'
+                        : 'bg-surface-container text-on-surface-variant border border-outline-variant'
                     )}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon name={opt.iconName} size="sm" />
                   </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1 mb-0.5">
-                      <span className={cn('text-xs font-bold', isSelected ? 'text-brand' : 'text-foreground')}>
+                      <span className={cn('[font:var(--type-label)]', isSelected ? 'text-primary' : 'text-on-surface')}>
                         {opt.label}
                       </span>
                       {isCurrent ? (
-                        <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-surface-elevated text-muted border border-border-subtle">
+                        <Badge variant="default" size="sm">
                           Current
-                        </span>
+                        </Badge>
                       ) : isSelected ? (
-                        <Check className="w-3.5 h-3.5 text-brand stroke-[3]" />
+                        <Icon name="check" size="sm" className="text-primary shrink-0" />
                       ) : null}
                     </div>
-                    <p className="text-[11px] text-foreground-secondary leading-snug line-clamp-2">
+                    <p className="[font:var(--type-caption)] text-on-surface-variant leading-snug line-clamp-2">
                       {opt.description}
                     </p>
                   </div>
@@ -179,7 +199,7 @@ export const StageUpdateModal: React.FC = () => {
             })}
           </div>
           {errors.stage && (
-            <p className="text-xs text-danger font-medium mt-1">{errors.stage.message}</p>
+            <p className="[font:var(--type-caption)] text-error font-medium mt-1">{errors.stage.message}</p>
           )}
         </div>
 
@@ -193,28 +213,6 @@ export const StageUpdateModal: React.FC = () => {
             {...register('remarks')}
             helperText="Notes are logged in your crop's historical timeline for buyer transparency."
           />
-        </div>
-
-        {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-border-subtle">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleClose}
-            disabled={isLoading}
-            className="rounded-xl px-4"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            variant="brand"
-            isLoading={isLoading}
-            leftIcon={<Sparkles className="w-4 h-4" />}
-            className="rounded-xl px-5 font-bold shadow-xs"
-          >
-            Update Stage
-          </Button>
         </div>
       </form>
     </Modal>

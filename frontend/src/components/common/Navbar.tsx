@@ -9,8 +9,7 @@ export interface NavbarProps {
 
 /**
  * Unified Navbar component for Farmket.
- * Serves PublicNavbar for marketing & public browsing,
- * and DashboardNavbar for authenticated application workspaces.
+ * Serves PublicNavbar for public browsing and DashboardNavbar for authenticated workspaces.
  */
 export const Navbar = ({
   isDashboard = false,

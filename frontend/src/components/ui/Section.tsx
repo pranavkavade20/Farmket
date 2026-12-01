@@ -1,25 +1,24 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 
-interface SectionProps extends React.HTMLAttributes<HTMLElement> {
+export interface SectionProps extends React.HTMLAttributes<HTMLElement> {
   as?: React.ElementType;
   spacing?: 'sm' | 'md' | 'lg' | 'none';
 }
 
 export const Section = React.forwardRef<HTMLElement, SectionProps>(
   ({ className, as: Component = 'section', spacing = 'md', ...props }, ref) => {
-    
     const spacingClasses = {
-      sm: 'py-8 md:py-12',    // Mobile: 32px, Desktop: 48px
-      md: 'py-12 md:py-16',   // Mobile: 48px, Desktop: 64px
-      lg: 'py-14 md:py-20',   // Mobile: 56px, Desktop: 80px
+      sm: 'py-[var(--space-8)] min-[840px]:py-[var(--space-12)]',
+      md: 'py-[var(--space-12)] min-[840px]:py-[var(--space-16)]',
+      lg: 'py-[var(--space-12)] min-[840px]:py-[calc(var(--space-16)+var(--space-4))]',
       none: '',
     };
 
     return (
       <Component
         ref={ref}
-        className={cn('w-full', spacingClasses[spacing], className)}
+        className={cn('w-full min-w-0', spacingClasses[spacing], className)}
         {...props}
       />
     );

@@ -2,63 +2,95 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '@/features/buyer';
 import { useAuth } from '@/features/auth';
-import { Container, EmptyState, Button, Badge } from '@/components/ui';
-import { useSEO } from '@/hooks';
 import {
-  Trash2,
-  Plus,
-  Minus,
-  ShoppingBag,
-  ArrowLeft,
-  ChevronRight,
-  ShieldCheck,
-  Truck,
-  Lock,
-  Award,
-  Sprout,
-  Check,
-  MapPin,
-  CreditCard,
-  FileText,
-  Smartphone,
-  Banknote,
-  AlertCircle,
-  User as UserIcon,
-  Phone,
-  Mail,
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+  Alert,
+  Container,
+  EmptyState,
+  Button,
+  Badge,
+  Icon,
+  IconButton,
+  Skeleton,
+  Textarea,
+  type IconName,
+} from '@/components/ui';
+import { useSEO } from '@/hooks';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { orderService, type PlaceOrderPayload } from '@/features/orders';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils/cn';
 
 type PaymentMethod = 'cod' | 'upi' | 'online';
 
+const PAYMENT_OPTIONS: {
+  id: PaymentMethod;
+  label: string;
+  desc: string;
+  icon: IconName;
+}[] = [
+  {
+    id: 'cod',
+    label: 'Cash on Delivery',
+    desc: 'Pay cash or UPI at delivery doorstep',
+    icon: 'payments',
+  },
+  {
+    id: 'upi',
+    label: 'Instant UPI / QR',
+    desc: 'Google Pay, PhonePe, BHIM, Paytm',
+    icon: 'smartphone',
+  },
+  {
+    id: 'online',
+    label: 'Cards / Net Banking',
+    desc: 'Visa, MasterCard, Rupay, NetBanking',
+    icon: 'credit_card',
+  },
+];
+
+const TRUST_BADGES: { icon: IconName; top: string; bottom: string }[] = [
+  { icon: 'verified_user', top: '100% Secure', bottom: 'Payments' },
+  { icon: 'local_shipping', top: 'Direct Farm', bottom: 'Delivery' },
+  { icon: 'verified', top: 'Fresh Harvest', bottom: 'Guarantee' },
+];
+
+const POPULAR_CATEGORIES = [
+  { label: '🥦 Fresh Vegetables', cat: 'Vegetables' },
+  { label: '🍎 Seasonal Fruits', cat: 'Fruits' },
+  { label: '🌾 Organic Grains', cat: 'Grains' },
+  { label: '🌿 Fresh Herbs', cat: 'Herbs' },
+];
+
 const CartSkeleton = () => (
-  <Container maxWidth="wide" className="py-10">
-    <div className="animate-pulse space-y-8">
-      <div className="h-10 w-48 bg-surface-elevated rounded-xl" />
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-4">
+  <Container maxWidth="wide" className="py-[var(--space-8)]">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading harvest basket"
+      className="space-y-[var(--space-6)]"
+    >
+      <Skeleton rounded="sm" className="h-10 w-56 max-w-full" />
+      <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-[var(--space-6)]">
+        <div className="min-[840px]:col-span-2 space-y-[var(--space-4)]">
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-32 rounded-2xl bg-surface border border-border-subtle p-5 flex gap-4 items-center"
+              className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-[var(--space-4)] flex gap-[var(--space-4)] items-center"
             >
-              <div className="h-24 w-24 rounded-xl bg-surface-elevated shrink-0" />
-              <div className="flex-1 space-y-3">
-                <div className="h-5 w-1/3 bg-surface-elevated rounded-md" />
-                <div className="h-4 w-1/4 bg-surface-elevated rounded-md" />
-                <div className="h-8 w-1/2 bg-surface-elevated rounded-md" />
+              <Skeleton rounded="media" className="h-24 w-24 shrink-0" />
+              <div className="flex-1 space-y-[var(--space-3)] min-w-0">
+                <Skeleton rounded="sm" className="h-5 w-1/3 max-w-full" />
+                <Skeleton rounded="sm" className="h-4 w-1/4 max-w-full" />
+                <Skeleton rounded="button" className="h-9 w-36 max-w-full" />
               </div>
             </div>
           ))}
         </div>
-        <div className="h-80 rounded-3xl bg-surface border border-border-subtle p-6 space-y-4">
-          <div className="h-6 w-1/2 bg-surface-elevated rounded-md" />
-          <div className="h-4 w-full bg-surface-elevated rounded-md" />
-          <div className="h-4 w-3/4 bg-surface-elevated rounded-md" />
-          <div className="h-12 w-full bg-surface-elevated rounded-xl mt-6" />
+        <div className="rounded-[var(--radius-card)] bg-surface-container border border-outline-variant p-[var(--space-6)] space-y-[var(--space-4)]">
+          <Skeleton rounded="sm" className="h-6 w-1/2" />
+          <Skeleton rounded="sm" className="h-4 w-full" />
+          <Skeleton rounded="sm" className="h-4 w-3/4" />
+          <Skeleton rounded="button" className="h-[var(--size-search-h)] w-full mt-[var(--space-4)]" />
         </div>
       </div>
     </div>
@@ -71,6 +103,7 @@ const Cart = () => {
   const { cart, loading, removeItem, updateQuantity, clearCartLocal } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
 
   const [step, setStep] = useState<'cart' | 'checkout'>('cart');
   const [address, setAddress] = useState(user?.address ?? '');
@@ -148,37 +181,32 @@ const Cart = () => {
 
   if (items.length === 0 && step === 'cart') {
     return (
-      <Container maxWidth="narrow" className="py-20 text-center">
+      <Container maxWidth="narrow" className="py-[var(--space-16)] text-center min-h-dvh">
         <EmptyState
-          icon={<ShoppingBag className="h-10 w-10 text-brand" />}
+          icon={<Icon name="shopping_bag" className="w-12 h-12" />}
           iconVariant="brand"
           title="Your harvest basket is empty"
           description="Discover freshly harvested vegetables, seasonal fruits, and grains directly from verified local growers."
           action={{
             label: 'Explore Marketplace',
             onClick: () => navigate('/marketplace'),
-            icon: <Sprout className="w-4 h-4" />,
+            icon: <Icon name="eco" size="sm" />,
           }}
-          className="max-w-xl mx-auto py-12"
+          className="max-w-xl mx-auto py-[var(--space-12)]"
         />
 
         {/* Quick Category Chips */}
-        <div className="mt-8 pt-8 border-t border-border-subtle max-w-lg mx-auto">
-          <p className="text-xs uppercase tracking-wider font-bold text-muted mb-3">
+        <div className="mt-[var(--space-8)] pt-[var(--space-8)] border-t border-outline-variant max-w-lg mx-auto">
+          <p className="[font:var(--type-caption)] uppercase tracking-wider font-medium text-on-surface-variant mb-[var(--space-3)]">
             Popular Farm Categories
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {[
-              { label: '🥦 Fresh Vegetables', cat: 'Vegetables' },
-              { label: '🍎 Seasonal Fruits', cat: 'Fruits' },
-              { label: '🌾 Organic Grains', cat: 'Grains' },
-              { label: '🌿 Fresh Herbs', cat: 'Herbs' },
-            ].map((chip) => (
+          <div className="flex flex-wrap items-center justify-center gap-[var(--space-2)]">
+            {POPULAR_CATEGORIES.map((chip) => (
               <button
                 key={chip.cat}
                 type="button"
                 onClick={() => navigate(`/marketplace?category=${chip.cat}`)}
-                className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-surface border border-border-subtle hover:border-brand hover:text-brand transition-colors cursor-pointer"
+                className="relative inline-flex items-center h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] [font:var(--type-label)] bg-surface text-on-surface border border-outline hover:border-primary hover:text-primary transition-colors state focus-ring touch-target cursor-pointer"
               >
                 {chip.label}
               </button>
@@ -190,26 +218,26 @@ const Cart = () => {
   }
 
   return (
-    <Container maxWidth="wide" className="py-8 sm:py-12 min-h-[85vh]">
-      {/* 1. Header with Breadcrumb & Multi-step indicator */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pb-8 border-b border-border-subtle mb-8">
-        <div>
-          <div className="flex items-center gap-2.5">
+    <Container maxWidth="wide" className="py-[var(--space-6)] min-[600px]:py-[var(--space-8)] min-h-dvh">
+      {/* 1. Header with Back link & Multi-step indicator */}
+      <div className="flex flex-col min-[600px]:flex-row items-start min-[600px]:items-center justify-between gap-[var(--space-4)] pb-[var(--space-6)] border-b border-outline-variant mb-[var(--space-6)]">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-[var(--space-2)]">
             <Link
               to="/marketplace"
-              className="p-2 -ml-2 rounded-xl text-muted hover:text-foreground hover:bg-surface-elevated transition-colors"
+              className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] -ml-2 rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface transition-colors state focus-ring touch-target shrink-0"
               aria-label="Continue shopping"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <Icon name="arrow_back" size="sm" />
             </Link>
-            <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground tracking-tight">
+            <h1 className="[font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface m-0">
               {step === 'cart' ? 'Harvest Basket' : 'Checkout & Delivery'}
             </h1>
-            <Badge variant="brand" className="font-bold">
+            <Badge variant="brand" size="sm" autoIcon={false}>
               {items.length} {items.length === 1 ? 'Item' : 'Items'}
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-foreground-secondary mt-1">
+          <p className="[font:var(--type-body)] text-on-surface-variant mt-[var(--space-1)] mb-0">
             {step === 'cart'
               ? 'Review your selected items and modify quantities before checking out.'
               : 'Complete your delivery destination and confirm your preferred payment option.'}
@@ -217,27 +245,30 @@ const Cart = () => {
         </div>
 
         {/* Multi-step Stepper Indicator */}
-        <nav aria-label="Checkout Progress" className="flex items-center gap-2 select-none self-end sm:self-auto">
+        <nav
+          aria-label="Checkout Progress"
+          className="flex items-center gap-[var(--space-2)] select-none self-end min-[600px]:self-auto shrink-0"
+        >
           {/* Step 1: Cart */}
           <button
             type="button"
             onClick={() => setStep('cart')}
-            className="flex items-center gap-2.5 cursor-pointer group focus:outline-none"
+            className="relative inline-flex items-center gap-[var(--space-2)] px-[var(--space-2)] py-1 rounded-[var(--radius-chip)] cursor-pointer group state focus-ring touch-target"
           >
             <span
               className={cn(
-                'h-9 w-9 rounded-xl flex items-center justify-center text-xs font-bold transition-all duration-200',
+                'h-9 w-9 rounded-full flex items-center justify-center [font:var(--type-label)] transition-colors',
                 step === 'cart'
-                  ? 'bg-brand text-on-brand shadow-xs ring-4 ring-brand/15'
-                  : 'bg-surface-elevated text-brand border border-border-subtle group-hover:border-brand/40'
+                  ? 'bg-primary text-on-primary ring-4 ring-primary/20'
+                  : 'bg-primary-container text-on-primary-container border border-outline-variant'
               )}
             >
-              {step === 'checkout' ? <Check className="w-4 h-4 stroke-[3]" /> : '1'}
+              {step === 'checkout' ? <Icon name="check" size="sm" /> : '1'}
             </span>
             <span
               className={cn(
-                'text-xs font-bold uppercase tracking-wider transition-colors',
-                step === 'cart' ? 'text-brand' : 'text-foreground-secondary group-hover:text-foreground'
+                '[font:var(--type-caption)] font-medium uppercase tracking-wider transition-colors',
+                step === 'cart' ? 'text-primary' : 'text-on-surface-variant group-hover:text-on-surface'
               )}
             >
               Basket
@@ -245,31 +276,31 @@ const Cart = () => {
           </button>
 
           {/* Stepper Connector Track */}
-          <div className="w-8 sm:w-12 h-0.5 bg-border-subtle relative mx-1">
+          <div className="w-8 min-[600px]:w-12 h-0.5 bg-surface-variant rounded-full relative overflow-hidden">
             <motion.div
-              className="absolute inset-y-0 left-0 bg-brand"
+              className="absolute inset-y-0 left-0 bg-primary rounded-full"
               initial={{ width: '0%' }}
               animate={{ width: step === 'checkout' ? '100%' : '0%' }}
-              transition={{ duration: 0.3 }}
+              transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.28 }}
             />
           </div>
 
           {/* Step 2: Checkout */}
-          <div className="flex items-center gap-2.5">
+          <div className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-2)] py-1">
             <span
               className={cn(
-                'h-9 w-9 rounded-xl flex items-center justify-center text-xs font-bold transition-all duration-200',
+                'h-9 w-9 rounded-full flex items-center justify-center [font:var(--type-label)] transition-colors',
                 step === 'checkout'
-                  ? 'bg-brand text-on-brand shadow-xs ring-4 ring-brand/15'
-                  : 'bg-surface-elevated text-muted border border-border-subtle'
+                  ? 'bg-primary text-on-primary ring-4 ring-primary/20'
+                  : 'bg-surface-variant text-on-surface-variant border border-outline-variant'
               )}
             >
               2
             </span>
             <span
               className={cn(
-                'text-xs font-bold uppercase tracking-wider transition-colors',
-                step === 'checkout' ? 'text-brand' : 'text-muted'
+                '[font:var(--type-caption)] font-medium uppercase tracking-wider transition-colors',
+                step === 'checkout' ? 'text-primary' : 'text-on-surface-variant'
               )}
             >
               Checkout
@@ -279,18 +310,18 @@ const Cart = () => {
       </div>
 
       {/* 2. Main Body Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
+      <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-[var(--space-6)] min-[840px]:gap-[var(--space-8)] items-start">
         {/* Left Column: Cart Items or Checkout Form */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="min-[840px]:col-span-2 space-y-[var(--space-6)] min-w-0">
           <AnimatePresence mode="wait">
             {step === 'cart' ? (
               <motion.div
                 key="cart-step"
-                initial={{ opacity: 0, y: 10 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-4"
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.2 }}
+                className="space-y-[var(--space-4)]"
               >
                 {items.map((item) => {
                   const isUpdating = updatingItemId === item.id;
@@ -302,80 +333,78 @@ const Cart = () => {
                   return (
                     <motion.div
                       key={item.id}
-                      layout
-                      initial={{ opacity: 0, y: 10 }}
+                      layout={!shouldReduceMotion}
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, x: -30 }}
-                      transition={{ duration: 0.25 }}
-                      className="flex flex-col sm:flex-row gap-4 p-4 sm:p-5 rounded-2xl bg-surface border border-border-subtle shadow-xs hover:border-brand/40 transition-all"
+                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -24 }}
+                      transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.2 }}
+                      className="flex flex-col min-[600px]:flex-row gap-[var(--space-4)] p-[var(--space-4)] min-[600px]:p-[var(--space-5)] rounded-[var(--radius-card)] bg-surface border border-outline-variant hover:border-outline transition-colors duration-[var(--motion-fast)] min-w-0"
                     >
                       {/* Thumbnail */}
-                      <div className="h-28 w-28 sm:h-32 sm:w-32 flex-shrink-0 flex items-center justify-center rounded-xl bg-surface-elevated border border-border-subtle overflow-hidden relative group">
+                      <div className="h-24 w-24 min-[600px]:h-28 min-[600px]:w-28 shrink-0 flex items-center justify-center rounded-[var(--radius-media)] bg-surface-container border border-outline-variant overflow-hidden relative">
                         {primaryImage ? (
                           <img
                             src={primaryImage}
                             alt={item.product_details.name}
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            className="w-full h-full object-cover"
                           />
                         ) : (
-                          <span className="text-3xl select-none">🌱</span>
+                          <Icon name="eco" className="w-8 h-8 text-primary" />
                         )}
                         {item.is_prebooking && (
-                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-warning text-white shadow-xs">
-                            Pre-Booking
-                          </span>
+                          <div className="absolute top-1.5 left-1.5 z-10">
+                            <Badge variant="warning" size="sm" autoIcon={false}>
+                              Pre-Booking
+                            </Badge>
+                          </div>
                         )}
                       </div>
 
                       {/* Item Content */}
                       <div className="flex-1 flex flex-col justify-between min-w-0">
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start justify-between gap-[var(--space-3)]">
                           <div className="min-w-0">
                             <Link
                               to={`/marketplace/${item.product_details.id}`}
-                              className="font-display font-bold text-base sm:text-lg text-foreground hover:text-brand transition-colors line-clamp-1"
+                              className="[font:var(--type-title)] text-on-surface hover:text-primary transition-colors line-clamp-1 focus-ring rounded-[var(--radius-xs)]"
                             >
                               {item.product_details.name}
                             </Link>
-                            <p className="text-xs text-foreground-secondary mt-0.5 flex items-center gap-1.5">
-                              <span>By</span>
-                              <strong className="text-foreground">
+                            <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5 mb-0">
+                              By{' '}
+                              <strong className="font-medium text-on-surface">
                                 {item.product_details.farmer_name || 'Verified Farmer'}
                               </strong>
                             </p>
-                            <p className="text-xs font-semibold text-muted mt-1 tabular-nums">
+                            <p className="[font:var(--type-caption)] font-medium text-on-surface-variant mt-1 mb-0 tabular-nums">
                               ₹{item.product_details.price} /{unit}
                             </p>
                           </div>
 
                           {/* Remove Button */}
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
+                          <IconButton
+                            icon="delete"
+                            label={`Remove ${item.product_details.name}`}
                             onClick={() => handleRemove(item.id)}
-                            className="h-9 w-9 rounded-xl text-muted hover:text-danger hover:bg-danger-muted/30 transition-colors"
-                            aria-label={`Remove ${item.product_details.name}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                            className="text-on-surface-variant hover:text-error shrink-0"
+                          />
                         </div>
 
                         {/* Stepper & Subtotal Row */}
-                        <div className="flex items-center justify-between gap-3 pt-3 mt-3 border-t border-border-subtle">
+                        <div className="flex items-center justify-between gap-[var(--space-3)] pt-[var(--space-3)] mt-[var(--space-3)] border-t border-outline-variant">
                           {/* Quantity Stepper */}
-                          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-surface-elevated border border-border-subtle">
+                          <div className="inline-flex items-center gap-[var(--space-1)] p-1 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant">
                             <button
                               type="button"
                               onClick={() => handleUpdateQty(item.id, item.quantity - 1)}
                               disabled={isUpdating}
-                              className="h-8 w-8 rounded-lg flex items-center justify-center bg-surface border border-border-subtle text-foreground hover:bg-surface-elevated active:scale-95 disabled:opacity-50 transition-all cursor-pointer shadow-2xs focus-ring"
+                              className="relative h-8 w-8 rounded-full inline-grid place-items-center bg-surface border border-outline-variant text-on-surface state focus-ring touch-target cursor-pointer disabled:opacity-[var(--state-disabled)] disabled:pointer-events-none"
                               aria-label="Decrease quantity"
                             >
-                              <Minus className="h-3.5 w-3.5" />
+                              <Icon name="remove" size="sm" />
                             </button>
 
-                            <span className="w-10 text-center text-xs font-bold text-foreground tabular-nums select-none">
+                            <span className="w-10 text-center [font:var(--type-label)] text-on-surface tabular-nums select-none">
                               {item.quantity}
                             </span>
 
@@ -383,17 +412,19 @@ const Cart = () => {
                               type="button"
                               onClick={() => handleUpdateQty(item.id, item.quantity + 1)}
                               disabled={isUpdating}
-                              className="h-8 w-8 rounded-lg flex items-center justify-center bg-surface border border-border-subtle text-foreground hover:bg-surface-elevated active:scale-95 disabled:opacity-50 transition-all cursor-pointer shadow-2xs focus-ring"
+                              className="relative h-8 w-8 rounded-full inline-grid place-items-center bg-surface border border-outline-variant text-on-surface state focus-ring touch-target cursor-pointer disabled:opacity-[var(--state-disabled)] disabled:pointer-events-none"
                               aria-label="Increase quantity"
                             >
-                              <Plus className="h-3.5 w-3.5" />
+                              <Icon name="add" size="sm" />
                             </button>
                           </div>
 
                           {/* Line Subtotal */}
                           <div className="text-right">
-                            <p className="text-xs text-muted font-medium">Subtotal</p>
-                            <p className="text-lg sm:text-xl font-display font-bold text-foreground tabular-nums">
+                            <p className="[font:var(--type-caption)] text-on-surface-variant m-0">
+                              Subtotal
+                            </p>
+                            <p className="[font:var(--type-title)] text-on-surface tabular-nums m-0">
                               {fmt(item.subtotal)}
                             </p>
                           </div>
@@ -404,11 +435,13 @@ const Cart = () => {
                 })}
 
                 {/* Continue Shopping Link */}
-                <div className="pt-2">
-                  <Link to="/marketplace">
-                    <Button variant="ghost" size="sm" className="gap-2 font-semibold text-foreground-secondary hover:text-brand">
-                      <ArrowLeft className="h-4 w-4" /> Continue Browsing Marketplace
-                    </Button>
+                <div className="pt-[var(--space-2)]">
+                  <Link
+                    to="/marketplace"
+                    className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-on-surface-variant hover:text-primary state focus-ring touch-target"
+                  >
+                    <Icon name="arrow_back" size="sm" />
+                    <span>Continue Browsing Marketplace</span>
                   </Link>
                 </div>
               </motion.div>
@@ -416,38 +449,40 @@ const Cart = () => {
               /* Step 2: Comprehensive Multi-Step Checkout Experience */
               <motion.div
                 key="checkout-step"
-                initial={{ opacity: 0, y: 10 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-6"
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.2 }}
+                className="space-y-[var(--space-6)]"
               >
                 {/* 1. Recipient Contact Summary */}
                 {user && (
-                  <div className="p-4 rounded-2xl bg-surface border border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
-                        <UserIcon className="w-4 h-4" />
+                  <div className="p-[var(--space-4)] rounded-[var(--radius-card)] bg-surface border border-outline-variant flex flex-wrap items-center justify-between gap-[var(--space-3)]">
+                    <div className="flex items-center gap-[var(--space-3)] min-w-0">
+                      <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                        <Icon name="person" size="sm" />
                       </div>
-                      <div>
-                        <p className="font-bold text-foreground">
+                      <div className="min-w-0">
+                        <p className="[font:var(--type-label)] text-on-surface m-0 truncate">
                           {user.full_name || user.username}
                         </p>
-                        <p className="text-muted text-[11px]">Verified Buyer Account</p>
+                        <p className="[font:var(--type-caption)] text-on-surface-variant m-0">
+                          Verified Buyer Account
+                        </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 text-muted flex-wrap">
+                    <div className="flex items-center gap-[var(--space-4)] [font:var(--type-caption)] text-on-surface-variant flex-wrap">
                       {user.email && (
                         <span className="flex items-center gap-1.5">
-                          <Mail className="w-3.5 h-3.5 text-brand" />
-                          <span className="text-foreground-secondary">{user.email}</span>
+                          <Icon name="mail" className="w-3.5 h-3.5 text-primary shrink-0" />
+                          <span>{user.email}</span>
                         </span>
                       )}
                       {user.phone_number && (
                         <span className="flex items-center gap-1.5">
-                          <Phone className="w-3.5 h-3.5 text-brand" />
-                          <span className="text-foreground-secondary">{user.phone_number}</span>
+                          <Icon name="call" className="w-3.5 h-3.5 text-primary shrink-0" />
+                          <span>{user.phone_number}</span>
                         </span>
                       )}
                     </div>
@@ -456,192 +491,183 @@ const Cart = () => {
 
                 {/* 2. Pre-booking Alert Notice if applicable */}
                 {hasPrebookingItems && (
-                  <div className="p-4 rounded-2xl bg-warning-muted/30 border border-warning/30 flex items-start gap-3">
-                    <AlertCircle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
-                    <div className="text-xs">
-                      <p className="font-bold text-foreground">Pre-Order Items Included</p>
-                      <p className="text-foreground-secondary mt-0.5 leading-relaxed">
-                        Your basket contains crops scheduled for upcoming harvests. The farmer will prepare and dispatch these items directly on the scheduled harvest completion date.
-                      </p>
-                    </div>
-                  </div>
+                  <Alert variant="warning" title="Pre-Order Items Included">
+                    Your basket contains crops scheduled for upcoming harvests. The farmer will prepare and dispatch these items directly on the scheduled harvest completion date.
+                  </Alert>
                 )}
 
-                {/* 3. Delivery Details Card */}
-                <div className="rounded-3xl bg-surface border border-border-subtle p-6 sm:p-8 space-y-6 shadow-xs">
+                {/* 3. Delivery Details & Payment Card */}
+                <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-[var(--space-5)] min-[600px]:p-[var(--space-6)] space-y-[var(--space-6)] min-w-0">
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
-                          <MapPin className="w-4 h-4" />
+                    <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] mb-[var(--space-3)]">
+                      <div className="flex items-center gap-[var(--space-3)]">
+                        <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                          <Icon name="location_on" size="sm" />
                         </div>
                         <div>
-                          <label className="text-xs uppercase tracking-wider font-bold text-foreground">
+                          <span className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-on-surface block">
                             1. Delivery Address *
-                          </label>
-                          <p className="text-[11px] text-muted">Where should our farm partner deliver your produce?</p>
+                          </span>
+                          <p className="[font:var(--type-caption)] text-on-surface-variant m-0">
+                            Where should our farm partner deliver your produce?
+                          </p>
                         </div>
                       </div>
 
                       {user?.address && user.address !== address && (
-                        <button
+                        <Button
                           type="button"
+                          variant="text"
+                          size="sm"
                           onClick={() => setAddress(user.address)}
-                          className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                         >
                           Use Saved Profile Address
-                        </button>
+                        </Button>
                       )}
                     </div>
 
-                    <textarea
+                    <Textarea
+                      aria-label="Delivery Address"
                       rows={3}
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="Enter your complete street address, house/flat number, landmark, locality, and 6-digit postal code..."
-                      className="w-full rounded-2xl border border-border-strong bg-surface px-4 py-3 text-sm font-medium text-foreground placeholder-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all resize-none shadow-2xs"
+                      helperText="Deliveries are dispatched in insulated, eco-friendly temperature-controlled farm packaging."
                     />
-                    <p className="text-[11px] text-muted mt-1">
-                      Deliveries are dispatched in insulated, eco-friendly temperature-controlled farm packaging.
-                    </p>
                   </div>
 
                   {/* 4. Payment Method Card Selector */}
-                  <div className="pt-6 border-t border-border-subtle">
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="w-8 h-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
-                        <CreditCard className="w-4 h-4" />
+                  <div className="pt-[var(--space-6)] border-t border-outline-variant">
+                    <div className="flex items-center gap-[var(--space-3)] mb-[var(--space-4)]">
+                      <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                        <Icon name="credit_card" size="sm" />
                       </div>
                       <div>
-                        <label className="text-xs uppercase tracking-wider font-bold text-foreground">
+                        <span className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-on-surface block">
                           2. Select Payment Method *
-                        </label>
-                        <p className="text-[11px] text-muted">All transactions are encrypted and direct-to-grower enabled.</p>
+                        </span>
+                        <p className="[font:var(--type-caption)] text-on-surface-variant m-0">
+                          All transactions are encrypted and direct-to-grower enabled.
+                        </p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      {[
-                        {
-                          id: 'cod',
-                          label: 'Cash on Delivery',
-                          desc: 'Pay cash or UPI at delivery doorstep',
-                          icon: Banknote,
-                        },
-                        {
-                          id: 'upi',
-                          label: 'Instant UPI / QR',
-                          desc: 'Google Pay, PhonePe, BHIM, Paytm',
-                          icon: Smartphone,
-                        },
-                        {
-                          id: 'online',
-                          label: 'Cards / Net Banking',
-                          desc: 'Visa, MasterCard, Rupay, NetBanking',
-                          icon: CreditCard,
-                        },
-                      ].map((pm) => {
-                        const Icon = pm.icon;
+                    <div
+                      role="radiogroup"
+                      aria-label="Select Payment Method"
+                      className="grid grid-cols-1 min-[600px]:grid-cols-3 gap-[var(--space-3)]"
+                    >
+                      {PAYMENT_OPTIONS.map((pm) => {
                         const isSelected = paymentMethod === pm.id;
                         return (
                           <button
                             key={pm.id}
                             type="button"
-                            onClick={() => setPaymentMethod(pm.id as PaymentMethod)}
+                            role="radio"
+                            aria-checked={isSelected}
+                            onClick={() => setPaymentMethod(pm.id)}
                             className={cn(
-                              'p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between group',
+                              'relative p-[var(--space-4)] rounded-[var(--radius-card)] border text-left transition-colors duration-[var(--motion-fast)] cursor-pointer flex flex-col justify-between gap-[var(--space-3)] state focus-ring touch-target min-w-0',
                               isSelected
-                                ? 'border-brand bg-brand/5 ring-2 ring-brand/20 shadow-xs'
-                                : 'border-border-subtle bg-surface hover:bg-surface-elevated hover:border-border-strong'
+                                ? 'border-primary bg-primary-container text-on-primary-container'
+                                : 'border-outline-variant bg-surface text-on-surface hover:border-outline'
                             )}
                           >
-                            <div>
-                              <div className="flex items-center justify-between mb-2">
-                                <div
-                                  className={cn(
-                                    'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105',
-                                    isSelected
-                                      ? 'bg-brand text-on-brand shadow-xs'
-                                      : 'bg-surface-elevated text-muted border border-border-subtle'
-                                  )}
-                                >
-                                  <Icon className="w-4 h-4" />
-                                </div>
-                                {isSelected ? (
-                                  <Check className="w-4 h-4 text-brand stroke-[3]" />
-                                ) : null}
+                            <div className="flex items-center justify-between gap-[var(--space-2)]">
+                              <div
+                                className={cn(
+                                  'h-9 w-9 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0',
+                                  isSelected
+                                    ? 'bg-primary text-on-primary'
+                                    : 'bg-surface-container text-on-surface-variant border border-outline-variant'
+                                )}
+                              >
+                                <Icon name={pm.icon} size="sm" />
                               </div>
+                              {isSelected && (
+                                <Icon name="check_circle" filled size="sm" className="text-primary shrink-0" />
+                              )}
+                            </div>
 
+                            <div className="min-w-0">
                               <span
                                 className={cn(
-                                  'text-xs font-bold block mb-0.5',
-                                  isSelected ? 'text-brand' : 'text-foreground'
+                                  '[font:var(--type-label)] block mb-0.5',
+                                  isSelected ? 'text-on-primary-container' : 'text-on-surface'
                                 )}
                               >
                                 {pm.label}
                               </span>
+                              <span
+                                className={cn(
+                                  '[font:var(--type-caption)] block',
+                                  isSelected
+                                    ? 'text-on-primary-container/90'
+                                    : 'text-on-surface-variant'
+                                )}
+                              >
+                                {pm.desc}
+                              </span>
                             </div>
-
-                            <span className="text-[11px] text-muted leading-tight mt-1">
-                              {pm.desc}
-                            </span>
                           </button>
                         );
                       })}
                     </div>
 
                     {/* Payment Reassurance Message */}
-                    <div className="mt-3.5 p-3 rounded-xl bg-surface-elevated border border-border-subtle text-xs text-foreground-secondary flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-brand shrink-0" />
+                    <div className="mt-[var(--space-4)] p-[var(--space-3)] rounded-[var(--radius-panel)] bg-surface-container border border-outline-variant [font:var(--type-caption)] text-on-surface-variant flex items-center gap-[var(--space-2)]">
+                      <Icon name="verified_user" size="sm" className="text-primary shrink-0" />
                       {paymentMethod === 'cod' ? (
                         <span>
-                          <strong>Zero Risk:</strong> Inspect your fresh harvest upon arrival. Pay cash or UPI only after you're satisfied with quality.
+                          <strong className="font-medium text-on-surface">Zero Risk:</strong> Inspect your fresh harvest upon arrival. Pay cash or UPI only after you're satisfied with quality.
                         </span>
                       ) : paymentMethod === 'upi' ? (
                         <span>
-                          <strong>Instant UPI:</strong> Seamless payment via any UPI app with instant farmer transaction verification.
+                          <strong className="font-medium text-on-surface">Instant UPI:</strong> Seamless payment via any UPI app with instant farmer transaction verification.
                         </span>
                       ) : (
                         <span>
-                          <strong>256-Bit SSL:</strong> Bank-grade encryption ensures your payment credentials remain completely protected.
+                          <strong className="font-medium text-on-surface">256-Bit SSL:</strong> Bank-grade encryption ensures your payment credentials remain completely protected.
                         </span>
                       )}
                     </div>
                   </div>
 
                   {/* 5. Special Instructions & Harvest Notes */}
-                  <div className="pt-6 border-t border-border-subtle">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-8 h-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
-                        <FileText className="w-4 h-4" />
+                  <div className="pt-[var(--space-6)] border-t border-outline-variant">
+                    <div className="flex items-center gap-[var(--space-3)] mb-[var(--space-3)]">
+                      <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                        <Icon name="assignment" size="sm" />
                       </div>
                       <div>
-                        <label className="text-xs uppercase tracking-wider font-bold text-foreground">
-                          3. Delivery Instructions & Notes (Optional)
-                        </label>
-                        <p className="text-[11px] text-muted">Special requests for the grower or logistics partner</p>
+                        <span className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-on-surface block">
+                          3. Delivery Instructions &amp; Notes (Optional)
+                        </span>
+                        <p className="[font:var(--type-caption)] text-on-surface-variant m-0">
+                          Special requests for the grower or logistics partner
+                        </p>
                       </div>
                     </div>
-                    <textarea
+                    <Textarea
+                      aria-label="Delivery Instructions and Notes"
                       rows={2}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="e.g. Please leave at front door, call before arrival, package carefully with dry paper..."
-                      className="w-full rounded-2xl border border-border-strong bg-surface px-4 py-3 text-xs font-medium text-foreground placeholder-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all resize-none shadow-2xs"
                     />
                   </div>
                 </div>
 
                 {/* Back to Cart Action */}
-                <div className="flex items-center justify-between pt-2">
+                <div className="flex items-center justify-between pt-[var(--space-1)]">
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="text"
                     size="sm"
                     onClick={() => setStep('cart')}
-                    className="gap-2 font-semibold text-foreground-secondary hover:text-brand"
+                    leftIcon={<Icon name="arrow_back" size="sm" />}
                   >
-                    <ArrowLeft className="h-4 w-4" /> Back to Basket
+                    Back to Basket
                   </Button>
                 </div>
               </motion.div>
@@ -650,30 +676,28 @@ const Cart = () => {
         </div>
 
         {/* Right Column: Sticky Order Summary Card */}
-        <div className="lg:sticky lg:top-28">
-          <div className="rounded-3xl bg-surface border border-border-subtle p-6 sm:p-7 shadow-lg relative overflow-hidden">
-            {/* Ambient Brand Glow */}
-            <div className="absolute top-0 right-0 -mr-16 -mt-16 w-44 h-44 rounded-full bg-brand/10 blur-3xl pointer-events-none" />
-
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-display font-bold text-foreground tracking-tight">
+        <div className="min-[840px]:sticky min-[840px]:top-24 min-w-0">
+          <div className="rounded-[var(--radius-card)] bg-surface-container text-on-surface border border-outline-variant p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+            <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-4)]">
+              <h2 className="[font:var(--type-title)] text-on-surface m-0">
                 Order Breakdown
               </h2>
               {step === 'checkout' && (
-                <Badge variant="brand" size="sm" className="font-bold">
+                <Badge variant="brand" size="sm" autoIcon={false}>
                   Final Review
                 </Badge>
               )}
             </div>
 
             {/* Items Summary list */}
-            <div className="space-y-3 pb-4 border-b border-border-subtle text-xs">
+            <div className="space-y-[var(--space-2)] pb-[var(--space-4)] border-b border-outline-variant [font:var(--type-caption)]">
               {items.map((item) => (
-                <div key={item.id} className="flex justify-between items-center gap-2">
-                  <span className="truncate flex-1 text-foreground-secondary">
-                    {item.product_details.name} <strong className="text-foreground">×{item.quantity}</strong>
+                <div key={item.id} className="flex justify-between items-center gap-[var(--space-2)]">
+                  <span className="truncate flex-1 text-on-surface-variant">
+                    {item.product_details.name}{' '}
+                    <strong className="font-medium text-on-surface">×{item.quantity}</strong>
                   </span>
-                  <span className="font-semibold text-foreground tabular-nums">
+                  <span className="font-medium text-on-surface tabular-nums shrink-0">
                     {fmt(item.subtotal)}
                   </span>
                 </div>
@@ -681,27 +705,27 @@ const Cart = () => {
             </div>
 
             {/* Price Calculations */}
-            <div className="space-y-2 py-4 border-b border-border-subtle text-xs">
-              <div className="flex justify-between items-center text-foreground-secondary">
+            <div className="space-y-[var(--space-2)] py-[var(--space-4)] border-b border-outline-variant [font:var(--type-caption)]">
+              <div className="flex justify-between items-center text-on-surface-variant">
                 <span>Produce Subtotal</span>
-                <span className="font-bold text-foreground tabular-nums">{fmt(total)}</span>
+                <span className="font-medium text-on-surface tabular-nums">{fmt(total)}</span>
               </div>
-              <div className="flex justify-between items-center text-foreground-secondary">
-                <span className="flex items-center gap-1">
+              <div className="flex justify-between items-center text-on-surface-variant">
+                <span className="flex items-center gap-1.5">
                   <span>Farm-to-Door Delivery</span>
-                  <Truck className="w-3.5 h-3.5 text-brand" />
+                  <Icon name="local_shipping" className="w-3.5 h-3.5 text-primary shrink-0" />
                 </span>
-                <span className="font-bold text-success">FREE</span>
+                <span className="font-medium text-success">FREE</span>
               </div>
-              <div className="flex justify-between items-center text-foreground-secondary">
-                <span>Quality Assurance & Packaging</span>
-                <span className="font-bold text-brand">Complimentary</span>
+              <div className="flex justify-between items-center text-on-surface-variant">
+                <span>Quality Assurance &amp; Packaging</span>
+                <span className="font-medium text-primary">Complimentary</span>
               </div>
 
               {step === 'checkout' && (
-                <div className="flex justify-between items-center text-foreground-secondary pt-1">
+                <div className="flex justify-between items-center text-on-surface-variant pt-1">
                   <span>Selected Payment</span>
-                  <span className="font-bold text-foreground uppercase tracking-wide">
+                  <span className="font-medium text-on-surface uppercase">
                     {paymentMethod === 'cod' ? 'Cash on Delivery' : paymentMethod.toUpperCase()}
                   </span>
                 </div>
@@ -709,67 +733,63 @@ const Cart = () => {
             </div>
 
             {/* Total Row */}
-            <div className="py-4 flex justify-between items-baseline">
+            <div className="py-[var(--space-4)] flex justify-between items-baseline gap-[var(--space-2)]">
               <div>
-                <p className="text-xs uppercase tracking-wider font-bold text-muted">Grand Total</p>
-                <p className="text-[11px] text-muted">Inclusive of all local taxes</p>
+                <p className="[font:var(--type-caption)] uppercase tracking-wider font-medium text-on-surface-variant m-0">
+                  Grand Total
+                </p>
+                <p className="[font:var(--type-caption)] text-on-surface-variant m-0">
+                  Inclusive of all local taxes
+                </p>
               </div>
-              <span className="text-3xl font-display font-extrabold text-brand tabular-nums tracking-tight">
+              <span className="[font:var(--type-display)] text-primary tabular-nums">
                 {fmt(total)}
               </span>
             </div>
 
             {/* Primary Action Button */}
-            <div className="pt-2">
-              <AnimatePresence mode="wait">
-                {step === 'cart' ? (
-                  <Button
-                    id="proceed-to-checkout-btn"
-                    variant="brand"
-                    size="lg"
-                    onClick={() => setStep('checkout')}
-                    rightIcon={<ChevronRight className="h-4 w-4" />}
-                    className="w-full h-12 rounded-xl font-bold shadow-md shadow-brand/20 text-sm"
-                  >
-                    Proceed to Checkout
-                  </Button>
-                ) : (
-                  <Button
-                    id="place-order-btn"
-                    variant="brand"
-                    size="lg"
-                    onClick={handlePlaceOrder}
-                    isLoading={placing}
-                    disabled={placing || !address.trim()}
-                    leftIcon={<Lock className="h-4 w-4" />}
-                    className="w-full h-12 rounded-xl font-bold shadow-md shadow-brand/20 text-sm"
-                  >
-                    Place Farm Order · {fmt(total)}
-                  </Button>
-                )}
-              </AnimatePresence>
+            <div className="pt-[var(--space-1)]">
+              {step === 'cart' ? (
+                <Button
+                  id="proceed-to-checkout-btn"
+                  fullWidth
+                  variant="primary"
+                  size="lg"
+                  onClick={() => setStep('checkout')}
+                  rightIcon={<Icon name="chevron_right" size="sm" />}
+                >
+                  Proceed to Checkout
+                </Button>
+              ) : (
+                <Button
+                  id="place-order-btn"
+                  fullWidth
+                  variant="primary"
+                  size="lg"
+                  onClick={handlePlaceOrder}
+                  isLoading={placing}
+                  disabled={placing || !address.trim()}
+                  leftIcon={<Icon name="lock" size="sm" />}
+                >
+                  Place Farm Order · {fmt(total)}
+                </Button>
+              )}
             </div>
 
             {/* Trust Badges */}
-            <div className="mt-6 pt-5 border-t border-border-subtle grid grid-cols-3 gap-2 text-center text-muted">
-              <div className="flex flex-col items-center gap-1.5">
-                <div className="w-8 h-8 rounded-lg bg-surface-elevated text-brand flex items-center justify-center">
-                  <ShieldCheck className="w-4 h-4" />
+            <div className="mt-[var(--space-5)] pt-[var(--space-5)] border-t border-outline-variant grid grid-cols-3 gap-[var(--space-2)] text-center text-on-surface-variant">
+              {TRUST_BADGES.map((badge) => (
+                <div key={badge.top} className="flex flex-col items-center gap-[var(--space-1)]">
+                  <div className="w-9 h-9 rounded-[var(--radius-sm)] bg-surface border border-outline-variant text-primary flex items-center justify-center">
+                    <Icon name={badge.icon} size="sm" />
+                  </div>
+                  <span className="[font:var(--type-caption)] font-medium leading-tight">
+                    {badge.top}
+                    <br />
+                    {badge.bottom}
+                  </span>
                 </div>
-                <span className="text-[10px] font-bold leading-tight">100% Secure<br />Payments</span>
-              </div>
-              <div className="flex flex-col items-center gap-1.5">
-                <div className="w-8 h-8 rounded-lg bg-surface-elevated text-brand flex items-center justify-center">
-                  <Truck className="w-4 h-4" />
-                </div>
-                <span className="text-[10px] font-bold leading-tight">Direct Farm<br />Delivery</span>
-              </div>
-              <div className="flex flex-col items-center gap-1.5">
-                <div className="w-8 h-8 rounded-lg bg-surface-elevated text-brand flex items-center justify-center">
-                  <Award className="w-4 h-4" />
-                </div>
-                <span className="text-[10px] font-bold leading-tight">Fresh Harvest<br />Guarantee</span>
-              </div>
+              ))}
             </div>
           </div>
         </div>

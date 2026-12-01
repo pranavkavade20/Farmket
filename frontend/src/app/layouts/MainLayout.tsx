@@ -1,24 +1,44 @@
 import { Outlet } from 'react-router-dom';
 import { Navbar, Footer } from '@/components/common';
+import {
+  BottomNav,
+  NavRail,
+  type ShellNavDestination,
+} from '@/components/common/AppShellNav';
+import '@/components/common/AppShellNav.css';
+
+const PUBLIC_DESTINATIONS: ShellNavDestination[] = [
+  { to: '/', label: 'Home', icon: 'home', exact: true },
+  { to: '/marketplace', label: 'Marketplace', icon: 'storefront' },
+  { to: '/feed', label: 'Social', icon: 'newspaper' },
+  { to: '/about', label: 'About', icon: 'info' },
+];
 
 const MainLayout = () => {
   return (
-    <div className="flex flex-col min-h-screen w-full bg-background text-foreground transition-colors duration-300">
+    <div className="fk-shell-main-root">
       {/* Accessibility Skip Link */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-brand focus:text-on-brand focus:rounded-xl focus:shadow-lg focus:font-bold focus:outline-none"
-      >
+      <a href="#main-content" className="fk-skip-link">
         Skip to main content
       </a>
 
       <Navbar />
 
-      <main id="main-content" role="main" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
-        <Outlet />
-      </main>
+      <div className="fk-shell-main-body">
+        {/* Medium (600-839px) Navigation Rail */}
+        <NavRail destinations={PUBLIC_DESTINATIONS} ariaLabel="Primary navigation rail" />
 
-      <Footer />
+        <div className="fk-shell-main-content">
+          <main id="main-content" role="main" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
+            <Outlet />
+          </main>
+
+          <Footer />
+        </div>
+      </div>
+
+      {/* Compact (<600px) Bottom Navigation Bar */}
+      <BottomNav destinations={PUBLIC_DESTINATIONS} ariaLabel="Primary bottom navigation" />
     </div>
   );
 };

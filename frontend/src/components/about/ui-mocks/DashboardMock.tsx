@@ -1,23 +1,59 @@
-import { motion } from 'framer-motion';
-import { Package, Sprout, TrendingUp, Users, LineChart } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Icon, type IconName } from '@/components/ui';
+import { cn } from '@/lib/utils/cn';
 
-export const DashboardMock = ({ className = '', style }: { className?: string, style?: React.CSSProperties }) => {
+interface StatPreview {
+  label: string;
+  value: string;
+  icon: IconName;
+  trend: string;
+}
+
+const STATS: StatPreview[] = [
+  { label: 'Total Yield', value: '4,200 kg', icon: 'inventory_2', trend: '+12%' },
+  { label: 'Revenue', value: '₹1,24,500', icon: 'trending_up', trend: '+8%' },
+  { label: 'Active Buyers', value: '24', icon: 'people', trend: '+3' },
+];
+
+const NAV_ITEMS = ['Overview', 'Inventory', 'Orders', 'Analytics'];
+const DEMAND_BARS = [30, 45, 25, 60, 75, 40, 90, 65, 80];
+
+export const DashboardMock = ({
+  className = '',
+  style,
+}: {
+  className?: string;
+  style?: CSSProperties;
+}) => {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
-    <div style={style} className={`flex w-full max-w-4xl rounded-2xl border border-border-subtle bg-surface-elevated shadow-2xl overflow-hidden backdrop-blur-xl ${className}`}>
+    <div
+      style={style}
+      className={cn(
+        'flex w-full max-w-4xl min-w-0 overflow-hidden rounded-[var(--radius-panel)] border border-outline-variant bg-surface text-on-surface shadow-e1',
+        className
+      )}
+    >
       {/* Sidebar */}
-      <div className="w-48 border-r border-border-subtle bg-background/50 p-4 hidden md:flex flex-col gap-4">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-6 h-6 rounded-md bg-brand flex items-center justify-center">
-            <Sprout className="w-4 h-4 text-white" />
+      <div className="hidden min-[840px]:flex w-40 shrink-0 flex-col gap-[var(--space-4)] border-r border-outline-variant bg-surface-container p-[var(--space-4)]">
+        <div className="mb-[var(--space-2)] flex items-center gap-[var(--space-2)]">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-primary text-on-primary">
+            <Icon name="eco" size="sm" />
           </div>
-          <span className="font-semibold text-sm">Farmket</span>
+          <span className="[font:var(--type-subtitle)] text-on-surface">
+            Farmket
+          </span>
         </div>
-        <div className="space-y-1">
-          {['Overview', 'Inventory', 'Orders', 'Analytics'].map((item, i) => (
+        <div className="flex flex-col gap-[var(--space-1)]">
+          {NAV_ITEMS.map((item, i) => (
             <div
               key={item}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium ${
-                i === 0 ? 'bg-brand/10 text-brand' : 'text-foreground-secondary hover:bg-surface'
+              className={`rounded-[var(--radius-chip)] px-[var(--space-3)] py-[var(--space-1)] [font:var(--type-caption)] font-medium ${
+                i === 0
+                  ? 'bg-primary-container text-on-primary-container'
+                  : 'text-on-surface-variant'
               }`}
             >
               {item}
@@ -27,15 +63,22 @@ export const DashboardMock = ({ className = '', style }: { className?: string, s
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 p-4 sm:p-6 bg-background/80 flex flex-col gap-4 sm:gap-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="font-display font-semibold text-base sm:text-lg">Farm Overview</h3>
-            <p className="text-[11px] sm:text-xs text-foreground-secondary">Real-time performance metrics</p>
+      <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-4)] min-[600px]:gap-[var(--space-5)] bg-background p-[var(--space-4)] min-[600px]:p-[var(--space-6)]">
+        <div className="flex items-center justify-between gap-[var(--space-3)]">
+          <div className="min-w-0">
+            <h3 className="[font:var(--type-subtitle)] min-[600px]:[font:var(--type-title)] font-medium text-on-surface">
+              Farm Overview
+            </h3>
+            <p className="[font:var(--type-caption)] text-on-surface-variant">
+              Real-time performance metrics
+            </p>
           </div>
-          <div className="flex -space-x-2">
+          <div className="flex -space-x-2 shrink-0">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-background bg-surface flex items-center justify-center text-xs font-medium z-10 shadow-sm">
+              <div
+                key={i}
+                className="flex h-7 w-7 min-[600px]:h-8 min-[600px]:w-8 items-center justify-center rounded-full border-2 border-surface bg-secondary-container [font:var(--type-caption)] font-medium text-on-secondary-container"
+              >
                 U{i}
               </div>
             ))}
@@ -43,48 +86,61 @@ export const DashboardMock = ({ className = '', style }: { className?: string, s
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
-          {[
-            { label: 'Total Yield', value: '4,200 kg', icon: Package, trend: '+12%' },
-            { label: 'Revenue', value: '₹1,24,500', icon: TrendingUp, trend: '+8%' },
-            { label: 'Active Buyers', value: '24', icon: Users, trend: '+3' },
-          ].map((stat, i) => (
+        <div className="grid grid-cols-1 gap-[var(--space-3)] min-[600px]:grid-cols-3 min-[600px]:gap-[var(--space-4)] min-w-0">
+          {STATS.map((stat, i) => (
             <motion.div
               key={stat.label}
-              initial={{ opacity: 0, y: 8 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="p-3 sm:p-4 rounded-xl border border-border-subtle bg-surface flex flex-col gap-1.5 sm:gap-2 shadow-sm"
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.24, delay: i * 0.06, ease: [0.2, 0, 0, 1] }
+              }
+              className="flex min-w-0 flex-col gap-[var(--space-2)] rounded-[var(--radius-card)] border border-outline-variant bg-surface p-[var(--space-3)] min-[600px]:p-[var(--space-4)]"
             >
-              <div className="flex items-center gap-1.5 sm:gap-2 text-foreground-secondary text-[11px] sm:text-xs font-medium">
-                <stat.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                {stat.label}
+              <div className="flex items-center gap-[var(--space-1)] [font:var(--type-caption)] font-medium text-on-surface-variant">
+                <Icon name={stat.icon} size="sm" className="shrink-0" />
+                <span className="truncate">{stat.label}</span>
               </div>
-              <div className="flex items-end justify-between">
-                <span className="font-semibold text-base sm:text-xl">{stat.value}</span>
-                <span className="text-xs text-brand font-medium">{stat.trend}</span>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
+                <span className="[font:var(--type-subtitle)] min-[600px]:[font:var(--type-title)] font-medium tabular-nums whitespace-nowrap text-on-surface">
+                  {stat.value}
+                </span>
+                <span className="[font:var(--type-caption)] font-medium tabular-nums whitespace-nowrap text-primary">
+                  {stat.trend}
+                </span>
               </div>
             </motion.div>
           ))}
         </div>
 
         {/* Chart Area */}
-        <div className="flex-1 border border-border-subtle rounded-xl bg-surface p-4 flex flex-col gap-4 min-h-[160px] shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-medium text-foreground-secondary">
-              <LineChart className="w-4 h-4" />
-              Demand Forecast
+        <div className="flex min-h-[160px] flex-1 flex-col gap-[var(--space-4)] rounded-[var(--radius-card)] border border-outline-variant bg-surface p-[var(--space-4)]">
+          <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
+            <div className="flex items-center gap-[var(--space-2)] [font:var(--type-caption)] font-medium text-on-surface-variant">
+              <Icon name="bar_chart" size="sm" className="shrink-0" />
+              <span>Demand Forecast</span>
             </div>
-            <div className="text-xs font-semibold text-brand">High Demand Expected</div>
+            <span className="[font:var(--type-caption)] font-medium text-primary">
+              High Demand Expected
+            </span>
           </div>
-          <div className="flex-1 w-full flex items-end gap-2 px-2 pb-2">
-            {[30, 45, 25, 60, 75, 40, 90, 65, 80].map((h, i) => (
+          <div className="flex h-28 w-full items-end gap-[var(--space-2)] px-[var(--space-1)]">
+            {DEMAND_BARS.map((h, i) => (
               <motion.div
                 key={i}
-                initial={{ height: "0%" }}
-                animate={{ height: `${h}%` }}
-                transition={{ delay: 0.3 + i * 0.05, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                className={`flex-1 rounded-t-sm ${i === 6 ? 'bg-brand' : 'bg-brand/20'}`}
+                style={{ height: `${h}%` }}
+                initial={prefersReducedMotion ? false : { scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { duration: 0.3, delay: 0.12 + i * 0.03, ease: [0.2, 0, 0, 1] }
+                }
+                className={`origin-bottom flex-1 rounded-t-[var(--radius-xs)] ${
+                  i === 6 ? 'bg-primary' : 'bg-primary-container'
+                }`}
               />
             ))}
           </div>

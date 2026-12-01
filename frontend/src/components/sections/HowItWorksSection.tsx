@@ -1,88 +1,112 @@
-import { motion } from 'framer-motion';
-import { UserPlus, PlusCircle, Sprout, Truck,  Search, CreditCard, ShoppingBag, MapPin } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Container, Icon, type IconName } from '@/components/ui';
 
-const farmerSteps = [
-  { id: 1, icon: UserPlus, title: "Register Profile", desc: "Create a verified farmer account." },
-  { id: 2, icon: PlusCircle, title: "List Produce", desc: "Add current or upcoming crops." },
-  { id: 3, icon: Sprout, title: "Update Growth", desc: "Share real-time crop health." },
-  { id: 4, icon: Truck, title: "Dispatch", desc: "Send produce directly to buyer." }
+interface StepItem {
+  id: number;
+  icon: IconName;
+  title: string;
+  desc: string;
+}
+
+const farmerSteps: StepItem[] = [
+  { id: 1, icon: 'person_add', title: 'Register Profile', desc: 'Create a verified farmer account.' },
+  { id: 2, icon: 'add_circle', title: 'List Produce', desc: 'Add current or upcoming crops.' },
+  { id: 3, icon: 'eco', title: 'Update Growth', desc: 'Share real-time crop health.' },
+  { id: 4, icon: 'local_shipping', title: 'Dispatch', desc: 'Send produce directly to buyer.' },
 ];
 
-const buyerSteps = [
-  { id: 1, icon: Search, title: "Discover", desc: "Browse local organic farms." },
-  { id: 2, icon: CreditCard, title: "Purchase", desc: "Securely lock in your order." },
-  { id: 3, icon: MapPin, title: "Track", desc: "Follow delivery live." },
-  { id: 4, icon: ShoppingBag, title: "Receive", desc: "Get farm-fresh produce." }
+const buyerSteps: StepItem[] = [
+  { id: 1, icon: 'search', title: 'Discover', desc: 'Browse local organic farms.' },
+  { id: 2, icon: 'credit_card', title: 'Purchase', desc: 'Securely lock in your order.' },
+  { id: 3, icon: 'location_on', title: 'Track', desc: 'Follow delivery live.' },
+  { id: 4, icon: 'shopping_cart', title: 'Receive', desc: 'Get farm-fresh produce.' },
 ];
 
 export const HowItWorksSection = () => {
-  return (
-    <section id="how-it-works" className="relative w-full bg-background py-20 lg:py-32 border-b border-border-subtle overflow-hidden">
-      {/* Background Gradients */}
-      <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[40%] left-[50%] -translate-x-1/2 -translate-y-1/2 w-[60%] h-[60%] rounded-full bg-brand/5 dark:bg-brand/10 blur-[120px]" />
-      </div>
+  const shouldReduceMotion = useReducedMotion();
 
-      <div className="relative z-10 mx-auto max-w-[1600px] px-4 sm:px-8 lg:px-12">
-        
-        <div className="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
+  return (
+    <section
+      id="how-it-works"
+      className="relative w-full bg-background py-[var(--space-12)] min-[840px]:py-[var(--space-16)] border-b border-outline-variant overflow-hidden"
+    >
+      <Container>
+        <div className="text-center max-w-[75ch] mx-auto mb-[var(--space-12)]">
+          <motion.h2
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-3xl sm:text-5xl lg:text-6xl font-display font-black text-foreground tracking-tight mb-4 sm:mb-6"
+            className="[font:var(--type-display)] text-on-surface mb-[var(--space-4)] m-0"
           >
-            How Farmket <span className="text-brand">Works</span>
+            How Farmket <span className="text-primary">Works</span>
           </motion.h2>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
+          <motion.p
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-sm sm:text-lg md:text-xl text-foreground-secondary font-medium leading-relaxed"
+            transition={{ delay: shouldReduceMotion ? 0 : 0.1 }}
+            className="[font:var(--type-body-large)] text-on-surface-variant m-0"
           >
             A frictionless ecosystem designed for maximum efficiency, whether you are growing the food or buying it.
           </motion.p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-24 relative">
-          
+        <div className="grid grid-cols-1 min-[840px]:grid-cols-2 gap-[var(--space-10)] min-[840px]:gap-[var(--space-12)] relative">
           {/* Subtle divider between columns on desktop */}
-          <div className="hidden lg:block absolute left-1/2 top-0 bottom-0 w-px bg-border-subtle -translate-x-1/2" />
+          <div
+            className="hidden min-[840px]:block absolute left-1/2 top-0 bottom-0 w-px bg-outline-variant -translate-x-1/2"
+            aria-hidden="true"
+          />
 
           {/* Farmer Journey */}
-          <div className="relative">
-            <div className="flex items-center gap-3.5 mb-8 sm:mb-12">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-brand/10 flex items-center justify-center text-2xl border border-brand/20 shadow-xs">👨🏽‍🌾</div>
-              <h3 className="text-2xl sm:text-3xl font-display font-bold text-foreground tracking-tight">For Farmers</h3>
-            </div>
-            
-            <div className="relative">
-              {/* Vertical connecting line */}
-              <div className="absolute left-[23px] sm:left-[27px] top-6 bottom-6 w-0.5 bg-border-subtle rounded-full overflow-hidden">
-                <motion.div 
-                  className="w-full h-1/3 bg-gradient-to-b from-transparent via-brand to-transparent"
-                  animate={{ y: ["-100%", "300%"] }}
-                  transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-                />
+          <div className="relative min-w-0">
+            <div className="flex items-center gap-[var(--space-3)] mb-[var(--space-8)]">
+              <div className="w-12 h-12 rounded-[var(--radius-card)] bg-primary-container text-on-primary-container flex items-center justify-center border border-outline-variant shrink-0">
+                <Icon name="eco" />
               </div>
-              
-              <div className="space-y-4 sm:space-y-6">
+              <h3 className="[font:var(--type-headline)] text-on-surface m-0">
+                For Farmers
+              </h3>
+            </div>
+
+            <div className="relative">
+              <div
+                className="absolute left-5 top-5 bottom-5 w-0.5 bg-outline-variant rounded-full overflow-hidden"
+                aria-hidden="true"
+              >
+                {!shouldReduceMotion && (
+                  <motion.div
+                    className="w-full h-1/3 bg-primary"
+                    animate={{ y: ['-100%', '300%'] }}
+                    transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
+                  />
+                )}
+              </div>
+
+              <div className="space-y-[var(--space-4)]">
                 {farmerSteps.map((step, idx) => (
-                  <motion.div 
+                  <motion.div
                     key={step.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true, margin: "-50px" }}
-                    transition={{ delay: idx * 0.1, duration: 0.5, ease: "easeOut" }}
-                    className="relative flex gap-3.5 sm:gap-6 group"
+                    initial={shouldReduceMotion ? false : { y: 8 }}
+                    whileInView={{ y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{
+                      delay: shouldReduceMotion ? 0 : idx * 0.08,
+                      duration: shouldReduceMotion ? 0 : 0.35,
+                      ease: 'easeOut',
+                    }}
+                    className="relative flex gap-[var(--space-4)] items-start"
                   >
-                    <div className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-surface border-2 border-brand/30 flex items-center justify-center shrink-0 shadow-xs group-hover:border-brand transition-colors duration-300">
-                      <step.icon className="w-5 h-5 sm:w-6 sm:h-6 text-brand group-hover:scale-110 transition-transform duration-300" />
+                    <div className="relative z-10 w-10 h-10 rounded-full bg-surface border border-primary flex items-center justify-center shrink-0 text-primary">
+                      <Icon name={step.icon} size="sm" />
                     </div>
-                    <div className="flex-1 rounded-2xl bg-surface border border-border-subtle p-4 sm:p-5 group-hover:-translate-y-0.5 hover:border-brand/40 transition-all duration-300 shadow-xs">
-                      <h4 className="text-base sm:text-xl font-bold text-foreground mb-1">{step.title}</h4>
-                      <p className="text-xs sm:text-base font-medium text-foreground-secondary">{step.desc}</p>
+                    <div className="flex-1 min-w-0 rounded-[var(--radius-card)] bg-surface border border-outline-variant p-[var(--space-4)]">
+                      <h4 className="[font:var(--type-subtitle)] text-on-surface mb-[var(--space-1)] m-0">
+                        {step.title}
+                      </h4>
+                      <p className="[font:var(--type-body)] text-on-surface-variant m-0">
+                        {step.desc}
+                      </p>
                     </div>
                   </motion.div>
                 ))}
@@ -91,47 +115,62 @@ export const HowItWorksSection = () => {
           </div>
 
           {/* Buyer Journey */}
-          <div className="relative">
-            <div className="flex items-center gap-3.5 mb-8 sm:mb-12">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-500/10 flex items-center justify-center text-2xl border border-amber-500/20 shadow-xs">👩🏻‍🦰</div>
-              <h3 className="text-2xl sm:text-3xl font-display font-bold text-foreground tracking-tight">For Buyers</h3>
-            </div>
-            
-            <div className="relative">
-              {/* Vertical connecting line */}
-              <div className="absolute left-[23px] sm:left-[27px] top-6 bottom-6 w-0.5 bg-border-subtle rounded-full overflow-hidden">
-                <motion.div 
-                  className="w-full h-1/3 bg-gradient-to-b from-transparent via-amber-500 to-transparent"
-                  animate={{ y: ["-100%", "300%"] }}
-                  transition={{ duration: 3, delay: 1.5, repeat: Infinity, ease: "linear" }}
-                />
+          <div className="relative min-w-0">
+            <div className="flex items-center gap-[var(--space-3)] mb-[var(--space-8)]">
+              <div className="w-12 h-12 rounded-[var(--radius-card)] bg-warning-container text-warning flex items-center justify-center border border-outline-variant shrink-0">
+                <Icon name="shopping_cart" />
               </div>
-              
-              <div className="space-y-4 sm:space-y-6">
+              <h3 className="[font:var(--type-headline)] text-on-surface m-0">
+                For Buyers
+              </h3>
+            </div>
+
+            <div className="relative">
+              <div
+                className="absolute left-5 top-5 bottom-5 w-0.5 bg-outline-variant rounded-full overflow-hidden"
+                aria-hidden="true"
+              >
+                {!shouldReduceMotion && (
+                  <motion.div
+                    className="w-full h-1/3 bg-warning"
+                    animate={{ y: ['-100%', '300%'] }}
+                    transition={{ duration: 3, delay: 1.5, repeat: Infinity, ease: 'linear' }}
+                  />
+                )}
+              </div>
+
+              <div className="space-y-[var(--space-4)]">
                 {buyerSteps.map((step, idx) => (
-                  <motion.div 
+                  <motion.div
                     key={step.id}
-                    initial={{ opacity: 0, x: 20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true, margin: "-50px" }}
-                    transition={{ delay: idx * 0.1, duration: 0.5, ease: "easeOut" }}
-                    className="relative flex gap-3.5 sm:gap-6 group"
+                    initial={shouldReduceMotion ? false : { y: 8 }}
+                    whileInView={{ y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{
+                      delay: shouldReduceMotion ? 0 : idx * 0.08,
+                      duration: shouldReduceMotion ? 0 : 0.35,
+                      ease: 'easeOut',
+                    }}
+                    className="relative flex gap-[var(--space-4)] items-start"
                   >
-                    <div className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-surface border-2 border-amber-500/30 flex items-center justify-center shrink-0 shadow-xs group-hover:border-amber-500 transition-colors duration-300">
-                      <step.icon className="w-5 h-5 sm:w-6 sm:h-6 text-amber-500 group-hover:scale-110 transition-transform duration-300" />
+                    <div className="relative z-10 w-10 h-10 rounded-full bg-surface border border-warning flex items-center justify-center shrink-0 text-warning">
+                      <Icon name={step.icon} size="sm" />
                     </div>
-                    <div className="flex-1 rounded-2xl bg-surface border border-border-subtle p-4 sm:p-5 group-hover:-translate-y-0.5 hover:border-amber-500/40 transition-all duration-300 shadow-xs">
-                      <h4 className="text-base sm:text-xl font-bold text-foreground mb-1">{step.title}</h4>
-                      <p className="text-xs sm:text-base font-medium text-foreground-secondary">{step.desc}</p>
+                    <div className="flex-1 min-w-0 rounded-[var(--radius-card)] bg-surface border border-outline-variant p-[var(--space-4)]">
+                      <h4 className="[font:var(--type-subtitle)] text-on-surface mb-[var(--space-1)] m-0">
+                        {step.title}
+                      </h4>
+                      <p className="[font:var(--type-body)] text-on-surface-variant m-0">
+                        {step.desc}
+                      </p>
                     </div>
                   </motion.div>
                 ))}
               </div>
             </div>
           </div>
-
         </div>
-      </div>
+      </Container>
     </section>
   );
 };

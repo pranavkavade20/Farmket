@@ -2,159 +2,175 @@ import { useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { DashboardMock } from './ui-mocks/DashboardMock';
 import { ProductCardMock } from './ui-mocks/ProductCardMock';
-import { Sprout, BarChart3, TrendingUp, type LucideIcon } from 'lucide-react';
-import { floatingVariants } from '@/utils/animations';
+import { Container, Icon, type IconName } from '@/components/ui';
 
-interface CardData {
+interface StoryStep {
+  id: string;
   title: string;
   description: string;
-  icon: LucideIcon;
+  icon: IconName;
 }
 
-const cards: CardData[] = [
+const steps: StoryStep[] = [
   {
-    title: "Digital Production",
-    description: "Farmers digitize their inventory, crop cycles, and farm data to gain a comprehensive view of their operations directly on the platform.",
-    icon: Sprout,
+    id: 'digital-production',
+    title: 'Digital Production',
+    description:
+      'Farmers digitize their inventory, crop cycles, and farm data to gain a comprehensive view of their operations directly on the platform.',
+    icon: 'eco',
   },
   {
-    title: "Product Generation",
-    description: "Create premium listings with automated quality scoring and real-time inventory tracking, ready for the marketplace.",
-    icon: BarChart3,
+    id: 'product-generation',
+    title: 'Product Generation',
+    description:
+      'Create premium listings with automated quality scoring and real-time inventory tracking, ready for the marketplace.',
+    icon: 'bar_chart',
   },
   {
-    title: "Direct Marketplace",
-    description: "Listings flow seamlessly into the algorithm-driven marketplace, bypassing middlemen and maximizing profit.",
-    icon: TrendingUp,
-  }
+    id: 'direct-marketplace',
+    title: 'Direct Marketplace',
+    description:
+      'Listings flow seamlessly into the algorithm-driven marketplace, bypassing middlemen and maximizing profit.',
+    icon: 'trending_up',
+  },
 ];
 
 export const FarmerStory = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const prefersReducedMotion = useReducedMotion();
+  const activeStep = steps[currentStep];
 
   return (
-    <section id="farmer-experience" aria-labelledby="farmer-story-title" className="bg-background relative flex min-h-[700px] w-full flex-col items-center overflow-hidden py-16 sm:min-h-[760px] md:py-20">
-      {/* Background Ambient Glow */}
-      <div className="absolute inset-0 z-0 pointer-events-none flex items-center justify-center">
-        <motion.div 
-          animate={prefersReducedMotion ? undefined : { scale: [1, 1.04, 1], opacity: [0.15, 0.22, 0.15] }}
-          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
-          className="w-[600px] md:w-[800px] h-[600px] md:h-[800px] bg-brand/10 rounded-full blur-[120px]" 
-        />
-      </div>
+    <section
+      id="farmer-experience"
+      aria-labelledby="farmer-story-title"
+      className="w-full border-b border-outline-variant bg-background py-[var(--space-12)] min-[840px]:py-[var(--space-16)]"
+    >
+      <Container className="flex flex-col items-center">
+        {/* Eyebrow & Active Step Description */}
+        <div className="mb-[var(--space-6)] flex max-w-2xl flex-col items-center text-center min-w-0">
+          <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] [font:var(--type-label)] text-on-secondary-container">
+            <Icon name={activeStep.icon} size="sm" className="text-primary shrink-0" />
+            <span>The Farmer Experience</span>
+          </div>
 
-      {/* Text Overlay Sequence */}
-      <div aria-live="polite" aria-atomic="true" className="relative z-40 flex h-44 w-full max-w-2xl shrink-0 items-center justify-center px-6 md:h-40 md:px-12">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentStep}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10 }}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="absolute inset-0 flex flex-col items-center justify-center text-center transform-gpu"
-          >
-            <span className="text-brand font-semibold tracking-wider uppercase text-xs md:text-sm mb-2 flex items-center gap-2">
-              {(() => {
-                const Icon = cards[currentStep].icon;
-                return <Icon className="w-4 h-4" />;
-              })()} 
-              The Farmer Experience
-            </span>
-            <h2 id="farmer-story-title" className="text-3xl md:text-5xl font-display font-bold mb-3 tracking-tight text-foreground drop-shadow-sm">
-              {cards[currentStep].title}
-            </h2>
-            <p className="text-sm md:text-base text-foreground-secondary max-w-lg leading-relaxed drop-shadow-sm">
-              {cards[currentStep].description}
-            </p>
-          </motion.div>
-        </AnimatePresence>
-      </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeStep.id}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.2, ease: [0.2, 0, 0, 1] }
+              }
+              aria-live="polite"
+              aria-atomic="true"
+              className="flex flex-col items-center"
+            >
+              <h2
+                id="farmer-story-title"
+                className="[font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface"
+              >
+                {activeStep.title}
+              </h2>
+              <p className="mt-[var(--space-3)] max-w-xl [font:var(--type-body-large)] text-on-surface-variant">
+                {activeStep.description}
+              </p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
 
-      {/* UI Scenes Stage */}
-      <div className="relative mt-4 min-h-[380px] w-full flex-1 perspective-1000 md:mt-6 md:min-h-[450px]">
-        {/* Scene 1: Dashboard */}
-        <motion.div
-          animate={{
-            opacity: currentStep === 0 ? 1 : 0,
-            scale: currentStep === 0 ? 1 : 0.95,
-            y: currentStep === 0 ? 0 : currentStep > 0 ? -30 : 30,
-            pointerEvents: currentStep === 0 ? 'auto' : 'none'
-          }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.55, ease: 'easeInOut' }}
-          className="absolute z-10 w-full flex justify-center top-0 px-4 md:px-6 origin-top scale-[0.75] sm:scale-85 md:scale-95 lg:scale-100"
+        {/* Stationary Step Switcher */}
+        <div
+          role="tablist"
+          aria-label="Farmer experience steps"
+          className="mb-[var(--space-8)] flex flex-wrap items-center justify-center gap-[var(--space-2)]"
         >
-          <motion.div variants={floatingVariants} animate={prefersReducedMotion ? undefined : 'animate'} className="relative group">
-            <div className="absolute -inset-4 bg-brand/15 rounded-3xl blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
-            <DashboardMock className="rotate-x-6 shadow-2xl border-brand/20 pointer-events-auto" />
-          </motion.div>
-        </motion.div>
+          {steps.map((step, i) => {
+            const isSelected = currentStep === i;
+            return (
+              <button
+                key={step.id}
+                id={`farmer-tab-${step.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                aria-controls={`farmer-panel-${step.id}`}
+                onClick={() => setCurrentStep(i)}
+                className={`relative inline-flex min-h-[var(--size-control-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] px-[var(--space-4)] py-[var(--space-2)] [font:var(--type-label)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target cursor-pointer whitespace-nowrap ${
+                  isSelected
+                    ? 'bg-primary text-on-primary'
+                    : 'border border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+                }`}
+              >
+                <Icon name={step.icon} size="sm" />
+                <span>{step.title}</span>
+              </button>
+            );
+          })}
+        </div>
 
-        {/* Scene 2: Product Card */}
-        <motion.div
-          animate={{
-            opacity: currentStep === 1 ? 1 : 0,
-            scale: currentStep === 1 ? 1 : 0.95,
-            y: currentStep === 1 ? 0 : currentStep > 1 ? -30 : 30,
-            pointerEvents: currentStep === 1 ? 'auto' : 'none'
-          }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.55, ease: 'easeInOut' }}
-          className="absolute z-20 w-full flex justify-center top-4 md:top-8 px-4 origin-top scale-95 md:scale-100"
-        >
-          <motion.div variants={floatingVariants} animate={prefersReducedMotion ? undefined : 'animate'} className="relative">
-            <div className="absolute -inset-6 bg-brand/20 rounded-3xl blur-2xl"></div>
-            <ProductCardMock className="shadow-2xl ring-2 ring-brand/30 relative z-10 pointer-events-auto" />
-          </motion.div>
-        </motion.div>
+        {/* Visual Stage Tray */}
+        <div className="w-full max-w-5xl min-w-0 rounded-[var(--radius-panel)] border border-outline-variant bg-surface-container p-[var(--space-3)] min-[600px]:p-[var(--space-6)]">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeStep.id}
+              id={`farmer-panel-${activeStep.id}`}
+              role="tabpanel"
+              aria-labelledby={`farmer-tab-${activeStep.id}`}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+              }
+              className="flex w-full min-w-0 justify-center"
+            >
+              {currentStep === 0 && <DashboardMock className="w-full max-w-4xl" />}
 
-        {/* Scene 3: Live Marketplace Grid */}
-        <motion.div
-          animate={{
-            opacity: currentStep === 2 ? 1 : 0,
-            scale: currentStep === 2 ? 1 : 0.95,
-            y: currentStep === 2 ? 0 : 30,
-            pointerEvents: currentStep === 2 ? 'auto' : 'none'
-          }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.55, ease: 'easeInOut' }}
-          className="absolute z-30 w-full flex justify-center top-0 px-4 md:px-6 origin-top scale-[0.75] sm:scale-85 md:scale-95 lg:scale-100"
-        >
-          <motion.div variants={floatingVariants} animate={prefersReducedMotion ? undefined : 'animate'} className="w-full max-w-5xl bg-surface-elevated rounded-2xl border border-border-subtle shadow-2xl p-6 md:p-8 backdrop-blur-xl pointer-events-auto">
-            <div className="flex justify-between items-center mb-6 border-b border-border-subtle pb-4">
-              <div>
-                <h3 className="font-display text-xl md:text-2xl font-semibold text-foreground">Live Marketplace</h3>
-                <p className="text-xs text-foreground-secondary">Real-time direct listings</p>
-              </div>
-              <div className="flex gap-2">
-                <div className="w-20 h-7 rounded-md bg-surface border border-border-subtle"></div>
-                <div className="w-20 h-7 rounded-md bg-surface border border-border-subtle"></div>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="flex justify-center">
-                  <ProductCardMock className={`scale-[0.85] transform origin-top ${i === 2 ? 'ring-2 ring-brand' : 'opacity-70 grayscale-[0.2]'}`} />
+              {currentStep === 1 && (
+                <div className="flex w-full justify-center py-[var(--space-2)]">
+                  <ProductCardMock className="border-primary/40 ring-1 ring-primary/20" />
                 </div>
-              ))}
-            </div>
-          </motion.div>
-        </motion.div>
-      </div>
-      
-      {/* Step Indicators */}
-      <div role="group" aria-label="Farmer experience steps" className="relative z-40 mt-4 flex flex-wrap justify-center gap-2 px-4">
-        {cards.map((card, i) => (
-          <button 
-            key={i}
-            onClick={() => setCurrentStep(i)}
-            type="button"
-            aria-pressed={currentStep === i}
-            className={`min-h-11 rounded-full px-4 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${currentStep === i ? 'bg-brand text-on-brand shadow-sm' : 'border border-border-subtle bg-surface text-foreground-secondary hover:border-brand/40 hover:text-foreground'}`}
-          >
-            {card.title}
-          </button>
-        ))}
-      </div>
+              )}
+
+              {currentStep === 2 && (
+                <div className="w-full min-w-0 rounded-[var(--radius-panel)] border border-outline-variant bg-surface p-[var(--space-4)] min-[600px]:p-[var(--space-6)]">
+                  <div className="mb-[var(--space-6)] flex flex-wrap items-center justify-between gap-[var(--space-3)] border-b border-outline-variant pb-[var(--space-4)]">
+                    <div className="min-w-0">
+                      <h3 className="[font:var(--type-title)] font-medium text-on-surface">
+                        Live Marketplace
+                      </h3>
+                      <p className="[font:var(--type-caption)] text-on-surface-variant">
+                        Real-time direct listings
+                      </p>
+                    </div>
+                    <div aria-hidden="true" className="flex items-center gap-[var(--space-2)]">
+                      <div className="h-[var(--size-chip-h)] w-20 rounded-[var(--radius-chip)] border border-outline-variant bg-surface-container" />
+                      <div className="h-[var(--size-chip-h)] w-20 rounded-[var(--radius-chip)] border border-outline-variant bg-surface-container" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-[var(--space-4)] min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 min-[840px]:gap-[var(--space-5)] min-w-0">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="flex min-w-0 justify-center">
+                        <ProductCardMock
+                          className={
+                            i === 2 ? 'border-primary ring-2 ring-primary/25' : 'opacity-85'
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </Container>
     </section>
   );
 };

@@ -1,0 +1,366 @@
+/* ==========================================================================
+   App Shell & Responsive Navigation (Google Material 3 + Token Contract)
+   Breakpoints: compact <600, medium 600-839, expanded 840-1199, large >=1200
+   ========================================================================== */
+
+.fk-shell-main-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--color-background);
+  color: var(--color-on-surface);
+}
+
+.fk-shell-main-body {
+  display: block;
+  flex: 1;
+}
+
+.fk-shell-main-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--size-navbar-h) + env(safe-area-inset-bottom));
+}
+
+/* Dashboard Shell */
+.fk-dash-root {
+  display: flex;
+  min-height: 100dvh;
+  height: 100dvh;
+  width: 100%;
+  background: var(--color-background);
+  color: var(--color-on-surface);
+  overflow: hidden;
+}
+
+.fk-dash-frame {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-background);
+}
+
+.fk-dash-workspace {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fk-dash-scroll {
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  background: var(--color-background);
+  padding: var(--space-4);
+  padding-bottom: calc(var(--size-navbar-h) + var(--space-4) + env(safe-area-inset-bottom));
+}
+
+.fk-dash-scroll--chat {
+  padding: 0;
+  padding-bottom: calc(var(--size-navbar-h) + env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+
+.fk-dash-panel-inner {
+  width: 100%;
+  max-width: var(--size-content-max);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* Skip link */
+.fk-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: var(--space-3);
+  z-index: 60;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-button);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: var(--type-label);
+}
+
+.fk-skip-link:focus {
+  left: var(--space-3);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Shared Nav Item */
+.fk-nav-item {
+  display: flex;
+  align-items: center;
+  color: var(--color-on-surface-variant);
+  text-decoration: none;
+  font: var(--type-label);
+  transition: color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard);
+}
+
+.fk-nav-item[aria-current="page"] {
+  color: var(--color-on-secondary-container);
+}
+
+/* Compact (<600): Bottom Navigation Bar (80px + safe-area) */
+.fk-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  height: calc(var(--size-navbar-h) + env(safe-area-inset-bottom));
+  padding: 0 var(--space-2) env(safe-area-inset-bottom);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  background: var(--color-surface-container);
+  border-top: 1px solid var(--color-outline-variant);
+}
+
+.fk-bottom-nav .fk-nav-item {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+  font: var(--type-caption);
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+}
+
+.fk-bottom-nav .fk-nav-pill {
+  width: var(--space-16);
+  height: var(--space-8);
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.fk-bottom-nav .fk-nav-item[aria-current="page"] .fk-nav-pill {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.fk-bottom-nav .fk-nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Medium (600-839): Navigation Rail (80px wide) */
+.fk-nav-rail {
+  display: none;
+}
+
+/* Expanded (>=840): Persistent Drawer (256px wide) & Rounded Content Panel */
+.fk-drawer-desktop {
+  display: none;
+}
+
+.fk-drawer-surface {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--color-background);
+  color: var(--color-on-surface);
+  user-select: none;
+}
+
+.fk-drawer-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--size-list-row);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  font: var(--type-label);
+  color: var(--color-on-surface-variant);
+  text-decoration: none;
+}
+
+.fk-drawer-row[aria-current="page"] {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.fk-drawer-section-label {
+  padding: var(--space-2) var(--space-4) var(--space-1);
+  font: var(--type-caption);
+  font-weight: 500;
+  color: var(--color-on-surface-variant);
+}
+
+.fk-drawer-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-error);
+  color: var(--color-on-error);
+  font: var(--type-caption);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Mobile slide-over drawer overlay (<840) */
+.fk-drawer-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+}
+
+.fk-drawer-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--color-scrim);
+}
+
+.fk-drawer-sheet {
+  position: relative;
+  z-index: 1;
+  width: min(var(--size-drawer-w), 85vw);
+  height: 100%;
+  background: var(--color-surface-container);
+  border-top-right-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+  box-shadow: var(--elevation-3);
+  overflow: hidden;
+}
+
+/* ================= Medium: 600px - 839px ================= */
+@media (min-width: 600px) {
+  .fk-bottom-nav {
+    display: none;
+  }
+
+  .fk-shell-main-body {
+    display: grid;
+    grid-template-columns: var(--size-rail-w) minmax(0, 1fr);
+  }
+
+  .fk-shell-main-content {
+    padding-bottom: 0;
+  }
+
+  .fk-dash-workspace {
+    display: grid;
+    grid-template-columns: var(--size-rail-w) minmax(0, 1fr);
+  }
+
+  .fk-dash-scroll {
+    padding: var(--space-6);
+    padding-bottom: var(--space-6);
+  }
+
+  .fk-dash-scroll--chat {
+    padding: 0;
+    padding-bottom: 0;
+  }
+
+  .fk-nav-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    width: var(--size-rail-w);
+    padding: var(--space-3) 0;
+    background: var(--color-background);
+    position: sticky;
+    top: var(--size-topbar-h);
+    height: calc(100dvh - var(--size-topbar-h));
+    overflow-y: auto;
+  }
+
+  .fk-dash-workspace .fk-nav-rail {
+    position: static;
+    height: 100%;
+  }
+
+  .fk-nav-rail .fk-nav-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    width: var(--size-rail-w);
+    padding: var(--space-1) var(--space-1);
+    font: var(--type-caption);
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+  }
+
+  .fk-nav-rail .fk-nav-pill {
+    width: 56px;
+    height: var(--space-8);
+    border-radius: var(--radius-full);
+    display: grid;
+    place-items: center;
+    transition: background-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .fk-nav-rail .fk-nav-item[aria-current="page"] .fk-nav-pill {
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+  }
+
+  .fk-nav-rail .fk-nav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ================= Expanded: >= 840px ================= */
+@media (min-width: 840px) {
+  .fk-shell-main-body {
+    display: block;
+  }
+
+  .fk-nav-rail {
+    display: none;
+  }
+
+  .fk-dash-workspace {
+    display: block;
+    padding: 0 var(--space-4) var(--space-4) 0;
+  }
+
+  .fk-drawer-desktop {
+    display: flex;
+    flex-direction: column;
+    width: var(--size-drawer-w);
+    height: 100%;
+    flex-shrink: 0;
+    background: var(--color-background);
+  }
+
+  .fk-drawer-modal {
+    display: none;
+  }
+
+  /* Google Material 3 fingerprint: content sits in a rounded panel on tinted canvas */
+  .fk-dash-scroll {
+    background: var(--color-surface);
+    border-radius: var(--radius-panel);
+    padding: var(--space-6);
+    height: 100%;
+  }
+
+  .fk-dash-scroll--chat {
+    padding: 0;
+  }
+}

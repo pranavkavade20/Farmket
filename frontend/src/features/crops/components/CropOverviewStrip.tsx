@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sprout, Wheat, Store, CheckCircle2 } from 'lucide-react';
+import { Icon } from '@/components/ui';
 
 interface CropOverviewStripProps {
   analytics: {
@@ -24,10 +24,9 @@ export const CropOverviewStrip: React.FC<CropOverviewStripProps> = ({
       label: 'Actively Growing',
       count: analytics.growing,
       unit: analytics.growing === 1 ? 'crop' : 'crops',
-      icon: Sprout,
-      iconColor: 'text-brand',
-      iconBg: 'bg-brand/10',
-      activeBorder: 'border-brand ring-2 ring-brand/20',
+      icon: 'eco' as const,
+      iconBoxClass: 'bg-primary-container text-on-primary-container',
+      activeCardClass: 'bg-primary-container/35 border-primary',
       badge: 'In Soil',
     },
     {
@@ -35,10 +34,9 @@ export const CropOverviewStrip: React.FC<CropOverviewStripProps> = ({
       label: 'Harvest Soon',
       count: analytics.harvestSoon,
       unit: analytics.harvestSoon === 1 ? 'crop' : 'crops',
-      icon: Wheat,
-      iconColor: 'text-warning',
-      iconBg: 'bg-warning/10',
-      activeBorder: 'border-warning ring-2 ring-warning/20',
+      icon: 'schedule' as const,
+      iconBoxClass: 'bg-warning-container text-warning',
+      activeCardClass: 'bg-warning-container/40 border-warning',
       badge: '< 14 days',
     },
     {
@@ -46,10 +44,9 @@ export const CropOverviewStrip: React.FC<CropOverviewStripProps> = ({
       label: 'Ready to Sell',
       count: analytics.readyToSell,
       unit: analytics.readyToSell === 1 ? 'crop' : 'crops',
-      icon: Store,
-      iconColor: 'text-info',
-      iconBg: 'bg-info/10',
-      activeBorder: 'border-info ring-2 ring-info/20',
+      icon: 'storefront' as const,
+      iconBoxClass: 'bg-secondary-container text-on-secondary-container',
+      activeCardClass: 'bg-secondary-container/50 border-primary',
       badge: 'Available Stock',
     },
     {
@@ -57,51 +54,52 @@ export const CropOverviewStrip: React.FC<CropOverviewStripProps> = ({
       label: 'Completed',
       count: analytics.completed,
       unit: analytics.completed === 1 ? 'cycle' : 'cycles',
-      icon: CheckCircle2,
-      iconColor: 'text-success',
-      iconBg: 'bg-success/10',
-      activeBorder: 'border-success ring-2 ring-success/20',
+      icon: 'check_circle' as const,
+      iconBoxClass: 'bg-success-container text-success',
+      activeCardClass: 'bg-success-container/35 border-success',
       badge: 'Harvested',
     },
   ];
 
   return (
     <div className="w-full">
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-3 min-[600px]:gap-4">
         {items.map((item) => {
-          const Icon = item.icon;
           const isSelected = activeFilter === item.id;
 
           return (
             <button
               key={item.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => onSelectFilter(isSelected ? 'ALL' : item.id)}
-              className={`group text-left p-3.5 sm:p-4 rounded-2xl bg-surface border transition-all duration-200 cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 focus:outline-none ${
+              className={`group w-full text-left p-3.5 min-[600px]:p-4 rounded-[var(--radius-card)] border transition-colors state focus-ring cursor-pointer ${
                 isSelected
-                  ? `bg-surface-elevated ${item.activeBorder} shadow-sm`
-                  : 'border-border-subtle hover:border-border-strong'
+                  ? item.activeCardClass
+                  : 'bg-surface border-outline-variant hover:border-outline'
               }`}
             >
               <div className="flex items-center justify-between gap-2 mb-2.5">
-                <div className={`w-9 h-9 rounded-xl ${item.iconBg} flex items-center justify-center shrink-0 transition-transform group-hover:scale-105`}>
-                  <Icon className={`w-5 h-5 ${item.iconColor}`} />
+                <div
+                  className={`w-9 h-9 rounded-[var(--radius-md)] ${item.iconBoxClass} flex items-center justify-center shrink-0`}
+                >
+                  <Icon name={item.icon} size="md" aria-hidden="true" />
                 </div>
-                <span className="text-[11px] font-semibold text-muted bg-surface-elevated px-2 py-0.5 rounded-full border border-border-subtle group-hover:text-foreground transition-colors">
+                <span className="[font:var(--type-caption)] font-medium text-on-surface-variant bg-surface-container px-2.5 py-0.5 rounded-full border border-outline-variant group-hover:text-on-surface transition-colors text-right leading-tight">
                   {item.badge}
                 </span>
               </div>
 
               <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-display font-bold text-foreground tracking-tight tabular-nums">
+                <span className="text-[length:var(--type-headline-size)] min-[600px]:text-[length:var(--type-display-size)] leading-none font-bold text-on-surface tabular-nums">
                   {item.count}
                 </span>
-                <span className="text-xs font-medium text-foreground-secondary">
+                <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">
                   {item.unit}
                 </span>
               </div>
 
-              <p className="text-xs sm:text-sm font-semibold text-foreground-secondary mt-0.5 group-hover:text-foreground transition-colors truncate">
+              <p className="[font:var(--type-label)] text-on-surface-variant mt-1 group-hover:text-on-surface transition-colors truncate">
                 {item.label}
               </p>
             </button>
