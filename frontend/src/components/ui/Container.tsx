@@ -19,7 +19,7 @@ export const Container = React.forwardRef<HTMLDivElement, ContainerProps>(
       <Component
         ref={ref}
         className={cn(
-          'w-full min-w-0 mx-auto px-[var(--space-4)] min-[600px]:px-[var(--space-6)]',
+          'w-full min-w-0 mx-auto px-[var(--space-4)] min-[600px]:px-[var(--space-6)] min-[1200px]:px-[var(--space-8)]',
           maxWidthClasses[maxWidth],
           className
         )}

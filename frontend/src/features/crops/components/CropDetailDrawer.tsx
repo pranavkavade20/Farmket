@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { closeCropDetail, openStageUpdateModal } from '../cropsSlice';
 import {
@@ -6,15 +6,13 @@ import {
   useApproveReservationMutation,
   useRejectReservationMutation,
 } from '../cropsApi';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import { CropLifecycleStepper } from './CropLifecycleStepper';
 import { getHarvestTiming, formatCropQuantity } from '../utils/cropUtils';
-import { Button, IconButton, Badge, StatusBadge, Icon } from '@/components/ui';
+import { Button, Sheet, Badge, StatusBadge, Icon } from '@/components/ui';
 
 export const CropDetailDrawer: React.FC = () => {
   const dispatch = useAppDispatch();
-  const prefersReducedMotion = useReducedMotion();
   const { isDetailDrawerOpen, selectedDetailCropId } = useAppSelector((state) => state.crops);
 
   const { data: crop, isLoading } = useGetCropDetailsQuery(selectedDetailCropId ?? 0, {
@@ -34,18 +32,6 @@ export const CropDetailDrawer: React.FC = () => {
     }
   };
 
-  // Keyboard Escape listener
-  useEffect(() => {
-    if (!isDetailDrawerOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        handleClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isDetailDrawerOpen, handleClose]);
-
   const handleApprove = async (resId: number, buyerName: string) => {
     try {
       await approveReservation(resId).unwrap();
@@ -64,8 +50,6 @@ export const CropDetailDrawer: React.FC = () => {
     }
   };
 
-  if (!isDetailDrawerOpen) return null;
-
   const timing = crop
     ? getHarvestTiming(crop.expected_harvest_date, crop.stage, crop.actual_harvest_date)
     : null;
@@ -78,57 +62,56 @@ export const CropDetailDrawer: React.FC = () => {
   const processedReservations = crop?.reservations?.filter((r) => r.reservation_status !== 'PENDING') || [];
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 overflow-hidden flex justify-end" role="dialog" aria-modal="true" aria-label={cropName}>
-        {/* Backdrop */}
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
-          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.2 }}
-          onClick={handleClose}
-          className="fixed inset-0 bg-scrim"
-          aria-hidden="true"
-        />
-
-        {/* Drawer Panel */}
-        <motion.div
-          initial={prefersReducedMotion ? false : { x: '100%' }}
-          animate={{ x: 0 }}
-          exit={prefersReducedMotion ? { x: 0 } : { x: '100%' }}
-          transition={
-            prefersReducedMotion
-              ? { duration: 0 }
-              : { type: 'spring', damping: 26, stiffness: 240 }
-          }
-          className="relative w-full max-w-2xl bg-surface border-l border-outline-variant shadow-e3 h-full flex flex-col z-10 overflow-hidden rounded-none min-[600px]:rounded-l-[var(--radius-sheet)]"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between gap-3 p-4 min-[600px]:p-6 border-b border-outline-variant bg-surface shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                <Icon name="eco" size="sm" />
-              </div>
-              <div className="min-w-0">
-                <h2 className="[font:var(--type-title)] text-on-surface truncate">
-                  {cropName}
-                </h2>
-                <p className="[font:var(--type-caption)] text-on-surface-variant truncate tabular-nums">
-                  Crop Cycle #{crop?.id} • Farmer: {crop?.farmer_name || 'You'}
-                </p>
-              </div>
-            </div>
-
-            <IconButton
-              icon="close"
-              label="Close drawer"
-              onClick={handleClose}
-              className="shrink-0"
-            />
+    <Sheet
+      isOpen={isDetailDrawerOpen}
+      onClose={handleClose}
+      side="right"
+      size="lg"
+      ariaLabel={cropName}
+      className="bg-surface"
+      headerClassName="bg-surface p-4 min-[600px]:p-6"
+      bodyClassName="p-4 min-[600px]:p-6 space-y-6"
+      footerClassName="bg-surface p-4 min-[600px]:p-5"
+      header={
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <Icon name="eco" size="sm" />
           </div>
+          <div className="min-w-0">
+            <h2 className="type-title text-on-surface truncate">
+              {cropName}
+            </h2>
+            <p className="type-caption text-on-surface-variant truncate tabular-nums">
+              Crop Cycle #{crop?.id} • Farmer: {crop?.farmer_name || 'You'}
+            </p>
+          </div>
+        </div>
+      }
+      footer={
+        <div className="flex items-center gap-3 w-full">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleClose}
+          >
+            Close
+          </Button>
 
-          {/* Drawer Body Scroll */}
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-4 min-[600px]:p-6 space-y-6">
+          {crop && crop.stage !== 'HARVESTED' && (
+            <Button
+              type="button"
+              variant="filled"
+              onClick={handleOpenStageModal}
+              leftIcon={<Icon name="trending_up" size="sm" />}
+              rightIcon={<Icon name="auto_awesome" size="sm" className="opacity-80" />}
+              className="flex-1"
+            >
+              Update Growth Stage
+            </Button>
+          )}
+        </div>
+      }
+    >
             {isLoading || !crop ? (
               <div className="space-y-4">
                 <div className="h-44 bg-surface-container rounded-[var(--radius-card)] skeleton-pulse" />
@@ -421,34 +404,7 @@ export const CropDetailDrawer: React.FC = () => {
                 </div>
               </>
             )}
-          </div>
-
-          {/* Drawer Footer Actions */}
-          <div className="p-4 min-[600px]:p-5 border-t border-outline-variant bg-surface shrink-0 flex items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleClose}
-            >
-              Close
-            </Button>
-
-            {crop && crop.stage !== 'HARVESTED' && (
-              <Button
-                type="button"
-                variant="filled"
-                onClick={handleOpenStageModal}
-                leftIcon={<Icon name="trending_up" size="sm" />}
-                rightIcon={<Icon name="auto_awesome" size="sm" className="opacity-80" />}
-                className="flex-1"
-              >
-                Update Growth Stage
-              </Button>
-            )}
-          </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+    </Sheet>
   );
 };
 

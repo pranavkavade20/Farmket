@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Navbar, Sidebar } from '@/components/common';
 import {
@@ -7,22 +7,39 @@ import {
   type ShellNavDestination,
 } from '@/components/common/AppShellNav';
 import { useAuth } from '@/features/auth';
-import { ReservationModal } from '@/features/crops/components/ReservationModal';
+import { useGetReservationsQuery } from '@/features/crops/cropsApi';
+import { CropReservationModal } from '@/features/crops/components/CropReservationModal';
 import { cn } from '@/lib/utils/cn';
-import '@/components/common/AppShellNav.css';
 
 const DashboardLayout = () => {
   const location = useLocation();
   const { user } = useAuth();
   const isChat = location.pathname.startsWith('/messages');
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const isFarmer = user?.user_type === 'farmer';
 
-  const primaryDestinations: ShellNavDestination[] = useMemo(() => {
+  const { data: reservations } = useGetReservationsQuery(undefined, {
+    skip: !isFarmer,
+  });
+
+  const pendingReservationCount = useMemo(
+    () =>
+      isFarmer
+        ? reservations?.filter((r) => r.reservation_status === 'PENDING').length || 0
+        : 0,
+    [isFarmer, reservations]
+  );
+
+  const bottomDestinations: ShellNavDestination[] = useMemo(() => {
     if (user?.user_type === 'farmer') {
       return [
         { to: '/dashboard', label: 'Overview', icon: 'dashboard', exact: true },
         { to: '/dashboard/products', label: 'Products', icon: 'inventory_2' },
-        { to: '/farmer/crops', label: 'Crops', icon: 'eco' },
+        {
+          to: '/farmer/crops',
+          label: 'Crops',
+          icon: 'eco',
+          badgeCount: pendingReservationCount,
+        },
         { to: '/farmer/orders', label: 'Orders', icon: 'shopping_cart' },
         { to: '/messages', label: 'Messages', icon: 'chat' },
       ];
@@ -43,40 +60,76 @@ const DashboardLayout = () => {
       { to: '/feed', label: 'Social', icon: 'newspaper' },
       { to: '/messages', label: 'Messages', icon: 'chat' },
     ];
-  }, [user?.user_type]);
+  }, [user?.user_type, pendingReservationCount]);
+
+  const railDestinations: ShellNavDestination[] = useMemo(() => {
+    if (user?.user_type === 'farmer') {
+      return [
+        { to: '/dashboard', label: 'Overview', icon: 'dashboard', exact: true },
+        { to: '/dashboard/products', label: 'Products', icon: 'inventory_2' },
+        { to: '/farmer/crops', label: 'Crops', icon: 'eco' },
+        {
+          to: '/farmer/prebookings',
+          label: 'Pre-Books',
+          icon: 'calendar_month',
+          badgeCount: pendingReservationCount,
+        },
+        { to: '/farmer/orders', label: 'Orders', icon: 'shopping_cart' },
+        { to: '/messages', label: 'Messages', icon: 'chat' },
+      ];
+    }
+    if (user?.user_type === 'admin') {
+      return [
+        { to: '/dashboard/admin/executive', label: 'Overview', icon: 'dashboard', exact: true },
+        { to: '/dashboard/admin/users', label: 'Users', icon: 'people' },
+        { to: '/dashboard/admin/marketplace', label: 'Market', icon: 'storefront' },
+        { to: '/dashboard/admin/crops', label: 'Crops', icon: 'eco' },
+        { to: '/dashboard/admin/revenue', label: 'Revenue', icon: 'bar_chart' },
+        { to: '/messages', label: 'Messages', icon: 'chat' },
+      ];
+    }
+    return [
+      { to: '/dashboard', label: 'Overview', icon: 'dashboard', exact: true },
+      { to: '/marketplace', label: 'Market', icon: 'storefront' },
+      { to: '/dashboard/orders', label: 'Orders', icon: 'shopping_cart' },
+      { to: '/dashboard/prebookings', label: 'Pre-Books', icon: 'calendar_month' },
+      { to: '/feed', label: 'Social', icon: 'newspaper' },
+      { to: '/messages', label: 'Messages', icon: 'chat' },
+    ];
+  }, [user?.user_type, pendingReservationCount]);
 
   return (
-    <div className="fk-dash-root">
+    <div className="flex min-h-[100dvh] h-[100dvh] w-full bg-background text-on-surface overflow-hidden">
       {/* Accessibility Skip Link */}
-      <a href="#dashboard-main-content" className="fk-skip-link">
+      <a href="#dashboard-main-content" className="skip-link">
         Skip to main content
       </a>
 
-      {/* Expanded (>=840px) Navigation Drawer & Mobile Modal Drawer */}
-      <Sidebar
-        isMobileOpen={mobileSidebarOpen}
-        onCloseMobile={() => setMobileSidebarOpen(false)}
-      />
+      {/* Expanded (>=840px) Persistent Navigation Drawer */}
+      <Sidebar />
 
       {/* Main Workspace Frame */}
-      <div className="fk-dash-frame">
+      <div className="flex flex-1 min-w-0 flex-col overflow-hidden bg-background">
         {/* Workspace Top App Bar */}
-        <Navbar
-          isDashboard
-          onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
-        />
+        <Navbar isDashboard />
 
         {/* Medium Rail + Scrollable Rounded Content Panel */}
-        <div className="fk-dash-workspace">
-          <NavRail destinations={primaryDestinations} ariaLabel="Workspace navigation rail" />
+        <div className="flex-1 min-h-0 overflow-hidden min-[600px]:grid min-[600px]:grid-cols-[var(--size-rail-w)_minmax(0,1fr)] min-[840px]:block min-[840px]:pr-[var(--space-4)] min-[840px]:pb-[var(--space-4)]">
+          <NavRail
+            destinations={railDestinations}
+            ariaLabel="Workspace navigation rail"
+            sticky={false}
+          />
 
           <main
             id="dashboard-main-content"
             role="main"
             tabIndex={-1}
             className={cn(
-              'fk-dash-scroll custom-scrollbar focus:outline-none',
-              isChat && 'fk-dash-scroll--chat'
+              'h-full w-full focus:outline-none',
+              isChat
+                ? 'p-0 pb-[calc(var(--size-navbar-h)+env(safe-area-inset-bottom))] min-[600px]:p-0 overflow-hidden min-[840px]:bg-surface min-[840px]:rounded-[var(--radius-panel)]'
+                : 'overflow-y-auto custom-scrollbar bg-background p-[var(--space-4)] pb-[calc(var(--size-navbar-h)+var(--space-4)+env(safe-area-inset-bottom))] min-[600px]:p-[var(--space-6)] min-[600px]:pb-[var(--space-6)] min-[840px]:bg-surface min-[840px]:rounded-[var(--radius-panel)]'
             )}
           >
             {isChat ? (
@@ -84,7 +137,7 @@ const DashboardLayout = () => {
                 <Outlet />
               </div>
             ) : (
-              <div className="fk-dash-panel-inner">
+              <div className="w-full max-w-[var(--size-content-max)] mx-auto flex flex-col gap-[var(--space-6)]">
                 <Outlet />
               </div>
             )}
@@ -93,10 +146,10 @@ const DashboardLayout = () => {
       </div>
 
       {/* Compact (<600px) Bottom Navigation Bar */}
-      <BottomNav destinations={primaryDestinations} ariaLabel="Workspace bottom navigation" />
+      <BottomNav destinations={bottomDestinations} ariaLabel="Workspace bottom navigation" />
 
       {/* Global Crop Pre-booking Reservation Modal */}
-      <ReservationModal />
+      <CropReservationModal />
     </div>
   );
 };

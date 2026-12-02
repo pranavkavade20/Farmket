@@ -16,6 +16,8 @@ import { PrivateRoute, RoleRoute } from '@/routes';
 // ── Lazy pages ────────────────────────────────────────────────────────────────
 const Home        = lazy(() => import('@/pages/Home'));
 const About       = lazy(() => import('@/pages/About'));
+const Terms       = lazy(() => import('@/pages/Terms'));
+const Privacy     = lazy(() => import('@/pages/Privacy'));
 const Marketplace = lazy(() => import('@/features/products/pages/Marketplace'));
 const ProductDetails = lazy(() => import('@/features/products/pages/ProductDetails'));
 const Login          = lazy(() => import('@/features/auth/pages/Login'));
@@ -67,6 +69,8 @@ function App() {
                     <Route element={<MainLayout />}>
                       <Route index element={<Home />} />
                       <Route path="about" element={<About />} />
+                      <Route path="terms" element={<Terms />} />
+                      <Route path="privacy" element={<Privacy />} />
                       <Route path="marketplace" element={<Marketplace />} />
                       <Route path="marketplace/:id" element={<ProductDetails />} />
                       <Route path="farmers/:id" element={<FarmerProfile />} />

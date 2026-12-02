@@ -3,24 +3,31 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
 
 /* ==========================================================================
-   Farmket Tailwind v4 Token Mapping
-   Reads values from ./tokens.css (generated from ./tokens.json).
-   Zero hardcoded colors, raw font sizes, or raw radii.
+   Farmket Tailwind v4 Design System Mapping
+   Single Source of Truth: ./tokens.json -> ./tokens.css
    ========================================================================== */
 @theme inline {
+  /* Responsive Window Breakpoints (M3 size classes; additive alongside defaults) */
+  --breakpoint-medium: 600px;
+  --breakpoint-expanded: 840px;
+  --breakpoint-large: 1200px;
+
   /* Typography */
   --font-sans: var(--font-sans);
   --font-display: var(--font-sans);
+  --font-mono: var(--font-mono);
 
-  /* Contract Color Roles */
+  /* Semantic Color Roles */
   --color-background: var(--color-background);
   --color-surface: var(--color-surface);
+  --color-surface-elevated: var(--color-surface-elevated);
   --color-surface-container: var(--color-surface-container);
   --color-surface-variant: var(--color-surface-variant);
   --color-on-surface: var(--color-on-surface);
   --color-on-surface-variant: var(--color-on-surface-variant);
   --color-outline: var(--color-outline);
   --color-outline-variant: var(--color-outline-variant);
+
   --color-primary: var(--color-primary);
   --color-on-primary: var(--color-on-primary);
   --color-primary-container: var(--color-primary-container);
@@ -28,19 +35,43 @@
   --color-secondary-container: var(--color-secondary-container);
   --color-on-secondary-container: var(--color-on-secondary-container);
   --color-link: var(--color-link);
+
+  --color-info: var(--color-info);
+  --color-on-info: var(--color-on-info);
+  --color-info-container: var(--color-info-container);
+  --color-on-info-container: var(--color-on-info-container);
+
   --color-error: var(--color-error);
   --color-on-error: var(--color-on-error);
   --color-error-container: var(--color-error-container);
+  --color-on-error-container: var(--color-on-error-container);
+
   --color-success: var(--color-success);
   --color-success-container: var(--color-success-container);
+  --color-on-success-container: var(--color-on-success-container);
+
   --color-warning: var(--color-warning);
   --color-warning-container: var(--color-warning-container);
+  --color-on-warning-container: var(--color-on-warning-container);
+
   --color-inverse-surface: var(--color-inverse-surface);
   --color-inverse-on-surface: var(--color-inverse-on-surface);
   --color-inverse-primary: var(--color-inverse-primary);
   --color-scrim: var(--color-scrim);
 
-  /* Contract Semantic Radii */
+  /* Chart Tokens */
+  --color-chart-1: var(--color-chart-1);
+  --color-chart-2: var(--color-chart-2);
+  --color-chart-3: var(--color-chart-3);
+  --color-chart-4: var(--color-chart-4);
+  --color-chart-5: var(--color-chart-5);
+
+  /* Interaction State Tokens */
+  --color-state-hover: color-mix(in srgb, var(--color-on-surface) 8%, transparent);
+  --color-state-active: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
+  --color-state-disabled: color-mix(in srgb, var(--color-on-surface) 38%, transparent);
+
+  /* Component & Surface Radii */
   --radius-card: var(--radius-card);
   --radius-button: var(--radius-button);
   --radius-input: var(--radius-input);
@@ -52,52 +83,16 @@
   --radius-fab: var(--radius-fab);
   --radius-search: var(--radius-search);
 
-  /* Contract Elevations */
+  /* Elevations */
+  --shadow-e0: var(--elevation-0);
   --shadow-e1: var(--elevation-1);
   --shadow-e2: var(--elevation-2);
   --shadow-e3: var(--elevation-3);
-
-  /* Temporary Legacy Utility Aliases (mapped strictly to tokens; removed in Task 5) */
-  --color-main: var(--color-background);
-  --color-surface-elevated: var(--color-surface-container);
-  --color-foreground: var(--color-on-surface);
-  --color-foreground-secondary: var(--color-on-surface-variant);
-  --color-muted: var(--color-on-surface-variant);
-  --color-muted-foreground: var(--color-on-surface-variant);
-  --color-border: var(--color-outline-variant);
-  --color-border-subtle: var(--color-outline-variant);
-  --color-border-strong: var(--color-outline);
-  --color-input: var(--color-outline);
-  --color-ring: var(--color-primary);
-
-  --color-brand: var(--color-primary);
-  --color-brand-hover: color-mix(in srgb, var(--color-primary) 90%, var(--color-on-surface));
-  --color-brand-active: color-mix(in srgb, var(--color-primary) 82%, var(--color-on-surface));
-  --color-brand-muted: var(--color-primary-container);
-  --color-brand-vivid: var(--color-primary);
-  --color-on-brand: var(--color-on-primary);
-  --color-brand-foreground: var(--color-on-primary);
-  --color-primary-hover: color-mix(in srgb, var(--color-primary) 90%, var(--color-on-surface));
-  --color-primary-active: color-mix(in srgb, var(--color-primary) 82%, var(--color-on-surface));
-  --color-primary-foreground: var(--color-on-primary);
-  --color-secondary: var(--color-secondary-container);
-  --color-secondary-foreground: var(--color-on-secondary-container);
-
-  --color-farmer: var(--color-primary);
-  --color-farmer-muted: var(--color-primary-container);
-  --color-buyer: var(--color-link);
-  --color-buyer-muted: var(--color-secondary-container);
-
-  --color-danger: var(--color-error);
-  --color-danger-muted: var(--color-error-container);
-  --color-error-muted: var(--color-error-container);
-  --color-success-muted: var(--color-success-container);
-  --color-warning-muted: var(--color-warning-container);
-  --color-state-hover: color-mix(in srgb, var(--color-on-surface) 8%, transparent);
-  --color-state-active: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
-  --color-state-disabled: color-mix(in srgb, var(--color-on-surface) 38%, transparent);
 }
 
+/* ==========================================================================
+   Base Document Styles & Dark/Light Form Normalization
+   ========================================================================== */
 @layer base {
   *,
   *::before,
@@ -107,6 +102,7 @@
 
   html {
     scroll-behavior: smooth;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -133,26 +129,107 @@
     color: var(--color-on-primary-container);
   }
 
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
+  /* Native select option & autofill token consistency */
+  select option {
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
   }
 
-  /* Form autofill keeps token colors across light and dark themes */
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus,
   input:-webkit-autofill:active {
     -webkit-box-shadow: 0 0 0 var(--space-8) var(--color-surface) inset !important;
     -webkit-text-fill-color: var(--color-on-surface) !important;
+    caret-color: var(--color-on-surface);
     transition: background-color 5000s ease-in-out 0s;
   }
 }
 
 /* ==========================================================================
-   Contract State Layer & Helper Utilities
+   Reusable Typography Roles, Surface Boundaries, State & A11y Utilities
    ========================================================================== */
+/* Typography Hierarchy Utilities (@utility enables responsive/state variants in Tailwind v4) */
+@utility type-display {
+  font: var(--type-display);
+  letter-spacing: -0.02em;
+}
+
+@utility type-headline {
+  font: var(--type-headline);
+  letter-spacing: -0.015em;
+}
+
+@utility type-title {
+  font: var(--type-title);
+  letter-spacing: -0.01em;
+}
+
+@utility type-subtitle {
+  font: var(--type-subtitle);
+}
+
+@utility type-body-large {
+  font: var(--type-body-large);
+}
+
+@utility type-body {
+  font: var(--type-body);
+}
+
+@utility type-body-small {
+  font: var(--type-body-small);
+}
+
+@utility type-label {
+  font: var(--type-label);
+}
+
+@utility type-label-medium {
+  font: var(--type-label-medium);
+}
+
+@utility type-label-small {
+  font: var(--type-label-small);
+}
+
+@utility type-caption {
+  font: var(--type-caption);
+}
+
+@utility type-overline {
+  font: var(--type-label-small);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@utility type-kpi {
+  font: var(--type-headline);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
 @layer utilities {
-  /* State layer overlay per design-contract.md section 6 */
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Interactive Transition Standards */
+  .transition-standard {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  .transition-panel {
+    transition-property: transform, opacity, height;
+    transition-duration: var(--motion-base);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  /* State Layer Overlay (hover 8%, focus/pressed 12%) */
   .state {
     position: relative;
     isolation: isolate;
@@ -184,6 +261,7 @@
     opacity: var(--state-pressed);
   }
 
+  /* Accessible Keyboard Focus Ring */
   .focus-ring {
     outline: none;
   }
@@ -193,7 +271,26 @@
     outline-offset: var(--focus-offset);
   }
 
-  /* Coarse pointer 48x48 hit target expansion */
+  /* Global Skip Link Utility */
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: var(--space-3);
+    z-index: 60;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-button);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    font: var(--type-label);
+  }
+
+  .skip-link:focus {
+    left: var(--space-3);
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  /* Coarse Pointer 48x48 Hit Target Expansion */
   @media (pointer: coarse) {
     .touch-target {
       position: relative;
@@ -209,7 +306,16 @@
     }
   }
 
-  /* Skeleton opacity pulse (1.0 -> 0.5 over 1.2s per contract) */
+  /* Hairline Surface Dividers */
+  .hairline-b {
+    border-bottom: 1px solid var(--color-outline-variant);
+  }
+
+  .hairline-t {
+    border-top: 1px solid var(--color-outline-variant);
+  }
+
+  /* Skeleton Loading Pulse */
   @keyframes skeletonPulse {
     0%, 100% {
       opacity: 1;
@@ -222,6 +328,11 @@
   .skeleton-pulse {
     background-color: var(--color-surface-variant);
     animation: skeletonPulse 1.2s var(--ease-standard) infinite;
+  }
+
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-outline-variant) transparent;
   }
 
   .custom-scrollbar::-webkit-scrollbar {

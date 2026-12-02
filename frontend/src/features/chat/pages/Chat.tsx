@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSEO } from '@/hooks';
 import { chatService, type Conversation, type ChatMessage, type ChatUser } from '@/features/chat';
 import { useAuth } from '@/features/auth';
@@ -28,6 +28,11 @@ import { MessageBubble } from '../components/MessageBubble';
 import { ChatInput } from '../components/ChatInput';
 import { ChatAvatar } from '../components/ChatAvatar';
 import { NewChatModal } from '../components/NewChatModal';
+import {
+  findConversationById,
+  findDirectConversationWithUser,
+  parseChatDeepLink,
+} from '../utils/deepLink';
 import { Badge, Button, EmptyState, Icon, IconButton, Skeleton } from '@/components/ui';
 
 export const Chat: React.FC = () => {
@@ -39,12 +44,14 @@ export const Chat: React.FC = () => {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const shouldReduceMotion = useReducedMotion();
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadingConv, setLoadingConv] = useState(true);
+  const [convFetchError, setConvFetchError] = useState(false);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [sending, setSending] = useState(false);
   const [sidebarSearch, setSidebarSearch] = useState('');
@@ -76,54 +83,227 @@ export const Chat: React.FC = () => {
   }, [selected]);
 
   // ── Fetch Conversations ───────────────────────────────────────────────────
+  const applyFetchedConversations = useCallback((list: Conversation[]) => {
+    setConversations(list);
+    setOnlineUsers((prev) => {
+      const next = new Set(prev);
+      list.forEach((c) => {
+        c.participants_details?.forEach((p) => {
+          if (p.is_online) next.add(p.id);
+        });
+      });
+      return next;
+    });
+  }, []);
+
   const fetchConversations = useCallback(async () => {
     try {
       const data = await chatService.getConversations();
-      setConversations(data || []);
-      setOnlineUsers((prev) => {
-        const next = new Set(prev);
-        (data || []).forEach((c) => {
-          c.participants_details?.forEach((p) => {
-            if (p.is_online) next.add(p.id);
-          });
-        });
-        return next;
-      });
+      const list = data || [];
+      setConvFetchError(false);
+      applyFetchedConversations(list);
+      return list;
     } catch {
+      setConvFetchError(true);
       toast.error('Failed to load conversations');
+      return null;
     } finally {
       setLoadingConv(false);
     }
-  }, []);
+  }, [applyFetchedConversations]);
 
   useEffect(() => {
     fetchConversations();
   }, [fetchConversations]);
 
-  const initRef = useRef<number | null>(null);
+  // Refs prevent duplicate requests under StrictMode and track Back/Forward history transitions
+  const inFlightUserReqRef = useRef<{ userId: number; promise: Promise<Conversation> } | null>(null);
+  const inFlightRefreshRef = useRef<{ key: string; promise: Promise<Conversation[] | null> } | null>(null);
+  const resolvedOutcomeRef = useRef<Set<string>>(new Set());
+  const prevDeepLinkKindRef = useRef<'none' | 'conversation' | 'user' | 'invalid'>('none');
 
-  // ── Handle incoming chat request from other pages ──────────────────────────
+  const deepLinkIntent = useMemo(
+    () => parseChatDeepLink(searchParams, location.state),
+    [searchParams, location.state]
+  );
+
+  // ── Synchronize Deep-Links (?conversation=, ?user=, location.state?.userId) ─
   useEffect(() => {
-    const targetUserId = location.state?.userId;
-    if (targetUserId && initRef.current !== targetUserId) {
-      initRef.current = targetUserId;
-      chatService
-        .getOrCreateConversation(targetUserId)
-        .then((conv) => {
-          setConversations((prev) => {
-            if (prev.some((c) => c.id === conv.id)) return prev;
-            return [conv, ...prev];
-          });
-          setSelected(conv);
-          // clear navigation state
-          navigate(location.pathname, { replace: true, state: {} });
-        })
-        .catch(() => {
-          initRef.current = null;
-          toast.error('Failed to open chat');
-        });
+    const prevKind = prevDeepLinkKindRef.current;
+
+    if (deepLinkIntent.kind === 'none') {
+      resolvedOutcomeRef.current.clear();
+      prevDeepLinkKindRef.current = 'none';
+      // When Browser Back pops from `/messages?conversation=X` to `/messages`, clear active thread
+      if (!loadingConv && prevKind !== 'none' && selectedRef.current !== null) {
+        setSelected(null);
+      }
+      return;
     }
-  }, [location.state, location.pathname, navigate]);
+
+    prevDeepLinkKindRef.current = deepLinkIntent.kind;
+
+    if (deepLinkIntent.kind === 'invalid') {
+      if (!resolvedOutcomeRef.current.has(deepLinkIntent.key)) {
+        resolvedOutcomeRef.current.add(deepLinkIntent.key);
+        toast.error(
+          deepLinkIntent.target === 'conversation'
+            ? 'Invalid conversation link.'
+            : 'Invalid user link for messaging.'
+        );
+      }
+      navigate(location.pathname, { replace: true, state: {} });
+      return;
+    }
+
+    // Do not clear URL parameters or resolve deep-links before initial conversations finish loading
+    if (loadingConv) return;
+
+    let isActive = true;
+
+    const selectAndSyncConversation = (conv: Conversation, replaceUrl: boolean) => {
+      setConversations((prev) => (prev.some((c) => c.id === conv.id) ? prev : [conv, ...prev]));
+      if (selectedRef.current !== conv.id) {
+        setSelected(conv);
+      }
+      if (replaceUrl) {
+        const nextSearch = `?conversation=${conv.id}`;
+        if (location.search !== nextSearch || location.state) {
+          navigate(`${location.pathname}${nextSearch}`, { replace: true, state: {} });
+        }
+      }
+    };
+
+    if (deepLinkIntent.kind === 'conversation') {
+      const existing = findConversationById(conversations, deepLinkIntent.conversationId);
+      if (existing) {
+        selectAndSyncConversation(existing, false);
+        return () => {
+          isActive = false;
+        };
+      }
+
+      if (convFetchError) {
+        return () => {
+          isActive = false;
+        };
+      }
+
+      if (resolvedOutcomeRef.current.has(deepLinkIntent.key)) {
+        navigate(location.pathname, { replace: true, state: {} });
+        return () => {
+          isActive = false;
+        };
+      }
+
+      if (
+        !inFlightRefreshRef.current ||
+        inFlightRefreshRef.current.key !== deepLinkIntent.key
+      ) {
+        const promise = chatService
+          .getConversations()
+          .then((fresh) => {
+            const list = fresh || [];
+            applyFetchedConversations(list);
+            return list;
+          })
+          .catch(() => null);
+        inFlightRefreshRef.current = { key: deepLinkIntent.key, promise };
+      }
+
+      inFlightRefreshRef.current.promise.then((freshList) => {
+        if (inFlightRefreshRef.current?.key === deepLinkIntent.key) {
+          inFlightRefreshRef.current = null;
+        }
+        resolvedOutcomeRef.current.add(deepLinkIntent.key);
+        if (!isActive) return;
+
+        if (!freshList) {
+          toast.error('Failed to load conversation');
+          return;
+        }
+
+        const matched = findConversationById(freshList, deepLinkIntent.conversationId);
+        if (matched) {
+          selectAndSyncConversation(matched, false);
+        } else {
+          toast.error('Conversation not found or unavailable.');
+          navigate(location.pathname, { replace: true, state: {} });
+        }
+      });
+
+      return () => {
+        isActive = false;
+      };
+    }
+
+    // deepLinkIntent.kind === 'user' (?user=USER_ID or location.state?.userId)
+    const targetUserId = deepLinkIntent.userId;
+
+    if (user?.id && targetUserId === user.id) {
+      if (!resolvedOutcomeRef.current.has(deepLinkIntent.key)) {
+        resolvedOutcomeRef.current.add(deepLinkIntent.key);
+        toast.info('Select another marketplace user to start a conversation.');
+      }
+      navigate(location.pathname, { replace: true, state: {} });
+      return;
+    }
+
+    const existingDirect = findDirectConversationWithUser(conversations, targetUserId);
+    if (existingDirect) {
+      selectAndSyncConversation(existingDirect, true);
+      return () => {
+        isActive = false;
+      };
+    }
+
+    if (resolvedOutcomeRef.current.has(deepLinkIntent.key)) {
+      navigate(location.pathname, { replace: true, state: {} });
+      return () => {
+        isActive = false;
+      };
+    }
+
+    if (!inFlightUserReqRef.current || inFlightUserReqRef.current.userId !== targetUserId) {
+      inFlightUserReqRef.current = {
+        userId: targetUserId,
+        promise: chatService.getOrCreateConversation(targetUserId),
+      };
+    }
+
+    inFlightUserReqRef.current.promise
+      .then((conv) => {
+        if (inFlightUserReqRef.current?.userId === targetUserId) {
+          inFlightUserReqRef.current = null;
+        }
+        if (!isActive) return;
+        selectAndSyncConversation(conv, true);
+      })
+      .catch(() => {
+        if (inFlightUserReqRef.current?.userId === targetUserId) {
+          inFlightUserReqRef.current = null;
+        }
+        resolvedOutcomeRef.current.add(deepLinkIntent.key);
+        if (!isActive) return;
+        toast.error('Failed to open chat with this user');
+        navigate(location.pathname, { replace: true, state: {} });
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [
+    deepLinkIntent,
+    loadingConv,
+    convFetchError,
+    conversations,
+    user?.id,
+    location.pathname,
+    location.search,
+    location.state,
+    navigate,
+    applyFetchedConversations,
+  ]);
 
   // ── WebSocket Event Dispatcher ─────────────────────────────────────────────
   const handleWsEvent = useCallback(
@@ -537,6 +717,23 @@ export const Chat: React.FC = () => {
     );
   };
 
+  const handleSelectConversation = useCallback(
+    (conv: Conversation) => {
+      setSelected(conv);
+      if (searchParams.get('conversation') !== String(conv.id)) {
+        setSearchParams({ conversation: String(conv.id) });
+      }
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const handleClearSelection = useCallback(() => {
+    setSelected(null);
+    if (searchParams.has('conversation') || searchParams.has('user')) {
+      setSearchParams({});
+    }
+  }, [searchParams, setSearchParams]);
+
   const handleStartNewChat = async (targetUser: ChatUser) => {
     setIsNewChatOpen(false);
     try {
@@ -545,7 +742,7 @@ export const Chat: React.FC = () => {
         if (prev.some((c) => c.id === conv.id)) return prev;
         return [conv, ...prev];
       });
-      setSelected(conv);
+      handleSelectConversation(conv);
     } catch {
       toast.error('Failed to start conversation');
     }
@@ -637,7 +834,7 @@ export const Chat: React.FC = () => {
             loading={loadingConv}
             conversations={filteredConversations}
             selectedId={selected?.id}
-            onSelect={setSelected}
+            onSelect={handleSelectConversation}
             search={sidebarSearch}
             onSearchChange={setSidebarSearch}
             onStartNewChat={() => setIsNewChatOpen(true)}
@@ -661,7 +858,7 @@ export const Chat: React.FC = () => {
                   {/* Compact & Medium Back Button */}
                   <IconButton
                     icon="arrow_back"
-                    onClick={() => setSelected(null)}
+                    onClick={handleClearSelection}
                     className="min-[840px]:hidden -ml-2 shrink-0"
                     title="Back to conversations"
                     aria-label="Back to conversations"
@@ -689,7 +886,7 @@ export const Chat: React.FC = () => {
                           autoIcon={false}
                           className="capitalize hidden min-[600px]:inline-flex"
                         >
-                          {isParticipantFarmer ? 'Verified Farmer' : otherParticipant.user_type}
+                          {isParticipantFarmer ? 'Farmer' : otherParticipant.user_type}
                         </Badge>
                       )}
                     </div>
@@ -719,15 +916,6 @@ export const Chat: React.FC = () => {
 
                 {/* Right Top Header Actions */}
                 <div className="flex items-center gap-1 shrink-0">
-                  <IconButton
-                    icon="call"
-                    onClick={() => {
-                      toast.info(`Calling ${participantName} directly...`);
-                    }}
-                    title="Direct call"
-                    aria-label="Call user"
-                  />
-
                   <IconButton
                     icon="info"
                     selected={showInfoDrawer}
@@ -974,27 +1162,21 @@ export const Chat: React.FC = () => {
                         variant={isParticipantFarmer ? 'brand' : 'default'}
                         size="sm"
                         autoIcon={false}
+                        className="capitalize"
                       >
                         {isParticipantFarmer
-                          ? 'Verified Farmer'
+                          ? 'Farmer'
                           : otherParticipant.user_type || 'Buyer'}
-                      </Badge>
-                      <Badge
-                        variant="outline"
-                        size="sm"
-                        icon={<Icon name="verified_user" size="sm" className="text-primary" />}
-                      >
-                        Farmket Verified
                       </Badge>
                     </div>
 
-                    {isParticipantFarmer && (
+                    {isParticipantFarmer && otherParticipant.id && (
                       <Button
                         type="button"
                         variant="tonal"
                         size="sm"
                         fullWidth
-                        onClick={() => navigate(`/farmer/profile/${otherParticipant.id}`)}
+                        onClick={() => navigate(`/farmers/${otherParticipant.id}`)}
                         leftIcon={<Icon name="north_east" size="sm" />}
                         className="mt-3"
                       >

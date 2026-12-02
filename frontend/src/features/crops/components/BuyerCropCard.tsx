@@ -1,6 +1,6 @@
 import React from 'react';
 import type { CropGrowth } from '@/types/crops';
-import { SegmentedProgress } from './SegmentedProgress';
+import { CropLifecycleStepper } from './CropLifecycleStepper';
 import { useAppDispatch } from '@/app/hooks';
 import { openReservationModal } from '../cropsSlice';
 import { useFollowCropMutation, useUnfollowCropMutation } from '../cropsApi';
@@ -112,7 +112,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
           </p>
 
           <div className="mt-3">
-            <SegmentedProgress currentStage={crop.stage} />
+            <CropLifecycleStepper currentStage={crop.stage} variant="segmented" />
           </div>
         </div>
 

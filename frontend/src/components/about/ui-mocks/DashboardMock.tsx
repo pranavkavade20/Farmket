@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Icon, type IconName } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
+import { formatCurrencyINR, formatNumber } from '@/lib/utils/format';
+import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 
 interface StatPreview {
   label: string;
@@ -11,12 +13,27 @@ interface StatPreview {
 }
 
 const STATS: StatPreview[] = [
-  { label: 'Total Yield', value: '4,200 kg', icon: 'inventory_2', trend: '+12%' },
-  { label: 'Revenue', value: '₹1,24,500', icon: 'trending_up', trend: '+8%' },
-  { label: 'Active Buyers', value: '24', icon: 'people', trend: '+3' },
+  {
+    label: 'Harvest Volume',
+    value: `${formatNumber(4200, 0)} kg`,
+    icon: 'inventory_2',
+    trend: '+12%',
+  },
+  {
+    label: 'Direct Sales',
+    value: formatCurrencyINR(124500),
+    icon: 'trending_up',
+    trend: '+8%',
+  },
+  {
+    label: 'Active Buyers',
+    value: formatNumber(24, 0),
+    icon: 'people',
+    trend: '+3',
+  },
 ];
 
-const NAV_ITEMS = ['Overview', 'Inventory', 'Orders', 'Analytics'];
+const NAV_ITEMS = ['Overview', 'Inventory', 'Orders', 'Pre-Bookings'];
 const DEMAND_BARS = [30, 45, 25, 60, 75, 40, 90, 65, 80];
 
 export const DashboardMock = ({
@@ -31,6 +48,7 @@ export const DashboardMock = ({
   return (
     <div
       style={style}
+      aria-label="Illustrative preview of the farmer dashboard"
       className={cn(
         'flex w-full max-w-4xl min-w-0 overflow-hidden rounded-[var(--radius-panel)] border border-outline-variant bg-surface text-on-surface shadow-e1',
         className
@@ -42,15 +60,13 @@ export const DashboardMock = ({
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-primary text-on-primary">
             <Icon name="eco" size="sm" />
           </div>
-          <span className="[font:var(--type-subtitle)] text-on-surface">
-            Farmket
-          </span>
+          <span className="type-subtitle text-on-surface">Farmket</span>
         </div>
         <div className="flex flex-col gap-[var(--space-1)]">
           {NAV_ITEMS.map((item, i) => (
             <div
               key={item}
-              className={`rounded-[var(--radius-chip)] px-[var(--space-3)] py-[var(--space-1)] [font:var(--type-caption)] font-medium ${
+              className={`rounded-[var(--radius-chip)] px-[var(--space-3)] py-[var(--space-1)] type-caption font-medium ${
                 i === 0
                   ? 'bg-primary-container text-on-primary-container'
                   : 'text-on-surface-variant'
@@ -64,25 +80,18 @@ export const DashboardMock = ({
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-4)] min-[600px]:gap-[var(--space-5)] bg-background p-[var(--space-4)] min-[600px]:p-[var(--space-6)]">
-        <div className="flex items-center justify-between gap-[var(--space-3)]">
+        <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)]">
           <div className="min-w-0">
-            <h3 className="[font:var(--type-subtitle)] min-[600px]:[font:var(--type-title)] font-medium text-on-surface">
+            <h3 className="type-subtitle min-[600px]:type-title font-medium text-on-surface">
               Farm Overview
             </h3>
-            <p className="[font:var(--type-caption)] text-on-surface-variant">
-              Real-time performance metrics
+            <p className="type-caption text-on-surface-variant">
+              Sample seller inventory and order activity
             </p>
           </div>
-          <div className="flex -space-x-2 shrink-0">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="flex h-7 w-7 min-[600px]:h-8 min-[600px]:w-8 items-center justify-center rounded-full border-2 border-surface bg-secondary-container [font:var(--type-caption)] font-medium text-on-secondary-container"
-              >
-                U{i}
-              </div>
-            ))}
-          </div>
+          <span className="inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] border border-outline-variant bg-surface-container px-[var(--space-3)] type-label-small text-on-surface-variant shrink-0">
+            Illustrative Preview
+          </span>
         </div>
 
         {/* Stats Grid */}
@@ -95,19 +104,23 @@ export const DashboardMock = ({
               transition={
                 prefersReducedMotion
                   ? { duration: 0 }
-                  : { duration: 0.24, delay: i * 0.06, ease: [0.2, 0, 0, 1] }
+                  : {
+                      duration: MOTION_DURATION.fast,
+                      delay: i * 0.06,
+                      ease: MOTION_EASE.standard,
+                    }
               }
               className="flex min-w-0 flex-col gap-[var(--space-2)] rounded-[var(--radius-card)] border border-outline-variant bg-surface p-[var(--space-3)] min-[600px]:p-[var(--space-4)]"
             >
-              <div className="flex items-center gap-[var(--space-1)] [font:var(--type-caption)] font-medium text-on-surface-variant">
+              <div className="flex items-center gap-[var(--space-1)] type-caption font-medium text-on-surface-variant">
                 <Icon name={stat.icon} size="sm" className="shrink-0" />
                 <span className="truncate">{stat.label}</span>
               </div>
               <div className="flex flex-wrap items-baseline justify-between gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
-                <span className="[font:var(--type-subtitle)] min-[600px]:[font:var(--type-title)] font-medium tabular-nums whitespace-nowrap text-on-surface">
+                <span className="type-subtitle min-[600px]:type-title font-medium tabular-nums whitespace-nowrap text-on-surface">
                   {stat.value}
                 </span>
-                <span className="[font:var(--type-caption)] font-medium tabular-nums whitespace-nowrap text-primary">
+                <span className="type-caption font-medium tabular-nums whitespace-nowrap text-primary">
                   {stat.trend}
                 </span>
               </div>
@@ -118,15 +131,18 @@ export const DashboardMock = ({
         {/* Chart Area */}
         <div className="flex min-h-[160px] flex-1 flex-col gap-[var(--space-4)] rounded-[var(--radius-card)] border border-outline-variant bg-surface p-[var(--space-4)]">
           <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
-            <div className="flex items-center gap-[var(--space-2)] [font:var(--type-caption)] font-medium text-on-surface-variant">
+            <div className="flex items-center gap-[var(--space-2)] type-caption font-medium text-on-surface-variant">
               <Icon name="bar_chart" size="sm" className="shrink-0" />
-              <span>Demand Forecast</span>
+              <span>Order Activity Trend</span>
             </div>
-            <span className="[font:var(--type-caption)] font-medium text-primary">
-              High Demand Expected
+            <span className="type-caption font-medium text-primary">
+              Seasonal Peak Window
             </span>
           </div>
-          <div className="flex h-28 w-full items-end gap-[var(--space-2)] px-[var(--space-1)]">
+          <div
+            aria-hidden="true"
+            className="flex h-28 w-full items-end gap-[var(--space-2)] px-[var(--space-1)]"
+          >
             {DEMAND_BARS.map((h, i) => (
               <motion.div
                 key={i}
@@ -136,7 +152,11 @@ export const DashboardMock = ({
                 transition={
                   prefersReducedMotion
                     ? { duration: 0 }
-                    : { duration: 0.3, delay: 0.12 + i * 0.03, ease: [0.2, 0, 0, 1] }
+                    : {
+                        duration: MOTION_DURATION.base,
+                        delay: 0.12 + i * 0.03,
+                        ease: MOTION_EASE.standard,
+                      }
                 }
                 className={`origin-bottom flex-1 rounded-t-[var(--radius-xs)] ${
                   i === 6 ? 'bg-primary' : 'bg-primary-container'

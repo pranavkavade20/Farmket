@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useGetMyPostsQuery, useDeletePostMutation } from '../api/socialApi';
 import { PostComposer } from '../components/PostComposer';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Button, IconButton, Badge, EmptyState, PageHeader, ConfirmDialog, Skeleton, Icon } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { useSEO } from '@/hooks';
@@ -617,35 +617,18 @@ export default function MyPosts() {
       )}
 
       {/* Composer Modal (For both Create and Edit) */}
-      <AnimatePresence>
-        {(isCreateOpen || editingPost) && (
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
-            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.2 }}
-            className="fixed inset-0 bg-scrim z-50 flex items-center justify-center p-4"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) {
-                setIsCreateOpen(false);
-                setEditingPost(null);
-              }
-            }}
-          >
-            <PostComposer
-              existingPost={editingPost || undefined}
-              onClose={() => {
-                setIsCreateOpen(false);
-                setEditingPost(null);
-              }}
-              onSuccess={() => {
-                setIsCreateOpen(false);
-                setEditingPost(null);
-              }}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <PostComposer
+        isOpen={isCreateOpen || Boolean(editingPost)}
+        existingPost={editingPost || undefined}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setEditingPost(null);
+        }}
+        onSuccess={() => {
+          setIsCreateOpen(false);
+          setEditingPost(null);
+        }}
+      />
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

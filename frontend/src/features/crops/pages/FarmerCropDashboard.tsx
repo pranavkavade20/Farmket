@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useGetCropsQuery } from '../cropsApi';
 import { CropCard } from '../components/CropCard';
 import { CropTable } from '../components/CropTable';
@@ -12,7 +12,7 @@ import { CropNeedsAttention } from '../components/CropNeedsAttention';
 import { getCropAttentionItems } from '../utils/cropUtils';
 import { useAppDispatch } from '@/app/hooks';
 import { openAddTrackingModal, openStageUpdateModal, openCropDetail } from '../cropsSlice';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Alert, PageHeader, Badge, EmptyState, Icon, IconButton, Skeleton } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 
@@ -37,10 +37,25 @@ const SkeletonCard = () => (
 export default function FarmerCropDashboard() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { data: crops, isLoading, error, refetch } = useGetCropsQuery();
 
   const [view, setView] = useState<'grid' | 'table' | 'calendar'>('grid');
-  const [searchQuery, setSearchQuery] = useState('');
+  const searchQuery = searchParams.get('search') ?? '';
+  const setSearchQuery = useCallback(
+    (value: string) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value) next.set('search', value);
+          else next.delete('search');
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
   const [filterStage, setFilterStage] = useState('ALL');
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const addMenuRef = useRef<HTMLDivElement>(null);

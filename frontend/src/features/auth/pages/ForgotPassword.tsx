@@ -1,11 +1,20 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Input, Badge, Icon } from '@/components/ui';
+import { Alert, Button, Input, Icon } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { authService } from '@/features/auth/api/authService';
+import { getFadeUpMotion } from '@/styles/motion';
 import { motion, useReducedMotion } from 'framer-motion';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import axios from 'axios';
+import { AuthCardHeader } from '../components/AuthCardHeader';
+import { BackToSignInLink } from '../components/BackToSignInLink';
+import {
+  forgotPasswordSchema,
+  type ForgotPasswordFormValues,
+} from '../schemas/authSchemas';
 
 const ForgotPassword = () => {
   useSEO({
@@ -14,78 +23,57 @@ const ForgotPassword = () => {
   });
 
   const shouldReduceMotion = useReducedMotion();
-  const [email, setEmail] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) {
-      toast.error('Please enter your email address');
-      return;
-    }
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ForgotPasswordFormValues>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: { email: '' },
+  });
 
-    setLoading(true);
+  const onSubmit = async (data: ForgotPasswordFormValues) => {
+    setFormError(null);
     try {
-      await authService.requestPasswordReset(email.trim());
-      setSubmitted(true);
+      await authService.requestPasswordReset(data.email);
+      setSubmittedEmail(data.email);
       toast.success('Password reset instructions sent!');
     } catch (err: unknown) {
+      let message = 'Something went wrong. Please try again.';
       if (axios.isAxiosError(err)) {
-        toast.error(
-          err.response?.data?.detail ?? 'Unable to request password reset. Please try again.'
-        );
-      } else {
-        toast.error('Something went wrong. Please try again.');
+        message =
+          (err.response?.data?.detail as string | undefined) ??
+          'Unable to request password reset. Please try again.';
       }
-    } finally {
-      setLoading(false);
+      setFormError(message);
+      toast.error(message);
     }
   };
 
   return (
-    <motion.div
-      initial={shouldReduceMotion ? false : { y: 10 }}
-      animate={{ y: 0 }}
-      transition={
-        shouldReduceMotion
-          ? { duration: 0 }
-          : { duration: 0.24, ease: [0.2, 0, 0, 1] }
-      }
-      className="w-full text-center"
-    >
-      <div className="flex justify-center mb-[var(--space-3)]">
-        <Badge
-          variant="brand"
-          size="md"
-          icon={<Icon name="key" size="sm" />}
-        >
-          Account Recovery
-        </Badge>
-      </div>
+    <motion.div {...getFadeUpMotion(shouldReduceMotion)} className="w-full">
+      <AuthCardHeader
+        badgeLabel="Account Recovery"
+        badgeIcon="key"
+        heroIcon="mail"
+        title={submittedEmail ? 'Check Your Email' : 'Forgot Password?'}
+        description={
+          submittedEmail ? (
+            <>
+              If an account exists for{' '}
+              <span className="font-medium text-on-surface">{submittedEmail}</span>, we sent
+              a secure reset link. Check your inbox and spam folders.
+            </>
+          ) : (
+            "Enter the email associated with your Farmket account and we'll send you a single-use link to reset your password."
+          )
+        }
+      />
 
-      <div className="mb-[var(--space-4)] flex justify-center">
-        <div className="h-14 w-14 rounded-[var(--radius-panel)] bg-primary-container text-on-primary-container flex items-center justify-center">
-          <Icon name="mail" />
-        </div>
-      </div>
-
-      <h1 className="[font:var(--type-headline)] text-on-surface mb-[var(--space-2)] m-0">
-        {submitted ? 'Check Your Email' : 'Forgot Password?'}
-      </h1>
-
-      <p className="[font:var(--type-body)] text-on-surface-variant mb-[var(--space-6)] max-w-sm mx-auto">
-        {submitted ? (
-          <>
-            If an account exists for <span className="font-medium text-on-surface">{email}</span>,
-            we sent a secure reset link. Check your inbox and spam folders.
-          </>
-        ) : (
-          "Enter the email associated with your Farmket account and we'll send you a single-use link to reset your password."
-        )}
-      </p>
-
-      {submitted ? (
+      {submittedEmail ? (
         <div className="space-y-[var(--space-4)] text-left">
           <Alert variant="success">
             The reset link will expire in 1 hour. For security reasons, each link can only be used
@@ -97,36 +85,27 @@ const ForgotPassword = () => {
             variant="outline"
             size="lg"
             fullWidth
-            onClick={() => setSubmitted(false)}
+            onClick={() => setSubmittedEmail(null)}
           >
             Resend or try another email
           </Button>
 
-          <div className="pt-[var(--space-2)] text-center">
-            <Link
-              to="/login"
-              className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target"
-            >
-              <Icon name="arrow_back" size="sm" />
-              <span>Back to Sign In</span>
-            </Link>
-          </div>
+          <BackToSignInLink />
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-[var(--space-5)] text-left" noValidate>
-          <div>
-            <Input
-              id="email"
-              label="Email Address"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              leftElement={<Icon name="mail" size="sm" />}
-              required
-            />
-          </div>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-[var(--space-5)] text-left" noValidate>
+          {formError && <Alert variant="danger">{formError}</Alert>}
+
+          <Input
+            id="email"
+            label="Email Address"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            {...register('email')}
+            error={errors.email?.message}
+            leftElement={<Icon name="mail" size="sm" />}
+          />
 
           <div className="pt-[var(--space-1)]">
             <Button
@@ -134,22 +113,24 @@ const ForgotPassword = () => {
               variant="primary"
               size="lg"
               fullWidth
-              isLoading={loading}
-              rightIcon={!loading ? <Icon name="arrow_forward" size="sm" /> : undefined}
+              isLoading={isSubmitting}
+              rightIcon={!isSubmitting ? <Icon name="arrow_forward" size="sm" /> : undefined}
             >
               Send Reset Link
             </Button>
           </div>
 
-          <div className="pt-[var(--space-2)] text-center">
+          <div className="text-center type-caption text-on-surface-variant">
+            Remembered it?{' '}
             <Link
               to="/login"
-              className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary state focus-ring touch-target"
+              className="text-link font-medium hover:underline underline-offset-4 rounded-[var(--radius-xs)] focus-ring"
             >
-              <Icon name="arrow_back" size="sm" />
-              <span>Back to Sign In</span>
+              Sign in here
             </Link>
           </div>
+
+          <BackToSignInLink />
         </form>
       )}
     </motion.div>

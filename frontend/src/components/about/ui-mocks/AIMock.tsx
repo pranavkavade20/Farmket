@@ -1,7 +1,9 @@
 import type { CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Button, Icon } from '@/components/ui';
+import { Icon } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
+import { formatCurrencyINR } from '@/lib/utils/format';
+import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 
 export const AIMock = ({
   className = '',
@@ -15,83 +17,88 @@ export const AIMock = ({
   return (
     <motion.div
       style={style}
+      aria-label="Illustrative preview of structured catalog insights"
       className={cn(
         'relative flex w-full max-w-80 min-w-0 flex-col overflow-hidden rounded-[var(--radius-panel)] border border-outline-variant bg-surface text-on-surface shadow-e1',
         className
       )}
     >
       {/* Header */}
-      <div className="flex items-center gap-[var(--space-3)] border-b border-outline-variant bg-surface-container p-[var(--space-4)]">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
-          <Icon name="auto_awesome" size="sm" />
+      <div className="flex items-center justify-between gap-[var(--space-2)] border-b border-outline-variant bg-surface-container p-[var(--space-4)]">
+        <div className="flex min-w-0 items-center gap-[var(--space-3)]">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+            <Icon name="auto_awesome" size="sm" />
+          </div>
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate type-subtitle text-on-surface">
+              Catalog Insights
+            </span>
+            <span className="flex items-center gap-[var(--space-1)] type-caption text-on-surface-variant">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+              <span>Illustrative Preview</span>
+            </span>
+          </div>
         </div>
-        <div className="flex min-w-0 flex-col">
-          <span className="[font:var(--type-subtitle)] text-on-surface">
-            Farmket AI
-          </span>
-          <span className="flex items-center gap-[var(--space-1)] [font:var(--type-caption)] text-on-surface-variant">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-            <span>Active Analysis</span>
-          </span>
-        </div>
+        <span className="inline-flex h-6 items-center rounded-[var(--radius-chip)] border border-outline-variant bg-surface px-[var(--space-2)] type-label-small text-on-surface-variant shrink-0">
+          Sample
+        </span>
       </div>
 
       {/* Content */}
       <div className="flex flex-col gap-[var(--space-4)] p-[var(--space-4)] min-[600px]:p-[var(--space-5)]">
         {/* Status Indicator Row */}
         <div className="flex items-center justify-between gap-[var(--space-2)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container px-[var(--space-3)] py-[var(--space-2)]">
-          <div className="flex min-w-0 items-center gap-[var(--space-2)] [font:var(--type-caption)] font-medium text-on-surface">
-            <Icon name="bar_chart" size="sm" className="shrink-0 text-on-surface-variant" />
-            <span className="truncate">Analyzing market trends</span>
+          <div className="flex min-w-0 items-center gap-[var(--space-2)] type-caption font-medium text-on-surface">
+            <Icon
+              name="inventory_2"
+              size="sm"
+              className="shrink-0 text-on-surface-variant"
+            />
+            <span className="truncate">Active harvest lots compared</span>
           </div>
           <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary-container text-primary">
             <Icon name="check" size="sm" />
           </span>
         </div>
 
-        {/* Suggestion Card */}
+        {/* Discovery Summary Card */}
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={
             prefersReducedMotion
               ? { duration: 0 }
-              : { duration: 0.24, delay: 0.12, ease: [0.2, 0, 0, 1] }
+              : {
+                  duration: MOTION_DURATION.fast,
+                  delay: 0.12,
+                  ease: MOTION_EASE.standard,
+                }
           }
           className="flex flex-col gap-[var(--space-3)] rounded-[var(--radius-card)] border border-primary/25 bg-primary-container/35 p-[var(--space-4)]"
         >
           <div className="flex items-center justify-between gap-[var(--space-2)]">
             <div className="flex items-center gap-[var(--space-2)]">
-              <Icon name="trending_up" size="sm" className="shrink-0 text-primary" />
-              <span className="[font:var(--type-subtitle)] text-on-surface">
-                Price Optimization
+              <Icon name="eco" size="sm" className="shrink-0 text-primary" />
+              <span className="type-subtitle text-on-surface">
+                Harvest Readiness
               </span>
             </div>
-            <Icon name="auto_awesome" size="sm" className="shrink-0 text-primary" />
+            <Icon name="verified_user" size="sm" className="shrink-0 text-primary" />
           </div>
 
-          <p className="[font:var(--type-caption)] leading-relaxed text-on-surface-variant">
-            Based on current local demand and weather forecasts, increasing your price by{' '}
-            <span className="font-semibold tabular-nums text-on-surface">8%</span> will maximize revenue without slowing sales velocity.
+          <p className="type-caption leading-relaxed text-on-surface-variant">
+            Compare live per-unit pricing ({formatCurrencyINR(40)} / kg), remaining harvest volume, and crop progress directly before reserving a lot.
           </p>
 
-          <div className="mt-[var(--space-1)] flex items-center gap-[var(--space-2)]">
-            <Button
-              type="button"
-              variant="filled"
-              size="sm"
-              className="flex-1 whitespace-nowrap"
-            >
-              Apply Strategy
-            </Button>
-            <Button
-              type="button"
-              variant="outlined"
-              size="sm"
-              className="flex-1 whitespace-nowrap"
-            >
-              View Details
-            </Button>
+          <div className="grid grid-cols-2 gap-[var(--space-2)] pt-[var(--space-1)]">
+            <div className="rounded-[var(--radius-sm)] border border-outline-variant bg-surface px-[var(--space-2)] py-[var(--space-2)]">
+              <p className="type-label-small text-on-surface-variant m-0">Stage</p>
+              <p className="type-label text-on-surface m-0">Harvesting</p>
+            </div>
+            <div className="rounded-[var(--radius-sm)] border border-outline-variant bg-surface px-[var(--space-2)] py-[var(--space-2)]">
+              <p className="type-label-small text-on-surface-variant m-0">Pre-Book</p>
+              <p className="type-label text-primary m-0">Eligible</p>
+            </div>
           </div>
         </motion.div>
       </div>

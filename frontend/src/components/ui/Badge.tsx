@@ -40,9 +40,9 @@ const variantStyles: Record<BadgeVariant, string> = {
   warning: 'bg-warning-container text-warning border border-warning/20',
   orange: 'bg-warning-container text-warning border border-warning/20',
 
-  'in-progress': 'bg-secondary-container text-on-secondary-container border border-outline-variant',
-  info: 'bg-secondary-container text-on-secondary-container border border-outline-variant',
-  sky: 'bg-secondary-container text-on-secondary-container border border-outline-variant',
+  'in-progress': 'bg-info-container text-on-info-container border border-info/20',
+  info: 'bg-info-container text-on-info-container border border-info/20',
+  sky: 'bg-info-container text-on-info-container border border-info/20',
 
   submitted: 'bg-primary-container text-on-primary-container border border-primary/20',
   berry: 'bg-primary-container text-on-primary-container border border-primary/20',
@@ -133,9 +133,9 @@ export const Badge: React.FC<BadgeProps> = ({
 
   return (
     <span
-      style={{ font: size === 'lg' ? 'var(--type-label)' : 'var(--type-caption)', fontWeight: 500 }}
       className={cn(
-        'inline-flex items-center shrink-0 transition-colors select-none whitespace-nowrap',
+        'inline-flex items-center shrink-0 transition-standard select-none whitespace-nowrap',
+        size === 'lg' ? 'type-label' : 'type-label-medium',
         shapeClass,
         variantStyles[variant],
         sizeStyles[size],

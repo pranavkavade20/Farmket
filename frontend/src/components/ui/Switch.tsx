@@ -31,8 +31,8 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           >
             {label && (
               <span
-                style={{ font: 'var(--type-label)' }}
                 className={cn(
+                  'type-label',
                   disabled
                     ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                     : 'text-on-surface'
@@ -43,9 +43,8 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
             )}
             {description && (
               <span
-                style={{ font: 'var(--type-caption)' }}
                 className={cn(
-                  'mt-0.5',
+                  'type-caption mt-0.5',
                   disabled
                     ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                     : 'text-on-surface-variant'

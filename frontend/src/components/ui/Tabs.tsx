@@ -94,9 +94,8 @@ export const TabsTrigger: React.FC<{
       data-state={isSelected ? 'active' : 'inactive'}
       tabIndex={isSelected ? 0 : -1}
       onClick={() => context.onValueChange(value)}
-      style={{ font: 'var(--type-label)' }}
       className={cn(
-        'relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-search-h)] px-[var(--space-4)] rounded-t-[var(--radius-sm)] whitespace-nowrap shrink-0 transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:opacity-[var(--state-disabled)]',
+        'relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-search-h)] px-[var(--space-4)] rounded-t-[var(--radius-sm)] whitespace-nowrap shrink-0 type-label transition-standard state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:opacity-[var(--state-disabled)]',
         !usesLegacyStyling &&
           (isSelected
             ? 'text-primary'

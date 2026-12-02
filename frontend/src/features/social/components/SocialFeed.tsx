@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useGetFeedQuery } from '../api/socialApi';
 import { FeedCard } from './FeedCard';
 import { PostComposer } from './PostComposer';
@@ -6,64 +6,69 @@ import { CommentPanel } from './CommentPanel';
 import { useAppSelector } from '@/app/hooks';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { EmptyState, FeedCardSkeleton, Button, Icon, type IconName } from '@/components/ui';
+import {
+  EmptyState,
+  ErrorState,
+  FeedCardSkeleton,
+  Button,
+  Icon,
+} from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
-import type { Post, Product } from '@/types';
-
-type FeedFilter = 'all' | 'prebooking' | 'harvest' | 'organic' | 'pinned';
+import { MOTION_DURATION } from '@/styles/motion';
+import type { PaginatedResponse, Post, Product } from '@/types';
+import {
+  extractNextFeedCursor,
+  FEED_FILTER_TABS,
+  filterFeedPosts,
+  mergeFeedPosts,
+  type FeedFilter,
+} from '../utils/feedHelpers';
 
 export const SocialFeed: React.FC = () => {
-  const [cursor, setCursor] = useState<string | void>(undefined);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [lastFeedData, setLastFeedData] = useState<PaginatedResponse<Post> | undefined>(
+    undefined
+  );
   const [activeFilter, setActiveFilter] = useState<FeedFilter>('all');
-  const { data, isFetching } = useGetFeedQuery(cursor);
+  const { data, isFetching, isError, refetch } = useGetFeedQuery(cursor);
   const { user } = useAppSelector((state) => state.auth);
   const prefersReducedMotion = useReducedMotion();
   const navigate = useNavigate();
 
   const [showComposer, setShowComposer] = useState(false);
   const [activeCommentPostId, setActiveCommentPostId] = useState<number | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
+  if (data && data !== lastFeedData) {
+    setLastFeedData(data);
+    if (Array.isArray(data.results)) {
+      setPosts((prev) => mergeFeedPosts(prev, data.results, Boolean(cursor)));
+    }
+  }
+
+  const nextCursor = useMemo(
+    () => extractNextFeedCursor(data?.next),
+    [data?.next]
+  );
+
+  // IntersectionObserver infinite pagination
   useEffect(() => {
-    if (data && data.results) {
-      if (cursor) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setPosts((prev) => {
-          const newPosts = data.results.filter(
-            (newPost: Post) => !prev.some((p: Post) => p.id === newPost.id)
-          );
-          return [...prev, ...newPosts];
-        });
-      } else {
-        setPosts(data.results);
-      }
-    }
-  }, [data, cursor]);
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || !nextCursor || isFetching || isError) return;
 
-  const handleScroll = () => {
-    if (
-      window.innerHeight + document.documentElement.scrollTop <
-        document.documentElement.offsetHeight - 200 ||
-      isFetching
-    ) {
-      return;
-    }
-    if (data?.next) {
-      try {
-        const url = new URL(data.next);
-        const nextCursor = url.searchParams.get('cursor');
-        if (nextCursor) setCursor(nextCursor);
-      } catch {
-        // ignore invalid URL
-      }
-    }
-  };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setCursor(nextCursor);
+        }
+      },
+      { rootMargin: '240px 0px' }
+    );
 
-  useEffect(() => {
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, isFetching]);
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [nextCursor, isFetching, isError]);
 
   const handleBuyNowClick = (product: Product) => {
     if (product.slug) {
@@ -71,40 +76,23 @@ export const SocialFeed: React.FC = () => {
     }
   };
 
-  // Client-side filtering by category / hashtag / pinned status
-  const filteredPosts = useMemo(() => {
-    return posts.filter((post) => {
-      if (activeFilter === 'pinned') return post.is_pinned;
-      if (activeFilter === 'prebooking') return post.product?.is_prebookable;
-      if (activeFilter === 'harvest') {
-        return (
-          Boolean(post.product?.crop_stage) ||
-          post.hashtags?.some((t) => t.toLowerCase().includes('harvest')) ||
-          post.title?.toLowerCase().includes('harvest')
-        );
-      }
-      if (activeFilter === 'organic') {
-        return (
-          post.hashtags?.some((t) => t.toLowerCase().includes('organic')) ||
-          post.description?.toLowerCase().includes('organic')
-        );
-      }
-      return true;
-    });
-  }, [posts, activeFilter]);
+  const filteredPosts = useMemo(
+    () => filterFeedPosts(posts, activeFilter),
+    [posts, activeFilter]
+  );
 
-  const filterTabs: { key: FeedFilter; label: string; icon: IconName }[] = [
-    { key: 'all', label: 'All Stories', icon: 'auto_awesome' },
-    { key: 'prebooking', label: 'Pre-Bookings', icon: 'sell' },
-    { key: 'harvest', label: 'Harvest Ready', icon: 'eco' },
-    { key: 'pinned', label: 'Announcements', icon: 'push_pin' },
-  ];
+  const activeFilterMeta =
+    FEED_FILTER_TABS.find((tab) => tab.key === activeFilter) || FEED_FILTER_TABS[0];
 
   return (
     <div className="max-w-[var(--size-feed-max)] mx-auto min-w-0 relative">
       {/* Category Filter Chips */}
-      <div className="flex items-center gap-[var(--space-2)] overflow-x-auto py-[var(--space-2)] mb-[var(--space-4)] custom-scrollbar select-none">
-        {filterTabs.map((tab) => {
+      <div
+        role="region"
+        aria-label="Filter community feed"
+        className="flex items-center gap-[var(--space-2)] overflow-x-auto py-[var(--space-2)] mb-[var(--space-4)] custom-scrollbar select-none"
+      >
+        {FEED_FILTER_TABS.map((tab) => {
           const isActive = activeFilter === tab.key;
           return (
             <button
@@ -113,7 +101,7 @@ export const SocialFeed: React.FC = () => {
               onClick={() => setActiveFilter(tab.key)}
               aria-pressed={isActive}
               className={cn(
-                'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] [font:var(--type-label)] whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target cursor-pointer',
+                'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] type-label whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target cursor-pointer',
                 isActive
                   ? 'bg-secondary-container text-on-secondary-container border-transparent'
                   : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
@@ -126,19 +114,21 @@ export const SocialFeed: React.FC = () => {
         })}
       </div>
 
-      {/* Floating Action Button for Verified Farmers */}
+      {/* Floating Action Button for Farmers (cleared above BottomNav on <600px) */}
       {user?.user_type === 'farmer' && (
         <>
           <AnimatePresence>
             {!showComposer && (
-              <div className="fixed bottom-[var(--space-6)] right-[var(--space-6)] min-[840px]:bottom-[var(--space-8)] min-[840px]:right-[var(--space-8)] z-40">
+              <div className="fixed bottom-[calc(var(--size-navbar-h)+var(--space-4)+env(safe-area-inset-bottom))] right-[var(--space-4)] min-[600px]:bottom-[var(--space-6)] min-[600px]:right-[var(--space-6)] min-[840px]:bottom-[var(--space-8)] min-[840px]:right-[var(--space-8)] z-30">
                 <motion.button
                   type="button"
                   initial={prefersReducedMotion ? false : { scale: 0, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={prefersReducedMotion ? undefined : { scale: 0, opacity: 0 }}
                   whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                  transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+                  transition={{
+                    duration: prefersReducedMotion ? 0 : MOTION_DURATION.fast,
+                  }}
                   onClick={() => {
                     setActiveCommentPostId(null);
                     setShowComposer(true);
@@ -160,58 +150,36 @@ export const SocialFeed: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* Post Composer Modal */}
-          <AnimatePresence>
-            {showComposer && (
-              <motion.div
-                initial={prefersReducedMotion ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0 }}
-                transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
-                className="fixed inset-0 bg-scrim z-50 flex items-end min-[600px]:items-center justify-center p-0 min-[600px]:p-[var(--space-6)]"
-                onClick={(e) => {
-                  if (e.target === e.currentTarget) setShowComposer(false);
-                }}
-              >
-                <PostComposer
-                  onClose={() => setShowComposer(false)}
-                  onSuccess={() => {
-                    setShowComposer(false);
-                    setCursor(undefined); // Reset feed to top
-                  }}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <PostComposer
+            isOpen={showComposer}
+            onClose={() => setShowComposer(false)}
+            onSuccess={() => {
+              setShowComposer(false);
+              setCursor(undefined);
+              refetch();
+            }}
+          />
         </>
       )}
 
-      {/* Feed Cards Column */}
-      <div className="space-y-[var(--space-6)]">
-        {filteredPosts.map((post) => (
-          <FeedCard
-            key={post.id}
-            post={post}
-            onCommentClick={(id) =>
-              setActiveCommentPostId(activeCommentPostId === id ? null : id)
-            }
-            onBuyNowClick={handleBuyNowClick}
-            isActive={activeCommentPostId === post.id}
-          />
-        ))}
-      </div>
-
-      {/* Realistic Skeletons while Initial Fetch */}
-      {isFetching && posts.length === 0 && (
-        <div className="space-y-[var(--space-6)]">
+      {/* Initial Fetch Skeletons */}
+      {isFetching && posts.length === 0 ? (
+        <div className="space-y-[var(--space-6)]" aria-busy="true" aria-label="Loading community feed">
           {[1, 2].map((i) => (
             <FeedCardSkeleton key={i} />
           ))}
         </div>
-      )}
-
-      {/* Empty State */}
-      {!isFetching && filteredPosts.length === 0 && (
+      ) : isError && posts.length === 0 ? (
+        <div className="py-[var(--space-8)]">
+          <ErrorState
+            tone="error"
+            title="Unable to Load Community Feed"
+            description="Could not load farm stories right now. Check your connection and try again."
+            retryLabel="Try Again"
+            onRetry={() => refetch()}
+          />
+        </div>
+      ) : filteredPosts.length === 0 ? (
         <div className="py-[var(--space-8)]">
           <EmptyState
             icon={<Icon name="newspaper" className="w-12 h-12" />}
@@ -219,16 +187,17 @@ export const SocialFeed: React.FC = () => {
             title={
               activeFilter === 'all'
                 ? 'No farm stories yet'
-                : `No stories found for ${activeFilter}`
+                : `No stories found under ${activeFilterMeta.emptyLabel}`
             }
             description={
               user?.user_type === 'farmer'
-                ? 'Be the first producer to share crop growth updates, harvest schedules, and farming milestones with buyers.'
-                : 'Producers haven’t posted any updates under this filter yet. Check back soon for fresh harvest announcements.'
+                ? 'Share crop growth updates, harvest schedules, and farming milestones directly with buyers.'
+                : 'Producers have not posted any updates under this filter yet. Check back soon for harvest updates.'
             }
             action={
-              user?.user_type === 'farmer' ? (
+              user?.user_type === 'farmer' && activeFilter === 'all' ? (
                 <Button
+                  type="button"
                   variant="primary"
                   onClick={() => setShowComposer(true)}
                   leftIcon={<Icon name="add" size="sm" />}
@@ -236,24 +205,62 @@ export const SocialFeed: React.FC = () => {
                   Share First Update
                 </Button>
               ) : (
-                <Button variant="outline" onClick={() => setActiveFilter('all')}>
-                  View All Updates
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setActiveFilter('all')}
+                >
+                  View All Stories
                 </Button>
               )
             }
           />
         </div>
+      ) : (
+        <div className="space-y-[var(--space-6)]">
+          {filteredPosts.map((post) => (
+            <FeedCard
+              key={post.id}
+              post={post}
+              onCommentClick={(id) =>
+                setActiveCommentPostId(activeCommentPostId === id ? null : id)
+              }
+              onBuyNowClick={handleBuyNowClick}
+              isActive={activeCommentPostId === post.id}
+            />
+          ))}
+
+          {/* Sentinel element for IntersectionObserver infinite pagination */}
+          <div ref={loadMoreRef} className="h-2 w-full" aria-hidden="true" />
+        </div>
       )}
 
-      {/* Infinite Scroll Fetching Indicator */}
+      {/* Infinite Scroll Fetching / Inline Pagination Retry Indicator */}
       {isFetching && posts.length > 0 && (
-        <div className="flex items-center justify-center gap-[var(--space-2)] py-[var(--space-8)] [font:var(--type-caption)] font-medium text-on-surface-variant">
+        <div className="flex items-center justify-center gap-[var(--space-2)] py-[var(--space-8)] type-caption font-medium text-on-surface-variant">
           <Icon
             name="progress_activity"
             size="sm"
             className="animate-spin motion-reduce:animate-none text-primary"
           />
           <span>Loading more farm stories...</span>
+        </div>
+      )}
+
+      {isError && posts.length > 0 && (
+        <div className="flex flex-col items-center justify-center gap-[var(--space-3)] py-[var(--space-6)]">
+          <p className="type-caption text-error m-0">
+            Could not load older updates.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            leftIcon={<Icon name="refresh" size="sm" />}
+          >
+            Retry Loading
+          </Button>
         </div>
       )}
 

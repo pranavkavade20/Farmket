@@ -22,12 +22,12 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
       xl: 'h-16 w-16',
     };
 
-    const typeStyle: Record<NonNullable<AvatarProps['size']>, string> = {
-      xs: 'var(--type-caption)',
-      sm: 'var(--type-caption)',
-      md: 'var(--type-label)',
-      lg: 'var(--type-subtitle)',
-      xl: 'var(--type-headline)',
+    const typeClass: Record<NonNullable<AvatarProps['size']>, string> = {
+      xs: 'type-label-small',
+      sm: 'type-label-medium',
+      md: 'type-label',
+      lg: 'type-subtitle',
+      xl: 'type-headline',
     };
 
     const ringStyles: Record<NonNullable<AvatarProps['ring']>, string> = {
@@ -56,8 +56,7 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
           />
         ) : (
           <span
-            style={{ font: typeStyle[size], fontWeight: 500 }}
-            className="uppercase select-none leading-none"
+            className={cn(typeClass[size], 'font-medium uppercase select-none leading-none')}
           >
             {fallback || alt?.charAt(0) || '?'}
           </span>

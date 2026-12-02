@@ -1,20 +1,25 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 
+/**
+ * Canonical design-system button variants:
+ * `primary`, `tonal`, `outline`, `ghost`, `danger`, `success`, `link`.
+ * Legacy aliases (`filled`, `brand`, `secondary`, `outlined`, `text`, `neutral`) remain supported temporarily for backward compatibility.
+ */
 export type ButtonVariant =
   | 'primary'
-  | 'filled'
-  | 'brand'
-  | 'secondary'
   | 'tonal'
   | 'outline'
-  | 'outlined'
   | 'ghost'
-  | 'text'
   | 'danger'
   | 'success'
   | 'link'
-  | 'neutral';
+  | /** @deprecated Use 'primary' */ 'filled'
+  | /** @deprecated Use 'primary' */ 'brand'
+  | /** @deprecated Use 'tonal' */ 'secondary'
+  | /** @deprecated Use 'outline' */ 'outlined'
+  | /** @deprecated Use 'ghost' or 'link' */ 'text'
+  | /** @deprecated Use 'tonal' */ 'neutral';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -70,7 +75,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const isLink = variant === 'link';
 
     const baseStyles =
-      'relative inline-flex items-center justify-center rounded-[var(--radius-button)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] select-none whitespace-nowrap cursor-pointer state focus-ring touch-target disabled:pointer-events-none';
+      'relative inline-flex items-center justify-center rounded-[var(--radius-button)] type-label transition-standard select-none whitespace-nowrap cursor-pointer state focus-ring touch-target disabled:pointer-events-none';
 
     const filledDisabled =
       'disabled:bg-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:shadow-none';
@@ -83,7 +88,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       primary: cn('bg-primary text-on-primary', filledDisabled),
       filled: cn('bg-primary text-on-primary', filledDisabled),
       brand: cn('bg-primary text-on-primary', filledDisabled),
-      success: cn('bg-primary text-on-primary', filledDisabled),
+      success: cn('bg-success text-on-primary', filledDisabled),
       secondary: cn('bg-secondary-container text-on-secondary-container', filledDisabled),
       tonal: cn('bg-secondary-container text-on-secondary-container', filledDisabled),
       outline: cn(
@@ -127,7 +132,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
-        style={{ font: 'var(--type-label)', ...style }}
+        style={style}
         className={cn(
           baseStyles,
           variants[variant],

@@ -1,54 +1,52 @@
-import { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { useTheme } from '@/context';
-import { Avatar, Badge } from '@/components/ui';
+import {
+  Avatar,
+  Badge,
+  Menu,
+  MenuTrigger,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+} from '@/components/ui';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { cn } from '@/lib/utils/cn';
+import { resolveMediaUrl } from '@/lib/utils/media';
+import { useGetReservationsQuery } from '@/features/crops/cropsApi';
 import type { ThemeMode } from '@/features/theme/themeSlice';
 
 export interface NavUserDropdownProps {
   className?: string;
 }
 
+interface DropdownDestination {
+  to: string;
+  label: string;
+  icon: IconName;
+  trailing?: string;
+}
+
 export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
   const { user, logout } = useAuth();
   const { mode, setMode } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
+  const isFarmer = user?.user_type === 'farmer';
+  const { data: reservations } = useGetReservationsQuery(undefined, { skip: !isFarmer });
+  const pendingReservationCount = isFarmer
+    ? reservations?.filter((r) => r.reservation_status === 'PENDING').length || 0
+    : 0;
+
+  if (!user) return null;
+
   const handleLogout = async () => {
-    setIsOpen(false);
     await logout();
     navigate('/login');
   };
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('keydown', handleKeyDown);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen]);
-
-  if (!user) return null;
 
   const displayName = user.first_name
     ? `${user.first_name} ${user.last_name || ''}`.trim()
@@ -61,26 +59,40 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
       ? 'Admin'
       : 'Buyer';
 
+  const avatarSrc = resolveMediaUrl(user.profile_picture) || undefined;
   const isLinkActive = (path: string) => location.pathname === path;
 
-  const roleLinks: { to: string; label: string; icon: IconName }[] =
+  const dashboardHome =
+    user.user_type === 'admin' ? '/dashboard/admin/executive' : '/dashboard';
+
+  const roleLinks: DropdownDestination[] =
     user.user_type === 'admin'
       ? [
-          { to: '/dashboard/admin/executive', label: 'Executive Analytics', icon: 'bar_chart' },
+          { to: '/dashboard/admin/users', label: 'User Management', icon: 'people' },
           { to: '/dashboard/admin/marketplace', label: 'Marketplace Analytics', icon: 'storefront' },
+          { to: '/dashboard/admin/crops', label: 'Crop Intelligence', icon: 'eco' },
+          { to: '/dashboard/admin/revenue', label: 'Revenue Analytics', icon: 'bar_chart' },
         ]
       : user.user_type === 'farmer'
       ? [
           { to: '/dashboard/profile', label: 'Farm Profile', icon: 'person' },
           { to: '/dashboard/products', label: 'My Products', icon: 'inventory_2' },
           { to: '/farmer/crops', label: 'Crop Tracking', icon: 'eco' },
+          {
+            to: '/farmer/prebookings',
+            label: 'Pre-Bookings',
+            icon: 'calendar_month',
+            trailing: pendingReservationCount > 0 ? String(pendingReservationCount) : undefined,
+          },
           { to: '/farmer/orders', label: 'Received Orders', icon: 'shopping_cart' },
           { to: '/farmer/posts', label: 'My Posts', icon: 'newspaper' },
-          { to: '/dashboard/analytics', label: 'Analytics', icon: 'bar_chart' },
+          { to: '/dashboard/analytics', label: 'Sales Analytics', icon: 'bar_chart' },
         ]
       : [
           { to: '/dashboard/profile', label: 'Profile', icon: 'person' },
           { to: '/dashboard/orders', label: 'My Orders', icon: 'shopping_cart' },
+          { to: '/dashboard/prebookings', label: 'My Pre-Bookings', icon: 'calendar_month' },
+          { to: '/cart', label: 'Harvest Basket', icon: 'shopping_bag' },
         ];
 
   const themeOptions: { value: ThemeMode; label: string; icon: IconName }[] = [
@@ -89,143 +101,139 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
     { value: 'dark', label: 'Dark', icon: 'dark_mode' },
   ];
 
-  const renderMenuLink = (to: string, label: string, icon: IconName) => {
+  const renderMenuLink = ({ to, label, icon, trailing }: DropdownDestination) => {
     const active = isLinkActive(to);
     return (
-      <Link
+      <MenuItem
         key={to}
-        to={to}
-        onClick={() => setIsOpen(false)}
-        role="menuitem"
-        style={{ font: 'var(--type-label)' }}
-        className={cn(
-          'flex items-center gap-3 min-h-[44px] px-3 rounded-[var(--radius-full)] transition-colors state focus-ring',
-          active
-            ? 'bg-secondary-container text-on-secondary-container'
-            : 'text-on-surface hover:text-on-surface'
-        )}
+        icon={icon}
+        selected={active}
+        trailing={trailing}
+        onClick={() => navigate(to)}
+        className="min-h-[44px] px-3 rounded-[var(--radius-full)]"
       >
-        <Icon name={icon} filled={active} size="sm" className={active ? 'text-on-secondary-container' : 'text-on-surface-variant'} />
-        <span className="truncate">{label}</span>
-      </Link>
+        {label}
+      </MenuItem>
     );
   };
 
   return (
-    <div className={cn('relative', className)} ref={dropdownRef}>
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        aria-haspopup="menu"
-        aria-expanded={isOpen}
-        aria-label="User navigation menu"
-        className={cn(
-          'flex items-center gap-2 h-[var(--size-control-h)] px-1 min-[600px]:px-2 rounded-[var(--radius-full)] transition-colors state focus-ring touch-target cursor-pointer',
-          isOpen && 'bg-surface-variant'
-        )}
-      >
-        <Avatar
-          src={user.profile_picture || undefined}
-          alt={displayName}
-          fallback={displayName.charAt(0)}
-          size="sm"
-        />
-
-        <div className="hidden min-[840px]:flex flex-col items-start text-left pr-0.5">
-          <span style={{ font: 'var(--type-label)' }} className="text-on-surface max-w-[120px] truncate">
-            {displayName}
-          </span>
-        </div>
-
-        <Icon
-          name="expand_more"
-          size="sm"
+    <Menu open={isOpen} onOpenChange={setIsOpen} className={className}>
+      <MenuTrigger>
+        <button
+          type="button"
+          aria-label="User navigation menu"
           className={cn(
-            'hidden min-[600px]:inline-block text-on-surface-variant transition-transform duration-[var(--motion-fast)]',
-            isOpen && 'rotate-180 text-primary'
+            'flex items-center gap-2 h-[var(--size-control-h)] px-1 min-[600px]:px-2 rounded-[var(--radius-full)] transition-standard state focus-ring touch-target cursor-pointer',
+            isOpen && 'bg-surface-variant'
           )}
-        />
-      </button>
-
-      {isOpen && (
-        <div
-          role="menu"
-          aria-orientation="vertical"
-          className="absolute right-0 top-full mt-2 w-72 bg-surface-container rounded-[var(--radius-lg)] shadow-e2 border border-outline-variant overflow-hidden z-50 focus:outline-none"
         >
-          {/* User Identity Header */}
-          <div className="p-4 border-b border-outline-variant bg-surface">
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <p style={{ font: 'var(--type-subtitle)' }} className="text-on-surface truncate">
-                {displayName}
-              </p>
-              <Badge variant={user.user_type === 'farmer' ? 'brand' : 'default'} size="sm">
-                {roleLabel}
-              </Badge>
-            </div>
-            <p style={{ font: 'var(--type-caption)' }} className="text-on-surface-variant truncate">
-              {user.email}
+          <Avatar
+            src={avatarSrc}
+            alt={displayName}
+            fallback={displayName.charAt(0)}
+            size="sm"
+          />
+
+          <div className="hidden min-[840px]:flex flex-col items-start text-left pr-0.5">
+            <span className="type-label text-on-surface max-w-[120px] truncate">
+              {displayName}
+            </span>
+          </div>
+
+          <Icon
+            name="expand_more"
+            size="sm"
+            className={cn(
+              'hidden min-[600px]:inline-block text-on-surface-variant transition-transform duration-[var(--motion-fast)]',
+              isOpen && 'rotate-180 text-primary'
+            )}
+          />
+        </button>
+      </MenuTrigger>
+
+      <MenuContent
+        align="end"
+        className="w-[280px] p-0 overflow-hidden max-h-[calc(100dvh-120px)] flex flex-col"
+      >
+        {/* User Identity Header */}
+        <div className="p-4 border-b border-outline-variant bg-surface shrink-0">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <p className="type-subtitle text-on-surface truncate">
+              {displayName}
             </p>
-          </div>
-
-          {/* Menu Items */}
-          <div className="p-2 flex flex-col gap-1 max-h-[calc(100dvh-220px)] overflow-y-auto custom-scrollbar">
-            {renderMenuLink('/dashboard', 'Dashboard', 'dashboard')}
-            {renderMenuLink('/messages', 'Messages', 'chat')}
-
-            <div className="h-px bg-outline-variant my-1 mx-2" />
-
-            {roleLinks.map((item) => renderMenuLink(item.to, item.label, item.icon))}
-
-            <div className="h-px bg-outline-variant my-1 mx-2" />
-
-            {/* Theme Mode Selector (System / Light / Dark) */}
-            <div className="px-2 py-1.5">
-              <p style={{ font: 'var(--type-caption)' }} className="text-on-surface-variant mb-1.5 px-1">
-                Theme
-              </p>
-              <div className="grid grid-cols-3 gap-1" role="group" aria-label="Appearance theme">
-                {themeOptions.map((opt) => {
-                  const selected = mode === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setMode(opt.value)}
-                      aria-pressed={selected}
-                      style={{ font: 'var(--type-caption)', fontWeight: 500 }}
-                      className={cn(
-                        'flex items-center justify-center gap-1 h-8 px-2 rounded-[var(--radius-chip)] transition-colors state focus-ring cursor-pointer',
-                        selected
-                          ? 'bg-secondary-container text-on-secondary-container'
-                          : 'border border-outline text-on-surface-variant'
-                      )}
-                    >
-                      <Icon name={opt.icon} size="sm" />
-                      <span>{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="h-px bg-outline-variant my-1 mx-2" />
-
-            {/* Logout */}
-            <button
-              type="button"
-              onClick={handleLogout}
-              role="menuitem"
-              style={{ font: 'var(--type-label)' }}
-              className="flex items-center gap-3 min-h-[44px] px-3 rounded-[var(--radius-full)] text-error state focus-ring w-full text-left cursor-pointer"
+            <Badge
+              variant={
+                user.user_type === 'farmer'
+                  ? 'brand'
+                  : user.user_type === 'admin'
+                  ? 'warning'
+                  : 'default'
+              }
+              size="sm"
             >
-              <Icon name="logout" size="sm" />
-              <span>Log Out</span>
-            </button>
+              {roleLabel}
+            </Badge>
           </div>
+          <p className="type-caption text-on-surface-variant truncate">
+            {user.email}
+          </p>
         </div>
-      )}
-    </div>
+
+        {/* Scrollable Menu Items */}
+        <div className="p-2 flex flex-col gap-0.5 overflow-y-auto custom-scrollbar">
+          {renderMenuLink({ to: dashboardHome, label: 'Dashboard', icon: 'dashboard' })}
+          {renderMenuLink({ to: '/messages', label: 'Messages', icon: 'chat' })}
+
+          <MenuSeparator className="mx-2" />
+
+          {roleLinks.map(renderMenuLink)}
+
+          <MenuSeparator className="mx-2" />
+
+          {/* Theme Mode Selector (System / Light / Dark) */}
+          <div className="px-2 py-1.5">
+            <p className="type-caption text-on-surface-variant mb-1.5 px-1">
+              Theme
+            </p>
+            <div className="grid grid-cols-3 gap-1" role="group" aria-label="Appearance theme">
+              {themeOptions.map((opt) => {
+                const selected = mode === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setMode(opt.value)}
+                    aria-pressed={selected}
+                    className={cn(
+                      'flex items-center justify-center gap-1 h-8 px-2 rounded-[var(--radius-chip)] type-caption font-medium transition-standard state focus-ring cursor-pointer',
+                      selected
+                        ? 'bg-secondary-container text-on-secondary-container'
+                        : 'border border-outline text-on-surface-variant'
+                    )}
+                  >
+                    <Icon name={opt.icon} size="sm" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <MenuSeparator className="mx-2" />
+
+          {/* Logout */}
+          <MenuItem
+            icon="logout"
+            destructive
+            onClick={handleLogout}
+            className="min-h-[44px] px-3 rounded-[var(--radius-full)]"
+          >
+            Log Out
+          </MenuItem>
+        </div>
+      </MenuContent>
+    </Menu>
   );
 };
 

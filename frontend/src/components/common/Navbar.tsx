@@ -3,7 +3,6 @@ import DashboardNavbar from './DashboardNavbar';
 
 export interface NavbarProps {
   isDashboard?: boolean;
-  onToggleMobileSidebar?: () => void;
   className?: string;
 }
 
@@ -13,16 +12,10 @@ export interface NavbarProps {
  */
 export const Navbar = ({
   isDashboard = false,
-  onToggleMobileSidebar,
   className,
 }: NavbarProps) => {
   if (isDashboard) {
-    return (
-      <DashboardNavbar
-        onToggleMobileSidebar={onToggleMobileSidebar}
-        className={className}
-      />
-    );
+    return <DashboardNavbar className={className} />;
   }
 
   return <PublicNavbar className={className} />;

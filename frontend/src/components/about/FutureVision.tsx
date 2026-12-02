@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Container, Icon, type IconName } from '@/components/ui';
+import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 
 interface CommunityItem {
   label: string;
@@ -41,44 +43,57 @@ export const FutureVision = () => {
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
+          viewport={VIEWPORT_ONCE}
           transition={
             prefersReducedMotion
               ? { duration: 0 }
-              : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+              : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.standard }
           }
           className="min-[840px]:col-span-7 min-w-0"
         >
-          <div className="mb-[var(--space-4)] inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] [font:var(--type-label)] text-on-secondary-container">
+          <div className="mb-[var(--space-4)] inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
             Better connections, from farm to buyer
           </div>
           <h2
             id="future-title"
-            className="max-w-xl [font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface"
+            className="max-w-xl type-headline min-[600px]:type-display text-on-surface"
           >
             Fresh produce deserves a clearer path.
           </h2>
-          <p className="mt-[var(--space-5)] max-w-xl [font:var(--type-body-large)] text-on-surface-variant">
+          <p className="mt-[var(--space-5)] max-w-xl type-body-large text-on-surface-variant">
             Farmket gives growers and buyers one place to meet, discover produce, and make direct connections.
           </p>
-          <a
-            href="#how-it-works"
-            className="relative mt-[var(--space-8)] inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-6)] py-[var(--space-3)] [font:var(--type-label)] text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
-          >
-            <span>See the journey</span>
-            <Icon name="north_east" size="sm" />
-          </a>
+          <div className="mt-[var(--space-8)] flex flex-col min-[600px]:flex-row items-stretch min-[600px]:items-center gap-[var(--space-3)]">
+            <Link
+              to="/marketplace"
+              className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-6)] py-[var(--space-3)] type-label text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
+            >
+              <span>Browse Marketplace</span>
+              <Icon name="north_east" size="sm" />
+            </Link>
+            <a
+              href="#how-it-works"
+              className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline bg-surface px-[var(--space-6)] py-[var(--space-3)] type-label text-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
+            >
+              <span>Review the journey</span>
+              <Icon name="arrow_forward" size="sm" />
+            </a>
+          </div>
         </motion.div>
 
         <motion.ul
           aria-label="Who Farmket brings together"
           initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
+          viewport={VIEWPORT_ONCE}
           transition={
             prefersReducedMotion
               ? { duration: 0 }
-              : { duration: 0.24, delay: 0.08, ease: [0.2, 0, 0, 1] }
+              : {
+                  duration: MOTION_DURATION.fast,
+                  delay: 0.08,
+                  ease: MOTION_EASE.standard,
+                }
           }
           className="min-[840px]:col-span-5 grid grid-cols-1 gap-[var(--space-3)] min-[600px]:grid-cols-3 min-[840px]:grid-cols-1 min-w-0"
         >
@@ -93,8 +108,8 @@ export const FutureVision = () => {
                 <Icon name={icon} size="md" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="[font:var(--type-subtitle)] text-on-surface">{label}</p>
-                <p className="mt-[var(--space-1)] [font:var(--type-body)] text-on-surface-variant">
+                <p className="type-subtitle text-on-surface">{label}</p>
+                <p className="mt-[var(--space-1)] type-body text-on-surface-variant">
                   {description}
                 </p>
               </div>

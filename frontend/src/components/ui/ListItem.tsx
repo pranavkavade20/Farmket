@@ -79,9 +79,8 @@ export const ListItem = React.forwardRef<HTMLElement, ListItemProps>(
           <div className="flex-1 min-w-0 flex flex-col justify-center text-left">
             {overline && (
               <span
-                style={{ font: 'var(--type-caption)' }}
                 className={cn(
-                  'truncate',
+                  'type-caption truncate',
                   selected ? 'text-on-secondary-container' : 'text-on-surface-variant'
                 )}
               >
@@ -89,9 +88,8 @@ export const ListItem = React.forwardRef<HTMLElement, ListItemProps>(
               </span>
             )}
             <span
-              style={{ font: 'var(--type-body-large)' }}
               className={cn(
-                'truncate',
+                'type-body-large truncate',
                 selected ? 'text-on-secondary-container font-medium' : 'text-on-surface'
               )}
             >
@@ -99,9 +97,8 @@ export const ListItem = React.forwardRef<HTMLElement, ListItemProps>(
             </span>
             {subtitle && (
               <span
-                style={{ font: 'var(--type-caption)' }}
                 className={cn(
-                  'truncate',
+                  'type-caption truncate',
                   selected ? 'text-on-secondary-container' : 'text-on-surface-variant'
                 )}
               >
@@ -112,9 +109,8 @@ export const ListItem = React.forwardRef<HTMLElement, ListItemProps>(
 
           {trailing && (
             <div
-              style={{ font: 'var(--type-caption)' }}
               className={cn(
-                'shrink-0 flex items-center gap-[var(--space-2)]',
+                'shrink-0 flex items-center gap-[var(--space-2)] type-caption',
                 selected ? 'text-on-secondary-container' : 'text-on-surface-variant'
               )}
             >
@@ -137,7 +133,7 @@ export const ListItem = React.forwardRef<HTMLElement, ListItemProps>(
     );
 
     const containerClasses = cn(
-      'relative w-full text-left transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
+      'relative w-full text-left transition-standard',
       selected
         ? 'bg-secondary-container text-on-secondary-container'
         : 'bg-surface text-on-surface',
@@ -148,18 +144,19 @@ export const ListItem = React.forwardRef<HTMLElement, ListItemProps>(
 
     if (onClick) {
       return (
-        <button
-          ref={ref as React.Ref<HTMLButtonElement>}
-          type="button"
-          role="listitem"
-          disabled={disabled}
-          aria-current={selected ? 'true' : undefined}
-          onClick={onClick}
-          className={cn(containerClasses, 'block touch-target')}
-          {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
-        >
-          {content}
-        </button>
+        <div role="listitem" className="w-full">
+          <button
+            ref={ref as React.Ref<HTMLButtonElement>}
+            type="button"
+            disabled={disabled}
+            aria-current={selected ? 'true' : undefined}
+            onClick={onClick}
+            className={cn(containerClasses, 'block touch-target')}
+            {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+          >
+            {content}
+          </button>
+        </div>
       );
     }
 

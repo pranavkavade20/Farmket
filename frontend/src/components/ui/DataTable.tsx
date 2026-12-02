@@ -33,7 +33,12 @@ export interface DataTableProps<T> {
   sortKey?: string;
   sortDirection?: 'asc' | 'desc';
   onSort?: (key: string, direction: 'asc' | 'desc') => void;
+  /** Render a stacked card view on viewports < 600px */
   renderMobileCard?: (row: T, index: number) => React.ReactNode;
+  /** Alias for renderMobileCard for semantic clarity */
+  renderMobileRow?: (row: T, index: number) => React.ReactNode;
+  /** Optional toolbar rendered cleanly above both mobile cards and desktop table */
+  toolbar?: React.ReactNode;
   emptyState?: {
     icon?: React.ReactNode;
     title?: string;
@@ -65,9 +70,12 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
   sortDirection: controlledSortDirection,
   onSort,
   renderMobileCard,
+  renderMobileRow,
+  toolbar,
   emptyState,
   className,
 }: DataTableProps<T>) {
+  const mobileRowRenderer = renderMobileCard ?? renderMobileRow;
   // Internal sort state fallback
   const [internalSortKey, setInternalSortKey] = useState<string | null>(null);
   const [internalSortDir, setInternalSortDir] = useState<'asc' | 'desc'>('asc');
@@ -120,8 +128,14 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
 
   return (
     <div className={cn('w-full min-w-0 flex flex-col gap-[var(--space-4)]', className)}>
-      {/* Mobile Card Stack Fallback (if renderMobileCard is provided) */}
-      {renderMobileCard && (
+      {toolbar && (
+        <div className="w-full min-w-0 flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-3)]">
+          {toolbar}
+        </div>
+      )}
+
+      {/* Mobile Card Stack Fallback (<600px when renderMobileCard or renderMobileRow is provided) */}
+      {mobileRowRenderer && (
         <div className="block min-[600px]:hidden space-y-[var(--space-3)] min-w-0">
           {isLoading ? (
             Array.from({ length: skeletonRows }).map((_, i) => (
@@ -166,26 +180,32 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                     : undefined
                 }
                 className={cn(
-                  'min-w-0 rounded-[var(--radius-card)] transition-colors duration-[var(--motion-fast)] [transition-timing-function:var(--ease-standard)]',
+                  'min-w-0 rounded-[var(--radius-card)] transition-standard',
                   onRowClick && 'state focus-ring cursor-pointer'
                 )}
               >
-                {renderMobileCard(row, idx)}
+                {mobileRowRenderer(row, idx)}
               </div>
             ))
           )}
         </div>
       )}
 
-      {/* Standard Table (always rendered on tablet/desktop, hidden on mobile if renderMobileCard provided) */}
+      {/* Standard Table + Shared Pagination Shell */}
       <div
         className={cn(
           'w-full min-w-0 rounded-[var(--radius-card)] border border-outline-variant bg-surface overflow-hidden',
-          renderMobileCard ? 'hidden min-[600px]:block' : 'block'
+          mobileRowRenderer && !pagination && 'hidden min-[600px]:block',
+          mobileRowRenderer && pagination && pagination.totalPages <= 1 && 'hidden min-[600px]:block'
         )}
       >
-        <div className="w-full overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left border-collapse [font:var(--type-body)] text-on-surface">
+        <div
+          className={cn(
+            'w-full overflow-x-auto custom-scrollbar',
+            mobileRowRenderer ? 'hidden min-[600px]:block' : 'block'
+          )}
+        >
+          <table className="w-full text-left border-collapse type-body text-on-surface">
             {/* Header */}
             <thead>
               <tr className="border-b border-outline-variant bg-surface-container">
@@ -206,7 +226,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                           : undefined
                       }
                       className={cn(
-                        'h-[var(--size-list-row)] px-[var(--space-4)] [font:var(--type-label)] text-on-surface-variant select-none whitespace-nowrap',
+                        'h-[var(--size-list-row)] px-[var(--space-4)] type-label text-on-surface-variant select-none whitespace-nowrap',
                         align === 'right' && 'text-right',
                         align === 'center' && 'text-center',
                         align === 'left' && 'text-left',
@@ -273,7 +293,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                           : undefined
                       }
                       className={cn(
-                        'transition-colors duration-[var(--motion-fast)] [transition-timing-function:var(--ease-standard)]',
+                        'transition-standard',
                         onRowClick
                           ? 'focus-ring cursor-pointer hover:bg-state-hover active:bg-state-active'
                           : 'hover:bg-state-hover'
@@ -291,7 +311,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                           <td
                             key={col.key}
                             className={cn(
-                              'px-[var(--space-4)] py-[var(--space-3)] align-middle [font:var(--type-body)] text-on-surface',
+                              'px-[var(--space-4)] py-[var(--space-3)] align-middle type-body text-on-surface',
                               align === 'right' && 'text-right',
                               align === 'center' && 'text-center',
                               align === 'left' && 'text-left',
@@ -308,24 +328,29 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
               </tbody>
             )}
           </table>
+
+          {isEmpty && (
+            <div className="p-[var(--space-2)] min-[600px]:p-[var(--space-4)]">
+              <EmptyState
+                icon={emptyState?.icon}
+                title={emptyState?.title || 'No data found'}
+                description={emptyState?.description || 'There are no records to display at this time.'}
+                action={emptyState?.action}
+                size="sm"
+                className="border-0"
+              />
+            </div>
+          )}
         </div>
 
-        {isEmpty && (
-          <div className="p-[var(--space-2)] min-[600px]:p-[var(--space-4)]">
-            <EmptyState
-              icon={emptyState?.icon}
-              title={emptyState?.title || 'No data found'}
-              description={emptyState?.description || 'There are no records to display at this time.'}
-              action={emptyState?.action}
-              size="sm"
-              className="border-0"
-            />
-          </div>
-        )}
-
-        {/* Pagination Footer */}
+        {/* Pagination Footer (visible on both mobile and desktop) */}
         {pagination && pagination.totalPages > 1 && (
-          <div className="flex flex-col min-[600px]:flex-row items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] border-t border-outline-variant bg-surface-container [font:var(--type-body)] text-on-surface-variant">
+          <div
+            className={cn(
+              'flex flex-col min-[600px]:flex-row items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-surface-container type-body text-on-surface-variant',
+              mobileRowRenderer ? 'min-[600px]:border-t min-[600px]:border-outline-variant' : 'border-t border-outline-variant'
+            )}
+          >
             <div>
               {pagination.totalCount !== undefined ? (
                 <span>
@@ -359,7 +384,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
 
             <div className="flex items-center gap-[var(--space-2)]">
               <Button
-                variant="outlined"
+                variant="outline"
                 size="sm"
                 disabled={pagination.currentPage <= 1 || isLoading}
                 onClick={() => pagination.onPageChange(pagination.currentPage - 1)}
@@ -367,11 +392,11 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
               >
                 Previous
               </Button>
-              <span className="px-[var(--space-2)] [font:var(--type-label)] text-on-surface tabular-nums">
+              <span className="px-[var(--space-2)] type-label text-on-surface tabular-nums">
                 {pagination.currentPage} / {pagination.totalPages}
               </span>
               <Button
-                variant="outlined"
+                variant="outline"
                 size="sm"
                 disabled={pagination.currentPage >= pagination.totalPages || isLoading}
                 onClick={() => pagination.onPageChange(pagination.currentPage + 1)}

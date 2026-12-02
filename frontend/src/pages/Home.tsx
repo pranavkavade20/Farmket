@@ -13,7 +13,6 @@ import {
   PopularCategories,
   WeeklyBestSelling,
   FeaturesBentoSection,
-  ProductGridSection,
   SuccessStoriesSection,
   CTASection,
 } from '@/components/sections';
@@ -93,6 +92,10 @@ const Home = () => {
       });
       return;
     }
+    if (user.user_type !== 'buyer') {
+      toast.info('Cart purchases are available on buyer accounts.');
+      return;
+    }
     await addToCart(product);
   };
 
@@ -103,31 +106,23 @@ const Home = () => {
     }
 
     const normalizedTab = activeTab.trim().toLowerCase();
+    const categoryNameById = new Map(
+      categoriesList.map((cat) => [cat.id, cat.name.trim().toLowerCase()])
+    );
+
     return products
       .filter((product) => {
-        const record = product as unknown as Record<string, unknown>;
-        const categoryField = record.category;
         const categoryName =
-          typeof categoryField === 'string'
-            ? categoryField
-            : categoryField &&
-                typeof categoryField === 'object' &&
-                'name' in categoryField &&
-                typeof (categoryField as { name?: unknown }).name === 'string'
-              ? (categoryField as { name: string }).name
-              : typeof record.category_name === 'string'
-                ? record.category_name
-                : '';
+          (product.category != null
+            ? categoryNameById.get(product.category)
+            : undefined) ||
+          product.category_name?.trim().toLowerCase() ||
+          '';
 
-        return categoryName.toLowerCase() === normalizedTab;
+        return categoryName === normalizedTab;
       })
       .slice(0, 8);
-  }, [products, activeTab]);
-
-  // Secondary discovery list for additional inventory
-  const additionalProducts = useMemo(() => {
-    return products.slice(8, 12);
-  }, [products]);
+  }, [products, categoriesList, activeTab]);
 
   return (
     <div className="flex flex-col bg-background w-full min-h-dvh text-on-surface">
@@ -161,27 +156,13 @@ const Home = () => {
         </Container>
       </Section>
 
-      {/* 5. Additional Marketplace Listings (when more than 8 featured items exist) */}
-      {!isLoadingProducts && additionalProducts.length > 0 && (
-        <Section className="bg-background border-b border-outline-variant" spacing="lg">
-          <Container>
-            <ProductGridSection
-              title="More Fresh Arrivals"
-              products={additionalProducts}
-              onAddToCart={handleAddToCart}
-              badge="Available Now"
-            />
-          </Container>
-        </Section>
-      )}
-
-      {/* 6. Platform Architecture & Value Proposition Bento */}
+      {/* 5. Platform Architecture & Value Proposition Bento */}
       <FeaturesBentoSection />
 
-      {/* 7. How Farmket Works & Dual-Journey Workflow */}
+      {/* 6. How Farmket Works & Dual-Journey Workflow */}
       <SuccessStoriesSection />
 
-      {/* 8. Final High-Conversion Role-Based Call to Action */}
+      {/* 7. Final High-Conversion Role-Based Call to Action */}
       <CTASection />
     </div>
   );

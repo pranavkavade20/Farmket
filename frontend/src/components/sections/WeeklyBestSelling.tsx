@@ -16,6 +16,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui';
+import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 import type { Product, Category } from '@/types';
 
 interface WeeklyBestSellingProps {
@@ -49,7 +50,7 @@ const itemVariants: Variants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.35, ease: 'easeOut' },
+    transition: { duration: MOTION_DURATION.base, ease: MOTION_EASE.decelerate },
   },
 };
 
@@ -72,23 +73,7 @@ export const WeeklyBestSelling = ({
     }
 
     const productCategories = products
-      .map((p) => {
-        const record = p as unknown as Record<string, unknown>;
-        const cat = record.category;
-        if (typeof cat === 'string') return cat;
-        if (
-          cat &&
-          typeof cat === 'object' &&
-          'name' in cat &&
-          typeof (cat as { name?: unknown }).name === 'string'
-        ) {
-          return (cat as { name: string }).name;
-        }
-        if (typeof record.category_name === 'string') {
-          return record.category_name;
-        }
-        return '';
-      })
+      .map((p) => p.category_name?.trim() || '')
       .filter(Boolean);
 
     if (productCategories.length > 0) {
@@ -106,17 +91,17 @@ export const WeeklyBestSelling = ({
     <section aria-labelledby="featured-produce-heading" className="relative w-full min-w-0">
       <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-end justify-between mb-[var(--space-6)] gap-[var(--space-4)]">
         <div className="min-w-0">
-          <div className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container [font:var(--type-label)] mb-[var(--space-3)]">
+          <div className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-label mb-[var(--space-3)]">
             <Icon name="eco" size="sm" />
             <span>Direct Farm Listings</span>
           </div>
           <h2
             id="featured-produce-heading"
-            className="[font:var(--type-headline)] text-on-surface m-0"
+            className="type-headline text-on-surface m-0"
           >
             Featured <span className="text-primary">Agricultural Produce</span>
           </h2>
-          <p className="[font:var(--type-body)] text-on-surface-variant mt-[var(--space-1)] max-w-[75ch] m-0">
+          <p className="type-body text-on-surface-variant mt-[var(--space-1)] max-w-[75ch] m-0">
             Compare available harvests, unit pricing, and farmer listings ready for
             direct purchase.
           </p>
@@ -124,7 +109,7 @@ export const WeeklyBestSelling = ({
 
         <Link
           to="/marketplace"
-          className="state touch-target focus-ring self-start min-[840px]:self-auto inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline [font:var(--type-label)] text-primary whitespace-nowrap shrink-0"
+          className="state touch-target focus-ring self-start min-[840px]:self-auto inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline type-label text-primary whitespace-nowrap shrink-0"
         >
           <span>View Full Marketplace</span>
           <Icon name="chevron_right" size="sm" />
@@ -169,7 +154,7 @@ export const WeeklyBestSelling = ({
             exit={
               shouldReduceMotion
                 ? undefined
-                : { opacity: 0, transition: { duration: 0.15 } }
+                : { opacity: 0, transition: { duration: MOTION_DURATION.fast } }
             }
             className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 min-[1200px]:grid-cols-4 gap-[var(--space-4)]"
           >
@@ -214,7 +199,7 @@ export const WeeklyBestSelling = ({
             ) : (
               <Link
                 to="/marketplace"
-                className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary [font:var(--type-label)] whitespace-nowrap"
+                className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label whitespace-nowrap"
               >
                 <span>Browse Marketplace</span>
                 <Icon name="chevron_right" size="sm" />
@@ -225,7 +210,7 @@ export const WeeklyBestSelling = ({
             currentTab !== ALL_PRODUCE_TAB ? (
               <Link
                 to="/marketplace"
-                className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] border border-outline text-primary [font:var(--type-label)] whitespace-nowrap"
+                className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] border border-outline text-primary type-label whitespace-nowrap"
               >
                 <span>Browse Marketplace</span>
                 <Icon name="chevron_right" size="sm" />

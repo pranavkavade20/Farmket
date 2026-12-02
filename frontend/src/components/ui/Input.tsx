@@ -45,20 +45,23 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const helperId = !hasError && helperText ? `${inputId}-helper` : undefined;
     const describedBy = errorId ?? helperId;
 
+    const sizeClasses: Record<NonNullable<InputProps['inputSize']>, string> = {
+      sm: 'h-[var(--size-control-h)] px-[var(--space-3)] type-body',
+      md: 'h-[var(--size-field-h)] px-[var(--space-4)] type-body-large',
+      lg: 'h-[calc(var(--size-field-h)+var(--space-2))] px-[var(--space-4)] type-body-large',
+    };
+
     const effectiveLeftElement = leftElement ?? icon;
     const showStatusTrailing = !isPasswordType && !rightElement && (hasError || isSuccess);
     const hasTrailing = (isPasswordType && showPasswordToggle) || Boolean(rightElement) || showStatusTrailing;
-
-    void inputSize;
 
     return (
       <div className="group w-full flex flex-col gap-[var(--space-1)] text-left">
         {label && (
           <label
             htmlFor={inputId}
-            style={{ font: 'var(--type-caption)', fontWeight: 500 }}
             className={cn(
-              'select-none transition-colors duration-[var(--motion-fast)]',
+              'type-label-medium select-none transition-standard',
               disabled
                 ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                 : hasError
@@ -76,7 +79,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           {effectiveLeftElement && (
             <div
               className={cn(
-                'pointer-events-none absolute left-[var(--space-4)] flex items-center justify-center transition-colors [&_svg]:w-[var(--size-icon-sm)] [&_svg]:h-[var(--size-icon-sm)]',
+                'pointer-events-none absolute left-[var(--space-4)] flex items-center justify-center transition-standard [&_svg]:w-[var(--size-icon-sm)] [&_svg]:h-[var(--size-icon-sm)]',
                 disabled
                   ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                   : hasError
@@ -96,11 +99,12 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={hasError ? 'true' : undefined}
             aria-describedby={describedBy}
             disabled={disabled}
-            style={{ font: 'var(--type-body-large)', ...style }}
+            style={style}
             className={cn(
-              'block w-full h-[var(--size-field-h)] rounded-[var(--radius-input)] border bg-surface px-[var(--space-4)] text-on-surface placeholder:text-on-surface-variant',
-              'transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus:outline-none focus:ring-1',
+              'block w-full rounded-[var(--radius-input)] border bg-surface text-on-surface placeholder:text-on-surface-variant',
+              'transition-standard focus:outline-none focus:ring-1',
               'disabled:cursor-not-allowed disabled:bg-transparent disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:placeholder:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
+              sizeClasses[inputSize],
               hasError
                 ? 'border-error focus:border-error focus:ring-error'
                 : isSuccess
@@ -156,8 +160,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <p
             id={errorId}
             role="alert"
-            style={{ font: 'var(--type-caption)' }}
-            className="flex items-center gap-[var(--space-1)] px-[var(--space-4)] text-error"
+            className="flex items-center gap-[var(--space-1)] px-[var(--space-4)] type-caption text-error"
           >
             <Icon name="error" size="sm" className="shrink-0" />
             <span>{error}</span>
@@ -167,8 +170,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {!hasError && helperText && (
           <p
             id={helperId}
-            style={{ font: 'var(--type-caption)' }}
-            className="px-[var(--space-4)] text-on-surface-variant"
+            className="px-[var(--space-4)] type-caption text-on-surface-variant"
           >
             {helperText}
           </p>

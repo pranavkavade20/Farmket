@@ -114,8 +114,8 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             <div className="flex flex-col min-w-0 pt-0.5">
               {label && (
                 <span
-                  style={{ font: 'var(--type-label)' }}
                   className={cn(
+                    'type-label',
                     disabled
                       ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                       : 'text-on-surface'
@@ -126,9 +126,8 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               )}
               {description && (
                 <span
-                  style={{ font: 'var(--type-caption)' }}
                   className={cn(
-                    'mt-0.5',
+                    'type-caption mt-0.5',
                     disabled
                       ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                       : 'text-on-surface-variant'
@@ -145,8 +144,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
           <p
             id={errorId}
             role="alert"
-            style={{ font: 'var(--type-caption)' }}
-            className="flex items-center gap-[var(--space-1)] ml-9 text-error"
+            className="flex items-center gap-[var(--space-1)] ml-9 type-caption text-error"
           >
             <Icon name="error" size="sm" className="shrink-0" />
             <span>{error}</span>

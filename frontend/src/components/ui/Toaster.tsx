@@ -6,7 +6,7 @@ import { IconButton } from './IconButton';
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({
-  position = 'bottom-center',
+  position = 'top-center',
   duration = 5000,
   toastOptions,
   ...props
@@ -58,9 +58,8 @@ export const Snackbar: React.FC<SnackbarProps> = ({
     <div
       role="status"
       aria-live="polite"
-      style={{ font: 'var(--type-body)' }}
       className={cn(
-        'flex items-center justify-between gap-[var(--space-4)] min-h-[var(--size-search-h)] px-[var(--space-4)] py-[var(--space-1)] rounded-[var(--radius-xs)] bg-inverse-surface text-inverse-on-surface shadow-e3',
+        'flex items-center justify-between gap-[var(--space-4)] min-h-[var(--size-search-h)] px-[var(--space-4)] py-[var(--space-1)] rounded-[var(--radius-xs)] type-body bg-inverse-surface text-inverse-on-surface shadow-e3',
         className
       )}
     >
@@ -70,8 +69,7 @@ export const Snackbar: React.FC<SnackbarProps> = ({
           <button
             type="button"
             onClick={onAction}
-            style={{ font: 'var(--type-label)' }}
-            className="inline-flex items-center justify-center h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] text-inverse-primary state focus-ring touch-target cursor-pointer"
+            className="inline-flex items-center justify-center h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] type-label text-inverse-primary state focus-ring touch-target cursor-pointer"
           >
             {actionLabel}
           </button>

@@ -427,12 +427,22 @@ const ICONS: Record<IconName, PathEntry> = {
   },
 };
 
+export type IconSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+
 export interface IconProps extends React.SVGAttributes<SVGSVGElement> {
   name: IconName;
   filled?: boolean;
-  size?: 'sm' | 'md';
+  size?: IconSize;
   label?: string;
 }
+
+const ICON_SIZE_CLASSES: Record<IconSize, string> = {
+  xs: 'w-[var(--size-icon-xs)] h-[var(--size-icon-xs)]',
+  sm: 'w-[var(--size-icon-sm)] h-[var(--size-icon-sm)]',
+  md: 'w-[var(--size-icon)] h-[var(--size-icon)]',
+  lg: 'w-[var(--size-icon-lg)] h-[var(--size-icon-lg)]',
+  xl: 'w-[var(--size-icon-xl)] h-[var(--size-icon-xl)]',
+};
 
 export const Icon: React.FC<IconProps> = ({
   name,
@@ -452,13 +462,7 @@ export const Icon: React.FC<IconProps> = ({
       aria-hidden={label ? undefined : true}
       aria-label={label}
       role={label ? 'img' : undefined}
-      className={cn(
-        'shrink-0 select-none',
-        size === 'sm'
-          ? 'w-[var(--size-icon-sm)] h-[var(--size-icon-sm)]'
-          : 'w-[var(--size-icon)] h-[var(--size-icon)]',
-        className
-      )}
+      className={cn('shrink-0 select-none', ICON_SIZE_CLASSES[size], className)}
       {...props}
     >
       <path d={d} />

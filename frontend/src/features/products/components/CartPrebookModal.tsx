@@ -2,15 +2,16 @@ import React, { useState } from 'react';
 import { Button, Input, Modal, Alert, Icon } from '@/components/ui';
 import type { Product } from '@/types';
 import { orderService } from '@/features/orders/services/orderService';
+import { formatCurrencyINR, parseNumericValue } from '@/lib/utils/format';
 import { toast } from 'sonner';
 
-export interface ProductReservationModalProps {
+export interface CartPrebookModalProps {
   product: Product;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export const ReservationModal: React.FC<ProductReservationModalProps> = ({
+export const CartPrebookModal: React.FC<CartPrebookModalProps> = ({
   product,
   isOpen,
   onClose,
@@ -21,14 +22,10 @@ export const ReservationModal: React.FC<ProductReservationModalProps> = ({
   const minOrder = product.minimum_order || 1;
   const maxAvailable = product.available_quantity || 0;
 
-  const unitPrice = parseFloat(product.price || '0');
+  const unitPrice = parseNumericValue(product.price);
   const estimatedCost =
-    !isNaN(unitPrice) && unitPrice > 0 && quantity > 0
-      ? new Intl.NumberFormat('en-IN', {
-          style: 'currency',
-          currency: 'INR',
-          maximumFractionDigits: 0,
-        }).format(quantity * unitPrice)
+    unitPrice > 0 && quantity > 0
+      ? formatCurrencyINR(quantity * unitPrice)
       : null;
 
   const handleReserve = async (e: React.FormEvent) => {
@@ -65,10 +62,10 @@ export const ReservationModal: React.FC<ProductReservationModalProps> = ({
       <form onSubmit={handleReserve} className="space-y-[var(--space-4)]">
         <Alert variant="info" icon={<Icon name="eco" size="sm" />}>
           <div className="space-y-[var(--space-1)]">
-            <p className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-on-secondary-container m-0">
+            <p className="type-overline text-on-secondary-container m-0">
               Harvest Details
             </p>
-            <p className="[font:var(--type-caption)] text-on-secondary-container m-0">
+            <p className="type-caption text-on-secondary-container m-0">
               <strong className="font-medium">Available to Reserve:</strong> {maxAvailable}{' '}
               {product.unit} •{' '}
               <span className="inline-flex items-center gap-[var(--space-1)]">
@@ -98,10 +95,10 @@ export const ReservationModal: React.FC<ProductReservationModalProps> = ({
         {/* Estimated Value */}
         {estimatedCost && (
           <div className="flex items-center justify-between gap-[var(--space-3)] p-[var(--space-3)] rounded-[var(--radius-card)] bg-surface border border-outline-variant">
-            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">
+            <span className="type-caption font-medium text-on-surface-variant">
               Estimated Harvest Value
             </span>
-            <span className="[font:var(--type-subtitle)] tabular-nums text-primary">
+            <span className="type-subtitle tabular-nums text-primary">
               {estimatedCost}
             </span>
           </div>
@@ -110,7 +107,7 @@ export const ReservationModal: React.FC<ProductReservationModalProps> = ({
         <div className="flex justify-end gap-[var(--space-2)] pt-[var(--space-4)] border-t border-outline-variant">
           <Button
             type="button"
-            variant="text"
+            variant="ghost"
             onClick={onClose}
             disabled={loading}
           >
@@ -131,4 +128,4 @@ export const ReservationModal: React.FC<ProductReservationModalProps> = ({
   );
 };
 
-export default ReservationModal;
+export default CartPrebookModal;

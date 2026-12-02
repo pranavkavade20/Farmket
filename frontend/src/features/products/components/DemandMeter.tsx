@@ -1,5 +1,6 @@
 import { Icon, type IconName } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
+import { formatNumber } from '@/lib/utils/format';
 
 interface Props {
   reservationCount: number;
@@ -26,15 +27,15 @@ export const DemandMeter = ({ reservationCount, className = '' }: Props) => {
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-chip-h)] px-[var(--space-3)] py-[var(--space-1)] rounded-[var(--radius-button)] [font:var(--type-label)]',
+        'inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-chip-h)] px-[var(--space-3)] py-[var(--space-1)] rounded-[var(--radius-button)] type-label tabular-nums',
         toneClass,
         className
       )}
     >
       <Icon name={iconName} size="sm" className={iconClass} />
       <span>{demandLevel} Demand</span>
-      <span className="[font:var(--type-caption)] ml-[var(--space-1)]">
-        ({reservationCount} reserved)
+      <span className="type-caption ml-[var(--space-1)]">
+        ({formatNumber(reservationCount, 0)} reserved)
       </span>
     </div>
   );

@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { DashboardMock } from './ui-mocks/DashboardMock';
 import { Container, Icon } from '@/components/ui';
+import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 
 export const AboutHero = () => {
   const prefersReducedMotion = useReducedMotion();
@@ -14,11 +15,11 @@ export const AboutHero = () => {
           transition={
             prefersReducedMotion
               ? { duration: 0 }
-              : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+              : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.standard }
           }
           className="max-w-4xl min-w-0"
         >
-          <div className="mb-[var(--space-5)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] [font:var(--type-label)] text-on-secondary-container">
+          <div className="mb-[var(--space-5)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
             <Icon name="eco" size="sm" className="text-primary shrink-0" />
             <span>A more direct way to trade fresh produce</span>
           </div>
@@ -31,21 +32,21 @@ export const AboutHero = () => {
             </span>
           </h1>
 
-          <p className="mx-auto max-w-2xl [font:var(--type-body-large)] text-on-surface-variant">
+          <p className="mx-auto max-w-2xl type-body-large text-on-surface-variant">
             Farmket brings farmers and buyers together to discover fresh produce, connect directly, and make sourcing simpler.
           </p>
 
           <div className="mt-[var(--space-8)] flex flex-col min-[600px]:flex-row items-stretch min-[600px]:items-center justify-center gap-[var(--space-3)] w-full min-[600px]:w-auto">
             <a
               href="#how-it-works"
-              className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-6)] py-[var(--space-3)] [font:var(--type-label)] text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
+              className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-6)] py-[var(--space-3)] type-label text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
             >
               <span>See how it works</span>
               <Icon name="expand_more" size="sm" />
             </a>
             <a
               href="#farmer-experience"
-              className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline bg-surface px-[var(--space-6)] py-[var(--space-3)] [font:var(--type-label)] text-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
+              className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline bg-surface px-[var(--space-6)] py-[var(--space-3)] type-label text-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
             >
               <span>Explore the platform</span>
               <Icon name="arrow_forward" size="sm" />
@@ -60,7 +61,11 @@ export const AboutHero = () => {
           transition={
             prefersReducedMotion
               ? { duration: 0 }
-              : { duration: 0.36, delay: 0.08, ease: [0.2, 0, 0, 1] }
+              : {
+                  duration: MOTION_DURATION.slow,
+                  delay: 0.08,
+                  ease: MOTION_EASE.standard,
+                }
           }
           className="mt-[var(--space-10)] min-[600px]:mt-[var(--space-12)] flex w-full max-w-4xl min-w-0 justify-center"
         >

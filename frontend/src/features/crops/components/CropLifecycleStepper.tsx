@@ -7,6 +7,7 @@ export interface CropLifecycleStepperProps {
   currentStage: CropStage | string;
   className?: string;
   compact?: boolean;
+  variant?: 'stepper' | 'compact' | 'segmented';
 }
 
 interface StageDefinition {
@@ -27,11 +28,71 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
   currentStage,
   className = '',
   compact = false,
+  variant,
 }) => {
+  const resolvedVariant = variant ?? (compact ? 'compact' : 'stepper');
   const currentIndex = STAGES.findIndex((s) => s.id === currentStage);
   const activeIndex = currentIndex >= 0 ? currentIndex : 0;
 
-  if (compact) {
+  if (resolvedVariant === 'segmented') {
+    const activeStage = STAGES[activeIndex] || STAGES[0];
+    const pct = Math.round(((activeIndex + 1) / STAGES.length) * 100);
+
+    return (
+      <div className={cn('w-full flex flex-col gap-1.5', className)}>
+        <div className="flex justify-between items-center gap-2 px-0.5">
+          <span className="type-caption font-medium text-on-surface">
+            Growth Progress
+          </span>
+          <span className="type-caption font-medium uppercase tracking-wider text-on-surface-variant tabular-nums">
+            {pct}%
+          </span>
+        </div>
+
+        <div
+          className="flex w-full gap-1 h-1.5"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Growth progress"
+        >
+          {STAGES.map((stage, idx) => {
+            const isCompleted = idx <= activeIndex;
+            const isActive = idx === activeIndex;
+
+            return (
+              <div
+                key={stage.id}
+                className="relative flex-1 rounded-[var(--radius-full)] overflow-hidden bg-surface-variant border border-outline-variant"
+              >
+                {isCompleted && (
+                  <div
+                    className={cn(
+                      'h-full w-full transition-standard',
+                      isActive ? 'bg-primary' : 'bg-primary/50'
+                    )}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex justify-between items-center px-0.5 mt-0.5">
+          <div className="flex gap-1.5 items-center">
+            <Icon name={activeStage.iconName} size="sm" className="text-primary shrink-0" />
+            <span className="type-caption text-on-surface-variant">
+              Current:{' '}
+              <span className="text-on-surface font-medium">{activeStage.label}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (resolvedVariant === 'compact') {
     const activeStage = STAGES[activeIndex] || STAGES[0];
     const pct = Math.round(((activeIndex + 1) / STAGES.length) * 100);
 

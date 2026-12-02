@@ -22,9 +22,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <label
             htmlFor={textareaId}
-            style={{ font: 'var(--type-caption)', fontWeight: 500 }}
             className={cn(
-              'select-none transition-colors duration-[var(--motion-fast)]',
+              'type-label-medium select-none transition-standard',
               disabled
                 ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                 : hasError
@@ -44,10 +43,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           disabled={disabled}
           aria-invalid={hasError ? 'true' : undefined}
           aria-describedby={errorId ?? helperId}
-          style={{ font: 'var(--type-body-large)', ...style }}
+          style={style}
           className={cn(
-            'flex min-h-[120px] w-full rounded-[var(--radius-input)] border bg-surface px-[var(--space-4)] py-[var(--space-3)] text-on-surface placeholder:text-on-surface-variant',
-            'transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus:outline-none focus:ring-1 resize-y custom-scrollbar',
+            'flex min-h-[120px] w-full rounded-[var(--radius-input)] border bg-surface px-[var(--space-4)] py-[var(--space-3)] type-body-large text-on-surface placeholder:text-on-surface-variant',
+            'transition-standard focus:outline-none focus:ring-1 resize-y custom-scrollbar',
             'disabled:cursor-not-allowed disabled:bg-transparent disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:placeholder:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
             hasError
               ? 'border-error focus:border-error focus:ring-error'
@@ -63,8 +62,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           <p
             id={errorId}
             role="alert"
-            style={{ font: 'var(--type-caption)' }}
-            className="flex items-center gap-[var(--space-1)] px-[var(--space-4)] text-error"
+            className="flex items-center gap-[var(--space-1)] px-[var(--space-4)] type-caption text-error"
           >
             <Icon name="error" size="sm" className="shrink-0" />
             <span>{error}</span>
@@ -72,8 +70,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         ) : helperText ? (
           <p
             id={helperId}
-            style={{ font: 'var(--type-caption)' }}
-            className="px-[var(--space-4)] text-on-surface-variant"
+            className="px-[var(--space-4)] type-caption text-on-surface-variant"
           >
             {helperText}
           </p>

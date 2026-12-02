@@ -24,11 +24,11 @@ const SocialFeedPage: React.FC = () => {
             <span>Fresh Farm Stories</span>
           </Badge>
 
-          <h1 className="[font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface m-0">
+          <h1 className="type-headline min-[600px]:type-display text-on-surface m-0">
             Community Harvest Feed
           </h1>
 
-          <p className="[font:var(--type-body)] text-on-surface-variant max-w-lg m-0">
+          <p className="type-body text-on-surface-variant max-w-lg m-0">
             Follow transparent farm journeys: track live crop growth, pre-booking windows, and harvest announcements directly from local producers.
           </p>
 
@@ -36,7 +36,7 @@ const SocialFeedPage: React.FC = () => {
             <div className="pt-[var(--space-1)]">
               <Link
                 to="/farmer/posts"
-                className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] [font:var(--type-label)] text-primary hover:underline state focus-ring touch-target"
+                className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] type-label text-primary hover:underline state focus-ring touch-target"
               >
                 <Icon name="menu_book" size="sm" />
                 <span>Manage My Published Updates</span>

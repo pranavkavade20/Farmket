@@ -30,35 +30,35 @@ const PAYMENT_OPTIONS: {
 }[] = [
   {
     id: 'cod',
-    label: 'Cash on Delivery',
-    desc: 'Pay cash or UPI at delivery doorstep',
+    label: 'Pay on Delivery',
+    desc: 'Settle in cash or UPI upon delivery',
     icon: 'payments',
   },
   {
     id: 'upi',
-    label: 'Instant UPI / QR',
-    desc: 'Google Pay, PhonePe, BHIM, Paytm',
+    label: 'Direct UPI Preference',
+    desc: 'Coordinate UPI settlement with farmer',
     icon: 'smartphone',
   },
   {
     id: 'online',
-    label: 'Cards / Net Banking',
-    desc: 'Visa, MasterCard, Rupay, NetBanking',
+    label: 'Online / Bank Preference',
+    desc: 'Record preference for direct bank settlement',
     icon: 'credit_card',
   },
 ];
 
 const TRUST_BADGES: { icon: IconName; top: string; bottom: string }[] = [
-  { icon: 'verified_user', top: '100% Secure', bottom: 'Payments' },
-  { icon: 'local_shipping', top: 'Direct Farm', bottom: 'Delivery' },
-  { icon: 'verified', top: 'Fresh Harvest', bottom: 'Guarantee' },
+  { icon: 'verified_user', top: 'Direct Producer', bottom: 'Orders' },
+  { icon: 'local_shipping', top: 'Farm-Direct', bottom: 'Coordination' },
+  { icon: 'verified', top: 'Transparent', bottom: 'Unit Pricing' },
 ];
 
 const POPULAR_CATEGORIES = [
-  { label: '🥦 Fresh Vegetables', cat: 'Vegetables' },
-  { label: '🍎 Seasonal Fruits', cat: 'Fruits' },
-  { label: '🌾 Organic Grains', cat: 'Grains' },
-  { label: '🌿 Fresh Herbs', cat: 'Herbs' },
+  { label: 'Fresh Vegetables', cat: 'Vegetables' },
+  { label: 'Seasonal Fruits', cat: 'Fruits' },
+  { label: 'Organic Grains', cat: 'Grains' },
+  { label: 'Fresh Herbs', cat: 'Herbs' },
 ];
 
 const CartSkeleton = () => (
@@ -162,7 +162,7 @@ const Cart = () => {
       };
       const order = await orderService.placeOrder(payload);
       clearCartLocal();
-      toast.success('Order placed successfully! 🎉');
+      toast.success('Order placed successfully');
       navigate(`/dashboard/orders/${order.id}`);
     } catch {
       toast.error('Failed to place order. Please check your network and try again.');
@@ -532,7 +532,7 @@ const Cart = () => {
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="Enter your complete street address, house/flat number, landmark, locality, and 6-digit postal code..."
-                      helperText="Deliveries are dispatched in insulated, eco-friendly temperature-controlled farm packaging."
+                      helperText="Used by the farmer to coordinate delivery or farm pickup."
                     />
                   </div>
 
@@ -544,10 +544,10 @@ const Cart = () => {
                       </div>
                       <div>
                         <span className="[font:var(--type-caption)] font-medium uppercase tracking-wider text-on-surface block">
-                          2. Select Payment Method *
+                          2. Preferred Settlement Method *
                         </span>
                         <p className="[font:var(--type-caption)] text-on-surface-variant m-0">
-                          All transactions are encrypted and direct-to-grower enabled.
+                          Records your payment preference on the order. No online payment gateway charge runs during checkout.
                         </p>
                       </div>
                     </div>
@@ -614,20 +614,23 @@ const Cart = () => {
                       })}
                     </div>
 
-                    {/* Payment Reassurance Message */}
+                    {/* Settlement Clarification Note */}
                     <div className="mt-[var(--space-4)] p-[var(--space-3)] rounded-[var(--radius-panel)] bg-surface-container border border-outline-variant [font:var(--type-caption)] text-on-surface-variant flex items-center gap-[var(--space-2)]">
-                      <Icon name="verified_user" size="sm" className="text-primary shrink-0" />
+                      <Icon name="info" size="sm" className="text-primary shrink-0" />
                       {paymentMethod === 'cod' ? (
                         <span>
-                          <strong className="font-medium text-on-surface">Zero Risk:</strong> Inspect your fresh harvest upon arrival. Pay cash or UPI only after you're satisfied with quality.
+                          <strong className="font-medium text-on-surface">Pay on Delivery:</strong>{' '}
+                          Orders are submitted immediately and settled directly at delivery or pickup.
                         </span>
                       ) : paymentMethod === 'upi' ? (
                         <span>
-                          <strong className="font-medium text-on-surface">Instant UPI:</strong> Seamless payment via any UPI app with instant farmer transaction verification.
+                          <strong className="font-medium text-on-surface">Direct UPI Preference:</strong>{' '}
+                          Records UPI as your preferred method. Coordinate transfer details directly with the farmer after order confirmation; no UPI gateway opens here.
                         </span>
                       ) : (
                         <span>
-                          <strong className="font-medium text-on-surface">256-Bit SSL:</strong> Bank-grade encryption ensures your payment credentials remain completely protected.
+                          <strong className="font-medium text-on-surface">Direct Online / Bank Preference:</strong>{' '}
+                          Submits your order with online transfer noted as your settlement preference; no card form or automated payment gateway runs here.
                         </span>
                       )}
                     </div>
@@ -712,21 +715,17 @@ const Cart = () => {
               </div>
               <div className="flex justify-between items-center text-on-surface-variant">
                 <span className="flex items-center gap-1.5">
-                  <span>Farm-to-Door Delivery</span>
+                  <span>Delivery Arrangement</span>
                   <Icon name="local_shipping" className="w-3.5 h-3.5 text-primary shrink-0" />
                 </span>
-                <span className="font-medium text-success">FREE</span>
-              </div>
-              <div className="flex justify-between items-center text-on-surface-variant">
-                <span>Quality Assurance &amp; Packaging</span>
-                <span className="font-medium text-primary">Complimentary</span>
+                <span className="font-medium text-on-surface">Direct with Producer</span>
               </div>
 
               {step === 'checkout' && (
                 <div className="flex justify-between items-center text-on-surface-variant pt-1">
-                  <span>Selected Payment</span>
+                  <span>Settlement Preference</span>
                   <span className="font-medium text-on-surface uppercase">
-                    {paymentMethod === 'cod' ? 'Cash on Delivery' : paymentMethod.toUpperCase()}
+                    {paymentMethod === 'cod' ? 'Pay on Delivery' : paymentMethod === 'upi' ? 'Direct UPI' : 'Online / Bank'}
                   </span>
                 </div>
               )}
@@ -736,10 +735,10 @@ const Cart = () => {
             <div className="py-[var(--space-4)] flex justify-between items-baseline gap-[var(--space-2)]">
               <div>
                 <p className="[font:var(--type-caption)] uppercase tracking-wider font-medium text-on-surface-variant m-0">
-                  Grand Total
+                  Order Total
                 </p>
                 <p className="[font:var(--type-caption)] text-on-surface-variant m-0">
-                  Inclusive of all local taxes
+                  Based on listed unit prices
                 </p>
               </div>
               <span className="[font:var(--type-display)] text-primary tabular-nums">

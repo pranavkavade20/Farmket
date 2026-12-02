@@ -519,7 +519,7 @@ export const Profile: React.FC = () => {
               className="text-success flex items-center min-[600px]:justify-end gap-1.5 mt-0.5"
             >
               <Icon name="verified_user" size="sm" />
-              <span>Protected by 2FA &amp; JWT</span>
+              <span>Protected by JWT Sessions</span>
             </span>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 
 import { Button, Container, Icon } from '@/components/ui';
+import { formatNumber } from '@/lib/utils/format';
 import farmerImg from '@/assets/images/hero/indian_farmer.png';
 import buyerImg from '@/assets/images/hero/young_buyer.png';
 
@@ -66,10 +67,10 @@ const HeroSearch = ({ onTrack }: HeroSearchProps) => {
     <form
       role="search"
       onSubmit={handleSubmit}
-      className="flex items-center w-full max-w-[720px] min-w-0 h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface-variant border border-outline-variant pl-[var(--space-3)] min-[600px]:pl-[var(--space-4)] pr-[var(--space-1)] gap-[var(--space-2)] transition-colors duration-[var(--motion-fast)] hover:bg-surface-container focus-within:bg-surface focus-within:border-primary focus-within:outline-[var(--focus-ring)] focus-within:outline-offset-[var(--focus-offset)]"
+      className="flex items-center w-full max-w-[720px] min-w-0 h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface-variant border border-outline-variant pl-[var(--space-3)] min-[600px]:pl-[var(--space-4)] pr-[var(--space-1)] gap-[var(--space-2)] transition-standard hover:bg-surface-container focus-within:bg-surface focus-within:border-primary focus-within:outline-[var(--focus-ring)] focus-within:outline-offset-[var(--focus-offset)]"
     >
       <label htmlFor="hero-farmer-search" className="sr-only">
-        Search a farmer by name
+        Search produce or farmers
       </label>
 
       <Icon
@@ -82,10 +83,10 @@ const HeroSearch = ({ onTrack }: HeroSearchProps) => {
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search a farmer by name"
+        placeholder="Search produce or a farmer by name"
         autoComplete="off"
         enterKeyHint="search"
-        className="w-full min-w-0 bg-transparent [font:var(--type-body)] min-[600px]:[font:var(--type-body-large)] text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+        className="w-full min-w-0 bg-transparent type-body min-[600px]:type-body-large text-on-surface placeholder:text-on-surface-variant focus:outline-none"
       />
 
       <Button
@@ -104,40 +105,37 @@ const HeroSearch = ({ onTrack }: HeroSearchProps) => {
 
 const TrustIndicators = () => (
   <div className="flex flex-wrap min-[600px]:flex-nowrap items-center gap-[var(--space-4)] min-[600px]:gap-[var(--space-6)] pt-[var(--space-2)]">
-    {/* 1. 100% Fresh Produce */}
     <div className="flex items-center gap-[var(--space-3)]">
       <div className="w-[var(--size-avatar)] h-[var(--size-avatar)] rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
         <Icon name="eco" size="sm" />
       </div>
       <div>
-        <p className="[font:var(--type-label)] text-on-surface m-0">100%</p>
-        <p className="[font:var(--type-caption)] text-on-surface-variant m-0">Fresh Produce</p>
+        <p className="type-label text-on-surface m-0">Direct Harvests</p>
+        <p className="type-caption text-on-surface-variant m-0">Fresh From Growers</p>
       </div>
     </div>
 
     <div className="hidden min-[600px]:block h-8 w-px bg-outline-variant shrink-0" aria-hidden="true" />
 
-    {/* 2. Fair Price Direct from Farmer */}
     <div className="flex items-center gap-[var(--space-3)]">
       <div className="w-[var(--size-avatar)] h-[var(--size-avatar)] rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
         <Icon name="verified_user" size="sm" />
       </div>
       <div>
-        <p className="[font:var(--type-label)] text-on-surface m-0">Fair Price</p>
-        <p className="[font:var(--type-caption)] text-on-surface-variant m-0">Direct from Farmer</p>
+        <p className="type-label text-on-surface m-0">Transparent Pricing</p>
+        <p className="type-caption text-on-surface-variant m-0">No Broker Markups</p>
       </div>
     </div>
 
     <div className="hidden min-[600px]:block h-8 w-px bg-outline-variant shrink-0" aria-hidden="true" />
 
-    {/* 3. Local & Fast Delivery */}
     <div className="flex items-center gap-[var(--space-3)]">
       <div className="w-[var(--size-avatar)] h-[var(--size-avatar)] rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-        <Icon name="local_shipping" size="sm" />
+        <Icon name="calendar_month" size="sm" />
       </div>
       <div>
-        <p className="[font:var(--type-label)] text-on-surface m-0">Local &amp; Fast</p>
-        <p className="[font:var(--type-caption)] text-on-surface-variant m-0">Delivery</p>
+        <p className="type-label text-on-surface m-0">Crop Pre-Booking</p>
+        <p className="type-caption text-on-surface-variant m-0">Reserve Upcoming Lots</p>
       </div>
     </div>
   </div>
@@ -175,7 +173,6 @@ const FarmerBuyerStory = () => {
   const reduceMotion = useReducedMotion();
   const [phase, setPhase] = useState<AnimationPhase>('ready');
   const [isPaused, setIsPaused] = useState(false);
-  const [liked, setLiked] = useState(false);
 
   useEffect(() => {
     if (reduceMotion || isPaused) return;
@@ -218,14 +215,15 @@ const FarmerBuyerStory = () => {
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
+      aria-label="Illustrative farm-to-buyer marketplace workflow"
       className="relative w-full max-w-xl mx-auto flex flex-col items-center select-none min-w-0"
     >
       {/* ── Main Horizontal Journey Flow: Farmer -> Platform -> Buyer ── */}
       <div className="relative z-10 w-full flex items-start justify-between gap-[var(--space-2)] min-[600px]:gap-[var(--space-4)] min-w-0">
-        {/* ───────────── 1. Farmer Column ───────────── */}
+        {/* 1. Farmer Column */}
         <div className="flex flex-col items-center w-[36%] max-w-64 shrink-0 min-w-0">
           <div className="relative w-full h-44 min-[600px]:h-72 min-[840px]:h-80 rounded-[var(--radius-lg)] overflow-hidden bg-primary-container border border-outline-variant">
-            <div className="absolute top-[var(--space-2)] left-[var(--space-2)] min-[600px]:top-[var(--space-3)] min-[600px]:left-[var(--space-3)] z-20 whitespace-nowrap px-[var(--space-2)] py-0.5 rounded-full bg-surface text-on-surface border border-outline-variant shadow-e1 flex items-center gap-[var(--space-1)] [font:var(--type-caption)] font-medium">
+            <div className="absolute top-[var(--space-2)] left-[var(--space-2)] min-[600px]:top-[var(--space-3)] min-[600px]:left-[var(--space-3)] z-20 whitespace-nowrap px-[var(--space-2)] py-0.5 rounded-full bg-surface text-on-surface border border-outline-variant shadow-e1 flex items-center gap-[var(--space-1)] type-caption font-medium">
               <span className="relative flex h-2 w-2" aria-hidden="true">
                 <span className="animate-ping motion-reduce:hidden absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
@@ -240,38 +238,22 @@ const FarmerBuyerStory = () => {
             />
           </div>
 
-          <div className="w-full mt-[var(--space-2)] p-[var(--space-2)] min-[600px]:p-[var(--space-3)] rounded-[var(--radius-card)] bg-surface border border-outline-variant flex items-center justify-between gap-[var(--space-1)] min-w-0">
-            <div className="flex items-center gap-[var(--space-2)] min-w-0">
-              <div className="w-5 h-5 min-[600px]:w-6 min-[600px]:h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
-                <Icon name="check" size="sm" />
-              </div>
-              <div className="min-w-0">
-                <p className="[font:var(--type-caption)] min-[600px]:[font:var(--type-label)] text-on-surface m-0 truncate">
-                  Fresh Vegetables
-                </p>
-                <p className="[font:var(--type-caption)] font-medium text-primary m-0 tabular-nums truncate">
-                  ₹34/kg · direct
-                </p>
-              </div>
+          <div className="w-full mt-[var(--space-2)] p-[var(--space-2)] min-[600px]:p-[var(--space-3)] rounded-[var(--radius-card)] bg-surface border border-outline-variant flex items-center gap-[var(--space-2)] min-w-0">
+            <div className="w-5 h-5 min-[600px]:w-6 min-[600px]:h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <Icon name="check" size="xs" />
             </div>
-            <button
-              type="button"
-              aria-label="Add to favorites"
-              aria-pressed={liked}
-              onClick={() => setLiked((prev) => !prev)}
-              className="state focus-ring w-7 h-7 rounded-full hidden min-[400px]:inline-flex items-center justify-center text-on-surface-variant hover:text-error shrink-0 cursor-pointer"
-            >
-              <Icon
-                name="favorite"
-                filled={liked}
-                size="sm"
-                className={liked ? 'text-error' : undefined}
-              />
-            </button>
+            <div className="min-w-0">
+              <p className="type-caption min-[600px]:type-label text-on-surface m-0 truncate">
+                Fresh Vegetables
+              </p>
+              <p className="type-caption font-medium text-primary m-0 tabular-nums truncate">
+                Sample · Direct Rate
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* ───────────── 2. Connection Line & Platform Hub ───────────── */}
+        {/* 2. Connection Line & Platform Hub */}
         <div className="relative flex-1 flex flex-col items-center justify-center px-[var(--space-1)] min-w-0 self-start mt-16 min-[600px]:mt-28 min-[840px]:mt-32">
           <div className="relative w-full flex items-center justify-center">
             <div
@@ -300,10 +282,10 @@ const FarmerBuyerStory = () => {
           </div>
 
           <motion.div
-            className={`relative z-10 mt-[var(--space-5)] min-[600px]:mt-[var(--space-6)] w-11 h-11 min-[600px]:w-14 min-[600px]:h-14 rounded-[var(--radius-panel)] bg-surface border flex items-center justify-center p-[var(--space-2)] transition-colors duration-[var(--motion-base)] overflow-hidden ${
+            className={`relative z-10 mt-[var(--space-5)] min-[600px]:mt-[var(--space-6)] w-11 h-11 min-[600px]:w-14 min-[600px]:h-14 rounded-[var(--radius-panel)] bg-surface border flex items-center justify-center p-[var(--space-2)] transition-standard overflow-hidden ${
               isPlatformActive
-                ? 'border-primary bg-primary-container shadow-e1'
-                : 'border-outline-variant'
+                ? 'border-primary bg-primary-container shadow-e1 text-on-primary-container'
+                : 'border-outline-variant text-primary'
             }`}
             animate={
               isPlatformActive && !reduceMotion
@@ -312,18 +294,14 @@ const FarmerBuyerStory = () => {
             }
             transition={{ duration: 0.6, repeat: isPlatformActive ? Infinity : 0 }}
           >
-            <img
-              src="/logo.png"
-              alt="Farmket Logo"
-              className="w-full h-full object-contain select-none"
-            />
+            <Icon name="eco" size="md" />
           </motion.div>
-          <span className="[font:var(--type-caption)] text-on-surface-variant mt-[var(--space-1)] whitespace-nowrap">
-            Our Platform
+          <span className="type-caption text-on-surface-variant mt-[var(--space-1)] whitespace-nowrap">
+            Farmket Hub
           </span>
         </div>
 
-        {/* ───────────── 3. Buyer Column ───────────── */}
+        {/* 3. Buyer Column */}
         <div className="flex flex-col items-center w-[36%] max-w-60 shrink-0 min-w-0">
           <div
             className={`relative w-full h-44 min-[600px]:h-72 min-[840px]:h-80 rounded-[var(--radius-lg)] overflow-hidden bg-primary-container transition-colors duration-[var(--motion-slow)] ${
@@ -332,7 +310,7 @@ const FarmerBuyerStory = () => {
                 : 'border border-outline-variant'
             }`}
           >
-            <div className="absolute top-[var(--space-2)] left-[var(--space-2)] min-[600px]:top-[var(--space-3)] min-[600px]:left-[var(--space-3)] z-20 whitespace-nowrap px-[var(--space-2)] py-0.5 rounded-full bg-surface text-on-surface border border-outline-variant shadow-e1 flex items-center gap-[var(--space-1)] [font:var(--type-caption)] font-medium">
+            <div className="absolute top-[var(--space-2)] left-[var(--space-2)] min-[600px]:top-[var(--space-3)] min-[600px]:left-[var(--space-3)] z-20 whitespace-nowrap px-[var(--space-2)] py-0.5 rounded-full bg-surface text-on-surface border border-outline-variant shadow-e1 flex items-center gap-[var(--space-1)] type-caption font-medium">
               <span className="relative flex h-2 w-2" aria-hidden="true">
                 <span className="animate-ping motion-reduce:hidden absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
@@ -361,21 +339,21 @@ const FarmerBuyerStory = () => {
             }`}
           >
             <div className="w-5 h-5 min-[600px]:w-6 min-[600px]:h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
-              <Icon name="check" size="sm" />
+              <Icon name="check" size="xs" />
             </div>
             <div className="min-w-0">
-              <p className="[font:var(--type-caption)] min-[600px]:[font:var(--type-label)] text-on-surface m-0 truncate">
-                Order Placed!
+              <p className="type-caption min-[600px]:type-label text-on-surface m-0 truncate">
+                Order Placed
               </p>
-              <p className="[font:var(--type-caption)] text-on-surface-variant m-0 truncate">
-                Fresh produce on the way
+              <p className="type-caption text-on-surface-variant m-0 truncate">
+                Direct farm fulfillment
               </p>
             </div>
           </motion.div>
         </div>
       </div>
 
-      {/* ───────────── 4. Sequential Delivery Progress Bar ───────────── */}
+      {/* 4. Sequential Delivery Progress Bar */}
       <div className="w-full mt-[var(--space-6)] pt-[var(--space-4)] border-t border-outline-variant grid grid-cols-3 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)]">
         <div className="flex flex-col min-w-0">
           <div className="relative h-1 w-full rounded-full overflow-hidden bg-surface-variant mb-[var(--space-2)]">
@@ -387,14 +365,14 @@ const FarmerBuyerStory = () => {
             />
           </div>
           <span
-            className={`[font:var(--type-caption)] min-[600px]:[font:var(--type-label)] transition-colors ${
+            className={`type-caption min-[600px]:type-label transition-colors ${
               isOrderedActive ? 'text-on-surface' : 'text-on-surface-variant'
             }`}
           >
             1. Ordered
           </span>
-          <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5 hidden min-[600px]:block truncate m-0">
-            Direct from farmer
+          <p className="type-caption text-on-surface-variant mt-0.5 hidden min-[600px]:block truncate m-0">
+            Direct from grower
           </p>
         </div>
 
@@ -408,14 +386,14 @@ const FarmerBuyerStory = () => {
             />
           </div>
           <span
-            className={`[font:var(--type-caption)] min-[600px]:[font:var(--type-label)] transition-colors ${
+            className={`type-caption min-[600px]:type-label transition-colors ${
               isPackedActive ? 'text-on-surface' : 'text-on-surface-variant'
             }`}
           >
             2. Packed
           </span>
-          <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5 hidden min-[600px]:block truncate m-0">
-            Quality confirmed
+          <p className="type-caption text-on-surface-variant mt-0.5 hidden min-[600px]:block truncate m-0">
+            Prepared at farm
           </p>
         </div>
 
@@ -429,14 +407,14 @@ const FarmerBuyerStory = () => {
             />
           </div>
           <span
-            className={`[font:var(--type-caption)] min-[600px]:[font:var(--type-label)] transition-colors ${
+            className={`type-caption min-[600px]:type-label transition-colors ${
               isOnTheWayActive ? 'text-on-surface' : 'text-on-surface-variant'
             }`}
           >
-            3. On the way
+            3. Fulfilled
           </span>
-          <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5 hidden min-[600px]:block truncate m-0">
-            Straight to buyer
+          <p className="type-caption text-on-surface-variant mt-0.5 hidden min-[600px]:block truncate m-0">
+            Tracked in orders
           </p>
         </div>
       </div>
@@ -451,10 +429,10 @@ export const HeroSection = ({ stats, onTrack }: HeroSectionProps) => {
 
   const proof = [
     stats?.farmers
-      ? `${stats.farmers.toLocaleString('en-IN')}+ farmers selling direct`
+      ? `${formatNumber(stats.farmers, 0)}+ farmers selling direct`
       : null,
     stats?.ordersFulfilled
-      ? `${stats.ordersFulfilled.toLocaleString('en-IN')}+ orders delivered`
+      ? `${formatNumber(stats.ordersFulfilled, 0)}+ orders fulfilled`
       : null,
   ].filter(Boolean) as string[];
 
@@ -465,17 +443,17 @@ export const HeroSection = ({ stats, onTrack }: HeroSectionProps) => {
     >
       <Container className="py-[var(--space-10)] min-[600px]:py-[var(--space-12)] min-[840px]:py-[var(--space-16)]">
         <div className="grid items-center gap-[var(--space-10)] min-[840px]:grid-cols-12 min-[840px]:gap-[var(--space-8)] min-[1200px]:gap-[var(--space-12)]">
-          {/* ───────────── Left Section: Hero Content ───────────── */}
+          {/* Left Section: Hero Content */}
           <div className="min-[840px]:col-span-6 flex flex-col min-w-0">
             <div className="mb-[var(--space-4)]">
-              <span className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container [font:var(--type-label)]">
+              <span className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-label">
                 Farm-to-buyer marketplace
               </span>
             </div>
 
             <h1
               id="hero-heading"
-              className="[font:var(--type-display)] text-on-surface m-0"
+              className="type-display text-on-surface m-0"
             >
               Buy it from
               <br />
@@ -488,9 +466,9 @@ export const HeroSection = ({ stats, onTrack }: HeroSectionProps) => {
               who grew it.
             </h1>
 
-            <p className="mt-[var(--space-5)] max-w-[75ch] [font:var(--type-body-large)] text-on-surface-variant m-0">
+            <p className="mt-[var(--space-5)] max-w-[75ch] type-body-large text-on-surface-variant m-0">
               Farmers set their own price. You order fresh produce straight from
-              the field, or reserve a crop while it&apos;s still growing.
+              the field, or pre-book a crop while it&apos;s still growing.
             </p>
 
             <div className="mt-[var(--space-6)]">
@@ -502,13 +480,13 @@ export const HeroSection = ({ stats, onTrack }: HeroSectionProps) => {
             </div>
 
             {proof.length > 0 && (
-              <p className="mt-[var(--space-4)] [font:var(--type-body)] text-on-surface-variant m-0">
+              <p className="mt-[var(--space-4)] type-body text-on-surface-variant tabular-nums m-0">
                 {proof.join('  ·  ')}
               </p>
             )}
           </div>
 
-          {/* ───────────── Right Section: Farmer-to-Buyer Visual Experience ───────────── */}
+          {/* Right Section: Farmer-to-Buyer Visual Experience */}
           <div className="min-[840px]:col-span-6 flex items-center justify-center w-full min-w-0">
             <FarmerBuyerStory />
           </div>

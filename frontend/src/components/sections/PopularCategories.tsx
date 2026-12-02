@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { EmptyState, Icon, Skeleton } from '@/components/ui';
+import { formatNumber } from '@/lib/utils/format';
+import { resolveMediaUrl } from '@/lib/utils/media';
+import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 import type { Category } from '@/types';
 
 interface PopularCategoriesProps {
@@ -21,7 +24,7 @@ const itemVariants: Variants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.35, ease: 'easeOut' },
+    transition: { duration: MOTION_DURATION.base, ease: MOTION_EASE.decelerate },
   },
 };
 
@@ -36,17 +39,17 @@ export const PopularCategories = ({
     <section aria-labelledby="categories-heading" className="w-full min-w-0">
       <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-end justify-between gap-[var(--space-4)] mb-[var(--space-8)]">
         <div className="min-w-0">
-          <div className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container [font:var(--type-label)] mb-[var(--space-3)]">
+          <div className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-label mb-[var(--space-3)]">
             <Icon name="category" size="sm" />
             <span>Browse by Category</span>
           </div>
           <h2
             id="categories-heading"
-            className="[font:var(--type-headline)] text-on-surface m-0"
+            className="type-headline text-on-surface m-0"
           >
             Explore Agricultural Categories
           </h2>
-          <p className="[font:var(--type-body)] text-on-surface-variant mt-[var(--space-1)] max-w-[75ch] m-0">
+          <p className="type-body text-on-surface-variant mt-[var(--space-1)] max-w-[75ch] m-0">
             Filter marketplace listings by crop type and product category to find
             what you need faster.
           </p>
@@ -54,7 +57,7 @@ export const PopularCategories = ({
 
         <Link
           to="/marketplace"
-          className="state touch-target focus-ring self-start min-[600px]:self-auto inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline [font:var(--type-label)] text-primary whitespace-nowrap shrink-0"
+          className="state touch-target focus-ring self-start min-[600px]:self-auto inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline type-label text-primary whitespace-nowrap shrink-0"
         >
           <span>All Categories</span>
           <Icon name="chevron_right" size="sm" />
@@ -84,15 +87,16 @@ export const PopularCategories = ({
           variants={shouldReduceMotion ? undefined : containerVariants}
           initial={shouldReduceMotion ? undefined : 'hidden'}
           whileInView={shouldReduceMotion ? undefined : 'visible'}
-          viewport={{ once: true, margin: '-40px' }}
+          viewport={VIEWPORT_ONCE}
           className="grid grid-cols-2 min-[600px]:grid-cols-3 min-[840px]:grid-cols-6 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)]"
         >
           {visibleCategories.map((c) => {
             const hasCount =
               typeof c.product_count === 'number' && c.product_count > 0;
             const countLabel = hasCount
-              ? `${c.product_count} ${c.product_count === 1 ? 'listing' : 'listings'}`
+              ? `${formatNumber(c.product_count, 0)} ${c.product_count === 1 ? 'listing' : 'listings'}`
               : 'Explore listings';
+            const imageSrc = resolveMediaUrl(c.image);
 
             return (
               <motion.div
@@ -105,9 +109,9 @@ export const PopularCategories = ({
                   className="state focus-ring group flex flex-col items-center text-center p-[var(--space-4)] rounded-[var(--radius-card)] bg-surface border border-outline-variant transition-colors duration-[var(--motion-fast)] hover:border-outline h-full min-w-0"
                 >
                   <div className="h-14 w-14 overflow-hidden flex items-center justify-center mb-[var(--space-3)] rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
-                    {c.image ? (
+                    {imageSrc ? (
                       <img
-                        src={c.image}
+                        src={imageSrc}
                         alt=""
                         aria-hidden="true"
                         loading="lazy"
@@ -119,11 +123,11 @@ export const PopularCategories = ({
                     )}
                   </div>
 
-                  <h3 className="[font:var(--type-label)] text-on-surface mb-[var(--space-1)] m-0 group-hover:text-primary transition-colors">
+                  <h3 className="type-label text-on-surface mb-[var(--space-1)] m-0 group-hover:text-primary transition-colors">
                     {c.name}
                   </h3>
 
-                  <span className="inline-flex items-center gap-[var(--space-1)] [font:var(--type-caption)] text-on-surface-variant mt-auto pt-[var(--space-1)]">
+                  <span className="inline-flex items-center gap-[var(--space-1)] type-caption text-on-surface-variant mt-auto pt-[var(--space-1)]">
                     <span>{countLabel}</span>
                     <Icon
                       name="north_east"
@@ -145,7 +149,7 @@ export const PopularCategories = ({
           action={
             <Link
               to="/marketplace"
-              className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary [font:var(--type-label)] whitespace-nowrap"
+              className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label whitespace-nowrap"
             >
               <span>Go to Marketplace</span>
               <Icon name="chevron_right" size="sm" />

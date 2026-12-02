@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useMemo, useCallback } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { useSEO } from '@/hooks';
 import {
@@ -42,6 +42,7 @@ function getInitials(name?: string | null): string {
 export default function PreBookings() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const prefersReducedMotion = useReducedMotion() ?? false;
   const isFarmer = user?.user_type === 'farmer';
 
@@ -58,7 +59,21 @@ export default function PreBookings() {
   const [cancelReservation, { isLoading: isCancelling }] = useCancelReservationMutation();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
+  const searchQuery = searchParams.get('search') ?? '';
+  const setSearchQuery = useCallback(
+    (value: string) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value) next.set('search', value);
+          else next.delete('search');
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
 
   // Confirmation dialogs
   const [confirmCancelModal, setConfirmCancelModal] = useState<CropReservation | null>(null);
@@ -509,14 +524,28 @@ export default function PreBookings() {
                       </div>
 
                       {/* Direct Chat / Contact */}
-                      <Link
-                        to={`/messages?user=${isFarmer ? res.buyer : res.farmer_id || ''}`}
-                        aria-label={`Message ${isFarmer ? res.buyer_name : res.farmer_name || 'Grower'}`}
-                        className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] bg-surface border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary transition-colors state focus-ring touch-target shrink-0"
-                        title="Send Message"
-                      >
-                        <Icon name="chat" size="sm" aria-hidden="true" />
-                      </Link>
+                      {(() => {
+                        const chatTargetId = isFarmer ? res.buyer : res.farmer_id;
+                        return chatTargetId ? (
+                          <Link
+                            to={`/messages?user=${chatTargetId}`}
+                            aria-label={`Message ${isFarmer ? res.buyer_name : res.farmer_name || 'Grower'}`}
+                            className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] bg-surface border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary transition-colors state focus-ring touch-target shrink-0"
+                            title="Send Message"
+                          >
+                            <Icon name="chat" size="sm" aria-hidden="true" />
+                          </Link>
+                        ) : (
+                          <span
+                            role="img"
+                            aria-label="Direct chat unavailable"
+                            title="Direct chat unavailable"
+                            className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] bg-surface-variant border border-outline-variant text-on-surface-variant opacity-50 shrink-0"
+                          >
+                            <Icon name="chat" size="sm" aria-hidden="true" />
+                          </span>
+                        );
+                      })()}
                     </div>
 
                     {/* Quantity & Estimated Total Summary */}

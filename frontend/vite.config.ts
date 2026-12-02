@@ -23,9 +23,6 @@ export default defineConfig({
             if (id.includes('framer-motion')) {
               return 'vendor-framer';
             }
-            if (id.includes('lucide-react') || id.includes('react-icons')) {
-              return 'vendor-icons';
-            }
             if (id.includes('@reduxjs') || id.includes('react-redux')) {
               return 'vendor-redux';
             }

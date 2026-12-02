@@ -1,17 +1,15 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { Avatar, Badge } from '@/components/ui';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { cn } from '@/lib/utils/cn';
+import { resolveMediaUrl } from '@/lib/utils/media';
 import { useGetReservationsQuery } from '@/features/crops/cropsApi';
 import farmketLogo from '@/assets/images/farmket_logo.png';
 import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
-import './AppShellNav.css';
 
 export interface SidebarProps {
-  isMobileOpen?: boolean;
-  onCloseMobile?: () => void;
   className?: string;
 }
 
@@ -28,11 +26,7 @@ interface NavGroup {
   items: NavItem[];
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({
-  isMobileOpen = false,
-  onCloseMobile,
-  className,
-}) => {
+export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -40,25 +34,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isAdmin = user?.user_type === 'admin';
   const isBuyer = user?.user_type === 'buyer';
 
-  const { data: reservations } = useGetReservationsQuery(undefined, { skip: !user });
+  const { data: reservations } = useGetReservationsQuery(undefined, { skip: !isFarmer });
   const pendingReservationCount = isFarmer
     ? reservations?.filter((r) => r.reservation_status === 'PENDING').length || 0
     : 0;
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isMobileOpen && onCloseMobile) {
-        onCloseMobile();
-      }
-    };
-    if (isMobileOpen) {
-      document.addEventListener('keydown', handleKeyDown);
-    }
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isMobileOpen, onCloseMobile]);
-
   const handleLogout = async () => {
-    if (onCloseMobile) onCloseMobile();
     await logout();
     navigate('/login');
   };
@@ -76,6 +57,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     : isBuyer
     ? 'Buyer'
     : 'Member';
+
+  const avatarSrc = resolveMediaUrl(user?.profile_picture) || undefined;
 
   const navigationGroups: NavGroup[] = [
     {
@@ -223,26 +206,40 @@ export const Sidebar: React.FC<SidebarProps> = ({
       key={item.to}
       to={item.to}
       end={item.exact}
-      onClick={onCloseMobile}
-      className="fk-drawer-row state focus-ring touch-target"
+      className={({ isActive }) =>
+        cn(
+          'relative flex items-center gap-[var(--space-3)] h-[var(--size-list-row)] px-[var(--space-4)] rounded-[var(--radius-full)] type-label no-underline state focus-ring touch-target transition-standard',
+          isActive
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:text-on-surface'
+        )
+      }
     >
       {({ isActive }) => (
         <>
           <Icon name={item.icon} filled={isActive} />
           <span className="truncate flex-1">{item.label}</span>
-          {item.badge && <span className="fk-drawer-badge">{item.badge}</span>}
+          {item.badge && (
+            <span className="min-w-[18px] h-[18px] px-[var(--space-1)] rounded-[var(--radius-full)] bg-error text-on-error type-caption font-bold tabular-nums inline-flex items-center justify-center">
+              {item.badge}
+            </span>
+          )}
         </>
       )}
     </NavLink>
   );
 
-  const sidebarContent = (
-    <div className="fk-drawer-surface">
+  return (
+    <aside
+      className={cn(
+        'hidden min-[840px]:flex flex-col w-[var(--size-drawer-w)] h-full shrink-0 bg-background text-on-surface select-none',
+        className
+      )}
+    >
       {/* Brand Header (height matches topbarH 64px) */}
       <div className="h-[var(--size-topbar-h)] flex items-center justify-between px-4 shrink-0">
         <Link
           to="/"
-          onClick={onCloseMobile}
           className="flex items-center gap-2 py-1 focus-ring rounded-[var(--radius-sm)]"
           aria-label="Farmket Home"
         >
@@ -258,25 +255,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
         </Link>
 
-        <div className="flex items-center gap-1.5">
-          <Badge
-            variant={isFarmer ? 'brand' : isAdmin ? 'warning' : 'default'}
-            size="sm"
-          >
-            {roleLabel}
-          </Badge>
-
-          {onCloseMobile && (
-            <button
-              type="button"
-              onClick={onCloseMobile}
-              className="min-[840px]:hidden h-[var(--size-control-h)] w-[var(--size-control-h)] inline-grid place-items-center rounded-full text-on-surface-variant state focus-ring touch-target cursor-pointer"
-              aria-label="Close navigation drawer"
-            >
-              <Icon name="close" />
-            </button>
-          )}
-        </div>
+        <Badge
+          variant={isFarmer ? 'brand' : isAdmin ? 'warning' : 'default'}
+          size="sm"
+        >
+          {roleLabel}
+        </Badge>
       </div>
 
       {/* Grouped Navigation Links */}
@@ -286,7 +270,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       >
         {navigationGroups.map((group) => (
           <div key={group.title} className="flex flex-col gap-1">
-            <p className="fk-drawer-section-label">{group.title}</p>
+            <p className="px-[var(--space-4)] pt-[var(--space-2)] pb-[var(--space-1)] type-caption font-medium text-on-surface-variant">
+              {group.title}
+            </p>
             <div className="flex flex-col gap-1">{group.items.map(renderNavLink)}</div>
           </div>
         ))}
@@ -298,21 +284,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex items-center justify-between gap-2 p-1.5 rounded-[var(--radius-md)]">
             <Link
               to="/dashboard/profile"
-              onClick={onCloseMobile}
               className="flex items-center gap-2.5 min-w-0 flex-1 p-1 rounded-[var(--radius-full)] state focus-ring"
               title="View profile"
             >
               <Avatar
-                src={user.profile_picture || undefined}
+                src={avatarSrc}
                 alt={displayName}
                 fallback={displayName.charAt(0)}
                 size="sm"
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium text-on-surface" style={{ font: 'var(--type-label)' }}>
+                <p className="type-label font-medium text-on-surface truncate">
                   {displayName}
                 </p>
-                <p className="truncate text-on-surface-variant" style={{ font: 'var(--type-caption)' }}>
+                <p className="type-caption text-on-surface-variant truncate">
                   {roleLabel} Workspace
                 </p>
               </div>
@@ -330,27 +315,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
       )}
-    </div>
-  );
-
-  return (
-    <>
-      {/* Expanded (>=840px) Persistent Google Navigation Drawer (256px) */}
-      <aside className={cn('fk-drawer-desktop', className)}>{sidebarContent}</aside>
-
-      {/* Compact/Medium (<840px) Modal Drawer Overlay */}
-      {isMobileOpen && (
-        <div
-          className="fk-drawer-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation drawer"
-        >
-          <div className="fk-drawer-scrim" onClick={onCloseMobile} aria-hidden="true" />
-          <div className="fk-drawer-sheet">{sidebarContent}</div>
-        </div>
-      )}
-    </>
+    </aside>
   );
 };
 

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
 import { analyticsService, type PlatformStats } from '@/features/farmer';
 import { Container, Icon, Skeleton, type IconName } from '@/components/ui';
+import { formatNumber } from '@/lib/utils/format';
 
 function formatStatConfig(rawNumber: number) {
   if (rawNumber >= 1_000_000) {
@@ -68,15 +69,15 @@ const AnimatedCounter = ({
     return () => cancelAnimationFrame(frameId);
   }, [isInView, target, isMillion, shouldReduceMotion]);
 
-  const display = isMillion ? count.toFixed(1) : count.toLocaleString();
+  const display = isMillion ? count.toFixed(1) : formatNumber(count, 0);
 
   return (
     <div
       ref={ref}
-      className="[font:var(--type-display)] text-on-surface mb-[var(--space-1)] flex items-baseline"
+      className="type-display text-on-surface mb-[var(--space-1)] flex items-baseline"
     >
       <span className="tabular-nums">{display}</span>
-      <span className="[font:var(--type-headline)] text-primary ml-0.5">{suffix}</span>
+      <span className="type-headline text-primary ml-0.5">{suffix}</span>
     </div>
   );
 };
@@ -108,9 +109,9 @@ const PLATFORM_CAPABILITIES: CapabilityItem[] = [
   },
   {
     icon: 'shopping_cart',
-    title: 'Transparent Settlement',
+    title: 'Direct Order Workflows',
     description:
-      'Direct order fulfillment with direct digital checkout and immediate confirmation for farm pickups and dispatches.',
+      'Place marketplace orders or request crop pre-bookings directly with growers using transparent unit pricing.',
   },
 ];
 
@@ -200,7 +201,7 @@ export const SocialProofSection = () => {
       className="w-full bg-surface border-b border-outline-variant py-[var(--space-12)] min-[840px]:py-[var(--space-16)]"
     >
       <Container>
-        {/* Metric proof row */}
+        {/* Metric proof row (only rendered when live API metrics return positive counts) */}
         {loading ? (
           <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-6)] mb-[var(--space-12)] pb-[var(--space-10)] border-b border-outline-variant">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -210,89 +211,56 @@ export const SocialProofSection = () => {
               </div>
             ))}
           </div>
-        ) : positiveStats.length > 0 ? (
-          <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-6)] mb-[var(--space-12)] pb-[var(--space-10)] border-b border-outline-variant">
-            {positiveStats.map((item, idx) => (
-              <div key={idx} className="flex flex-col items-start min-w-0">
-                <AnimatedCounter
-                  target={item.target}
-                  suffix={item.suffix}
-                  isMillion={item.isMillion}
-                />
-                <span className="[font:var(--type-body)] text-on-surface-variant">
-                  {item.label}
-                </span>
-              </div>
-            ))}
-          </div>
         ) : (
-          <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-6)] mb-[var(--space-12)] pb-[var(--space-10)] border-b border-outline-variant">
-            <div className="min-w-0">
-              <div className="[font:var(--type-display)] text-on-surface tabular-nums">
-                0%
-              </div>
-              <span className="[font:var(--type-body)] text-on-surface-variant">
-                Intermediary Cuts
-              </span>
+          positiveStats.length > 0 && (
+            <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-6)] mb-[var(--space-12)] pb-[var(--space-10)] border-b border-outline-variant">
+              {positiveStats.map((item) => (
+                <div key={item.label} className="flex flex-col items-start min-w-0">
+                  <AnimatedCounter
+                    target={item.target}
+                    suffix={item.suffix}
+                    isMillion={item.isMillion}
+                  />
+                  <span className="type-body text-on-surface-variant">
+                    {item.label}
+                  </span>
+                </div>
+              ))}
             </div>
-            <div className="min-w-0">
-              <div className="[font:var(--type-display)] text-on-surface tabular-nums">
-                100%
-              </div>
-              <span className="[font:var(--type-body)] text-on-surface-variant">
-                Transparent Pricing
-              </span>
-            </div>
-            <div className="min-w-0">
-              <div className="[font:var(--type-display)] text-on-surface tabular-nums">
-                24hr
-              </div>
-              <span className="[font:var(--type-body)] text-on-surface-variant">
-                Harvest-to-Buyer Freshness
-              </span>
-            </div>
-            <div className="min-w-0">
-              <div className="[font:var(--type-display)] text-on-surface tabular-nums">
-                150+
-              </div>
-              <span className="[font:var(--type-body)] text-on-surface-variant">
-                Verified Farm Hubs
-              </span>
-            </div>
-          </div>
+          )
         )}
 
         {/* Section Heading */}
         <div className="text-left mb-[var(--space-8)] max-w-[75ch]">
-          <span className="[font:var(--type-label)] text-primary block mb-[var(--space-2)]">
+          <span className="type-label text-primary block mb-[var(--space-2)]">
             Why Farmket
           </span>
           <h2
             id="platform-proof-heading"
-            className="[font:var(--type-headline)] text-on-surface m-0"
+            className="type-headline text-on-surface m-0"
           >
             Built for direct agricultural commerce.
           </h2>
-          <p className="[font:var(--type-body-large)] text-on-surface-variant mt-[var(--space-2)] m-0">
+          <p className="type-body-large text-on-surface-variant mt-[var(--space-2)] m-0">
             Eliminating opacity and multi-tier broker markups through verified digital trade infrastructure.
           </p>
         </div>
 
         {/* Platform capability cards */}
         <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-4)]">
-          {PLATFORM_CAPABILITIES.map((cap, i) => (
+          {PLATFORM_CAPABILITIES.map((cap) => (
             <div
-              key={i}
+              key={cap.title}
               className="bg-surface-container rounded-[var(--radius-card)] border border-outline-variant p-[var(--space-6)] flex flex-col justify-between min-w-0"
             >
               <div>
                 <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container flex items-center justify-center mb-[var(--space-4)]">
                   <Icon name={cap.icon} />
                 </div>
-                <h3 className="[font:var(--type-subtitle)] text-on-surface mb-[var(--space-2)] m-0">
+                <h3 className="type-subtitle text-on-surface mb-[var(--space-2)] m-0">
                   {cap.title}
                 </h3>
-                <p className="[font:var(--type-body)] text-on-surface-variant m-0">
+                <p className="type-body text-on-surface-variant m-0">
                   {cap.description}
                 </p>
               </div>

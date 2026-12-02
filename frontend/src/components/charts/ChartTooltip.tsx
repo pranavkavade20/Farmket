@@ -1,6 +1,7 @@
 import React from 'react';
+import { formatNumber } from '@/lib/utils/format';
 
-export interface AdminChartTooltipProps {
+export interface ChartTooltipProps {
   active?: boolean;
   payload?: Array<{
     value: number;
@@ -14,7 +15,7 @@ export interface AdminChartTooltipProps {
   valueFormatter?: (val: number) => string;
 }
 
-export const AdminChartTooltip: React.FC<AdminChartTooltipProps> = ({
+export const ChartTooltip: React.FC<ChartTooltipProps> = ({
   active,
   payload,
   label,
@@ -25,9 +26,9 @@ export const AdminChartTooltip: React.FC<AdminChartTooltipProps> = ({
   if (!active || !payload || !payload.length) return null;
 
   return (
-    <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-3 shadow-e2 [font:var(--type-caption)] min-w-[148px] pointer-events-none">
+    <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-elevated p-[var(--space-3)] shadow-e2 type-caption min-w-[148px] pointer-events-none">
       {label && (
-        <p className="font-medium text-on-surface-variant mb-2 pb-1.5 border-b border-outline-variant">
+        <p className="font-medium text-on-surface-variant mb-[var(--space-2)] pb-1.5 border-b border-outline-variant m-0">
           {label}
         </p>
       )}
@@ -35,12 +36,13 @@ export const AdminChartTooltip: React.FC<AdminChartTooltipProps> = ({
         {payload.map((entry, idx) => {
           const displayVal = valueFormatter
             ? valueFormatter(entry.value)
-            : `${prefix}${entry.value.toLocaleString('en-IN')}${suffix}`;
+            : `${prefix}${formatNumber(entry.value)}${suffix}`;
 
           return (
-            <div key={idx} className="flex items-center justify-between gap-3">
+            <div key={idx} className="flex items-center justify-between gap-[var(--space-3)]">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
+                  aria-hidden="true"
                   className="h-2 w-2 rounded-full shrink-0"
                   style={{ backgroundColor: entry.color || 'var(--color-primary)' }}
                 />
@@ -59,5 +61,4 @@ export const AdminChartTooltip: React.FC<AdminChartTooltipProps> = ({
   );
 };
 
-export default AdminChartTooltip;
-
+export default ChartTooltip;

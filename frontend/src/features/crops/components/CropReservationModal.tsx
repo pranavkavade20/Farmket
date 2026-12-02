@@ -5,8 +5,9 @@ import { useReserveCropMutation, useGetCropDetailsQuery } from '../cropsApi';
 import { Icon } from '@/components/ui/Icon';
 import { toast } from 'sonner';
 import { Modal, Button, Input, Alert } from '@/components/ui';
+import { formatCurrencyINR, formatDate, parseNumericValue } from '@/lib/utils/format';
 
-export const ReservationModal: React.FC = () => {
+export const CropReservationModal: React.FC = () => {
   const dispatch = useAppDispatch();
   const { isReservationModalOpen, selectedCropId } = useAppSelector((state) => state.crops);
 
@@ -28,14 +29,10 @@ export const ReservationModal: React.FC = () => {
   const unit = crop?.product_details?.unit || 'units';
   const cropName = crop?.product_details?.name || crop?.crop_name || 'Crop Harvest';
 
-  const unitPrice = parseFloat(crop?.product_details?.price || '0');
+  const unitPrice = parseNumericValue(crop?.product_details?.price);
   const estimatedCost =
-    !isNaN(unitPrice) && unitPrice > 0 && quantity > 0
-      ? new Intl.NumberFormat('en-IN', {
-          style: 'currency',
-          currency: 'INR',
-          maximumFractionDigits: 0,
-        }).format(quantity * unitPrice)
+    unitPrice > 0 && quantity > 0
+      ? formatCurrencyINR(quantity * unitPrice)
       : null;
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -67,7 +64,7 @@ export const ReservationModal: React.FC = () => {
       {isLoadingCrop || !crop ? (
         <div className="p-10 flex flex-col items-center justify-center space-y-3">
           <Icon name="progress_activity" size="md" className="h-8 w-8 animate-spin text-primary" />
-          <p className="[font:var(--type-caption)] text-on-surface-variant font-medium">
+          <p className="type-caption text-on-surface-variant font-medium">
             Loading crop harvest details...
           </p>
         </div>
@@ -76,8 +73,8 @@ export const ReservationModal: React.FC = () => {
           {/* Crop Overview Banner */}
           <Alert variant="info" icon={<Icon name="eco" size="sm" />}>
             <div className="space-y-1">
-              <p className="[font:var(--type-label)] text-on-secondary-container">{cropName}</p>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 [font:var(--type-caption)] text-on-secondary-container/90">
+              <p className="type-label text-on-secondary-container">{cropName}</p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-caption text-on-secondary-container/90">
                 <span>
                   <strong className="font-medium text-on-secondary-container">Available:</strong>{' '}
                   <span className="tabular-nums">
@@ -88,11 +85,7 @@ export const ReservationModal: React.FC = () => {
                 <span className="inline-flex items-center gap-1">
                   <Icon name="calendar_month" size="sm" />
                   <strong className="font-medium text-on-secondary-container">Expected:</strong>{' '}
-                  {new Date(crop.expected_harvest_date).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
+                  {formatDate(crop.expected_harvest_date)}
                 </span>
               </div>
             </div>
@@ -118,9 +111,9 @@ export const ReservationModal: React.FC = () => {
 
           {/* Cost Estimate Preview */}
           {estimatedCost && (
-            <div className="flex items-center justify-between p-3 rounded-[var(--radius-chip)] bg-surface border border-outline-variant [font:var(--type-caption)]">
+            <div className="flex items-center justify-between p-3 rounded-[var(--radius-chip)] bg-surface border border-outline-variant type-caption">
               <span className="text-on-surface-variant font-medium">Estimated Harvest Value</span>
-              <span className="text-primary [font:var(--type-label)] tabular-nums">{estimatedCost}</span>
+              <span className="text-primary type-label tabular-nums">{estimatedCost}</span>
             </div>
           )}
 
@@ -136,7 +129,7 @@ export const ReservationModal: React.FC = () => {
             </Button>
             <Button
               type="submit"
-              variant="filled"
+              variant="primary"
               disabled={isReserving || quantity <= 0 || quantity > maxAvailable}
               isLoading={isReserving}
               leftIcon={<Icon name="auto_awesome" size="sm" />}
@@ -150,4 +143,4 @@ export const ReservationModal: React.FC = () => {
   );
 };
 
-export default ReservationModal;
+export default CropReservationModal;

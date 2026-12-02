@@ -23,9 +23,8 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            style={{ font: 'var(--type-caption)', fontWeight: 500 }}
             className={cn(
-              'select-none transition-colors duration-[var(--motion-fast)]',
+              'type-label-medium select-none transition-standard',
               disabled
                 ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                 : hasError
@@ -46,10 +45,10 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             disabled={disabled}
             aria-invalid={hasError ? 'true' : undefined}
             aria-describedby={errorId ?? helperId}
-            style={{ font: 'var(--type-body-large)', ...style }}
+            style={style}
             className={cn(
-              'block w-full appearance-none h-[var(--size-field-h)] rounded-[var(--radius-input)] border bg-surface px-[var(--space-4)] pr-12 text-on-surface',
-              'transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus:outline-none focus:ring-1 cursor-pointer',
+              'block w-full appearance-none h-[var(--size-field-h)] rounded-[var(--radius-input)] border bg-surface px-[var(--space-4)] pr-12 type-body-large text-on-surface',
+              'transition-standard focus:outline-none focus:ring-1 cursor-pointer',
               'disabled:cursor-not-allowed disabled:bg-transparent disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
               hasError
                 ? 'border-error focus:border-error focus:ring-error'
@@ -86,8 +85,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           <p
             id={errorId}
             role="alert"
-            style={{ font: 'var(--type-caption)' }}
-            className="flex items-center gap-[var(--space-1)] px-[var(--space-4)] text-error"
+            className="flex items-center gap-[var(--space-1)] px-[var(--space-4)] type-caption text-error"
           >
             <Icon name="error" size="sm" className="shrink-0" />
             <span>{error}</span>
@@ -97,8 +95,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {!hasError && helperText && (
           <p
             id={helperId}
-            style={{ font: 'var(--type-caption)' }}
-            className="px-[var(--space-4)] text-on-surface-variant"
+            className="px-[var(--space-4)] type-caption text-on-surface-variant"
           >
             {helperText}
           </p>

@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ProductTable } from '../components/ProductTable';
 import { ProductInventoryCard } from '../components/ProductInventoryCard';
 import { QuickEditProductModal } from '../components/QuickEditProductModal';
@@ -31,6 +31,7 @@ export const MyProducts = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // Primary data states
   const [products, setProducts] = useState<Product[]>([]);
@@ -38,8 +39,22 @@ export const MyProducts = () => {
   const [loading, setLoading] = useState(true);
 
   // Search & Filter controls
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const search = searchParams.get('search') ?? '';
+  const setSearch = useCallback(
+    (value: string) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value) next.set('search', value);
+          else next.delete('search');
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all');
   const [sortOrdering, setSortOrdering] = useState<SortOption>('-created_at');

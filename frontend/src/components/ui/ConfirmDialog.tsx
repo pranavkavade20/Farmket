@@ -85,10 +85,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           {icon || currentVariant.defaultIcon}
         </div>
         <div className="flex flex-col gap-[var(--space-2)]">
-          <h3 style={{ font: 'var(--type-headline)' }} className="text-on-surface">
+          <h3 className="type-headline text-on-surface">
             {title}
           </h3>
-          <p style={{ font: 'var(--type-body)' }} className="text-on-surface-variant">
+          <p className="type-body text-on-surface-variant">
             {description}
           </p>
         </div>

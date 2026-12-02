@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AIMock } from './ui-mocks/AIMock';
 import { Container, Icon } from '@/components/ui';
+import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 
 export const AISection = () => {
   const prefersReducedMotion = useReducedMotion();
@@ -12,15 +14,19 @@ export const AISection = () => {
     >
       <Container>
         <div className="grid grid-cols-1 items-center gap-[var(--space-10)] min-[840px]:grid-cols-12 min-[840px]:gap-[var(--space-12)]">
-          {/* AI Assistant Widget Stage */}
+          {/* Guided Discovery Stage */}
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
+            viewport={VIEWPORT_ONCE}
             transition={
               prefersReducedMotion
                 ? { duration: 0 }
-                : { duration: 0.28, delay: 0.08, ease: [0.2, 0, 0, 1] }
+                : {
+                    duration: MOTION_DURATION.base,
+                    delay: 0.08,
+                    ease: MOTION_EASE.standard,
+                  }
             }
             className="order-2 min-[840px]:order-1 min-[840px]:col-span-6 min-w-0"
           >
@@ -33,28 +39,28 @@ export const AISection = () => {
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
+            viewport={VIEWPORT_ONCE}
             transition={
               prefersReducedMotion
                 ? { duration: 0 }
-                : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+                : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.standard }
             }
             className="order-1 min-[840px]:order-2 min-[840px]:col-span-6 min-w-0"
           >
-            <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] [font:var(--type-label)] text-on-secondary-container">
+            <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
               <Icon name="auto_awesome" size="sm" className="text-primary shrink-0" />
-              <span>Intelligence Layer</span>
+              <span>Guided Discovery</span>
             </div>
 
             <h2
               id="intelligence-title"
-              className="max-w-xl [font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface"
+              className="max-w-xl type-headline min-[600px]:type-display text-on-surface"
             >
-              Intelligence built into the experience.
+              Structured discovery built into the catalog.
             </h2>
 
-            <p className="mt-[var(--space-4)] max-w-xl [font:var(--type-body-large)] text-on-surface-variant">
-              Farmket uses AI-assisted discovery to help buyers find relevant produce listings and make more informed sourcing decisions.
+            <p className="mt-[var(--space-4)] max-w-xl type-body-large text-on-surface-variant">
+              Farmket combines category filtering, availability tracking, and crop pre-booking signals to help buyers evaluate produce and connect with growers cleanly.
             </p>
 
             <div className="mt-[var(--space-8)] flex flex-col gap-[var(--space-5)]">
@@ -63,11 +69,11 @@ export const AISection = () => {
                   <Icon name="layers" size="md" />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="[font:var(--type-subtitle)] text-on-surface">
-                    Relevant discovery
+                  <h3 className="type-subtitle text-on-surface">
+                    Relevant catalog matching
                   </h3>
-                  <p className="mt-[var(--space-1)] [font:var(--type-body)] text-on-surface-variant">
-                    Find listings that better fit what buyers are looking for.
+                  <p className="mt-[var(--space-1)] type-body text-on-surface-variant">
+                    Filter produce by crop category, organic label, and live availability.
                   </p>
                 </div>
               </div>
@@ -77,14 +83,24 @@ export const AISection = () => {
                   <Icon name="bar_chart" size="md" />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="[font:var(--type-subtitle)] text-on-surface">
-                    Useful product details
+                  <h3 className="type-subtitle text-on-surface">
+                    Useful listing comparison
                   </h3>
-                  <p className="mt-[var(--space-1)] [font:var(--type-body)] text-on-surface-variant">
-                    Compare listings with clearer information in one place.
+                  <p className="mt-[var(--space-1)] type-body text-on-surface-variant">
+                    Inspect unit pricing, harvest timing, and farmer details in one view.
                   </p>
                 </div>
               </div>
+            </div>
+
+            <div className="mt-[var(--space-8)]">
+              <Link
+                to="/marketplace"
+                className="relative inline-flex min-h-[var(--size-control-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-5)] type-label text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
+              >
+                <span>Explore Marketplace</span>
+                <Icon name="arrow_forward" size="sm" />
+              </Link>
             </div>
           </motion.div>
         </div>

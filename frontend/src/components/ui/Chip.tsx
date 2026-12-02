@@ -69,9 +69,9 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
     if (onDismiss) {
       return (
         <div
-          style={{ font: 'var(--type-label)', ...style }}
+          style={style}
           className={cn(
-            'inline-flex items-center h-[var(--size-chip-h)] rounded-[var(--radius-chip)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] select-none whitespace-nowrap flex-none',
+            'inline-flex items-center h-[var(--size-chip-h)] rounded-[var(--radius-chip)] type-label transition-standard select-none whitespace-nowrap flex-none',
             iconNode ? 'pl-[var(--space-2)]' : 'pl-[var(--space-3)]',
             'pr-[var(--space-1)] gap-[var(--space-1)]',
             surfaceClasses,
@@ -121,9 +121,9 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
         disabled={disabled}
         aria-pressed={variant === 'filter' ? selected : undefined}
         onClick={onClick}
-        style={{ font: 'var(--type-label)', ...style }}
+        style={style}
         className={cn(
-          'inline-flex items-center justify-center h-[var(--size-chip-h)] rounded-[var(--radius-chip)] gap-[var(--space-2)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] select-none whitespace-nowrap flex-none state focus-ring touch-target cursor-pointer',
+          'inline-flex items-center justify-center h-[var(--size-chip-h)] rounded-[var(--radius-chip)] gap-[var(--space-2)] type-label transition-standard select-none whitespace-nowrap flex-none state focus-ring touch-target cursor-pointer',
           iconNode ? 'pl-[var(--space-2)] pr-[var(--space-3)]' : 'px-[var(--space-3)]',
           surfaceClasses,
           className

@@ -1,6 +1,7 @@
 import { Icon } from '@/components/ui';
 import type { CropStageHistory } from '@/types/crops';
 import { cn } from '@/lib/utils/cn';
+import { formatDate } from '@/lib/utils/format';
 
 const STAGES = [
   'PLANTED',
@@ -22,7 +23,7 @@ export default function CropTimeline({ currentStage, history = [], className = '
 
   return (
     <div className={cn('space-y-[var(--space-4)]', className)}>
-      <h3 className="[font:var(--type-title)] text-on-surface m-0">Crop Journey</h3>
+      <h3 className="type-title text-on-surface m-0">Crop Journey</h3>
       <div className="relative border-l border-outline-variant ml-[var(--space-3)] space-y-[var(--space-6)]">
         {STAGES.map((stage, index) => {
           const isCompleted = index < currentIndex;
@@ -46,19 +47,19 @@ export default function CropTimeline({ currentStage, history = [], className = '
               <div className="flex flex-col">
                 <span
                   className={cn(
-                    '[font:var(--type-label)]',
+                    'type-label',
                     isCurrent
                       ? 'text-primary'
                       : isCompleted
-                      ? 'text-on-surface'
-                      : 'text-on-surface-variant'
+                        ? 'text-on-surface'
+                        : 'text-on-surface-variant'
                   )}
                 >
                   {stage.replace(/_/g, ' ')}
                 </span>
                 {historyEntry && (
-                  <span className="[font:var(--type-caption)] text-on-surface-variant mt-[var(--space-1)]">
-                    {new Date(historyEntry.timestamp).toLocaleDateString()}
+                  <span className="type-caption text-on-surface-variant mt-[var(--space-1)] tabular-nums">
+                    {formatDate(historyEntry.timestamp)}
                   </span>
                 )}
               </div>

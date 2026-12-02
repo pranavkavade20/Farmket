@@ -86,8 +86,8 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
             <div className="flex flex-col min-w-0 pt-0.5">
               {label && (
                 <span
-                  style={{ font: 'var(--type-label)' }}
                   className={cn(
+                    'type-label',
                     disabled
                       ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                       : 'text-on-surface'
@@ -98,9 +98,8 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
               )}
               {description && (
                 <span
-                  style={{ font: 'var(--type-caption)' }}
                   className={cn(
-                    'mt-0.5',
+                    'type-caption mt-0.5',
                     disabled
                       ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                       : 'text-on-surface-variant'
@@ -117,8 +116,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
           <p
             id={errorId}
             role="alert"
-            style={{ font: 'var(--type-caption)' }}
-            className="flex items-center gap-[var(--space-1)] ml-9 text-error"
+            className="flex items-center gap-[var(--space-1)] ml-9 type-caption text-error"
           >
             <Icon name="error" size="sm" className="shrink-0" />
             <span>{error}</span>
@@ -178,8 +176,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
       {label && (
         <span
           id={labelId}
-          style={{ font: 'var(--type-caption)', fontWeight: 500 }}
-          className={error ? 'text-error' : 'text-on-surface-variant'}
+          className={cn('type-label-medium', error ? 'text-error' : 'text-on-surface-variant')}
         >
           {label}
         </span>
@@ -210,14 +207,13 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
       {error ? (
         <p
           role="alert"
-          style={{ font: 'var(--type-caption)' }}
-          className="flex items-center gap-[var(--space-1)] text-error"
+          className="flex items-center gap-[var(--space-1)] type-caption text-error"
         >
           <Icon name="error" size="sm" className="shrink-0" />
           <span>{error}</span>
         </p>
       ) : helperText ? (
-        <p style={{ font: 'var(--type-caption)' }} className="text-on-surface-variant">
+        <p className="type-caption text-on-surface-variant">
           {helperText}
         </p>
       ) : null}

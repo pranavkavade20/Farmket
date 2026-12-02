@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { Container, Icon, type IconName } from '@/components/ui';
+import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 
 interface JourneyStep {
   number: string;
@@ -25,7 +26,8 @@ const steps: JourneyStep[] = [
     number: '02',
     label: 'On Farmket',
     title: 'Get discovered',
-    description: 'Relevant listings are easier to find with clear details and smart matching.',
+    description:
+      'Relevant listings are easier to find with clear product details and category filtering.',
     icon: 'storefront',
     labelClassName: 'text-primary',
     tintClassName: 'bg-secondary-container text-on-secondary-container',
@@ -54,24 +56,24 @@ export const MarketplaceFlow = () => {
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
+          viewport={VIEWPORT_ONCE}
           transition={
             prefersReducedMotion
               ? { duration: 0 }
-              : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+              : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.standard }
           }
           className="mx-auto mb-[var(--space-10)] min-[600px]:mb-[var(--space-12)] max-w-2xl text-center"
         >
-          <div className="mb-[var(--space-4)] inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] [font:var(--type-label)] text-on-secondary-container">
+          <div className="mb-[var(--space-4)] inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
             How Farmket works
           </div>
           <h2
             id="journey-title"
-            className="[font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface"
+            className="type-headline min-[600px]:type-display text-on-surface"
           >
             Three steps. A more direct journey.
           </h2>
-          <p className="mx-auto mt-[var(--space-4)] max-w-xl [font:var(--type-body-large)] text-on-surface-variant">
+          <p className="mx-auto mt-[var(--space-4)] max-w-xl type-body-large text-on-surface-variant">
             Farmket helps fresh produce move from the people who grow it to the people who need it.
           </p>
         </motion.div>
@@ -82,16 +84,20 @@ export const MarketplaceFlow = () => {
               key={number}
               initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
+              viewport={VIEWPORT_ONCE}
               transition={
                 prefersReducedMotion
                   ? { duration: 0 }
-                  : { duration: 0.24, delay: index * 0.08, ease: [0.2, 0, 0, 1] }
+                  : {
+                      duration: MOTION_DURATION.fast,
+                      delay: index * 0.08,
+                      ease: MOTION_EASE.standard,
+                    }
               }
               className="relative flex flex-col rounded-[var(--radius-panel)] border border-outline-variant bg-background p-[var(--space-6)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:border-outline"
             >
               <div className="mb-[var(--space-6)] flex items-center justify-between gap-[var(--space-3)]">
-                <span className="[font:var(--type-label)] tabular-nums text-on-surface-variant">
+                <span className="type-label tabular-nums text-on-surface-variant">
                   {number}
                 </span>
                 <span
@@ -100,13 +106,13 @@ export const MarketplaceFlow = () => {
                   <Icon name={icon} size="md" />
                 </span>
               </div>
-              <p className={`mb-[var(--space-2)] [font:var(--type-label)] ${labelClassName}`}>
+              <p className={`mb-[var(--space-2)] type-label ${labelClassName}`}>
                 {label}
               </p>
-              <h3 className="[font:var(--type-title)] font-medium text-on-surface">
+              <h3 className="type-title font-medium text-on-surface">
                 {title}
               </h3>
-              <p className="mt-[var(--space-2)] [font:var(--type-body)] text-on-surface-variant">
+              <p className="mt-[var(--space-2)] type-body text-on-surface-variant">
                 {description}
               </p>
               {index < steps.length - 1 && (
@@ -124,13 +130,13 @@ export const MarketplaceFlow = () => {
         <motion.p
           initial={prefersReducedMotion ? false : { opacity: 0 }}
           whileInView={{ opacity: 1 }}
-          viewport={{ once: true, amount: 0.8 }}
+          viewport={VIEWPORT_ONCE}
           transition={
             prefersReducedMotion
               ? { duration: 0 }
-              : { duration: 0.24, delay: 0.16, ease: [0.2, 0, 0, 1] }
+              : { duration: MOTION_DURATION.fast, delay: 0.16, ease: MOTION_EASE.standard }
           }
-          className="mt-[var(--space-8)] text-center [font:var(--type-body)] text-on-surface-variant"
+          className="mt-[var(--space-8)] text-center type-body text-on-surface-variant"
         >
           Less friction between harvest and the people looking for it.
         </motion.p>

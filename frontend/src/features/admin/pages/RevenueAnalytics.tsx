@@ -90,9 +90,10 @@ export const RevenueAnalytics: React.FC = () => {
 
   const revenueTrend = data?.revenue_trend || [];
   const gmv = kpis.total_revenue || 0;
-  const platformFee = gmv * 0.03;
   const aov = kpis.total_orders > 0 ? gmv / kpis.total_orders : 0;
   const buyerLtv = kpis.total_buyers > 0 ? gmv / kpis.total_buyers : 0;
+  const trailing30Total = revenueTrend.reduce((sum, p) => sum + (p.revenue || 0), 0);
+  const activeDaysCount = revenueTrend.filter((p) => (p.revenue || 0) > 0).length;
 
   const fmtCurrency = (n: number) =>
     new Intl.NumberFormat('en-IN', {
@@ -106,7 +107,7 @@ export const RevenueAnalytics: React.FC = () => {
     0
   );
 
-  const unitEconomicsCards: Array<{
+  const summaryCards: Array<{
     icon: IconName;
     iconTone: string;
     title: string;
@@ -117,37 +118,33 @@ export const RevenueAnalytics: React.FC = () => {
     delay: number;
   }> = [
     {
-      icon: 'local_fire_department',
+      icon: 'trending_up',
       iconTone: 'bg-primary-container text-on-primary-container border-primary/20',
-      title: 'Monetization Margin',
-      body: 'Farmket applies a 3.0% platform fee on completed deliveries. Zero listing fees are charged to farmers, aligning incentives with transaction success.',
-      footerLabel: 'Effective Take Rate:',
-      footerValue: '3.00% Net',
-      footerClass: 'text-primary',
+      title: '30-Day Recorded Volume',
+      body: 'Sum of daily gross order totals returned by the executive analytics endpoint over the trailing 30-day window.',
+      footerLabel: 'Trailing Total:',
+      footerValue: fmtCurrency(trailing30Total),
+      footerClass: 'text-primary tabular-nums',
       delay: 0.08,
     },
     {
-      icon: 'credit_card',
+      icon: 'people',
       iconTone: 'bg-secondary-container text-on-secondary-container border-outline-variant',
-      title: 'Producer Payout Health',
-      body: '97.0% of all gross merchandise value flows directly to producers upon confirmed delivery verification with zero hidden deductions.',
-      footerLabel: 'Producer Disbursed:',
-      footerValue: fmtCurrency(gmv * 0.97),
-      footerClass: 'text-success tabular-nums',
+      title: 'Active Marketplace Footprint',
+      body: `Analytics currently span ${kpis.total_farmers.toLocaleString()} farmer accounts, ${kpis.total_buyers.toLocaleString()} buyer accounts, and ${kpis.total_products.toLocaleString()} listed products.`,
+      footerLabel: 'Total Orders:',
+      footerValue: kpis.total_orders.toLocaleString(),
+      footerClass: 'text-on-surface tabular-nums',
       delay: 0.12,
     },
     {
-      icon: 'verified_user',
-      iconTone: 'bg-success-container text-success border-success/20',
-      title: 'Settlement Security',
-      body: 'End-to-end payment custody with automated escrow releases prevents dispute friction and protects buyer reservations until physical receipt.',
-      footerLabel: 'Dispute Ratio:',
-      footerValue: (
-        <>
-          <Icon name="north_east" size="sm" /> &lt; 0.2%
-        </>
-      ),
-      footerClass: 'text-success flex items-center gap-1 tabular-nums',
+      icon: 'assignment',
+      iconTone: 'bg-surface-container text-on-surface border-outline-variant',
+      title: 'Reporting Coverage Note',
+      body: 'Figures represent database order totals aggregated per day. External payment gateway settlement and refund reconciliation are not tracked here.',
+      footerLabel: 'Active Order Days:',
+      footerValue: `${activeDaysCount} / ${revenueTrend.length}`,
+      footerClass: 'text-on-surface tabular-nums',
       delay: 0.16,
     },
   ];
@@ -157,8 +154,8 @@ export const RevenueAnalytics: React.FC = () => {
       {/* ── Page Header ── */}
       <PageHeader
         title="Platform Financial & Revenue Analytics"
-        description="Comprehensive Gross Merchandise Value (GMV), platform monetization margins, unit transaction economics, and daily settlement volume."
-        badge={<Badge variant="brand">Financial Intelligence</Badge>}
+        description="Cumulative Gross Merchandise Value (GMV), order averages, buyer spend metrics, and daily order volume snapshots."
+        badge={<Badge variant="brand">Revenue Reporting</Badge>}
         backLink={{
           to: '/dashboard/admin/executive',
           label: 'Executive Hub',
@@ -171,7 +168,7 @@ export const RevenueAnalytics: React.FC = () => {
             onClick={handleExport}
             isLoading={exporting}
           >
-            Export Financial Ledger
+            Export Orders Report
           </Button>
         }
       />
@@ -185,16 +182,15 @@ export const RevenueAnalytics: React.FC = () => {
           title="Gross Merchandise Value"
           value={fmtCurrency(gmv)}
           icon={<Icon name="currency_rupee" size="sm" />}
-          deltaLabel="100% verified settlement"
-          description="Cumulative platform trade volume"
+          description="Cumulative recorded order volume"
           variant="emerald"
           delay={0}
         />
         <KPICard
-          title="Platform Facilitation Take"
-          value={fmtCurrency(platformFee)}
-          icon={<Icon name="payments" size="sm" />}
-          description="3.0% platform service fee model"
+          title="Recorded Orders"
+          value={kpis.total_orders.toLocaleString()}
+          icon={<Icon name="shopping_bag" size="sm" />}
+          description="Total platform orders tracked"
           variant="brand"
           delay={0.05}
         />
@@ -202,15 +198,15 @@ export const RevenueAnalytics: React.FC = () => {
           title="Average Order Value"
           value={fmtCurrency(aov)}
           icon={<Icon name="trending_up" size="sm" />}
-          description="Basket size per fulfilled transaction"
+          description="Mean GMV per recorded order"
           variant="info"
           delay={0.1}
         />
         <KPICard
-          title="Buyer Lifetime Value (LTV)"
+          title="Spend per Registered Buyer"
           value={fmtCurrency(buyerLtv)}
           icon={<Icon name="people" size="sm" />}
-          description="Cumulative spend per registered buyer"
+          description="Cumulative GMV divided by buyers"
           variant="purple"
           delay={0.15}
         />
@@ -232,7 +228,7 @@ export const RevenueAnalytics: React.FC = () => {
               </h3>
             </div>
             <p className="[font:var(--type-caption)] text-on-surface-variant mt-1">
-              Daily Gross Merchandise Value transacted through the direct farm-to-consumer escrow pipeline.
+              Daily Gross Merchandise Value from recorded platform orders over the trailing window.
             </p>
           </div>
 
@@ -302,18 +298,19 @@ export const RevenueAnalytics: React.FC = () => {
           )}
         </div>
 
-        <div className="mt-4 pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-2 [font:var(--type-caption)] text-on-surface-variant">
-          <span className="flex items-center gap-1.5 font-medium">
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-success shrink-0" />
-            Escrow Settlement Pipeline Active
+        <div className="mt-4 pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-2 [font:var(--type-caption)] text-on-surface-variant tabular-nums">
+          <span>
+            Trailing 30-Day GMV: <strong className="font-medium text-on-surface">{fmtCurrency(trailing30Total)}</strong>
           </span>
-          <span>Zero Failed Transactions</span>
+          <span>
+            Days with order activity: {activeDaysCount} of {revenueTrend.length}
+          </span>
         </div>
       </motion.div>
 
-      {/* ── Financial Unit Economics & Monetization Bento ── */}
+      {/* ── Volume & Coverage Summary Bento ── */}
       <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-4">
-        {unitEconomicsCards.map((card) => (
+        {summaryCards.map((card) => (
           <motion.div
             key={card.title}
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
@@ -342,7 +339,7 @@ export const RevenueAnalytics: React.FC = () => {
         ))}
       </div>
 
-      {/* ── Daily Revenue Ledger Table ── */}
+      {/* ── Daily Revenue Breakdown Table ── */}
       <motion.div
         initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -353,11 +350,11 @@ export const RevenueAnalytics: React.FC = () => {
           <div className="flex items-center gap-2">
             <Icon name="currency_rupee" size="md" className="text-primary shrink-0" />
             <h3 className="[font:var(--type-subtitle)] text-on-surface">
-              Recent Settlement Ledger
+              Daily Revenue Breakdown
             </h3>
           </div>
           <span className="[font:var(--type-caption)] font-medium text-on-surface-variant tabular-nums">
-            Last {revenueTrend.length} Settlement Days
+            Recent {Math.min(revenueTrend.length, 10)} Recorded Days
           </span>
         </div>
 
@@ -365,19 +362,16 @@ export const RevenueAnalytics: React.FC = () => {
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="px-3 min-[600px]:px-[var(--space-4)] whitespace-nowrap">
-                Cycle Date
+                Date
               </TableHead>
               <TableHead className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
                 Daily GMV
               </TableHead>
               <TableHead className="hidden min-[600px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                Platform Fee (3%)
-              </TableHead>
-              <TableHead className="hidden min-[600px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                Producer Payout (97%)
+                Share of 30d GMV
               </TableHead>
               <TableHead className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                Status
+                Activity
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -385,32 +379,29 @@ export const RevenueAnalytics: React.FC = () => {
             {revenueTrend.length > 0 ? (
               revenueTrend.slice(-10).reverse().map((row, idx) => {
                 const dayRev = row.revenue || 0;
-                const fee = dayRev * 0.03;
-                const payout = dayRev * 0.97;
+                const sharePct =
+                  trailing30Total > 0 ? ((dayRev / trailing30Total) * 100).toFixed(1) : '0.0';
 
                 return (
                   <TableRow key={idx}>
                     <TableCell className="px-3 min-[600px]:px-[var(--space-4)] [font:var(--type-label)] text-on-surface whitespace-nowrap">
                       <span>{row.date}</span>
                       <span className="min-[600px]:hidden block [font:var(--type-caption)] font-normal text-primary tabular-nums mt-0.5">
-                        Fee {fmtCurrency(fee)}
+                        {sharePct}% of 30d
                       </span>
                     </TableCell>
                     <TableCell className="px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-label)] text-on-surface whitespace-nowrap tabular-nums">
                       {fmtCurrency(dayRev)}
                     </TableCell>
-                    <TableCell className="hidden min-[600px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-caption)] font-medium text-primary whitespace-nowrap tabular-nums">
-                      {fmtCurrency(fee)}
-                    </TableCell>
-                    <TableCell className="hidden min-[600px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-caption)] font-medium text-success whitespace-nowrap tabular-nums">
-                      {fmtCurrency(payout)}
+                    <TableCell className="hidden min-[600px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-caption)] font-medium text-on-surface-variant whitespace-nowrap tabular-nums">
+                      {sharePct}%
                     </TableCell>
                     <TableCell className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
                       <Badge
                         variant={dayRev > 0 ? 'success' : 'outline'}
                         size="sm"
                       >
-                        {dayRev > 0 ? 'Settled' : 'Idle'}
+                        {dayRev > 0 ? 'Recorded' : 'No Orders'}
                       </Badge>
                     </TableCell>
                   </TableRow>
@@ -419,10 +410,10 @@ export const RevenueAnalytics: React.FC = () => {
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={5}
+                  colSpan={4}
                   className="text-center py-8 text-on-surface-variant [font:var(--type-caption)]"
                 >
-                  No revenue ledger entries available yet.
+                  No revenue breakdown entries available yet.
                 </TableCell>
               </TableRow>
             )}

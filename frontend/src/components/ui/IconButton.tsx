@@ -73,7 +73,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         aria-pressed={selected || undefined}
         disabled={disabled}
         className={cn(
-          'relative inline-grid place-items-center shrink-0 h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] select-none cursor-pointer state focus-ring touch-target disabled:pointer-events-none',
+          'relative inline-grid place-items-center shrink-0 h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full transition-standard select-none cursor-pointer state focus-ring touch-target disabled:pointer-events-none',
           variants[variant],
           className
         )}
@@ -85,8 +85,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
 
         {badgeCount !== undefined && badgeCount > 0 ? (
           <span
-            style={{ font: 'var(--type-caption)', fontWeight: 700 }}
-            className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 text-on-error pointer-events-none"
+            className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 type-label-small font-bold tabular-nums text-on-error pointer-events-none"
           >
             {badgeCount > 99 ? '99+' : badgeCount}
           </span>

@@ -261,9 +261,9 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
         role="menuitem"
         disabled={disabled}
         onClick={handleClick}
-        style={{ font: 'var(--type-label)', ...style }}
+        style={style}
         className={cn(
-          'w-full flex items-center gap-[var(--space-3)] min-h-[var(--size-search-h)] px-[var(--space-4)] text-left transition-colors duration-[var(--motion-fast)] state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:opacity-[var(--state-disabled)]',
+          'w-full flex items-center gap-[var(--space-3)] min-h-[var(--size-search-h)] px-[var(--space-4)] text-left type-label transition-standard state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:opacity-[var(--state-disabled)]',
           selected
             ? 'bg-secondary-container text-on-secondary-container'
             : destructive
@@ -286,7 +286,7 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
         )}
         <span className="flex-1 min-w-0 truncate">{children}</span>
         {trailing && (
-          <span style={{ font: 'var(--type-caption)' }} className="shrink-0 text-on-surface-variant">
+          <span className="shrink-0 type-caption text-on-surface-variant">
             {trailing}
           </span>
         )}
@@ -313,8 +313,8 @@ export const MenuLabel: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   ...props
 }) => (
   <div
-    style={{ font: 'var(--type-caption)', fontWeight: 500, ...style }}
-    className={cn('px-[var(--space-4)] py-[var(--space-1)] text-on-surface-variant', className)}
+    style={style}
+    className={cn('px-[var(--space-4)] py-[var(--space-1)] type-label-medium text-on-surface-variant', className)}
     {...props}
   />
 );

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSEO } from '@/hooks';
 import { useAuth } from '@/features/auth';
 import { orderService } from '@/features/orders';
@@ -67,10 +67,25 @@ const Orders: React.FC = () => {
       : 'Track your Farmket purchases and delivery status.',
   });
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const searchQuery = searchParams.get('search') ?? '';
+  const setSearchQuery = useCallback(
+    (value: string) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value) next.set('search', value);
+          else next.delete('search');
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
   const [updatingItemId, setUpdatingItemId] = useState<number | null>(null);
 
   const [currentTime] = useState(() => Date.now());

@@ -1,7 +1,9 @@
+import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { SearchInterfaceMock } from './ui-mocks/SearchInterfaceMock';
 import { ProductCardMock } from './ui-mocks/ProductCardMock';
 import { Container, Icon } from '@/components/ui';
+import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 
 export const BuyerStory = () => {
   const prefersReducedMotion = useReducedMotion();
@@ -17,27 +19,27 @@ export const BuyerStory = () => {
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
+            viewport={VIEWPORT_ONCE}
             transition={
               prefersReducedMotion
                 ? { duration: 0 }
-                : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+                : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.standard }
             }
             className="min-[840px]:col-span-6 min-w-0"
           >
-            <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] [font:var(--type-label)] text-on-secondary-container">
+            <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
               <Icon name="search" size="sm" className="text-primary shrink-0" />
               <span>The Buyer Experience</span>
             </div>
 
             <h2
               id="buyer-story-title"
-              className="max-w-xl [font:var(--type-headline)] min-[600px]:[font:var(--type-display)] text-on-surface"
+              className="max-w-xl type-headline min-[600px]:type-display text-on-surface"
             >
               Find the produce you need.
             </h2>
 
-            <p className="mt-[var(--space-4)] max-w-xl [font:var(--type-body-large)] text-on-surface-variant">
+            <p className="mt-[var(--space-4)] max-w-xl type-body-large text-on-surface-variant">
               Search Farmket for fresh listings, compare useful details, and connect with farmers directly—without the extra steps.
             </p>
 
@@ -47,10 +49,10 @@ export const BuyerStory = () => {
                   <Icon name="auto_awesome" size="md" />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="[font:var(--type-subtitle)] text-on-surface">
+                  <h3 className="type-subtitle text-on-surface">
                     Clear product listings
                   </h3>
-                  <p className="mt-[var(--space-1)] [font:var(--type-body)] text-on-surface-variant">
+                  <p className="mt-[var(--space-1)] type-body text-on-surface-variant">
                     Review availability, price, and source details together.
                   </p>
                 </div>
@@ -61,14 +63,24 @@ export const BuyerStory = () => {
                   <Icon name="verified_user" size="md" />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="[font:var(--type-subtitle)] text-on-surface">
+                  <h3 className="type-subtitle text-on-surface">
                     Connect with growers
                   </h3>
-                  <p className="mt-[var(--space-1)] [font:var(--type-body)] text-on-surface-variant">
+                  <p className="mt-[var(--space-1)] type-body text-on-surface-variant">
                     Choose an option that fits and reach the farmer directly.
                   </p>
                 </div>
               </div>
+            </div>
+
+            <div className="mt-[var(--space-8)]">
+              <Link
+                to="/marketplace?search=tomato"
+                className="relative inline-flex min-h-[var(--size-control-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline bg-surface px-[var(--space-5)] type-label text-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
+              >
+                <Icon name="search" size="sm" />
+                <span>Search Marketplace</span>
+              </Link>
             </div>
           </motion.div>
 
@@ -76,11 +88,15 @@ export const BuyerStory = () => {
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
+            viewport={VIEWPORT_ONCE}
             transition={
               prefersReducedMotion
                 ? { duration: 0 }
-                : { duration: 0.28, delay: 0.08, ease: [0.2, 0, 0, 1] }
+                : {
+                    duration: MOTION_DURATION.base,
+                    delay: 0.08,
+                    ease: MOTION_EASE.standard,
+                  }
             }
             className="min-[840px]:col-span-6 min-w-0"
           >

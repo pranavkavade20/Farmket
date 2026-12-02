@@ -25,7 +25,7 @@ export {
   type ChipGroupProps,
   type ChipVariant,
 } from './Chip';
-export { Icon, type IconProps, type IconName } from './Icon';
+export { Icon, type IconProps, type IconName, type IconSize } from './Icon';
 export {
   Card,
   CardHeader,
@@ -42,7 +42,7 @@ export {
   type ListItemProps,
 } from './ListItem';
 export { Input, type InputProps } from './Input';
-export { Select } from './Select';
+export { Select, type SelectProps } from './Select';
 export {
   Skeleton,
   ProductCardSkeleton,
@@ -52,7 +52,7 @@ export {
   type SkeletonProps,
   type SkeletonRounded,
 } from './Skeleton';
-export { Textarea } from './Textarea';
+export { Textarea, type TextareaProps } from './Textarea';
 export { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from './Table';
 export {
   DataTable,
@@ -92,12 +92,17 @@ export {
   type MenuItemProps,
 } from './Menu';
 export {
-  EmptyState,
-  type EmptyStateProps,
-  type EmptyStateActionConfig,
-} from './EmptyState';
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  type PopoverProps,
+  type PopoverTriggerProps,
+  type PopoverContentProps,
+} from './Popover';
+export { EmptyState, type EmptyStateProps, type EmptyStateActionConfig } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { Alert, type AlertProps } from './Alert';
+export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Switch, type SwitchProps } from './Switch';
 export {
