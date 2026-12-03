@@ -4,11 +4,12 @@ import React, {
   useContext,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils/cn';
+import { useFloatingPosition } from './floatingPosition';
 
 interface PopoverContextValue {
   open: boolean;
@@ -60,7 +61,10 @@ export const Popover: React.FC<PopoverProps> = ({
     if (!open) return;
 
     const handleMouseDown = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const inTrigger = containerRef.current?.contains(target);
+      const inContent = contentRef.current?.contains(target);
+      if (!inTrigger && !inContent) {
         setOpen(false);
       }
     };
@@ -91,7 +95,7 @@ export const Popover: React.FC<PopoverProps> = ({
 };
 
 export interface PopoverTriggerProps {
-  children: React.ReactElement<React.HTMLAttributes<HTMLElement>>;
+  children: React.ReactElement<React.HTMLAttributes<HTMLElement> & { 'data-open'?: string }>;
 }
 
 export const PopoverTrigger: React.FC<PopoverTriggerProps> = ({ children }) => {
@@ -113,6 +117,7 @@ export const PopoverTrigger: React.FC<PopoverTriggerProps> = ({ children }) => {
         'aria-haspopup': 'dialog',
         'aria-expanded': open,
         'aria-controls': open ? popoverId : undefined,
+        'data-open': open ? 'true' : undefined,
         onClick: handleClick,
       })}
     </span>
@@ -135,65 +140,17 @@ export const PopoverContent: React.FC<PopoverContentProps> = ({
 }) => {
   const { open, contentRef, popoverId, triggerRef } = usePopoverContext();
 
-  useLayoutEffect(() => {
-    const el = contentRef.current;
-    if (!open || !el) return;
-
-    const updatePosition = () => {
-      const vw = document.documentElement.clientWidth || window.innerWidth;
-      const vh = window.innerHeight || document.documentElement.clientHeight;
-      const margin = 16;
-      const gap = 8;
-
-      const resolvedWidth =
-        vw < 600
-          ? Math.max(240, vw - margin * 2)
-          : Math.max(240, Math.min(maxWidthPx, vw - margin * 2));
-
-      el.style.width = `${resolvedWidth}px`;
-      el.style.maxHeight = `${Math.max(240, vh - margin * 2)}px`;
-
-      const panelRect = el.getBoundingClientRect();
-      const triggerRect = triggerRef.current?.getBoundingClientRect();
-
-      if (!triggerRect) {
-        el.style.left = `${margin}px`;
-        el.style.top = `${margin}px`;
-        return;
-      }
-
-      const desiredLeft =
-        vw < 600
-          ? margin
-          : align === 'end'
-          ? triggerRect.right - panelRect.width
-          : triggerRect.left;
-
-      const clampedLeft = Math.max(
-        margin,
-        Math.min(desiredLeft, vw - panelRect.width - margin)
-      );
-
-      const topBelow = triggerRect.bottom + gap;
-      const topAbove = triggerRect.top - panelRect.height - gap;
-      const fitsBelow = topBelow + panelRect.height <= vh - margin;
-      const clampedTop =
-        fitsBelow || topAbove < margin
-          ? Math.max(margin, Math.min(topBelow, vh - panelRect.height - margin))
-          : topAbove;
-
-      el.style.left = `${clampedLeft}px`;
-      el.style.top = `${clampedTop}px`;
-    };
-
-    updatePosition();
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
-    return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
-    };
-  }, [open, align, maxWidthPx, contentRef, triggerRef]);
+  useFloatingPosition({
+    open,
+    triggerRef,
+    floatingRef: contentRef,
+    align,
+    placement: 'bottom',
+    gap: 8,
+    margin: 16,
+    widthMode: 'popover',
+    maxWidthPx,
+  });
 
   useEffect(() => {
     if (!open || !contentRef.current) return;
@@ -207,7 +164,7 @@ export const PopoverContent: React.FC<PopoverContentProps> = ({
 
   if (!open) return null;
 
-  return (
+  const popoverNode = (
     <div
       ref={contentRef}
       id={popoverId}
@@ -216,7 +173,7 @@ export const PopoverContent: React.FC<PopoverContentProps> = ({
       aria-label={ariaLabel}
       tabIndex={-1}
       className={cn(
-        'fixed left-4 top-0 bg-surface-container text-on-surface rounded-[var(--radius-lg)] border border-outline-variant shadow-e2 z-50 overflow-hidden flex flex-col focus:outline-none',
+        'fixed left-4 top-0 bg-surface-elevated text-on-surface rounded-[var(--radius-lg)] border border-outline-variant shadow-e2 z-50 overflow-hidden flex flex-col focus:outline-none',
         className
       )}
       {...props}
@@ -224,4 +181,10 @@ export const PopoverContent: React.FC<PopoverContentProps> = ({
       {children}
     </div>
   );
+
+  if (typeof document === 'undefined') {
+    return popoverNode;
+  }
+
+  return createPortal(popoverNode, document.body);
 };

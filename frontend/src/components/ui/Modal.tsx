@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils/cn';
 import { IconButton } from './IconButton';
 
@@ -9,7 +10,7 @@ export interface ModalProps {
   description?: React.ReactNode;
   header?: React.ReactNode;
   ariaLabel?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   footer?: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
   variant?: 'dialog' | 'sheet';
@@ -51,45 +52,46 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedElement = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
   const titleId = useId();
   const descriptionId = useId();
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      // Only handle keyboard navigation when this overlay is the topmost active dialog
-      const openSurfaces = document.querySelectorAll<HTMLElement>('[data-modal-surface="true"]');
-      if (
-        openSurfaces.length > 0 &&
-        openSurfaces[openSurfaces.length - 1] !== modalRef.current
-      ) {
-        return;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    const openSurfaces = document.querySelectorAll<HTMLElement>('[data-modal-surface="true"]');
+    if (
+      openSurfaces.length > 0 &&
+      openSurfaces[openSurfaces.length - 1] !== modalRef.current
+    ) {
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      onCloseRef.current();
+      return;
+    }
+
+    if (e.key === 'Tab' && modalRef.current) {
+      const focusableElements = modalRef.current.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), [href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusableElements.length === 0) return;
+
+      const firstElement = focusableElements[0];
+      const lastElement = focusableElements[focusableElements.length - 1];
+
+      if (e.shiftKey && document.activeElement === firstElement) {
+        lastElement.focus();
+        e.preventDefault();
+      } else if (!e.shiftKey && document.activeElement === lastElement) {
+        firstElement.focus();
+        e.preventDefault();
       }
-
-      if (e.key === 'Escape') {
-        onClose();
-        return;
-      }
-
-      if (e.key === 'Tab' && modalRef.current) {
-        const focusableElements = modalRef.current.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), [href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusableElements.length === 0) return;
-
-        const firstElement = focusableElements[0];
-        const lastElement = focusableElements[focusableElements.length - 1];
-
-        if (e.shiftKey && document.activeElement === firstElement) {
-          lastElement.focus();
-          e.preventDefault();
-        } else if (!e.shiftKey && document.activeElement === lastElement) {
-          firstElement.focus();
-          e.preventDefault();
-        }
-      }
-    },
-    [onClose]
-  );
+    }
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -116,7 +118,7 @@ export const Modal: React.FC<ModalProps> = ({
       } else {
         modalRef.current.focus();
       }
-    }, 30);
+    }, 20);
 
     return () => {
       window.clearTimeout(timer);
@@ -133,15 +135,13 @@ export const Modal: React.FC<ModalProps> = ({
   const isSheet = variant === 'sheet';
   const isRightDrawer = isSheet && side === 'right';
 
-  return (
+  const modalNode = (
     <div
       className={cn(
         'fixed inset-0 z-50 flex',
         isRightDrawer
           ? 'items-end justify-end p-0 min-[600px]:items-stretch'
-          : isSheet
-          ? 'items-end justify-center p-0 min-[600px]:items-center min-[600px]:p-6'
-          : 'items-end justify-center min-[600px]:items-center p-0 min-[600px]:p-6'
+          : 'items-end justify-center p-0 min-[600px]:items-center min-[600px]:p-6'
       )}
       role="dialog"
       aria-modal="true"
@@ -162,7 +162,7 @@ export const Modal: React.FC<ModalProps> = ({
         tabIndex={-1}
         data-modal-surface="true"
         className={cn(
-          'relative z-10 w-full bg-surface-container text-on-surface border border-outline-variant shadow-e3 overflow-hidden flex flex-col focus:outline-none',
+          'relative z-10 w-full bg-surface-elevated text-on-surface border border-outline-variant shadow-e3 overflow-hidden flex flex-col focus:outline-none',
           isRightDrawer
             ? 'max-h-[90dvh] rounded-t-[var(--radius-sheet)] min-[600px]:max-h-dvh min-[600px]:h-full min-[600px]:rounded-l-[var(--radius-dialog)] min-[600px]:rounded-r-none min-[600px]:border-y-0 min-[600px]:border-r-0'
             : 'max-h-[90dvh] rounded-t-[var(--radius-sheet)] min-[600px]:rounded-[var(--radius-dialog)]',
@@ -171,15 +171,10 @@ export const Modal: React.FC<ModalProps> = ({
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Bottom Sheet Drag Handle (<600px or bottom sheet) */}
+        {/* Mobile Bottom Sheet Drag Handle (<600px only) */}
         <div
           aria-hidden="true"
-          className={cn(
-            'w-8 h-1 rounded-full bg-[color-mix(in_srgb,var(--color-on-surface-variant)_40%,transparent)] mx-auto mt-[var(--space-4)] shrink-0',
-            isRightDrawer
-              ? 'min-[600px]:hidden'
-              : !isSheet && 'min-[600px]:hidden'
-          )}
+          className="w-8 h-1 rounded-full bg-[color-mix(in_srgb,var(--color-on-surface-variant)_36%,transparent)] mx-auto mt-[var(--space-3)] shrink-0 min-[600px]:hidden"
         />
 
         {/* Header */}
@@ -215,25 +210,28 @@ export const Modal: React.FC<ModalProps> = ({
             {showCloseButton && (
               <IconButton
                 icon="close"
+                size="sm"
                 label="Close dialog"
                 onClick={onClose}
                 data-modal-close="true"
-                className="-mr-2 -mt-1 shrink-0"
+                className="-mr-1.5 -mt-0.5 shrink-0"
               />
             )}
           </div>
         )}
 
         {/* Content Body */}
-        <div
-          data-modal-body="true"
-          className={cn(
-            'px-[var(--space-6)] py-[var(--space-3)] overflow-y-auto custom-scrollbar flex-1 min-h-0',
-            bodyClassName
-          )}
-        >
-          {children}
-        </div>
+        {children !== undefined && children !== null && children !== false && (
+          <div
+            data-modal-body="true"
+            className={cn(
+              'px-[var(--space-6)] py-[var(--space-3)] overflow-y-auto custom-scrollbar flex-1 min-h-0',
+              bodyClassName
+            )}
+          >
+            {children}
+          </div>
+        )}
 
         {/* Footer Actions */}
         {footer && (
@@ -250,6 +248,12 @@ export const Modal: React.FC<ModalProps> = ({
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') {
+    return modalNode;
+  }
+
+  return createPortal(modalNode, document.body);
 };
 
 export type SheetProps = Omit<ModalProps, 'variant'>;
@@ -276,7 +280,7 @@ export const ModalTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({
   ...props
 }) => (
   <h2
-    className={cn('type-headline text-on-surface', className)}
+    className={cn('type-headline text-on-surface m-0', className)}
     {...props}
   />
 );
@@ -286,7 +290,7 @@ export const ModalDescription: React.FC<React.HTMLAttributes<HTMLParagraphElemen
   ...props
 }) => (
   <p
-    className={cn('type-body text-on-surface-variant', className)}
+    className={cn('type-body text-on-surface-variant m-0', className)}
     {...props}
   />
 );

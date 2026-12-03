@@ -12,20 +12,10 @@ export interface ErrorStateProps {
   onRetry?: () => void;
   retrying?: boolean;
   action?: React.ReactNode;
+  bordered?: boolean;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }
-
-const RetryIcon: React.FC = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-    className="w-[var(--size-icon-sm)] h-[var(--size-icon-sm)] shrink-0"
-  >
-    <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
-  </svg>
-);
 
 export const ErrorState: React.FC<ErrorStateProps> = ({
   title = "Couldn't load content",
@@ -36,6 +26,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   onRetry,
   retrying = false,
   action,
+  bordered = true,
   className,
   size = 'md',
 }) => {
@@ -45,14 +36,22 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
     lg: 'py-[var(--space-16)] px-[var(--space-6)]',
   };
 
+  const iconSizes = {
+    sm: 'w-8 h-8 mb-[var(--space-3)]',
+    md: 'w-10 h-10 mb-[var(--space-4)]',
+    lg: 'w-12 h-12 mb-[var(--space-4)]',
+  };
+
   const resolvedIcon =
-    icon === undefined ? <Icon name="error" className="w-12 h-12" /> : icon;
+    icon === undefined ? <Icon name="error" className="w-full h-full" /> : icon;
 
   return (
     <div
       role="alert"
       className={cn(
-        'w-full flex flex-col items-center justify-center text-center rounded-[var(--radius-card)] bg-surface border border-outline-variant min-w-0',
+        'w-full flex flex-col items-center justify-center text-center min-w-0',
+        bordered &&
+          'rounded-[var(--radius-card)] bg-surface border border-outline-variant [[data-card]_&]:border-0 [[data-card]_&]:bg-transparent',
         padClasses[size],
         className
       )}
@@ -61,16 +60,17 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         <div
           aria-hidden="true"
           className={cn(
-            'w-12 h-12 flex items-center justify-center mb-[var(--space-4)] shrink-0 [&>svg]:size-full',
+            'flex items-center justify-center shrink-0 [&>svg]:size-full',
+            iconSizes[size],
             tone === 'error' ? 'text-error' : 'text-on-surface-variant'
           )}
         >
           {resolvedIcon}
         </div>
       )}
-      <h3 className="type-title text-on-surface m-0 max-w-md">
+      <p className="type-title text-on-surface m-0 max-w-md">
         {title}
-      </h3>
+      </p>
       {description && (
         <p className="type-body text-on-surface-variant max-w-md mt-[var(--space-2)] m-0">
           {description}
@@ -83,7 +83,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
               variant="primary"
               onClick={onRetry}
               isLoading={retrying}
-              leftIcon={<RetryIcon />}
+              leftIcon={<Icon name="refresh" size="sm" />}
             >
               {retryLabel}
             </Button>

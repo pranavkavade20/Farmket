@@ -128,10 +128,23 @@
     color: var(--color-on-primary-container);
   }
 
-  /* Native select option & autofill token consistency */
+  /* Native select option, search cancel & autofill token consistency */
   select option {
     background-color: var(--color-surface);
     color: var(--color-on-surface);
+  }
+
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
 
   input:-webkit-autofill,

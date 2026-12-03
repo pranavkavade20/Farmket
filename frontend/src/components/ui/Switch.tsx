@@ -12,6 +12,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
   ({ checked = false, onChange, label, description, disabled = false, className, id, type = 'button', ...props }, ref) => {
     const generatedId = useId();
     const switchId = id ?? generatedId;
+    const hasText = Boolean(label || description);
 
     const handleClick = () => {
       if (!disabled) {
@@ -20,8 +21,15 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
     };
 
     return (
-      <div className={cn('flex items-center justify-between gap-[var(--space-4)] text-left', className)}>
-        {(label || description) && (
+      <div
+        className={cn(
+          hasText
+            ? 'flex items-center justify-between gap-[var(--space-4)] text-left'
+            : 'inline-flex items-center',
+          className
+        )}
+      >
+        {hasText && (
           <label
             htmlFor={switchId}
             className={cn(
@@ -65,7 +73,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           disabled={disabled}
           onClick={handleClick}
           className={cn(
-            'group relative inline-flex items-center shrink-0 h-8 w-[52px] rounded-full border-2 transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus-ring touch-target',
+            'group relative inline-flex items-center shrink-0 h-8 w-[52px] rounded-full border-2 transition-[background-color,border-color] duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus-ring touch-target',
             disabled ? 'cursor-not-allowed' : 'cursor-pointer',
             disabled
               ? checked
@@ -81,7 +89,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           <span
             aria-hidden="true"
             className={cn(
-              'pointer-events-none inline-block rounded-full transition-all duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
+              'pointer-events-none inline-block rounded-full transition-[transform,width,height,background-color] duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
               checked ? 'h-6 w-6 translate-x-[22px]' : 'h-4 w-4 translate-x-[6px]',
               disabled
                 ? checked

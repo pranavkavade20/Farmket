@@ -1,6 +1,8 @@
-import React, { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils/cn';
 import { Icon, type IconName } from './Icon';
+import { useFloatingPosition } from './floatingPosition';
 
 interface MenuContextValue {
   open: boolean;
@@ -47,7 +49,10 @@ export const Menu: React.FC<MenuProps> = ({ open: controlledOpen, onOpenChange, 
     if (!open) return;
 
     const handleMouseDown = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const inTrigger = containerRef.current?.contains(target);
+      const inMenu = menuRef.current?.contains(target);
+      if (!inTrigger && !inMenu) {
         setOpen(false);
       }
     };
@@ -77,7 +82,7 @@ export const Menu: React.FC<MenuProps> = ({ open: controlledOpen, onOpenChange, 
 };
 
 export interface MenuTriggerProps extends React.HTMLAttributes<HTMLElement> {
-  children: React.ReactElement<React.HTMLAttributes<HTMLElement>>;
+  children: React.ReactElement<React.HTMLAttributes<HTMLElement> & { 'data-open'?: string }>;
 }
 
 export const MenuTrigger: React.FC<MenuTriggerProps> = ({ children }) => {
@@ -99,6 +104,7 @@ export const MenuTrigger: React.FC<MenuTriggerProps> = ({ children }) => {
         'aria-haspopup': 'menu',
         'aria-expanded': open,
         'aria-controls': open ? menuId : undefined,
+        'data-open': open ? 'true' : undefined,
         onClick: handleClick,
       })}
     </span>
@@ -117,53 +123,17 @@ export const MenuContent: React.FC<MenuContentProps> = ({
 }) => {
   const { open, menuRef, menuId, triggerRef } = useMenuContext();
 
-  useLayoutEffect(() => {
-    const el = menuRef.current;
-    if (!open || !el) return;
-
-    const updatePosition = () => {
-      const vw = document.documentElement.clientWidth || window.innerWidth;
-      const vh = window.innerHeight || document.documentElement.clientHeight;
-      const margin = 16;
-      const gap = 8;
-      const maxWidth = Math.max(160, Math.min(280, vw - margin * 2));
-      el.style.maxWidth = `${maxWidth}px`;
-
-      const menuRect = el.getBoundingClientRect();
-      const triggerRect = triggerRef.current?.getBoundingClientRect();
-      if (!triggerRect) {
-        el.style.left = `${margin}px`;
-        el.style.top = `${margin}px`;
-        return;
-      }
-
-      const desiredLeft =
-        align === 'end' ? triggerRect.right - menuRect.width : triggerRect.left;
-      const clampedLeft = Math.max(
-        margin,
-        Math.min(desiredLeft, vw - menuRect.width - margin)
-      );
-
-      const topBelow = triggerRect.bottom + gap;
-      const topAbove = triggerRect.top - menuRect.height - gap;
-      const fitsBelow = topBelow + menuRect.height <= vh - margin;
-      const clampedTop =
-        fitsBelow || topAbove < margin
-          ? Math.max(margin, Math.min(topBelow, vh - menuRect.height - margin))
-          : topAbove;
-
-      el.style.left = `${clampedLeft}px`;
-      el.style.top = `${clampedTop}px`;
-    };
-
-    updatePosition();
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
-    return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
-    };
-  }, [open, align, menuRef, triggerRef]);
+  useFloatingPosition({
+    open,
+    triggerRef,
+    floatingRef: menuRef,
+    align,
+    placement: 'bottom',
+    gap: 8,
+    margin: 16,
+    widthMode: 'auto',
+    maxWidthPx: 280,
+  });
 
   useEffect(() => {
     if (!open || !menuRef.current) return;
@@ -198,7 +168,7 @@ export const MenuContent: React.FC<MenuContentProps> = ({
     }
   };
 
-  return (
+  const menuNode = (
     <div
       ref={menuRef}
       id={menuId}
@@ -206,7 +176,7 @@ export const MenuContent: React.FC<MenuContentProps> = ({
       aria-orientation="vertical"
       onKeyDown={handleKeyDown}
       className={cn(
-        'fixed left-4 top-0 min-w-[200px] max-w-[min(280px,calc(100dvw-2rem))] py-[var(--space-2)] bg-surface-container text-on-surface rounded-[var(--radius-card)] border border-outline-variant shadow-e2 z-50 focus:outline-none',
+        'fixed left-4 top-0 min-w-[200px] max-w-[min(280px,calc(100dvw-2rem))] py-[var(--space-2)] bg-surface-elevated text-on-surface rounded-[var(--radius-card)] border border-outline-variant shadow-e2 z-50 focus:outline-none',
         className
       )}
       {...props}
@@ -214,6 +184,12 @@ export const MenuContent: React.FC<MenuContentProps> = ({
       {children}
     </div>
   );
+
+  if (typeof document === 'undefined') {
+    return menuNode;
+  }
+
+  return createPortal(menuNode, document.body);
 };
 
 export interface MenuItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -263,7 +239,7 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
         onClick={handleClick}
         style={style}
         className={cn(
-          'w-full flex items-center gap-[var(--space-3)] min-h-[var(--size-search-h)] px-[var(--space-4)] text-left type-label transition-standard state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:opacity-[var(--state-disabled)]',
+          'w-full flex items-center gap-[var(--space-3)] min-h-[var(--size-control-h)] px-[var(--space-4)] py-[var(--space-2)] text-left type-label transition-standard state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:opacity-[var(--state-disabled)]',
           selected
             ? 'bg-secondary-container text-on-secondary-container'
             : destructive

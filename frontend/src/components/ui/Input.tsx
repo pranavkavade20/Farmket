@@ -44,6 +44,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const errorId = hasError ? `${inputId}-error` : undefined;
     const helperId = !hasError && helperText ? `${inputId}-helper` : undefined;
     const describedBy = errorId ?? helperId;
+    const isCompact = inputSize === 'sm';
 
     const sizeClasses: Record<NonNullable<InputProps['inputSize']>, string> = {
       sm: 'h-[var(--size-control-h)] px-[var(--space-3)] type-body',
@@ -79,7 +80,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           {effectiveLeftElement && (
             <div
               className={cn(
-                'pointer-events-none absolute left-[var(--space-4)] flex items-center justify-center transition-standard [&_svg]:w-[var(--size-icon-sm)] [&_svg]:h-[var(--size-icon-sm)]',
+                'pointer-events-none absolute flex items-center justify-center transition-standard [&_svg]:w-[var(--size-icon-sm)] [&_svg]:h-[var(--size-icon-sm)]',
+                isCompact ? 'left-[var(--space-3)]' : 'left-[var(--space-4)]',
                 disabled
                   ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                   : hasError
@@ -102,7 +104,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             style={style}
             className={cn(
               'block w-full rounded-[var(--radius-input)] border bg-surface text-on-surface placeholder:text-on-surface-variant',
-              'transition-standard focus:outline-none focus:ring-1',
+              'transition-standard focus:outline-none focus-visible:outline-none focus:ring-1',
               'disabled:cursor-not-allowed disabled:bg-transparent disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:placeholder:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
               sizeClasses[inputSize],
               hasError
@@ -110,20 +112,23 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 : isSuccess
                 ? 'border-success focus:border-success focus:ring-success'
                 : 'border-outline hover:border-on-surface focus:border-primary focus:ring-primary',
-              effectiveLeftElement && 'pl-11',
-              hasTrailing && 'pr-12',
+              effectiveLeftElement && (isCompact ? 'pl-10' : 'pl-11'),
+              hasTrailing && (isCompact ? 'pr-11' : 'pr-12'),
               className
             )}
             {...props}
           />
 
           {isPasswordType && showPasswordToggle && (
-            <div className="absolute right-2 flex items-center justify-center">
+            <div className={cn('absolute flex items-center justify-center', isCompact ? 'right-1' : 'right-2')}>
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]"
+                className={cn(
+                  'relative rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
+                  isCompact ? 'h-8 w-8' : 'h-[var(--size-control-h)] w-[var(--size-control-h)]'
+                )}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 <Icon name={showPassword ? 'visibility_off' : 'visibility'} size="sm" />
@@ -132,14 +137,17 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
 
           {rightElement && !isPasswordType && (
-            <div className="absolute right-3 flex items-center justify-center">
+            <div className={cn('absolute flex items-center justify-center', isCompact ? 'right-2' : 'right-3')}>
               {rightElement}
             </div>
           )}
 
           {showStatusTrailing && hasError && (
             <div
-              className="pointer-events-none absolute right-[var(--space-4)] flex items-center justify-center text-error"
+              className={cn(
+                'pointer-events-none absolute flex items-center justify-center text-error',
+                isCompact ? 'right-[var(--space-3)]' : 'right-[var(--space-4)]'
+              )}
               aria-hidden="true"
             >
               <Icon name="error" size="sm" />
@@ -148,7 +156,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
           {showStatusTrailing && isSuccess && !hasError && (
             <div
-              className="pointer-events-none absolute right-[var(--space-4)] flex items-center justify-center text-success"
+              className={cn(
+                'pointer-events-none absolute flex items-center justify-center text-success',
+                isCompact ? 'right-[var(--space-3)]' : 'right-[var(--space-4)]'
+              )}
               aria-hidden="true"
             >
               <Icon name="check_circle" size="sm" />
@@ -160,7 +171,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-[var(--space-1)] px-[var(--space-4)] type-caption text-error"
+            className="flex items-center gap-[var(--space-1)] type-caption text-error m-0"
           >
             <Icon name="error" size="sm" className="shrink-0" />
             <span>{error}</span>
@@ -170,7 +181,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {!hasError && helperText && (
           <p
             id={helperId}
-            className="px-[var(--space-4)] type-caption text-on-surface-variant"
+            className="type-caption text-on-surface-variant m-0"
           >
             {helperText}
           </p>

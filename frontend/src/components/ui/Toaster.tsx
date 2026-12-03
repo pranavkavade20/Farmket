@@ -77,9 +77,10 @@ export const Snackbar: React.FC<SnackbarProps> = ({
         {onClose && (
           <IconButton
             icon="close"
+            size="sm"
             label="Dismiss notification"
             onClick={onClose}
-            className="text-inverse-on-surface -mr-2"
+            className="text-inverse-on-surface opacity-85 hover:opacity-100 -mr-1.5"
           />
         )}
       </div>

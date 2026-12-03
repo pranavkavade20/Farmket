@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils/cn';
 /**
  * Canonical design-system button variants:
  * `primary`, `tonal`, `outline`, `ghost`, `danger`, `success`, `link`.
- * Legacy aliases (`filled`, `brand`, `secondary`, `outlined`, `text`, `neutral`) remain supported temporarily for backward compatibility.
+ * Legacy aliases (`filled`, `brand`, `secondary`, `outlined`, `text`, `neutral`) remain supported for backward compatibility.
  */
 export type ButtonVariant =
   | 'primary'
@@ -111,20 +111,20 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
       sm: cn(
-        'min-h-[var(--size-control-h)] min-w-[64px] gap-[var(--space-2)]',
-        isTextButton ? 'px-[var(--space-3)]' : 'px-[var(--space-4)]'
+        'min-h-[var(--size-control-sm-h)] gap-[var(--space-1-5)] type-label-medium',
+        isTextButton ? 'px-[var(--space-3)]' : 'px-[var(--space-3)]'
       ),
       md: cn(
-        'min-h-[var(--size-control-h)] min-w-[64px] gap-[var(--space-2)]',
-        isTextButton ? 'px-[var(--space-3)]' : 'px-[var(--space-6)]'
+        'min-h-[var(--size-control-h)] gap-[var(--space-2)]',
+        isTextButton ? 'px-[var(--space-3)]' : 'px-[var(--space-5)]'
       ),
       lg: cn(
-        'min-h-[var(--size-search-h)] min-w-[64px] gap-[var(--space-2)]',
+        'min-h-[var(--size-search-h)] gap-[var(--space-2)]',
         isTextButton ? 'px-[var(--space-4)]' : 'px-[var(--space-6)]'
       ),
       xl: cn(
-        'min-h-[var(--size-search-h)] min-w-[64px] gap-[var(--space-2)]',
-        isTextButton ? 'px-[var(--space-4)]' : 'px-[var(--space-8)]'
+        'min-h-[var(--size-field-h)] gap-[var(--space-2)]',
+        isTextButton ? 'px-[var(--space-5)]' : 'px-[var(--space-8)]'
       ),
       icon: 'h-[var(--size-control-h)] w-[var(--size-control-h)] min-w-[var(--size-control-h)] p-0 rounded-full',
     };

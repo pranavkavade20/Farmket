@@ -34,17 +34,27 @@ const TableBody = React.forwardRef<
 ));
 TableBody.displayName = 'TableBody';
 
-const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTMLTableRowElement>>(
-  ({ className, ...props }, ref) => (
-    <tr
-      ref={ref}
-      className={cn(
-        'border-b border-outline-variant transition-colors duration-[var(--motion-fast)] [transition-timing-function:var(--ease-standard)] hover:bg-state-hover data-[state=selected]:bg-secondary-container data-[state=selected]:text-on-secondary-container',
-        className
-      )}
-      {...props}
-    />
-  )
+export interface TableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
+  interactive?: boolean;
+}
+
+const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(
+  ({ className, interactive, onClick, ...props }, ref) => {
+    const isInteractive = interactive ?? Boolean(onClick);
+    return (
+      <tr
+        ref={ref}
+        onClick={onClick}
+        className={cn(
+          'border-b border-outline-variant data-[state=selected]:bg-secondary-container data-[state=selected]:text-on-secondary-container',
+          isInteractive &&
+            'transition-colors duration-[var(--motion-fast)] [transition-timing-function:var(--ease-standard)] hover:bg-state-hover cursor-pointer',
+          className
+        )}
+        {...props}
+      />
+    );
+  }
 );
 TableRow.displayName = 'TableRow';
 

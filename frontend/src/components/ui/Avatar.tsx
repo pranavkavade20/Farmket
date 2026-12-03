@@ -10,7 +10,7 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
-  ({ src, alt = 'Avatar', fallback, size = 'md', ring = 'none', className, ...props }, ref) => {
+  ({ src, alt = '', fallback, size = 'md', ring = 'none', className, ...props }, ref) => {
     const [failedSrc, setFailedSrc] = useState<string | null>(null);
     const imageError = Boolean(src && failedSrc === src);
 
@@ -32,9 +32,11 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
 
     const ringStyles: Record<NonNullable<AvatarProps['ring']>, string> = {
       none: '',
-      unseen: 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_5px_var(--color-primary)]',
-      seen: 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-outline-variant)]',
+      unseen: 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-primary)]',
+      seen: 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_3px_var(--color-outline-variant)]',
     };
+
+    const initial = fallback || (alt ? alt.trim().charAt(0) : '') || '?';
 
     return (
       <div
@@ -50,7 +52,7 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
         {src && !imageError ? (
           <img
             src={src}
-            alt={alt}
+            alt={alt || 'Avatar'}
             className="aspect-square h-full w-full object-cover"
             onError={() => setFailedSrc(src ?? null)}
           />
@@ -58,7 +60,7 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
           <span
             className={cn(typeClass[size], 'font-medium uppercase select-none leading-none')}
           >
-            {fallback || alt?.charAt(0) || '?'}
+            {initial}
           </span>
         )}
       </div>

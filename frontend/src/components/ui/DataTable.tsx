@@ -48,17 +48,6 @@ export interface DataTableProps<T> {
   className?: string;
 }
 
-const UnsortedIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-    className={cn('w-[var(--size-icon-sm)] h-[var(--size-icon-sm)] shrink-0', className)}
-  >
-    <path d="M12 5.83 15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z" />
-  </svg>
-);
-
 export function DataTable<T extends Record<string, unknown> | { id?: string | number }>({
   columns,
   data,
@@ -76,7 +65,6 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
   className,
 }: DataTableProps<T>) {
   const mobileRowRenderer = renderMobileCard ?? renderMobileRow;
-  // Internal sort state fallback
   const [internalSortKey, setInternalSortKey] = useState<string | null>(null);
   const [internalSortDir, setInternalSortDir] = useState<'asc' | 'desc'>('asc');
 
@@ -97,7 +85,6 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
     }
   };
 
-  // Client-side sort fallback if unhandled externally
   const sortedData = useMemo(() => {
     if (onSort || !activeSortKey) return data;
     return [...data].sort((a, b) => {
@@ -206,7 +193,6 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
           )}
         >
           <table className="w-full text-left border-collapse type-body text-on-surface">
-            {/* Header */}
             <thead>
               <tr className="border-b border-outline-variant bg-surface-container">
                 {columns.map((col) => {
@@ -256,7 +242,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                                 )}
                               />
                             ) : (
-                              <UnsortedIcon className="text-on-surface-variant" />
+                              <Icon name="swap_vert" size="sm" className="text-on-surface-variant opacity-70" />
                             )}
                           </span>
                         </button>
@@ -271,7 +257,6 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
               </tr>
             </thead>
 
-            {/* Body */}
             {(isLoading || sortedData.length > 0) && (
               <tbody className="divide-y divide-outline-variant">
                 {isLoading ? (
@@ -293,10 +278,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                           : undefined
                       }
                       className={cn(
-                        'transition-standard',
-                        onRowClick
-                          ? 'focus-ring cursor-pointer hover:bg-state-hover active:bg-state-active'
-                          : 'hover:bg-state-hover'
+                        onRowClick && 'transition-standard focus-ring cursor-pointer hover:bg-state-hover active:bg-state-active'
                       )}
                     >
                       {columns.map((col) => {
@@ -332,18 +314,18 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
           {isEmpty && (
             <div className="p-[var(--space-2)] min-[600px]:p-[var(--space-4)]">
               <EmptyState
+                bordered={false}
                 icon={emptyState?.icon}
                 title={emptyState?.title || 'No data found'}
                 description={emptyState?.description || 'There are no records to display at this time.'}
                 action={emptyState?.action}
                 size="sm"
-                className="border-0"
               />
             </div>
           )}
         </div>
 
-        {/* Pagination Footer (visible on both mobile and desktop) */}
+        {/* Pagination Footer */}
         {pagination && pagination.totalPages > 1 && (
           <div
             className={cn(

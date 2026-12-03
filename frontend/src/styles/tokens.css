@@ -329,12 +329,7 @@
   color-scheme: dark;
 }
 
-/* Global Focus Ring & Reduced Motion */
-:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
-
+/* Global Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

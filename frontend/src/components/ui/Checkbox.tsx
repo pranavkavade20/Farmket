@@ -86,7 +86,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               aria-hidden="true"
               className={cn(
                 'relative h-[18px] w-[18px] rounded-[calc(var(--radius-xs)/2)] border-2 grid place-items-center transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
-                'peer-focus-visible:outline-[var(--focus-ring)] peer-focus-visible:outline-offset-[var(--focus-offset)]',
+                'peer-focus-visible:outline-2 peer-focus-visible:outline-solid peer-focus-visible:outline-primary peer-focus-visible:outline-offset-2',
                 disabled
                   ? isActive
                     ? 'bg-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] border-transparent text-surface'
@@ -103,9 +103,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               {indeterminate ? (
                 <span className="w-2.5 h-0.5 rounded-full bg-current" />
               ) : checked ? (
-                <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5" aria-hidden="true">
-                  <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
-                </svg>
+                <Icon name="check" size="xs" />
               ) : null}
             </span>
           </span>
@@ -144,7 +142,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-[var(--space-1)] ml-9 type-caption text-error"
+            className="flex items-center gap-[var(--space-1)] ml-9 type-caption text-error m-0"
           >
             <Icon name="error" size="sm" className="shrink-0" />
             <span>{error}</span>

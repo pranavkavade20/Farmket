@@ -17,13 +17,14 @@ export interface EmptyStateProps {
   description?: string;
   action?: React.ReactNode | EmptyStateActionConfig;
   secondaryAction?: React.ReactNode | EmptyStateActionConfig;
+  bordered?: boolean;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }
 
 function renderAction(
   action?: React.ReactNode | EmptyStateActionConfig,
-  defaultVariant: ButtonVariant = 'filled'
+  defaultVariant: ButtonVariant = 'primary'
 ) {
   if (!action) return null;
   if (React.isValidElement(action)) return action;
@@ -49,6 +50,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   description,
   action,
   secondaryAction,
+  bordered = true,
   className,
   size = 'md',
 }) => {
@@ -58,6 +60,12 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     lg: 'py-[var(--space-16)] px-[var(--space-6)]',
   };
 
+  const iconSizes = {
+    sm: 'w-8 h-8 mb-[var(--space-3)]',
+    md: 'w-10 h-10 mb-[var(--space-4)]',
+    lg: 'w-12 h-12 mb-[var(--space-4)]',
+  };
+
   const iconVariantClasses = {
     neutral: 'text-on-surface-variant',
     brand: 'text-primary',
@@ -65,17 +73,18 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     danger: 'text-error',
   };
 
-  const renderedAction = renderAction(action, 'filled');
-  const renderedSecondaryAction = renderAction(secondaryAction, 'outlined');
+  const renderedAction = renderAction(action, 'primary');
+  const renderedSecondaryAction = renderAction(secondaryAction, 'outline');
 
   const resolvedIcon =
-    icon === undefined ? <Icon name="inventory_2" className="w-12 h-12" /> : icon;
+    icon === undefined ? <Icon name="inventory_2" className="w-full h-full" /> : icon;
 
   return (
     <div
-      role="status"
       className={cn(
-        'w-full flex flex-col items-center justify-center text-center rounded-[var(--radius-card)] bg-surface border border-outline-variant min-w-0',
+        'w-full flex flex-col items-center justify-center text-center min-w-0',
+        bordered &&
+          'rounded-[var(--radius-card)] bg-surface border border-outline-variant [[data-card]_&]:border-0 [[data-card]_&]:bg-transparent',
         padClasses[size],
         className
       )}
@@ -84,16 +93,17 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         <div
           aria-hidden="true"
           className={cn(
-            'w-12 h-12 flex items-center justify-center mb-[var(--space-4)] shrink-0 [&>svg]:size-full',
+            'flex items-center justify-center shrink-0 [&>svg]:size-full',
+            iconSizes[size],
             iconVariantClasses[iconVariant]
           )}
         >
           {resolvedIcon}
         </div>
       )}
-      <h3 className="type-title text-on-surface m-0 max-w-md">
+      <p className="type-title text-on-surface m-0 max-w-md">
         {title}
-      </h3>
+      </p>
       {description && (
         <p className="type-body text-on-surface-variant max-w-md mt-[var(--space-2)] m-0">
           {description}

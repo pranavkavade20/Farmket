@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
+import { Button } from './Button';
 import { IconButton } from './IconButton';
 import { Tooltip } from './Tooltip';
 
@@ -21,8 +22,15 @@ export interface CalendarProps {
 export function Calendar({ events = [], className, onEventClick }: CalendarProps) {
   const [currentDate, setCurrentDate] = React.useState(new Date());
 
+  const today = new Date();
+  const isCurrentMonth =
+    today.getFullYear() === currentDate.getFullYear() &&
+    today.getMonth() === currentDate.getMonth();
+
   const daysInMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0).getDate();
   const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).getDay();
+  const totalCells = firstDayOfMonth + daysInMonth;
+  const totalRows = Math.ceil(totalCells / 7);
 
   const prevMonth = () => {
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
@@ -30,6 +38,10 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
 
   const nextMonth = () => {
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+  };
+
+  const goToToday = () => {
+    setCurrentDate(new Date(today.getFullYear(), today.getMonth(), 1));
   };
 
   const monthName = currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
@@ -52,13 +64,18 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
   return (
     <div
       className={cn(
-        'w-full min-w-0 bg-surface border border-outline-variant rounded-[var(--radius-card)]',
+        'w-full min-w-0 bg-surface border border-outline-variant rounded-[var(--radius-card)] overflow-hidden',
         className
       )}
     >
-      <div className="flex items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] min-[600px]:px-[var(--space-6)] py-[var(--space-3)] border-b border-outline-variant rounded-t-[var(--radius-card)]">
+      <div className="flex items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] min-[600px]:px-[var(--space-6)] py-[var(--space-3)] border-b border-outline-variant">
         <h2 className="type-title text-on-surface m-0 truncate">{monthName}</h2>
         <div className="flex items-center gap-[var(--space-1)] shrink-0">
+          {!isCurrentMonth && (
+            <Button variant="ghost" size="sm" onClick={goToToday}>
+              Today
+            </Button>
+          )}
           <IconButton
             icon="chevron_left"
             label="Previous month"
@@ -96,70 +113,71 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
           <div
             key={`blank-${blank}`}
             aria-hidden="true"
-            className="min-w-0 p-[var(--space-1)] min-[600px]:p-[var(--space-2)] border-r border-b border-outline-variant bg-surface-container"
+            className="min-w-0 p-[var(--space-1)] min-[600px]:p-[var(--space-2)] border-r border-b border-outline-variant bg-surface-container/60"
           />
         ))}
         {days.map((day, idx) => {
           const dayEvents = getEventsForDay(day);
           const isToday =
-            new Date().toDateString() ===
+            today.toDateString() ===
             new Date(currentDate.getFullYear(), currentDate.getMonth(), day).toDateString();
-          const colIdx = (idx + firstDayOfMonth) % 7;
+          const cellIndex = idx + firstDayOfMonth;
+          const colIdx = cellIndex % 7;
+          const rowIdx = Math.floor(cellIndex / 7);
           const isLastInRow = colIdx === 6;
-          const tooltipEdgeClass =
-            colIdx <= 1
-              ? 'left-0 translate-x-0'
-              : colIdx >= 5
-              ? 'left-auto right-0 translate-x-0'
-              : undefined;
+          const isLastRow = rowIdx === totalRows - 1;
 
           return (
             <div
               key={day}
               aria-current={isToday ? 'date' : undefined}
               className={cn(
-                'min-w-0 p-[var(--space-1)] min-[600px]:p-[var(--space-2)] border-r border-b border-outline-variant transition-colors duration-[var(--motion-fast)] hover:bg-state-hover',
-                isLastInRow && 'border-r-0'
+                'min-w-0 p-[var(--space-1)] min-[600px]:p-[var(--space-2)] border-r border-b border-outline-variant',
+                isLastInRow && 'border-r-0',
+                isLastRow && 'border-b-0'
               )}
             >
               <div
                 className={cn(
-                  'w-7 h-7 flex items-center justify-center rounded-full type-caption font-medium mb-[var(--space-1)]',
+                  'w-7 h-7 flex items-center justify-center rounded-full type-caption font-medium mb-[var(--space-1)] tabular-nums',
                   isToday ? 'bg-primary text-on-primary' : 'text-on-surface-variant'
                 )}
               >
                 {day}
               </div>
               <div className="flex flex-col gap-[var(--space-1)] min-w-0">
-                {dayEvents.map((event) => (
-                  <Tooltip
-                    key={event.id}
-                    className={tooltipEdgeClass}
-                    content={
-                      <div className="text-left">
-                        <div className="font-medium text-inverse-on-surface">{event.title}</div>
-                        {event.description && (
-                          <div className="mt-[var(--space-1)] text-inverse-on-surface opacity-90">
-                            {event.description}
-                          </div>
-                        )}
-                      </div>
-                    }
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onEventClick?.(event)}
-                      className={cn(
-                        'state focus-ring w-full min-w-0 px-[var(--space-1)] min-[600px]:px-[var(--space-2)] py-[var(--space-1)] type-caption font-medium truncate rounded-[var(--radius-xs)] cursor-pointer text-left',
-                        event.color
-                          ? cn('text-on-primary', event.color)
-                          : 'bg-primary-container text-on-primary-container'
-                      )}
+                {dayEvents.map((event) => {
+                  const hasCustomText = Boolean(event.color?.includes('text-'));
+                  return (
+                    <Tooltip
+                      key={event.id}
+                      fullWidth
+                      content={
+                        <div className="text-left">
+                          <div className="font-medium text-inverse-on-surface">{event.title}</div>
+                          {event.description && (
+                            <div className="mt-[var(--space-1)] text-inverse-on-surface opacity-90">
+                              {event.description}
+                            </div>
+                          )}
+                        </div>
+                      }
                     >
-                      {event.title}
-                    </button>
-                  </Tooltip>
-                ))}
+                      <button
+                        type="button"
+                        onClick={() => onEventClick?.(event)}
+                        className={cn(
+                          'state focus-ring w-full min-w-0 px-[var(--space-1)] min-[600px]:px-[var(--space-2)] py-[var(--space-1)] type-caption font-medium truncate rounded-[var(--radius-xs)] cursor-pointer text-left',
+                          event.color
+                            ? cn(!hasCustomText && 'text-on-primary', event.color)
+                            : 'bg-primary-container text-on-primary-container'
+                        )}
+                      >
+                        {event.title}
+                      </button>
+                    </Tooltip>
+                  );
+                })}
               </div>
             </div>
           );

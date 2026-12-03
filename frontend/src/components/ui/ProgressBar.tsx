@@ -24,6 +24,12 @@ const toneClasses: Record<NonNullable<ProgressBarProps['tone']>, string> = {
   warning: 'bg-warning',
 };
 
+const toneTextClasses: Record<NonNullable<ProgressBarProps['tone']>, string> = {
+  primary: 'text-primary',
+  success: 'text-success',
+  warning: 'text-warning',
+};
+
 export const ProgressBar: React.FC<ProgressBarProps> = ({
   value,
   label,
@@ -48,7 +54,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
           <div className="shrink-0 flex items-center gap-[var(--space-2)] text-on-surface-variant tabular-nums">
             {secondaryLabel}
             {showValue && (
-              <span className="font-medium text-primary tabular-nums">
+              <span className={cn('font-medium tabular-nums', toneTextClasses[tone])}>
                 {safeValue}%
               </span>
             )}
@@ -69,7 +75,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
       >
         <div
           className={cn(
-            'h-full rounded-[var(--radius-full)] transition-all duration-[var(--motion-base)] ease-[var(--ease-standard)]',
+            'h-full rounded-[var(--radius-full)] transition-[width] duration-[var(--motion-base)] ease-[var(--ease-standard)]',
             toneClasses[tone]
           )}
           style={{ width: `${safeValue}%` }}

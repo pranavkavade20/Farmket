@@ -57,7 +57,7 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
     const surfaceClasses = cn(
       selected
         ? 'bg-secondary-container text-on-secondary-container shadow-none'
-        : 'bg-transparent text-on-surface-variant shadow-[inset_0_0_0_1px_var(--color-outline)] hover:text-on-surface',
+        : 'bg-transparent text-on-surface-variant shadow-[inset_0_0_0_1px_var(--color-outline-variant)] hover:shadow-[inset_0_0_0_1px_var(--color-outline)] hover:text-on-surface',
       disabled &&
         (selected
           ? 'bg-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] pointer-events-none'
@@ -153,7 +153,7 @@ const ChipGroup: React.FC<ChipGroupProps> = ({
     role="group"
     className={cn(
       'flex items-center gap-[var(--space-2)]',
-      wrap ? 'flex-wrap' : 'overflow-x-auto pb-[var(--space-1)]',
+      wrap ? 'flex-wrap' : 'overflow-x-auto custom-scrollbar pb-[var(--space-1)]',
       className
     )}
     {...props}

@@ -7,16 +7,39 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
   error?: string;
   helperText?: string;
   isSuccess?: boolean;
+  selectSize?: 'sm' | 'md' | 'lg';
   options: { label: string; value: string | number }[];
 }
 
 const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  ({ className, label, error, helperText, isSuccess, options, id, disabled, style, ...props }, ref) => {
+  (
+    {
+      className,
+      label,
+      error,
+      helperText,
+      isSuccess,
+      selectSize = 'md',
+      options,
+      id,
+      disabled,
+      style,
+      ...props
+    },
+    ref
+  ) => {
     const generatedId = useId();
     const selectId = id ?? generatedId;
     const hasError = Boolean(error);
     const errorId = hasError ? `${selectId}-error` : undefined;
     const helperId = !hasError && helperText ? `${selectId}-helper` : undefined;
+    const showStatusIcon = hasError || isSuccess;
+
+    const sizeClasses: Record<NonNullable<SelectProps['selectSize']>, string> = {
+      sm: 'h-[var(--size-control-h)] px-[var(--space-3)] type-body',
+      md: 'h-[var(--size-field-h)] px-[var(--space-4)] type-body-large',
+      lg: 'h-[calc(var(--size-field-h)+var(--space-2))] px-[var(--space-4)] type-body-large',
+    };
 
     return (
       <div className="group w-full flex flex-col gap-[var(--space-1)] text-left">
@@ -47,9 +70,11 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             aria-describedby={errorId ?? helperId}
             style={style}
             className={cn(
-              'block w-full appearance-none h-[var(--size-field-h)] rounded-[var(--radius-input)] border bg-surface px-[var(--space-4)] pr-12 type-body-large text-on-surface',
+              'block w-full appearance-none rounded-[var(--radius-input)] border bg-surface text-on-surface',
               'transition-standard focus:outline-none focus:ring-1 cursor-pointer',
               'disabled:cursor-not-allowed disabled:bg-transparent disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
+              sizeClasses[selectSize],
+              showStatusIcon ? 'pr-16' : 'pr-11',
               hasError
                 ? 'border-error focus:border-error focus:ring-error'
                 : isSuccess
@@ -75,7 +100,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             )}
             aria-hidden="true"
           >
-            {hasError && !isSuccess && <Icon name="error" size="sm" className="text-error" />}
+            {hasError && <Icon name="error" size="sm" className="text-error" />}
             {isSuccess && !hasError && <Icon name="check_circle" size="sm" className="text-success" />}
             <Icon name="expand_more" />
           </div>
@@ -85,7 +110,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-[var(--space-1)] px-[var(--space-4)] type-caption text-error"
+            className="flex items-center gap-[var(--space-1)] type-caption text-error m-0"
           >
             <Icon name="error" size="sm" className="shrink-0" />
             <span>{error}</span>
@@ -95,7 +120,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {!hasError && helperText && (
           <p
             id={helperId}
-            className="px-[var(--space-4)] type-caption text-on-surface-variant"
+            className="type-caption text-on-surface-variant m-0"
           >
             {helperText}
           </p>

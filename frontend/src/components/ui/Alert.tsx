@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 import { Icon } from './Icon';
+import { IconButton } from './IconButton';
 
 export interface AlertProps {
   variant?: 'info' | 'success' | 'warning' | 'danger';
@@ -14,27 +15,27 @@ export interface AlertProps {
 
 const variantConfig = {
   info: {
-    container: 'bg-secondary-container text-on-secondary-container border-outline-variant',
-    textClass: 'text-on-secondary-container',
-    iconClass: 'text-primary',
+    container: 'bg-info-container text-on-info-container',
+    textClass: 'text-on-info-container',
+    iconClass: 'text-on-info-container',
     iconName: 'info' as const,
   },
   success: {
-    container: 'bg-success-container text-on-surface border-outline-variant',
-    textClass: 'text-on-surface',
-    iconClass: 'text-success',
+    container: 'bg-success-container text-on-success-container',
+    textClass: 'text-on-success-container',
+    iconClass: 'text-on-success-container',
     iconName: 'check_circle' as const,
   },
   warning: {
-    container: 'bg-warning-container text-on-surface border-outline-variant',
-    textClass: 'text-on-surface',
-    iconClass: 'text-warning',
+    container: 'bg-warning-container text-on-warning-container',
+    textClass: 'text-on-warning-container',
+    iconClass: 'text-on-warning-container',
     iconName: 'warning' as const,
   },
   danger: {
-    container: 'bg-error-container text-on-surface border-outline-variant',
-    textClass: 'text-on-surface',
-    iconClass: 'text-error',
+    container: 'bg-error-container text-on-error-container',
+    textClass: 'text-on-error-container',
+    iconClass: 'text-on-error-container',
     iconName: 'error' as const,
   },
 };
@@ -54,7 +55,7 @@ export const Alert: React.FC<AlertProps> = ({
     <div
       role="alert"
       className={cn(
-        'relative w-full rounded-[var(--radius-card)] border p-[var(--space-4)] flex gap-[var(--space-3)] items-start min-w-0',
+        'relative w-full rounded-[var(--radius-card)] p-[var(--space-4)] flex gap-[var(--space-3)] items-start min-w-0',
         config.container,
         className
       )}
@@ -70,12 +71,12 @@ export const Alert: React.FC<AlertProps> = ({
       </div>
       <div className="flex-1 min-w-0">
         {title && (
-          <h5 className={cn('type-label mb-[var(--space-1)] m-0', config.textClass)}>
+          <p className={cn('type-label font-medium mb-[var(--space-1)] m-0', config.textClass)}>
             {title}
-          </h5>
+          </p>
         )}
         {children && (
-          <div className={cn('type-body leading-relaxed', config.textClass)}>
+          <div className={cn('type-body', config.textClass)}>
             {children}
           </div>
         )}
@@ -86,14 +87,13 @@ export const Alert: React.FC<AlertProps> = ({
         )}
       </div>
       {onClose && (
-        <button
-          type="button"
+        <IconButton
+          icon="close"
+          size="sm"
+          label="Dismiss alert"
           onClick={onClose}
-          className="state touch-target focus-ring shrink-0 w-8 h-8 -mr-1 -mt-1 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface cursor-pointer"
-          aria-label="Dismiss alert"
-        >
-          <Icon name="close" size="sm" />
-        </button>
+          className={cn('-mr-1.5 -mt-1.5 opacity-80 hover:opacity-100', config.textClass)}
+        />
       )}
     </div>
   );

@@ -55,7 +55,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
 
       {variant === 'list' ? (
         <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant divide-y divide-outline-variant">
-          {Array.from({ length: 5 }).map((_, i) => (
+          {['w-2/5', 'w-1/2', 'w-1/3', 'w-3/5', 'w-2/5'].map((titleWidth, i) => (
             <div
               key={i}
               className="flex items-center gap-[var(--space-4)] p-[var(--space-4)] min-h-[var(--size-list-row-tall)]"
@@ -65,7 +65,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
                 className="w-[var(--size-avatar)] h-[var(--size-avatar)] shrink-0"
               />
               <div className="flex-1 min-w-0 space-y-[var(--space-2)]">
-                <Skeleton rounded="sm" className="h-4 w-2/5 max-w-full" />
+                <Skeleton rounded="sm" className={cn('h-4 max-w-full', titleWidth)} />
                 <Skeleton rounded="sm" className="h-3.5 w-3/5 max-w-full" />
               </div>
               <Skeleton rounded="chip" className="h-[var(--size-chip-h)] w-20 shrink-0" />

@@ -159,7 +159,7 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={activeOption.placeholder}
             aria-label={activeOption.placeholder}
-            className="flex-1 min-w-0 border-0 outline-none bg-transparent type-body-large text-on-surface placeholder:text-on-surface-variant"
+            className="flex-1 min-w-0 border-0 outline-none focus:outline-none focus-visible:outline-none bg-transparent type-body-large text-on-surface placeholder:text-on-surface-variant"
           />
         </form>
       </div>

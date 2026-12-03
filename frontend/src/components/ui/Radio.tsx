@@ -56,7 +56,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
               aria-hidden="true"
               className={cn(
                 'relative h-5 w-5 rounded-full border-2 grid place-items-center transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
-                'peer-focus-visible:outline-[var(--focus-ring)] peer-focus-visible:outline-offset-[var(--focus-offset)]',
+                'peer-focus-visible:outline-2 peer-focus-visible:outline-solid peer-focus-visible:outline-primary peer-focus-visible:outline-offset-2',
                 disabled
                   ? 'border-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                   : checked
@@ -116,7 +116,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-[var(--space-1)] ml-9 type-caption text-error"
+            className="flex items-center gap-[var(--space-1)] ml-9 type-caption text-error m-0"
           >
             <Icon name="error" size="sm" className="shrink-0" />
             <span>{error}</span>
@@ -207,13 +207,13 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
       {error ? (
         <p
           role="alert"
-          className="flex items-center gap-[var(--space-1)] type-caption text-error"
+          className="flex items-center gap-[var(--space-1)] type-caption text-error m-0"
         >
           <Icon name="error" size="sm" className="shrink-0" />
           <span>{error}</span>
         </p>
       ) : helperText ? (
-        <p className="type-caption text-on-surface-variant">
+        <p className="type-caption text-on-surface-variant m-0">
           {helperText}
         </p>
       ) : null}

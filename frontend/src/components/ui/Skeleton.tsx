@@ -94,20 +94,26 @@ export const StatCardSkeleton: React.FC<{ className?: string }> = ({ className }
   </div>
 );
 
+const CELL_WIDTHS = ['w-3/5', 'w-1/2', 'w-2/3', 'w-2/5'];
+
 export const TableRowSkeleton: React.FC<{ columns?: number; rows?: number }> = ({
   columns = 5,
   rows = 4,
 }) => (
   <>
     {Array.from({ length: rows }).map((_, rIdx) => (
-      <tr key={rIdx} className="border-b border-outline-variant">
+      <tr key={rIdx} className="border-b border-outline-variant last:border-b-0">
         {Array.from({ length: columns }).map((_, cIdx) => (
           <td key={cIdx} className="px-[var(--space-4)] py-[var(--space-4)]">
             <Skeleton
               rounded="sm"
               className={cn(
                 'h-4',
-                cIdx === 0 ? 'w-3/4' : cIdx === columns - 1 ? 'w-16 ml-auto' : 'w-1/2'
+                cIdx === 0
+                  ? 'w-3/4'
+                  : cIdx === columns - 1
+                  ? 'w-16 ml-auto'
+                  : CELL_WIDTHS[(rIdx + cIdx) % CELL_WIDTHS.length]
               )}
             />
           </td>

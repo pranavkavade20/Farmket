@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 
-import { Button, Container, Icon } from '@/components/ui';
+import { Button, Container, Icon, IconButton } from '@/components/ui';
 import { formatNumber } from '@/lib/utils/format';
 import farmerImg from '@/assets/images/hero/indian_farmer.png';
 import buyerImg from '@/assets/images/hero/young_buyer.png';
@@ -46,7 +46,7 @@ const HeroSearch = ({ onTrack }: HeroSearchProps) => {
     <form
       role="search"
       onSubmit={handleSubmit}
-      className="flex items-center w-full max-w-[600px] min-w-0 min-h-[52px] min-[840px]:min-h-[var(--size-field-h)] rounded-[var(--radius-search)] bg-surface border border-outline pl-[var(--space-4)] min-[600px]:pl-[var(--space-5)] pr-[var(--space-2)] gap-[var(--space-2)] min-[600px]:gap-[var(--space-3)] shadow-e1 transition-standard hover:border-on-surface-variant focus-within:border-primary focus-within:outline-[var(--focus-ring)] focus-within:outline-offset-[var(--focus-offset)]"
+      className="flex items-center w-full max-w-[600px] min-w-0 min-h-[52px] min-[840px]:min-h-[var(--size-field-h)] rounded-[var(--radius-search)] bg-surface border border-outline pl-[var(--space-4)] min-[600px]:pl-[var(--space-5)] pr-[var(--space-2)] gap-[var(--space-2)] min-[600px]:gap-[var(--space-3)] shadow-e1 transition-standard hover:border-on-surface focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
     >
       <label htmlFor="hero-farmer-search" className="sr-only">
         Search produce or farmers
@@ -65,8 +65,18 @@ const HeroSearch = ({ onTrack }: HeroSearchProps) => {
         placeholder="Search produce or a farmer by name"
         autoComplete="off"
         enterKeyHint="search"
-        className="w-full min-w-0 bg-transparent type-body-large min-[600px]:type-body-lead text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+        className="flex-1 min-w-0 bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none type-body-large min-[600px]:type-body-lead text-on-surface placeholder:text-on-surface-variant"
       />
+
+      {query.length > 0 && (
+        <IconButton
+          icon="close"
+          size="sm"
+          label="Clear search"
+          onClick={() => setQuery('')}
+          className="shrink-0"
+        />
+      )}
 
       <Button
         type="submit"

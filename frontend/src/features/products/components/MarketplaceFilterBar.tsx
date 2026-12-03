@@ -3,6 +3,7 @@ import {
   Badge,
   Button,
   Icon,
+  IconButton,
   Input,
   Menu,
   MenuContent,
@@ -90,14 +91,12 @@ export const MarketplaceFilterBar: React.FC<MarketplaceFilterBarProps> = ({
             leftElement={<Icon name="search" size="sm" />}
             rightElement={
               search ? (
-                <button
-                  type="button"
+                <IconButton
+                  icon="close"
+                  size="sm"
+                  label="Clear search"
                   onClick={onClearSearch}
-                  className="relative h-8 w-8 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface state focus-ring cursor-pointer"
-                  aria-label="Clear search"
-                >
-                  <Icon name="close" size="sm" />
-                </button>
+                />
               ) : undefined
             }
             className="h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface-container border-outline-variant"

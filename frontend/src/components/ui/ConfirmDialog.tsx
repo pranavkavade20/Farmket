@@ -29,25 +29,25 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   isLoading = false,
   icon,
 }) => {
-  const iconVariants = {
+  const variantConfig = {
     danger: {
-      defaultIcon: <Icon name="error" />,
-      badgeClass: 'bg-error-container text-error',
+      defaultIcon: <Icon name="error" size="md" />,
+      iconClass: 'text-error',
       confirmButtonVariant: 'danger' as const,
     },
     warning: {
-      defaultIcon: <Icon name="warning" />,
-      badgeClass: 'bg-warning-container text-warning',
+      defaultIcon: <Icon name="warning" size="md" />,
+      iconClass: 'text-warning',
       confirmButtonVariant: 'primary' as const,
     },
     brand: {
-      defaultIcon: <Icon name="info" />,
-      badgeClass: 'bg-primary-container text-on-primary-container',
+      defaultIcon: <Icon name="info" size="md" />,
+      iconClass: 'text-primary',
       confirmButtonVariant: 'primary' as const,
     },
   };
 
-  const currentVariant = iconVariants[variant];
+  const currentVariant = variantConfig[variant];
 
   return (
     <Modal
@@ -55,10 +55,19 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       onClose={onClose}
       size="sm"
       showCloseButton={!isLoading}
+      title={
+        <span className="flex items-center gap-[var(--space-2)]">
+          <span className={cn('shrink-0 inline-flex items-center', currentVariant.iconClass)} aria-hidden="true">
+            {icon || currentVariant.defaultIcon}
+          </span>
+          <span>{title}</span>
+        </span>
+      }
+      description={description}
       footer={
         <div className="flex items-center justify-end gap-[var(--space-2)] w-full">
           <Button
-            variant="text"
+            variant="ghost"
             onClick={onClose}
             disabled={isLoading}
           >
@@ -73,26 +82,6 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           </Button>
         </div>
       }
-    >
-      <div className="flex flex-col gap-[var(--space-4)] pt-[var(--space-1)]">
-        <div
-          className={cn(
-            'h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-full flex items-center justify-center shrink-0',
-            currentVariant.badgeClass
-          )}
-          aria-hidden="true"
-        >
-          {icon || currentVariant.defaultIcon}
-        </div>
-        <div className="flex flex-col gap-[var(--space-2)]">
-          <h3 className="type-headline text-on-surface">
-            {title}
-          </h3>
-          <p className="type-body text-on-surface-variant">
-            {description}
-          </p>
-        </div>
-      </div>
-    </Modal>
+    />
   );
 };

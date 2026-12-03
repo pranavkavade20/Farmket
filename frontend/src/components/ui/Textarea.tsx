@@ -62,7 +62,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-[var(--space-1)] px-[var(--space-4)] type-caption text-error"
+            className="flex items-center gap-[var(--space-1)] type-caption text-error m-0"
           >
             <Icon name="error" size="sm" className="shrink-0" />
             <span>{error}</span>
@@ -70,7 +70,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         ) : helperText ? (
           <p
             id={helperId}
-            className="px-[var(--space-4)] type-caption text-on-surface-variant"
+            className="type-caption text-on-surface-variant m-0"
           >
             {helperText}
           </p>

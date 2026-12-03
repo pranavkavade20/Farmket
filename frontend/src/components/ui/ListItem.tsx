@@ -124,8 +124,7 @@ export const ListItem = React.forwardRef<HTMLElement, ListItemProps>(
             aria-hidden="true"
             className={cn(
               'h-px bg-outline-variant',
-              hasInsetDivider && leading && 'ml-[calc(var(--space-4)+var(--size-avatar)+var(--space-4))]',
-              hasInsetDivider && !leading && 'ml-[var(--space-4)]'
+              hasInsetDivider && 'mx-[var(--space-4)]'
             )}
           />
         )}
@@ -136,7 +135,7 @@ export const ListItem = React.forwardRef<HTMLElement, ListItemProps>(
       'relative w-full text-left transition-standard',
       selected
         ? 'bg-secondary-container text-on-secondary-container'
-        : 'bg-surface text-on-surface',
+        : 'bg-transparent text-on-surface',
       isInteractive && 'state focus-ring cursor-pointer',
       disabled && 'opacity-[var(--state-disabled)] pointer-events-none',
       className

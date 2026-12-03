@@ -11,18 +11,18 @@ export type BadgeVariant =
   | 'info'
   | 'brand'
   | 'outline'
-  | 'yellow'
-  | 'orange'
-  | 'tomato'
-  | 'sky'
-  | 'berry'
   | 'neutral'
   | 'pending'
   | 'in-progress'
   | 'submitted'
   | 'in-review'
   | 'failed'
-  | 'expired';
+  | 'expired'
+  | /** @deprecated Use 'warning' */ 'yellow'
+  | /** @deprecated Use 'warning' */ 'orange'
+  | /** @deprecated Use 'danger' */ 'tomato'
+  | /** @deprecated Use 'info' */ 'sky'
+  | /** @deprecated Use 'brand' */ 'berry';
 
 export interface BadgeProps {
   children?: React.ReactNode;
@@ -36,38 +36,37 @@ export interface BadgeProps {
 }
 
 const variantStyles: Record<BadgeVariant, string> = {
-  pending: 'bg-warning-container text-warning border border-warning/20',
-  warning: 'bg-warning-container text-warning border border-warning/20',
-  orange: 'bg-warning-container text-warning border border-warning/20',
+  pending: 'bg-warning-container text-on-warning-container',
+  warning: 'bg-warning-container text-on-warning-container',
+  orange: 'bg-warning-container text-on-warning-container',
+  'in-review': 'bg-warning-container text-on-warning-container',
+  yellow: 'bg-warning-container text-on-warning-container',
 
-  'in-progress': 'bg-info-container text-on-info-container border border-info/20',
-  info: 'bg-info-container text-on-info-container border border-info/20',
-  sky: 'bg-info-container text-on-info-container border border-info/20',
+  'in-progress': 'bg-info-container text-on-info-container',
+  info: 'bg-info-container text-on-info-container',
+  sky: 'bg-info-container text-on-info-container',
 
-  submitted: 'bg-primary-container text-on-primary-container border border-primary/20',
-  berry: 'bg-primary-container text-on-primary-container border border-primary/20',
+  submitted: 'bg-primary-container text-on-primary-container',
+  brand: 'bg-primary-container text-on-primary-container',
+  berry: 'bg-primary-container text-on-primary-container',
 
-  'in-review': 'bg-warning-container text-warning border border-warning/20',
-  yellow: 'bg-warning-container text-warning border border-warning/20',
+  success: 'bg-success-container text-on-success-container',
 
-  success: 'bg-success-container text-success border border-success/20',
-  brand: 'bg-primary-container text-on-primary-container border border-primary/20',
+  failed: 'bg-error-container text-on-error-container',
+  danger: 'bg-error-container text-on-error-container',
+  tomato: 'bg-error-container text-on-error-container',
 
-  failed: 'bg-error-container text-error border border-error/20',
-  danger: 'bg-error-container text-error border border-error/20',
-  tomato: 'bg-error-container text-error border border-error/20',
+  expired: 'bg-surface-variant text-on-surface-variant',
+  default: 'bg-surface-variant text-on-surface-variant',
+  neutral: 'bg-surface-variant text-on-surface-variant',
 
-  expired: 'bg-surface-variant text-on-surface-variant border border-outline-variant',
-  default: 'bg-surface-variant text-on-surface-variant border border-outline-variant',
-  neutral: 'bg-surface-variant text-on-surface-variant border border-outline-variant',
-
-  outline: 'bg-transparent border border-outline text-on-surface-variant',
+  outline: 'bg-transparent border border-outline-variant text-on-surface-variant',
 };
 
 const sizeStyles: Record<NonNullable<BadgeProps['size']>, string> = {
   sm: 'min-h-6 px-[var(--space-2)] py-0.5 gap-[var(--space-1)]',
   md: 'min-h-7 px-[var(--space-3)] py-1 gap-1.5',
-  lg: 'min-h-[var(--size-chip-h)] px-[var(--space-3)] py-1.5 gap-[var(--space-2)]',
+  lg: 'min-h-[var(--size-chip-h)] px-[var(--space-3)] py-1 gap-[var(--space-2)]',
 };
 
 const iconSizes: Record<NonNullable<BadgeProps['size']>, string> = {
@@ -110,7 +109,7 @@ export const Badge: React.FC<BadgeProps> = ({
   shape = 'rounded',
   dot = false,
   icon,
-  autoIcon = true,
+  autoIcon = false,
   className,
 }) => {
   if (dot && !children) {
@@ -134,7 +133,7 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center shrink-0 transition-standard select-none whitespace-nowrap',
+        'inline-flex items-center justify-center shrink-0 select-none whitespace-nowrap',
         size === 'lg' ? 'type-label' : 'type-label-medium',
         shapeClass,
         variantStyles[variant],
@@ -144,7 +143,10 @@ export const Badge: React.FC<BadgeProps> = ({
     >
       {dot && (
         <span
-          className="h-2 w-2 rounded-full bg-current shrink-0"
+          className={cn(
+            'rounded-full bg-current shrink-0',
+            size === 'sm' ? 'h-1.5 w-1.5' : 'h-2 w-2'
+          )}
           aria-hidden="true"
         />
       )}
@@ -156,7 +158,7 @@ export const Badge: React.FC<BadgeProps> = ({
           {resolvedIcon}
         </span>
       )}
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap leading-none">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
         {children}
       </span>
     </span>
@@ -216,9 +218,9 @@ export const OrderStatusBadge: React.FC<{
 }> = ({ status, className, size = 'sm' }) => {
   const map: Record<string, { label: string; variant: BadgeVariant }> = {
     pending: { label: 'Pending', variant: 'pending' },
-    confirmed: { label: 'Submitted', variant: 'submitted' },
+    confirmed: { label: 'Confirmed', variant: 'submitted' },
     processing: { label: 'In progress', variant: 'in-progress' },
-    shipped: { label: 'In progress', variant: 'in-progress' },
+    shipped: { label: 'Shipped', variant: 'in-progress' },
     delivered: { label: 'Delivered', variant: 'success' },
     cancelled: { label: 'Cancelled', variant: 'failed' },
     failed: { label: 'Failed', variant: 'failed' },

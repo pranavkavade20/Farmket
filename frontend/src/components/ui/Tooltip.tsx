@@ -1,5 +1,7 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils/cn';
+import { useFloatingPosition } from './floatingPosition';
 
 export interface TooltipProps {
   content: React.ReactNode;
@@ -17,7 +19,21 @@ export const Tooltip: React.FC<TooltipProps> = ({
   className,
 }) => {
   const [isVisible, setIsVisible] = useState(false);
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const tooltipId = useId();
+
+  useFloatingPosition({
+    open: isVisible,
+    triggerRef,
+    floatingRef: tooltipRef,
+    align: 'center',
+    placement,
+    gap: 8,
+    margin: 12,
+    widthMode: 'auto',
+    maxWidthPx: 320,
+  });
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     if (e.key === 'Escape') {
@@ -33,8 +49,23 @@ export const Tooltip: React.FC<TooltipProps> = ({
       })
     : children;
 
+  const tooltipNode = isVisible ? (
+    <div
+      ref={tooltipRef}
+      id={tooltipId}
+      role="tooltip"
+      className={cn(
+        'pointer-events-none fixed left-0 top-0 z-[60] w-max max-w-xs px-[var(--space-2)] py-[var(--space-1)] rounded-[var(--radius-xs)] type-caption bg-inverse-surface text-inverse-on-surface shadow-e2',
+        className
+      )}
+    >
+      {content}
+    </div>
+  ) : null;
+
   return (
     <div
+      ref={triggerRef}
       className={cn(
         'relative items-center min-w-0',
         fullWidth ? 'flex w-full' : 'inline-flex'
@@ -46,19 +77,10 @@ export const Tooltip: React.FC<TooltipProps> = ({
       onKeyDown={handleKeyDown}
     >
       {triggerNode}
-      {isVisible && (
-        <div
-          id={tooltipId}
-          role="tooltip"
-          className={cn(
-            'pointer-events-none absolute left-1/2 -translate-x-1/2 z-50 w-max max-w-xs px-[var(--space-2)] py-[var(--space-1)] rounded-[var(--radius-xs)] type-caption bg-inverse-surface text-inverse-on-surface shadow-e2',
-            placement === 'top' ? 'bottom-full mb-[var(--space-2)]' : 'top-full mt-[var(--space-2)]',
-            className
-          )}
-        >
-          {content}
-        </div>
-      )}
+      {tooltipNode &&
+        (typeof document !== 'undefined'
+          ? createPortal(tooltipNode, document.body)
+          : tooltipNode)}
     </div>
   );
 };
