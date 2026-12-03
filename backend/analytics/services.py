@@ -72,33 +72,61 @@ class DashboardAnalyticsService:
     @staticmethod
     def get_user_analytics():
         now = timezone.now()
+        seven_days_ago = now - timedelta(days=7)
         thirty_days_ago = now - timedelta(days=30)
         six_months_ago = now - timedelta(days=180)
-        
-        user_growth_qs = User.objects.filter(created_at__gte=six_months_ago).annotate(
-            month=TruncMonth('created_at')
-        ).values('month', 'user_type').annotate(count=Count('id')).order_by('month')
-        
+
+        user_growth_qs = (
+            User.objects.filter(
+                created_at__gte=six_months_ago,
+                user_type__in=('farmer', 'buyer'),
+            )
+            .annotate(month=TruncMonth('created_at'))
+            .values('month', 'user_type')
+            .annotate(count=Count('id'))
+            .order_by('month')
+        )
+
         growth_data = {}
         for item in user_growth_qs:
-            month_str = item['month'].strftime('%b %Y')
-            if month_str not in growth_data:
-                growth_data[month_str] = {'month': month_str, 'farmer': 0, 'buyer': 0}
-            growth_data[month_str][item['user_type']] = item['count']
-            
-        total_farmers = User.objects.filter(user_type='farmer').count()
-        total_buyers = User.objects.filter(user_type='buyer').count()
-        new_farmers_month = User.objects.filter(user_type='farmer', created_at__gte=thirty_days_ago).count()
-        new_buyers_month = User.objects.filter(user_type='buyer', created_at__gte=thirty_days_ago).count()
-        active_users = User.objects.filter(last_login__gte=now - timedelta(days=7)).count()
-        
+            month_dt = item['month']
+            if month_dt is None:
+                continue
+            month_key = month_dt.strftime('%Y-%m')
+            if month_key not in growth_data:
+                growth_data[month_key] = {
+                    'month': month_dt.strftime('%b %Y'),
+                    'farmer': 0,
+                    'buyer': 0,
+                }
+            user_type = item['user_type']
+            if user_type in ('farmer', 'buyer'):
+                growth_data[month_key][user_type] = item['count']
+
+        counts = User.objects.aggregate(
+            total_farmers=Count('id', filter=Q(user_type='farmer')),
+            total_buyers=Count('id', filter=Q(user_type='buyer')),
+            new_farmers_month=Count(
+                'id',
+                filter=Q(user_type='farmer', created_at__gte=thirty_days_ago),
+            ),
+            new_buyers_month=Count(
+                'id',
+                filter=Q(user_type='buyer', created_at__gte=thirty_days_ago),
+            ),
+            active_users=Count(
+                'id',
+                filter=Q(last_login__gte=seven_days_ago),
+            ),
+        )
+
         return {
             'user_growth': list(growth_data.values()),
-            'total_farmers': total_farmers,
-            'total_buyers': total_buyers,
-            'new_farmers_month': new_farmers,
-            'new_buyers_month': new_buyers,
-            'active_users': active_users,
+            'total_farmers': counts['total_farmers'] or 0,
+            'total_buyers': counts['total_buyers'] or 0,
+            'new_farmers_month': counts['new_farmers_month'] or 0,
+            'new_buyers_month': counts['new_buyers_month'] or 0,
+            'active_users': counts['active_users'] or 0,
         }
 
     @staticmethod

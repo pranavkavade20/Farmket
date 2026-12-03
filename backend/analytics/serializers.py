@@ -1,0 +1,20 @@
+from rest_framework import serializers
+
+
+class UserGrowthPointSerializer(serializers.Serializer):
+    """Monthly farmer and buyer registration counts for a single cohort month."""
+
+    month = serializers.CharField()
+    farmer = serializers.IntegerField(min_value=0)
+    buyer = serializers.IntegerField(min_value=0)
+
+
+class AdminUserAnalyticsSerializer(serializers.Serializer):
+    """Response payload for GET /api/analytics/admin/users/."""
+
+    user_growth = UserGrowthPointSerializer(many=True)
+    total_farmers = serializers.IntegerField(min_value=0)
+    total_buyers = serializers.IntegerField(min_value=0)
+    new_farmers_month = serializers.IntegerField(min_value=0)
+    new_buyers_month = serializers.IntegerField(min_value=0)
+    active_users = serializers.IntegerField(min_value=0)

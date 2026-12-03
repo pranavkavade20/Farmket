@@ -1,13 +1,20 @@
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from django.db.models import Sum, Count, Avg, Q
-from django.db.models.functions import TruncMonth
-from django.utils import timezone
+import logging
 from datetime import timedelta
-import json
+
+from django.db.models import Avg, Count, Q, Sum
+from django.db.models.functions import TruncMonth
 from django.http import HttpResponse
+from django.utils import timezone
+from drf_spectacular.utils import OpenApiResponse, extend_schema
+from rest_framework.exceptions import APIException
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .serializers import AdminUserAnalyticsSerializer
 from .services import DashboardAnalyticsService
+
+logger = logging.getLogger(__name__)
 
 
 class FarmerAnalyticsView(APIView):
@@ -264,9 +271,12 @@ class PublicPlatformStatsView(APIView):
 
 
 class IsAdminUserType(IsAuthenticated):
+    """Allow access only to authenticated users whose user_type is 'admin'."""
+
     def has_permission(self, request, view):
         is_authenticated = super().has_permission(request, view)
-        return is_authenticated and request.user.user_type == 'admin'
+        return bool(is_authenticated and getattr(request.user, 'user_type', None) == 'admin')
+
 
 class AdminExecutiveOverviewAPIView(APIView):
     permission_classes = [IsAdminUserType]
@@ -275,12 +285,37 @@ class AdminExecutiveOverviewAPIView(APIView):
         data = DashboardAnalyticsService.get_executive_overview()
         return Response(data)
 
+
 class AdminUserAnalyticsAPIView(APIView):
+    """
+    GET /api/analytics/admin/users/
+    Returns user growth cohorts, role totals, 30-day onboarding counts, and 7-day active users.
+    """
+
     permission_classes = [IsAdminUserType]
 
+    @extend_schema(
+        tags=['Analytics'],
+        summary='Admin User Analytics',
+        description=(
+            'Retrieve monthly farmer/buyer growth cohorts over the past 6 months, '
+            'total role counts, 30-day registrations, and 7-day active users.'
+        ),
+        responses={
+            200: AdminUserAnalyticsSerializer,
+            401: OpenApiResponse(description='Authentication credentials were not provided or are invalid.'),
+            403: OpenApiResponse(description='Admin user privileges are required.'),
+        },
+    )
     def get(self, request):
-        data = DashboardAnalyticsService.get_user_analytics()
-        return Response(data)
+        try:
+            data = DashboardAnalyticsService.get_user_analytics()
+        except Exception as exc:
+            logger.exception('Failed to generate admin user analytics')
+            raise APIException('Unable to load user analytics data.') from exc
+
+        serializer = AdminUserAnalyticsSerializer(data)
+        return Response(serializer.data)
 
 class AdminMarketplaceAnalyticsAPIView(APIView):
     permission_classes = [IsAdminUserType]
