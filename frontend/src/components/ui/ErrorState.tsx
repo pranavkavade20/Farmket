@@ -68,11 +68,11 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
           {resolvedIcon}
         </div>
       )}
-      <h3 className="[font:var(--type-title)] text-on-surface m-0 max-w-md">
+      <h3 className="type-title text-on-surface m-0 max-w-md">
         {title}
       </h3>
       {description && (
-        <p className="[font:var(--type-body)] text-on-surface-variant max-w-md mt-[var(--space-2)] m-0">
+        <p className="type-body text-on-surface-variant max-w-md mt-[var(--space-2)] m-0">
           {description}
         </p>
       )}
@@ -80,7 +80,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         <div className="mt-[var(--space-6)] flex items-center justify-center">
           {action ?? (
             <Button
-              variant="filled"
+              variant="primary"
               onClick={onRetry}
               isLoading={retrying}
               leftIcon={<RetryIcon />}

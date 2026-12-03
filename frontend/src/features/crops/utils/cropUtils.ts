@@ -1,4 +1,5 @@
-import type { CropGrowth, CropStage } from '@/types/crops';
+import { formatDate, formatNumber } from '../../../lib/utils/format.ts';
+import type { CropGrowth, CropStage } from '../../../types/crops.ts';
 
 export interface HarvestTiming {
   label: string;
@@ -11,21 +12,19 @@ export interface HarvestTiming {
 }
 
 /**
- * Calculates human-friendly contextual harvest timing
+ * Calculates human-friendly contextual harvest timing.
  */
 export function getHarvestTiming(
   expectedDateStr?: string | null,
   stage?: CropStage | string,
-  actualDateStr?: string | null
+  actualDateStr?: string | null,
+  referenceDate: Date = new Date()
 ): HarvestTiming {
   if (stage === 'HARVESTED') {
-    const dateFormatted = actualDateStr
-      ? new Date(actualDateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-      : expectedDateStr
-      ? new Date(expectedDateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-      : 'Harvested';
+    const dateSource = actualDateStr || expectedDateStr;
+    const dateFormatted = dateSource ? formatDate(dateSource) : 'Harvested';
     return {
-      label: `Harvested on ${dateFormatted}`,
+      label: dateSource ? `Harvested on ${dateFormatted}` : 'Harvested',
       badgeClass: 'text-success bg-success-container border-outline-variant',
       daysRemaining: 0,
       isOverdue: false,
@@ -47,16 +46,28 @@ export function getHarvestTiming(
     };
   }
 
-  const today = new Date();
+  const today = new Date(referenceDate);
   today.setHours(0, 0, 0, 0);
 
   const harvestDate = new Date(expectedDateStr);
+  if (Number.isNaN(harvestDate.getTime())) {
+    return {
+      label: 'Date not set',
+      badgeClass: 'text-on-surface-variant bg-surface-container border-outline-variant',
+      daysRemaining: 999,
+      isOverdue: false,
+      isToday: false,
+      isHarvested: false,
+      formattedDate: 'TBD',
+    };
+  }
+
   harvestDate.setHours(0, 0, 0, 0);
 
   const diffMs = harvestDate.getTime() - today.getTime();
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
 
-  const formattedDate = harvestDate.toLocaleDateString(undefined, {
+  const formattedDate = formatDate(harvestDate, {
     month: 'short',
     day: 'numeric',
     year: harvestDate.getFullYear() !== today.getFullYear() ? 'numeric' : undefined,
@@ -111,7 +122,7 @@ export function getHarvestTiming(
 }
 
 /**
- * Cleanly formats quantities with comma separators and fallback unit
+ * Cleanly formats quantities with comma separators and fallback unit.
  */
 export function formatCropQuantity(quantity?: string | number | null, unit?: string | null): string {
   if (quantity === undefined || quantity === null || quantity === '') {
@@ -119,16 +130,11 @@ export function formatCropQuantity(quantity?: string | number | null, unit?: str
   }
 
   const num = typeof quantity === 'string' ? parseFloat(quantity) : quantity;
-  if (isNaN(num)) {
+  if (!Number.isFinite(num)) {
     return `${quantity} ${unit || 'units'}`.trim();
   }
 
-  const formattedNum = num.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  });
-
-  return `${formattedNum} ${unit || 'units'}`.trim();
+  return `${formatNumber(num, 2)} ${unit || 'units'}`.trim();
 }
 
 export interface AttentionItem {
@@ -143,15 +149,23 @@ export interface AttentionItem {
 }
 
 /**
- * Surfaces actionable crops requiring immediate farmer attention
+ * Surfaces actionable crops requiring immediate farmer attention.
  */
-export function getCropAttentionItems(crops: CropGrowth[] = []): AttentionItem[] {
+export function getCropAttentionItems(
+  crops: CropGrowth[] = [],
+  referenceDate: Date = new Date()
+): AttentionItem[] {
   const items: AttentionItem[] = [];
 
   crops.forEach((crop) => {
     if (crop.stage === 'HARVESTED') return;
 
-    const timing = getHarvestTiming(crop.expected_harvest_date, crop.stage);
+    const timing = getHarvestTiming(
+      crop.expected_harvest_date,
+      crop.stage,
+      crop.actual_harvest_date,
+      referenceDate
+    );
     const pendingReservations = crop.reservations?.filter((r) => r.reservation_status === 'PENDING') || [];
     const cropName = crop.product_details?.name || crop.crop_name || 'Crop';
 

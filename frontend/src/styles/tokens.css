@@ -304,15 +304,7 @@
   color-scheme: dark;
 }
 
-/* Base Fallback Typography & Reduced Motion */
-body {
-  margin: 0;
-  background: var(--color-background);
-  color: var(--color-on-surface);
-  font: var(--type-body);
-  -webkit-font-smoothing: antialiased;
-}
-
+/* Global Focus Ring & Reduced Motion */
 :focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);

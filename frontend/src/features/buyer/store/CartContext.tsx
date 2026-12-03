@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useEffect, useCallback, useMemo } from 'react';
-import type { Cart} from '@/features/orders';
+import type { Cart } from '@/features/orders/services/orderService';
 import type { Product } from '@/types';
 import { useAuth } from '@/features/auth';
 import { useAppSelector, useAppDispatch } from '@/app/hooks';
@@ -17,6 +17,7 @@ interface CartContextType {
   cart: Cart | null;
   itemCount: number;
   loading: boolean;
+  error: string | null;
   addToCart: (product: Product, quantity?: number) => Promise<void>;
   removeItem: (itemId: number) => Promise<void>;
   updateQuantity: (itemId: number, quantity: number) => Promise<void>;
@@ -43,6 +44,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 export const useCart = (): CartContextType => {
   const cart = useAppSelector(state => state.cart.cart);
   const loading = useAppSelector(state => state.cart.loading);
+  const error = useAppSelector(state => state.cart.error);
   const itemCount = useAppSelector(selectItemCount);
   const dispatch = useAppDispatch();
 
@@ -71,12 +73,13 @@ export const useCart = (): CartContextType => {
       cart, 
       itemCount, 
       loading, 
+      error,
       addToCart, 
       removeItem, 
       updateQuantity, 
       refreshCart, 
       clearCartLocal 
     }),
-    [cart, itemCount, loading, addToCart, removeItem, updateQuantity, refreshCart, clearCartLocal]
+    [cart, itemCount, loading, error, addToCart, removeItem, updateQuantity, refreshCart, clearCartLocal]
   );
 };

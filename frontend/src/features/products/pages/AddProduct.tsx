@@ -1,743 +1,685 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
-import { useSEO } from '@/hooks';
-import { useAuth } from '@/features/auth';
-import { productService } from '@/features/products';
-import {
-  PageHeader,
-  Button,
-  Input,
-  Textarea,
-  Select,
-  Switch,
-  Badge,
-  PageSkeleton,
-  Icon,
-  type IconName,
-} from '@/components/ui';
-import { motion, useReducedMotion } from 'framer-motion';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
+import { useAuth } from '@/features/auth';
+import { useSEO } from '@/hooks';
 import type { Category, Product, ProductImage } from '@/types';
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  Container,
+  ErrorState,
+  Icon,
+  Input,
+  PageHeader,
+  Section,
+  Select,
+  Skeleton,
+  Switch,
+  Textarea,
+} from '@/components/ui';
+import { cn, extractApiErrorMessage, resolveMediaUrl } from '@/lib/utils';
+import { AddProductSummaryCard } from '../components/AddProductSummaryCard';
+import {
+  PRODUCT_UNIT_OPTIONS,
+  getDefaultProductListingValues,
+  productListingSchema,
+  validateProductImageFile,
+  type ProductListingFormValues,
+} from '../schemas/productSchemas';
+import { productService } from '../services/productService';
+import { getPrimaryProductImage } from '../utils/inventoryHelpers';
 
-type UnitType = 'kg' | 'g' | 'l' | 'unit' | 'dozen';
-
-interface ProductFormData {
-  name: string;
-  description: string;
-  price: string;
-  unit: UnitType;
-  stock_quantity: string;
-  minimum_order: string;
-  is_organic: boolean;
-  is_available: boolean;
-  harvest_date: string;
-  category: string;
+interface LoadState {
+  settledKey: string;
+  categories: Category[];
+  product: Product | null;
+  error: string | null;
 }
 
-const UNITS: { value: UnitType; label: string }[] = [
-  { value: 'kg', label: 'Kilogram (kg)' },
-  { value: 'g', label: 'Gram (g)' },
-  { value: 'l', label: 'Liter (L)' },
-  { value: 'unit', label: 'Single Unit' },
-  { value: 'dozen', label: 'Dozen (12 pcs)' },
-];
-
-export const AddProduct: React.FC = () => {
+const AddProduct: React.FC = () => {
   const { slug } = useParams<{ slug?: string }>();
   const isEditMode = Boolean(slug);
+  const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+  const isAuthenticated = Boolean(user);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useSEO({
-    title: isEditMode ? 'Edit Produce | Farmket' : 'List New Produce | Farmket',
+    title: isEditMode ? 'Edit Produce Listing' : 'Add Produce Listing',
     description: isEditMode
-      ? 'Update produce specifications, harvest schedules, and marketplace parameters.'
-      : 'List fresh farm harvest for buyers and pre-order reservations.',
+      ? 'Update produce specifications, inventory stock, harvest schedule, and photos.'
+      : 'Publish a new farm produce listing directly to the Farmket marketplace.',
   });
 
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const prefersReducedMotion = useReducedMotion();
-
-  // Primary form state
-  const [form, setForm] = useState<ProductFormData>({
-    name: '',
-    description: '',
-    price: '',
-    unit: 'kg',
-    stock_quantity: '',
-    minimum_order: '1',
-    is_organic: false,
-    is_available: true,
-    harvest_date: '',
-    category: '',
+  const [reloadTick, setReloadTick] = useState(0);
+  const [loadState, setLoadState] = useState<LoadState>({
+    settledKey: '',
+    categories: [],
+    product: null,
+    error: null,
   });
 
-  // Media state
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [existingImages, setExistingImages] = useState<ProductImage[]>([]);
-  const [isDragging, setIsDragging] = useState(false);
+  const [newImageFile, setNewImageFile] = useState<File | null>(null);
+  const [newImagePreviewUrl, setNewImagePreviewUrl] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
 
-  // Metadata & Execution state
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loadingInitial, setLoadingInitial] = useState(isEditMode);
-  const [saving, setSaving] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [deletingGalleryImage, setDeletingGalleryImage] = useState<ProductImage | null>(null);
+  const [deletingImageId, setDeletingImageId] = useState<number | null>(null);
 
-  // Guard: Only farmers can access this page
+  // Redirect non-farmers cleanly
   useEffect(() => {
-    if (user && user.user_type !== 'farmer') {
-      navigate('/dashboard');
+    if (!authLoading && (!isAuthenticated || user?.user_type !== 'farmer')) {
+      navigate('/dashboard', { replace: true });
     }
-  }, [user, navigate]);
+  }, [authLoading, isAuthenticated, user, navigate]);
 
-  // Load categories
+  // Revoke object URL on replacement or unmount to prevent memory leaks
   useEffect(() => {
-    let isMounted = true;
-    productService
-      .getCategories()
-      .then((data) => {
-        if (isMounted) setCategories(data);
-      })
-      .catch(() => {
-        // Non-blocking fallback
-      });
     return () => {
-      isMounted = false;
+      if (newImagePreviewUrl) {
+        URL.revokeObjectURL(newImagePreviewUrl);
+      }
     };
-  }, []);
+  }, [newImagePreviewUrl]);
 
-  // In edit mode: fetch existing product details
+  const canLoadForm = Boolean(!authLoading && isAuthenticated && user?.user_type === 'farmer');
+  const fetchKey = canLoadForm ? `${isEditMode ? slug ?? '' : 'new'}|${reloadTick}` : 'blocked';
+  const isFormLoading = canLoadForm && loadState.settledKey !== fetchKey;
+
   useEffect(() => {
-    if (!slug) return;
-    let isMounted = true;
+    if (!canLoadForm) return;
+    let cancelled = false;
 
-    productService
-      .getProduct(slug)
-      .then((product: Product) => {
-        if (!isMounted) return;
-        setForm({
-          name: product.name,
-          description: product.description,
-          price: product.price ? String(parseFloat(product.price)) : '',
-          unit: product.unit || 'kg',
-          stock_quantity: String(product.stock_quantity ?? 0),
-          minimum_order: String(product.minimum_order ?? 1),
-          is_organic: Boolean(product.is_organic),
-          is_available: Boolean(product.is_available),
-          harvest_date: product.harvest_date || '',
-          category: product.category ? String(product.category) : '',
+    const loadInitial = async () => {
+      try {
+        const categoriesPromise = productService.getCategories();
+        const productPromise = isEditMode && slug ? productService.getProduct(slug) : Promise.resolve(null);
+        const [categoriesRes, productRes] = await Promise.all([categoriesPromise, productPromise]);
+
+        if (cancelled) return;
+        setLoadState({
+          settledKey: fetchKey,
+          categories: categoriesRes,
+          product: productRes,
+          error: null,
         });
-        setExistingImages(product.images || []);
-        const primaryImg =
-          product.images?.find((img) => img.is_primary)?.image ?? product.images?.[0]?.image;
-        if (primaryImg) {
-          setImagePreview(primaryImg);
-        }
-      })
-      .catch(() => {
-        if (isMounted) {
-          toast.error('Failed to load product specifications');
-          navigate('/dashboard/products');
-        }
-      })
-      .finally(() => {
-        if (isMounted) setLoadingInitial(false);
-      });
-
-    return () => {
-      isMounted = false;
+      } catch (error) {
+        if (cancelled) return;
+        setLoadState((prev) => ({
+          settledKey: fetchKey,
+          categories: prev.categories,
+          product: prev.product,
+          error: extractApiErrorMessage(error, 'Failed to load product listing details.'),
+        }));
+      }
     };
-  }, [slug, navigate]);
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-    if (errors[name]) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next[name];
-        return next;
-      });
-    }
-  };
+    loadInitial();
+    return () => {
+      cancelled = true;
+    };
+  }, [canLoadForm, fetchKey, isEditMode, slug]);
 
-  const handleFileSelection = (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please upload an image file (PNG, JPG, WebP)');
+  const defaultValues = useMemo(
+    () => getDefaultProductListingValues(loadState.product),
+    [loadState.product]
+  );
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ProductListingFormValues>({
+    resolver: zodResolver(productListingSchema),
+    values: defaultValues,
+  });
+
+  const watchedValues = useWatch({ control });
+
+  const handleSelectImageFile = (file: File | null | undefined) => {
+    if (!file) return;
+    const validationError = validateProductImageFile(file);
+    if (validationError) {
+      setImageError(validationError);
+      toast.error(validationError);
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image must be under 5MB');
-      return;
+
+    setImageError(null);
+    setNewImageFile(file);
+    setNewImagePreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleRemoveSelectedImage = () => {
+    setNewImageFile(null);
+    setNewImagePreviewUrl(null);
+    setImageError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
-    setImageFile(file);
-    setImagePreview(URL.createObjectURL(file));
-    if (errors.image) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next.image;
-        return next;
-      });
-    }
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleFileSelection(file);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) handleFileSelection(file);
-  };
-
-  const handleDeleteExistingImage = async (imageId: number) => {
-    if (!slug) return;
+  const handleConfirmDeleteExistingImage = async () => {
+    if (!slug || !deletingGalleryImage) return;
+    setDeletingImageId(deletingGalleryImage.id);
     try {
-      await productService.deleteProductImage(slug, imageId);
-      setExistingImages((prev) => prev.filter((img) => img.id !== imageId));
-      toast.success('Image removed from listing');
-    } catch {
-      toast.error('Failed to delete image');
+      await productService.deleteProductImage(slug, deletingGalleryImage.id);
+      setLoadState((prev) => ({
+        ...prev,
+        product: prev.product
+          ? {
+              ...prev.product,
+              images: prev.product.images.filter((img) => img.id !== deletingGalleryImage.id),
+            }
+          : null,
+      }));
+      toast.success('Photo removed from listing gallery');
+      setDeletingGalleryImage(null);
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, 'Failed to remove gallery photo.'));
+    } finally {
+      setDeletingImageId(null);
     }
   };
 
-  const validateForm = () => {
-    const errs: Record<string, string> = {};
-    if (!form.name.trim()) errs.name = 'Produce name is required';
-    else if (form.name.trim().length < 3) errs.name = 'Name must be at least 3 characters';
-
-    if (!form.description.trim()) errs.description = 'Produce description is required';
-    else if (form.description.trim().length < 10)
-      errs.description = 'Description should be at least 10 characters';
-
-    if (!form.category) errs.category = 'Please select a produce category';
-
-    const parsedPrice = parseFloat(form.price);
-    if (!form.price || isNaN(parsedPrice) || parsedPrice <= 0) {
-      errs.price = 'Please enter a valid price greater than ₹0';
+  const onInvalid = () => {
+    if (!isEditMode && !newImageFile) {
+      setImageError('Please upload a primary produce photo before publishing.');
     }
-
-    const parsedStock = parseInt(form.stock_quantity, 10);
-    if (form.stock_quantity === '' || isNaN(parsedStock) || parsedStock < 0) {
-      errs.stock_quantity = 'Stock quantity cannot be negative';
-    }
-
-    const parsedMinOrder = parseInt(form.minimum_order, 10);
-    if (form.minimum_order === '' || isNaN(parsedMinOrder) || parsedMinOrder < 1) {
-      errs.minimum_order = 'Minimum order must be at least 1';
-    }
-
-    if (!isEditMode && !imageFile && !imagePreview) {
-      errs.image = 'At least one produce image is required';
-    }
-
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
+    toast.error('Please resolve the highlighted fields before continuing.');
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateForm()) {
-      toast.error('Please resolve the highlighted fields before submitting');
+  const onSubmit = async (values: ProductListingFormValues) => {
+    setSubmitError(null);
+
+    if (!isEditMode && !newImageFile) {
+      const msg = 'Please upload a primary produce photo before publishing.';
+      setImageError(msg);
+      toast.error(msg);
       return;
     }
 
-    setSaving(true);
     try {
       if (isEditMode && slug) {
-        // Edit flow
         const updated = await productService.updateProduct(slug, {
-          name: form.name.trim(),
-          description: form.description.trim(),
-          category: form.category ? parseInt(form.category, 10) : null,
-          price: form.price,
-          unit: form.unit,
-          stock_quantity: parseInt(form.stock_quantity, 10),
-          minimum_order: parseInt(form.minimum_order, 10),
-          is_organic: form.is_organic,
-          is_available: form.is_available,
-          harvest_date: form.harvest_date || null,
+          name: values.name,
+          description: values.description,
+          category: Number.parseInt(values.category, 10),
+          price: values.price,
+          unit: values.unit,
+          stock_quantity: Number.parseInt(values.stock_quantity, 10),
+          minimum_order: Number.parseInt(values.minimum_order, 10),
+          is_organic: values.is_organic,
+          is_available: values.is_available,
+          harvest_date: values.harvest_date || null,
         });
 
-        // Upload replacement or additional image if selected
-        if (imageFile) {
-          const imgForm = new FormData();
-          imgForm.append('image', imageFile);
-          imgForm.append('is_primary', 'true');
-          try {
-            await productService.uploadProductImage(slug, imgForm);
-          } catch {
-            // Non-fatal if secondary image upload fails
-          }
+        if (newImageFile) {
+          const imgData = new FormData();
+          imgData.append('image', newImageFile);
+          imgData.append('is_primary', 'true');
+          await productService.uploadProductImage(updated.slug, imgData);
         }
 
-        toast.success(`"${updated.name}" updated successfully! 🌱`);
+        toast.success(`"${updated.name}" updated successfully`);
         navigate('/dashboard/products');
       } else {
-        // Create flow
         const formData = new FormData();
-        formData.append('name', form.name.trim());
-        formData.append('description', form.description.trim());
-        if (form.category) formData.append('category', form.category);
-        formData.append('price', form.price);
-        formData.append('unit', form.unit);
-        formData.append('stock_quantity', form.stock_quantity);
-        formData.append('minimum_order', form.minimum_order);
-        formData.append('is_organic', String(form.is_organic));
-        formData.append('is_available', String(form.is_available));
-        if (form.harvest_date) formData.append('harvest_date', form.harvest_date);
-
-        if (imageFile) {
-          formData.append('image', imageFile);
+        formData.append('name', values.name);
+        formData.append('description', values.description);
+        formData.append('category', values.category);
+        formData.append('price', values.price);
+        formData.append('unit', values.unit);
+        formData.append('stock_quantity', values.stock_quantity);
+        formData.append('minimum_order', values.minimum_order);
+        formData.append('is_organic', String(values.is_organic));
+        formData.append('is_available', String(values.is_available));
+        if (values.harvest_date) {
+          formData.append('harvest_date', values.harvest_date);
+        }
+        if (newImageFile) {
+          formData.append('image', newImageFile);
         }
 
-        const newProduct = await productService.createProduct(formData);
-
-        // Upload as primary ProductImage
-        if (imageFile) {
-          const imgForm = new FormData();
-          imgForm.append('image', imageFile);
-          imgForm.append('is_primary', 'true');
-          try {
-            await productService.uploadProductImage(newProduct.slug, imgForm);
-          } catch {
-            // Non-fatal
-          }
+        const created = await productService.createProduct(formData);
+        if (newImageFile && (!created.images || created.images.length === 0)) {
+          const imgData = new FormData();
+          imgData.append('image', newImageFile);
+          imgData.append('is_primary', 'true');
+          await productService.uploadProductImage(created.slug, imgData);
         }
 
-        toast.success(`"${newProduct.name}" listed successfully on marketplace! 🌱`);
+        toast.success(`"${created.name}" published to your inventory`);
         navigate('/dashboard/products');
       }
-    } catch (err: unknown) {
-      const data = (err as { response?: { data?: Record<string, string | string[]> } })?.response?.data;
-      if (data) {
-        const firstError = Object.values(data)[0];
-        toast.error(Array.isArray(firstError) ? firstError[0] : String(firstError));
-      } else {
-        toast.error(isEditMode ? 'Failed to update produce listing' : 'Failed to create produce listing');
-      }
-    } finally {
-      setSaving(false);
+    } catch (error) {
+      const message = extractApiErrorMessage(
+        error,
+        isEditMode ? 'Failed to update produce listing.' : 'Failed to create produce listing.'
+      );
+      setSubmitError(message);
+      toast.error(message);
     }
   };
 
-  if (loadingInitial) {
-    return <PageSkeleton />;
+  if (authLoading || (user && user.user_type !== 'farmer')) {
+    return (
+      <Section spacing="sm">
+        <Container>
+          <Skeleton className="h-12 w-64 mb-6" />
+          <div className="grid grid-cols-1 gap-[var(--space-6)] min-[840px]:grid-cols-12">
+            <Skeleton className="h-[520px] min-[840px]:col-span-8" />
+            <Skeleton className="h-[360px] min-[840px]:col-span-4" />
+          </div>
+        </Container>
+      </Section>
+    );
+  }
+
+  if (isFormLoading) {
+    return (
+      <Section spacing="sm">
+        <Container className="space-y-[var(--space-6)]">
+          <Skeleton className="h-16 w-80" />
+          <div className="grid grid-cols-1 gap-[var(--space-6)] min-[840px]:grid-cols-12">
+            <div className="min-[840px]:col-span-8 space-y-[var(--space-5)]">
+              <Skeleton className="h-64 w-full" />
+              <Skeleton className="h-56 w-full" />
+              <Skeleton className="h-52 w-full" />
+            </div>
+            <div className="min-[840px]:col-span-4">
+              <Skeleton className="h-96 w-full" />
+            </div>
+          </div>
+        </Container>
+      </Section>
+    );
+  }
+
+  if (loadState.error) {
+    return (
+      <Section spacing="md">
+        <Container maxWidth="narrow">
+          <ErrorState
+            title="Could not open produce editor"
+            description={loadState.error}
+            onRetry={() => setReloadTick((tick) => tick + 1)}
+            action={
+              <Link
+                to="/dashboard/products"
+                className="inline-flex h-[var(--size-button-h)] items-center justify-center rounded-[var(--radius-button)] border border-outline-variant px-[var(--space-4)] type-label text-on-surface hover:bg-surface-container"
+              >
+                Back to Inventory
+              </Link>
+            }
+          />
+        </Container>
+      </Section>
+    );
   }
 
   const categoryOptions = [
-    { label: 'Select a category…', value: '' },
-    ...categories.map((c) => ({ label: c.name, value: String(c.id) })),
+    { label: 'Select a category...', value: '' },
+    ...loadState.categories.map((category) => ({
+      label: category.name,
+      value: String(category.id),
+    })),
   ];
 
-  const renderSectionHeader = (
-    icon: IconName,
-    title: string,
-    subtitle: string,
-    trailing?: React.ReactNode
-  ) => (
-    <div className="flex items-center justify-between gap-3 pb-3 border-b border-outline-variant">
-      <div className="flex items-center gap-2.5">
-        <div className="h-9 w-9 rounded-[var(--radius-md)] bg-primary-container flex items-center justify-center text-on-primary-container shrink-0">
-          <Icon name={icon} size="sm" aria-hidden="true" />
-        </div>
-        <div>
-          <h3 className="[font:var(--type-title-medium)] text-on-surface">{title}</h3>
-          <p className="[font:var(--type-body-small)] text-on-surface-variant">{subtitle}</p>
-        </div>
-      </div>
-      {trailing}
-    </div>
-  );
+  const selectedCategoryName =
+    loadState.categories.find((cat) => String(cat.id) === (watchedValues.category ?? ''))?.name ?? '';
+
+  const primaryExistingImage = getPrimaryProductImage(loadState.product);
+  const existingPreviewUrl = primaryExistingImage
+    ? resolveMediaUrl(primaryExistingImage.image)
+    : null;
+  const activePreviewUrl = newImagePreviewUrl ?? existingPreviewUrl ?? null;
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-8 pb-16">
-      {/* ── Page Header ── */}
-      <PageHeader
-        title={isEditMode ? 'Edit Produce Listing' : 'List New Farm Harvest'}
-        badge={
-          <Badge variant="brand">
-            {isEditMode ? 'Listing Editor' : 'Direct Farm Listing'}
-          </Badge>
-        }
-        description={
-          isEditMode
-            ? 'Update harvest specifications, unit pricing, real-time inventory, and marketplace availability.'
-            : 'Publish fresh agricultural produce for verified regional buyers, institutions, and community pre-orders.'
-        }
-        actions={
-          <Link
-            to="/dashboard/products"
-            className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 [font:var(--type-label-large)] transition-colors state focus-ring touch-target"
-          >
-            <Icon name="arrow_back" size="sm" aria-hidden="true" />
-            <span>Back to Inventory</span>
-          </Link>
-        }
-      />
+    <Section spacing="sm">
+      <Container className="space-y-[var(--space-6)]">
+        <PageHeader
+          backLink={{ to: '/dashboard/products', label: 'Back to Inventory' }}
+          title={isEditMode ? 'Edit Produce Listing' : 'Add Produce Listing'}
+          description={
+            isEditMode
+              ? 'Update stock counts, pricing, harvest dates, or listing photos with live preview.'
+              : 'Describe your harvest clearly so regional buyers can reserve or order directly.'
+          }
+        />
 
-      <motion.form
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        onSubmit={handleSubmit}
-        className="space-y-6"
-      >
-        {/* ── Section 1: Produce Media & Imagery ── */}
-        <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-6 space-y-4">
-          {renderSectionHeader(
-            'image',
-            'Produce Media',
-            'High-resolution photography increases buyer pre-order conversion.',
-            <span className="text-[length:var(--type-label-small)] font-medium text-on-surface-variant uppercase tracking-wider shrink-0">
-              {imagePreview ? '1 Image Selected' : 'Required'}
-            </span>
-          )}
+        {submitError && (
+          <Alert variant="danger" title="Could not save listing">
+            {submitError}
+          </Alert>
+        )}
 
-          {/* Media Dropzone Area */}
-          <div
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            className={`relative rounded-[var(--radius-card)] border-2 border-dashed p-6 transition-colors flex flex-col items-center justify-center text-center ${isDragging
-              ? 'border-primary bg-primary-container/30'
-              : errors.image
-                ? 'border-error bg-error-container/20'
-                : 'border-outline bg-surface-container hover:border-primary/60'
-              }`}
-          >
-            {imagePreview ? (
-              <div className="flex flex-col min-[600px]:flex-row items-center gap-6 w-full max-w-lg">
-                <div className="relative aspect-[4/3] w-48 rounded-[var(--radius-md)] overflow-hidden bg-surface border border-outline-variant shrink-0">
-                  <img
-                    src={imagePreview}
-                    alt="Produce Preview"
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute top-2 left-2">
-                    <Badge variant="brand" size="sm">
-                      Primary
-                    </Badge>
-                  </div>
-                </div>
-
-                <div className="flex-1 text-center min-[600px]:text-left space-y-2">
-                  <p className="[font:var(--type-title-small)] text-on-surface">
-                    {imageFile ? imageFile.name : 'Current Marketplace Image'}
-                  </p>
-                  <p className="[font:var(--type-body-small)] text-on-surface-variant">
-                    {imageFile
-                      ? `${(imageFile.size / 1024 / 1024).toFixed(2)} MB • Ready to upload`
-                      : 'Active primary image for this listing.'}
-                  </p>
-
-                  <div className="flex flex-wrap gap-2 pt-2 justify-center min-[600px]:justify-start">
-                    <label
-                      htmlFor="produce-image-input"
-                      className="inline-flex items-center gap-1.5 min-h-[var(--size-control-h)] px-3.5 rounded-[var(--radius-button)] [font:var(--type-label-large)] bg-surface border border-outline text-primary hover:bg-primary/5 cursor-pointer transition-colors state focus-ring touch-target"
-                    >
-                      <Icon name="cloud_upload" size="sm" aria-hidden="true" /> Replace Image
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setImageFile(null);
-                        setImagePreview(null);
-                      }}
-                      className="inline-flex items-center gap-1.5 min-h-[var(--size-control-h)] px-3.5 rounded-[var(--radius-button)] [font:var(--type-label-large)] text-error hover:bg-error-container/50 transition-colors state focus-ring touch-target cursor-pointer"
-                    >
-                      <Icon name="delete" size="sm" aria-hidden="true" /> Remove
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <label
-                htmlFor="produce-image-input"
-                className="cursor-pointer flex flex-col items-center justify-center w-full py-6 group"
-              >
-                <div className="h-14 w-14 rounded-[var(--radius-lg)] bg-surface border border-outline-variant flex items-center justify-center text-on-surface-variant mb-3 group-hover:text-primary transition-colors">
-                  <Icon name="cloud_upload" size="md" className="h-7 w-7" aria-hidden="true" />
-                </div>
-                <h4 className="[font:var(--type-title-small)] text-on-surface mb-1">
-                  Click or drag produce image to upload
-                </h4>
-                <p className="[font:var(--type-body-small)] text-on-surface-variant max-w-sm">
-                  Support PNG, JPG, or WebP up to 5MB. Showcase fresh harvest appearance.
+        <form
+          onSubmit={handleSubmit(onSubmit, onInvalid)}
+          noValidate
+          className="grid grid-cols-1 gap-[var(--space-6)] min-[840px]:grid-cols-12 items-start"
+        >
+          {/* Left Column: Structured Form Sections */}
+          <div className="min-[840px]:col-span-8 space-y-[var(--space-5)]">
+            {/* Section 1: Basic Produce Details */}
+            <Card variant="outline" className="p-[var(--space-5)] space-y-[var(--space-4)] bg-surface-container-lowest">
+              <div className="border-b border-outline-variant pb-[var(--space-3)]">
+                <h2 className="type-title text-on-surface">1. Produce Identity</h2>
+                <p className="mt-0.5 type-body-small text-on-surface-variant">
+                  Give buyers a clear name, category, and harvest story.
                 </p>
-              </label>
-            )}
-
-            <input
-              id="produce-image-input"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="sr-only"
-              onChange={handleImageChange}
-            />
-          </div>
-
-          {errors.image && (
-            <p className="[font:var(--type-body-small)] font-medium text-error" role="alert">
-              {errors.image}
-            </p>
-          )}
-
-          {/* Existing Gallery in Edit Mode */}
-          {isEditMode && existingImages.length > 1 && (
-            <div className="pt-3 border-t border-outline-variant space-y-2">
-              <span className="[font:var(--type-label-medium)] text-on-surface-variant">
-                Additional Gallery Photos ({existingImages.length}):
-              </span>
-              <div className="flex flex-wrap gap-3">
-                {existingImages.map((img) => (
-                  <div
-                    key={img.id}
-                    className="relative group h-16 w-16 rounded-[var(--radius-md)] overflow-hidden border border-outline-variant bg-surface-container"
-                  >
-                    <img
-                      src={img.image}
-                      alt="Thumbnail"
-                      className="h-full w-full object-cover"
-                    />
-                    {!img.is_primary && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteExistingImage(img.id)}
-                        className="absolute inset-0 bg-error-container/90 text-error opacity-90 min-[840px]:opacity-0 min-[840px]:group-hover:opacity-100 focus:opacity-100 flex items-center justify-center transition-opacity cursor-pointer focus-ring"
-                        title="Delete image"
-                        aria-label="Delete image"
-                      >
-                        <Icon name="delete" size="sm" aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-                ))}
               </div>
-            </div>
-          )}
-        </div>
 
-        {/* ── Section 2: Basic Harvest Specifications ── */}
-        <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-6 space-y-5">
-          {renderSectionHeader(
-            'inventory_2',
-            'Harvest Specifications',
-            'Accurate produce naming and category classification for catalog search.'
-          )}
+              <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
+                <Input
+                  label="Produce Name"
+                  placeholder="e.g., Fresh Alphonso Mangoes"
+                  error={errors.name?.message}
+                  disabled={isSubmitting}
+                  {...register('name')}
+                />
 
-          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4">
-            <div className="min-[600px]:col-span-2">
-              <Input
-                label="Produce Name *"
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                placeholder="e.g., Organic Alphonso Mangoes (Devgad)"
-                error={errors.name}
-                helperText="Include crop variety and geographic indication if applicable."
-                required
-              />
-            </div>
+                <Select
+                  label="Category"
+                  options={categoryOptions}
+                  error={errors.category?.message}
+                  disabled={isSubmitting}
+                  {...register('category')}
+                />
+              </div>
 
-            <div className="min-[600px]:col-span-2">
-              <Select
-                label="Produce Category *"
-                name="category"
-                value={form.category}
-                onChange={handleChange}
-                options={categoryOptions}
-                error={errors.category}
-                required
-              />
-            </div>
-
-            <div className="min-[600px]:col-span-2">
               <Textarea
-                label="Produce Description *"
-                name="description"
+                label="Produce Description"
                 rows={4}
-                value={form.description}
-                onChange={handleChange}
-                placeholder="Describe your produce: soil cultivation practices, pesticide-free verification, moisture level, taste profile, and storage instructions…"
-                error={errors.description}
-                helperText="Buyers and wholesalers review descriptions for quality guarantees."
-                required
+                placeholder="Share variety, flavor profile, farming method, and freshness notes..."
+                error={errors.description?.message}
+                helperText="Minimum 10 characters. Buyers read this before placing bulk or pre-booking orders."
+                disabled={isSubmitting}
+                {...register('description')}
               />
-            </div>
-          </div>
-        </div>
+            </Card>
 
-        {/* ── Section 3: Pricing, Inventory & Scheduling ── */}
-        <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-6 space-y-5">
-          {renderSectionHeader(
-            'currency_rupee',
-            'Pricing & Inventory',
-            'Set fair producer pricing, bulk minimums, and projected harvest availability.'
-          )}
+            {/* Section 2: Pricing, Inventory & Harvest */}
+            <Card variant="outline" className="p-[var(--space-5)] space-y-[var(--space-4)] bg-surface-container-lowest">
+              <div className="border-b border-outline-variant pb-[var(--space-3)]">
+                <h2 className="type-title text-on-surface">2. Pricing, Stock & Harvest</h2>
+                <p className="mt-0.5 type-body-small text-on-surface-variant">
+                  Set unit pricing, available warehouse volume, and expected harvest date.
+                </p>
+              </div>
 
-          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4">
-            <Input
-              label="Unit Price (₹) *"
-              name="price"
-              type="number"
-              step="0.01"
-              min="0.01"
-              value={form.price}
-              onChange={handleChange}
-              placeholder="0.00"
-              icon={<Icon name="currency_rupee" size="sm" />}
-              error={errors.price}
-              required
-            />
+              <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
+                <Input
+                  label="Unit Price (INR)"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  leftElement={<span className="type-label text-on-surface-variant">₹</span>}
+                  error={errors.price?.message}
+                  disabled={isSubmitting}
+                  {...register('price')}
+                />
 
-            <Select
-              label="Selling Unit *"
-              name="unit"
-              value={form.unit}
-              onChange={handleChange}
-              options={UNITS}
-            />
+                <Select
+                  label="Selling Unit"
+                  options={PRODUCT_UNIT_OPTIONS.map((opt) => ({
+                    label: opt.label,
+                    value: opt.value,
+                  }))}
+                  error={errors.unit?.message}
+                  disabled={isSubmitting}
+                  {...register('unit')}
+                />
+              </div>
 
-            <Input
-              label={`Available Stock Quantity (${form.unit}) *`}
-              name="stock_quantity"
-              type="number"
-              min="0"
-              value={form.stock_quantity}
-              onChange={handleChange}
-              placeholder="100"
-              icon={<Icon name="layers" size="sm" />}
-              error={errors.stock_quantity}
-              helperText="Warehouse inventory available for instant dispatch."
-              required
-            />
+              <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-3">
+                <Input
+                  label="Available Stock"
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputMode="numeric"
+                  placeholder="0"
+                  helperText="Ready units on hand"
+                  error={errors.stock_quantity?.message}
+                  disabled={isSubmitting}
+                  {...register('stock_quantity')}
+                />
 
-            <Input
-              label={`Minimum Order (${form.unit}) *`}
-              name="minimum_order"
-              type="number"
-              min="1"
-              value={form.minimum_order}
-              onChange={handleChange}
-              placeholder="1"
-              icon={<Icon name="shopping_cart" size="sm" />}
-              error={errors.minimum_order}
-              helperText="Minimum quantity a buyer can add to cart."
-            />
+                <Input
+                  label="Minimum Order"
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputMode="numeric"
+                  placeholder="1"
+                  helperText="Smallest cart unit"
+                  error={errors.minimum_order?.message}
+                  disabled={isSubmitting}
+                  {...register('minimum_order')}
+                />
 
-            <div className="min-[600px]:col-span-2">
-              <Input
-                label="Target Harvest Date (Optional)"
-                type="date"
-                name="harvest_date"
-                value={form.harvest_date}
-                onChange={handleChange}
-                icon={<Icon name="calendar_month" size="sm" />}
-                helperText="Setting a future harvest date allows buyers to pre-book upcoming supply."
-              />
-            </div>
-          </div>
-        </div>
+                <Input
+                  label="Harvest Date (Optional)"
+                  type="date"
+                  error={errors.harvest_date?.message}
+                  helperText="Leave blank if always in season"
+                  disabled={isSubmitting}
+                  {...register('harvest_date')}
+                />
+              </div>
+            </Card>
 
-        {/* ── Section 4: Quality Verification & Marketplace Visibility ── */}
-        <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-6 space-y-4">
-          {renderSectionHeader(
-            'verified_user',
-            'Quality & Visibility',
-            'Configure organic certification credentials and public listing status.'
-          )}
+            {/* Section 3: Primary Photo Upload */}
+            <Card variant="outline" className="p-[var(--space-5)] space-y-[var(--space-4)] bg-surface-container-lowest">
+              <div className="border-b border-outline-variant pb-[var(--space-3)]">
+                <h2 className="type-title text-on-surface">
+                  3. {isEditMode ? 'Replace Primary Cover Photo' : 'Primary Listing Photo'}
+                </h2>
+                <p className="mt-0.5 type-body-small text-on-surface-variant">
+                  Upload a natural-light photo (JPG, PNG, WebP, or GIF up to 5 MB).
+                </p>
+              </div>
 
-          <div className="space-y-3">
-            <div className="p-4 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
-              <Switch
-                checked={form.is_organic}
-                onChange={(checked) => setForm((prev) => ({ ...prev, is_organic: checked }))}
-                label={
-                  <span className="flex items-center gap-2 [font:var(--type-title-small)] text-on-surface">
-                    <Icon name="eco" size="sm" className="text-primary" aria-hidden="true" /> Certified Organic Produce
-                  </span>
-                }
-                description="Display organic verification badge to health-conscious consumers."
-              />
-            </div>
-
-            <div className="p-4 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
-              <Switch
-                checked={form.is_available}
-                onChange={(checked) => setForm((prev) => ({ ...prev, is_available: checked }))}
-                label={
-                  <span className="flex items-center gap-2 [font:var(--type-title-small)] text-on-surface">
-                    <Icon name="check_circle" size="sm" className="text-success" aria-hidden="true" /> Available on Marketplace
-                  </span>
-                }
-                description={
-                  form.is_available
-                    ? 'Listing is active and immediately visible in public search.'
-                    : 'Listing is hidden/paused from marketplace catalog.'
-                }
-              />
-            </div>
-          </div>
-
-          {/* Forward Supply Integration Notice */}
-          <div className="p-3.5 rounded-[var(--radius-card)] bg-primary-container/35 border border-outline-variant flex items-start gap-3 [font:var(--type-body-small)] text-on-surface-variant">
-            <Icon name="auto_awesome" size="sm" className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
-            <p>
-              Looking to fund your crop cycle early? You can link this produce listing to an active field
-              growth in{' '}
-              <Link
-                to="/farmer/crops"
-                className="font-medium text-primary hover:underline focus-ring rounded-[var(--radius-xs)]"
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingOver(true);
+                }}
+                onDragLeave={() => setIsDraggingOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingOver(false);
+                  handleSelectImageFile(e.dataTransfer.files?.[0]);
+                }}
+                className={cn(
+                  'rounded-[var(--radius-card)] border-2 border-dashed p-[var(--space-5)] text-center transition-standard',
+                  isDraggingOver
+                    ? 'border-primary bg-primary/5'
+                    : imageError
+                    ? 'border-error bg-error-container/20'
+                    : 'border-outline-variant bg-surface-container-low hover:border-outline'
+                )}
               >
-                Crop Lifecycle Management
-              </Link>{' '}
-              to accept forward pre-bookings from buyers before harvest.
-            </p>
-          </div>
-        </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={(e) => handleSelectImageFile(e.target.files?.[0])}
+                  disabled={isSubmitting}
+                  className="sr-only"
+                  id="product-primary-photo-input"
+                />
 
-        {/* ── Form Actions Bar ── */}
-        <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-          <Link
-            to="/dashboard/products"
-            aria-disabled={saving}
-            className={`inline-flex items-center justify-center min-h-[var(--size-control-h)] py-2.5 px-6 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 [font:var(--type-label-large)] transition-colors state focus-ring touch-target ${saving ? 'pointer-events-none opacity-50' : ''
-              }`}
-          >
-            Cancel
-          </Link>
-          <Button
-            type="submit"
-            variant="filled"
-            size="lg"
-            isLoading={saving}
-            disabled={saving}
-            className="gap-2 min-w-[200px]"
-          >
-            <Icon name="inventory_2" size="sm" aria-hidden="true" />
-            <span>{isEditMode ? 'Update Produce Listing' : 'Publish Listing'}</span>
-          </Button>
-        </div>
-      </motion.form>
-    </div>
+                {newImagePreviewUrl && newImageFile ? (
+                  <div className="flex flex-col sm:flex-row items-center gap-[var(--space-4)] text-left">
+                    <div className="h-28 w-28 shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-outline-variant bg-surface-container">
+                      <img
+                        src={newImagePreviewUrl}
+                        alt="Selected produce preview"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className="type-subtitle text-on-surface truncate">{newImageFile.name}</p>
+                      <p className="type-caption text-on-surface-variant tabular-nums">
+                        {(newImageFile.size / (1024 * 1024)).toFixed(2)} MB · Ready to upload
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <label
+                          htmlFor="product-primary-photo-input"
+                          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border border-outline-variant bg-surface px-3 type-label-small text-on-surface hover:bg-surface-container transition-standard"
+                        >
+                          <Icon name="refresh" size="xs" />
+                          <span>Replace Photo</span>
+                        </label>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleRemoveSelectedImage}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor="product-primary-photo-input"
+                    className="flex cursor-pointer flex-col items-center gap-2"
+                  >
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-highest text-primary">
+                      <Icon name="cloud_upload" size="md" />
+                    </div>
+                    <p className="type-label text-on-surface">
+                      {isEditMode
+                        ? 'Drop a replacement cover photo here, or click to browse'
+                        : 'Drop your produce photo here, or click to browse'}
+                    </p>
+                    <p className="type-caption text-on-surface-variant">
+                      Square or 16:10 framing recommended for marketplace cards
+                    </p>
+                  </label>
+                )}
+              </div>
+
+              {imageError && (
+                <p role="alert" className="flex items-center gap-1.5 type-caption text-error">
+                  <Icon name="error" size="xs" />
+                  <span>{imageError}</span>
+                </p>
+              )}
+            </Card>
+
+            {/* Section 4: Quality & Availability */}
+            <Card variant="outline" className="p-[var(--space-5)] space-y-[var(--space-4)] bg-surface-container-lowest">
+              <div className="border-b border-outline-variant pb-[var(--space-3)]">
+                <h2 className="type-title text-on-surface">4. Visibility & Certification</h2>
+                <p className="mt-0.5 type-body-small text-on-surface-variant">
+                  Control marketplace discovery and organic certification tags.
+                </p>
+              </div>
+
+              <div className="space-y-[var(--space-3)]">
+                <div className="rounded-[var(--radius-md)] border border-outline-variant bg-surface-container-low p-[var(--space-3)]">
+                  <Controller
+                    name="is_available"
+                    control={control}
+                    render={({ field }) => (
+                      <Switch
+                        checked={field.value}
+                        onChange={field.onChange}
+                        disabled={isSubmitting}
+                        label="Publish Live Immediately"
+                        description="Allow buyers to find and order this product right after saving."
+                      />
+                    )}
+                  />
+                </div>
+
+                <div className="rounded-[var(--radius-md)] border border-outline-variant bg-surface-container-low p-[var(--space-3)]">
+                  <Controller
+                    name="is_organic"
+                    control={control}
+                    render={({ field }) => (
+                      <Switch
+                        checked={field.value}
+                        onChange={field.onChange}
+                        disabled={isSubmitting}
+                        label="Certified Organic Produce"
+                        description="Highlights an Organic badge alongside your produce in search results."
+                      />
+                    )}
+                  />
+                </div>
+              </div>
+            </Card>
+
+            {/* Submit Bar */}
+            <div className="flex flex-wrap items-center justify-end gap-[var(--space-3)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container-lowest p-[var(--space-4)]">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/dashboard/products')}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                isLoading={isSubmitting}
+                leftIcon={<Icon name={isEditMode ? 'check_circle' : 'cloud_upload'} size="sm" />}
+              >
+                {isEditMode ? 'Save Listing Changes' : 'Publish Produce Listing'}
+              </Button>
+            </div>
+          </div>
+
+          {/* Right Column: Live Preview & Saved Gallery */}
+          <div className="min-[840px]:col-span-4">
+            <AddProductSummaryCard
+              isEditMode={isEditMode}
+              name={watchedValues.name ?? ''}
+              categoryName={selectedCategoryName}
+              price={watchedValues.price ?? ''}
+              unit={watchedValues.unit ?? 'kg'}
+              stockQuantity={watchedValues.stock_quantity ?? ''}
+              minimumOrder={watchedValues.minimum_order ?? '1'}
+              harvestDate={watchedValues.harvest_date ?? ''}
+              isOrganic={Boolean(watchedValues.is_organic)}
+              isAvailable={Boolean(watchedValues.is_available)}
+              previewImageUrl={activePreviewUrl}
+              existingImages={loadState.product?.images ?? []}
+              deletingImageId={deletingImageId}
+              onRequestDeleteImage={setDeletingGalleryImage}
+            />
+          </div>
+        </form>
+      </Container>
+
+      <ConfirmDialog
+        isOpen={Boolean(deletingGalleryImage)}
+        onClose={() => setDeletingGalleryImage(null)}
+        onConfirm={handleConfirmDeleteExistingImage}
+        title="Remove Gallery Photo"
+        description="This photo will be permanently deleted from your produce listing gallery."
+        confirmLabel="Remove Photo"
+        variant="danger"
+        isLoading={Boolean(deletingImageId)}
+      />
+    </Section>
   );
 };
 

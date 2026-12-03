@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { resolveMedia } from '../services/chatService';
+import { resolveMediaUrl } from '@/lib/utils/media';
 import { cn } from '@/lib/utils/cn';
 
-interface Props {
+interface ChatAvatarProps {
   name: string;
   src?: string | null;
   size?: number;
@@ -20,26 +20,34 @@ const TONE_CLASSES = [
 
 function toneFor(name: string) {
   let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffffffff;
+  for (let i = 0; i < name.length; i += 1) {
+    h = (h * 31 + name.charCodeAt(i)) & 0xffffffff;
+  }
   return TONE_CLASSES[Math.abs(h) % TONE_CLASSES.length];
 }
 
-function fontForSize(size: number) {
-  if (size >= 64) return 'var(--type-headline)';
-  if (size >= 44) return 'var(--type-subtitle)';
-  if (size >= 36) return 'var(--type-label)';
-  return 'var(--type-caption)';
+function initialsTypographyForSize(size: number): string {
+  if (size >= 64) return 'type-headline font-semibold';
+  if (size >= 44) return 'type-subtitle font-semibold';
+  if (size >= 36) return 'type-label font-semibold';
+  return 'type-caption font-semibold';
 }
 
-export const ChatAvatar: React.FC<Props> = ({ name, src, size = 40, online, className }) => {
+export const ChatAvatar: React.FC<ChatAvatarProps> = ({
+  name,
+  src,
+  size = 40,
+  online,
+  className,
+}) => {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const resolvedSrc = src ? resolveMedia(src) : null;
+  const resolvedSrc = resolveMediaUrl(src);
   const imageError = Boolean(resolvedSrc && failedSrc === resolvedSrc);
 
   const initials = (name || 'User')
     .trim()
     .split(/\s+/)
-    .map((w) => w[0])
+    .map((word) => word[0])
     .join('')
     .slice(0, 2)
     .toUpperCase();
@@ -53,9 +61,9 @@ export const ChatAvatar: React.FC<Props> = ({ name, src, size = 40, online, clas
       style={{ width: size, height: size }}
       aria-label={name}
     >
-      {showImage ? (
+      {showImage && resolvedSrc ? (
         <img
-          src={resolvedSrc!}
+          src={resolvedSrc}
           alt={name}
           onError={() => setFailedSrc(resolvedSrc)}
           className="h-full w-full rounded-full object-cover border border-outline-variant"
@@ -64,12 +72,9 @@ export const ChatAvatar: React.FC<Props> = ({ name, src, size = 40, online, clas
         <div
           className={cn(
             'h-full w-full rounded-full flex items-center justify-center border border-outline-variant/60',
+            initialsTypographyForSize(size),
             toneFor(name || 'User')
           )}
-          style={{
-            font: fontForSize(size),
-            fontWeight: 600,
-          }}
         >
           {initials}
         </div>

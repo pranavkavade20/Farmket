@@ -1,41 +1,61 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
   Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
 } from 'recharts';
+import { useReducedMotion } from 'framer-motion';
 import {
-  PageHeader,
+  CHART_AXIS_LABEL_TICK_STYLE,
+  CHART_AXIS_TICK_STYLE,
+  CHART_BAR_CURSOR,
+  CHART_SERIES_COLORS,
+  CHART_VERTICAL_GRID_PROPS,
+  ChartCard,
+  ChartSwatch,
+  ChartTooltip,
+  KPICard,
+  getChartSeriesColor,
+  truncateChartLabel,
+} from '@/components/charts';
+import {
   Badge,
   Button,
+  DataTable,
+  ErrorState,
   Icon,
+  PageHeader,
   PageSkeleton,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
   type BadgeVariant,
+  type ColumnDef,
 } from '@/components/ui';
-import {
-  KPICard,
-  AdminChartTooltip,
-  AdminAnalyticsNav,
-} from '../components';
+import { useSEO } from '@/hooks';
+import { extractApiErrorMessage, formatNumber } from '@/lib/utils';
+import { AdminAnalyticsNav } from '../components';
 import {
   adminAnalyticsService,
   type AdminMarketplaceData,
+  type OrderStatusData,
 } from '../services/adminAnalyticsService';
+import { computeMarketplaceOrderSummary } from '../utils/adminAnalyticsHelpers';
 import { toast } from 'sonner';
-import { motion, useReducedMotion } from 'framer-motion';
+
+interface MarketplaceFetchState {
+  settledKey: string;
+  data: AdminMarketplaceData | null;
+  error: string | null;
+}
+
+interface OrderStatusRow extends OrderStatusData {
+  id: string;
+}
 
 const STATUS_COLOR_MAP: Record<
   string,
@@ -47,119 +67,121 @@ const STATUS_COLOR_MAP: Record<
     badgeVariant: 'success',
   },
   shipped: {
-    color: 'var(--color-inverse-primary)',
+    color: CHART_SERIES_COLORS[1],
     label: 'In Transit / Shipped',
     badgeVariant: 'brand',
   },
   confirmed: {
-    color: 'var(--color-outline)',
+    color: CHART_SERIES_COLORS[3],
     label: 'Confirmed / Processing',
     badgeVariant: 'info',
   },
   pending: {
-    color: 'var(--color-warning)',
-    label: 'Pending Payment',
+    color: CHART_SERIES_COLORS[2],
+    label: 'Pending Confirmation',
     badgeVariant: 'warning',
   },
   cancelled: {
     color: 'var(--color-error)',
-    label: 'Cancelled / Refunded',
+    label: 'Cancelled',
     badgeVariant: 'danger',
   },
 };
 
-const CATEGORY_COLORS = [
-  'var(--color-primary)',
-  'var(--color-warning)',
-  'var(--color-inverse-primary)',
-  'var(--color-success)',
-  'var(--color-error)',
-  'var(--color-outline)',
-];
+function getStatusConfig(rawStatus: string) {
+  const key = rawStatus.toLowerCase();
+  return (
+    STATUS_COLOR_MAP[key] || {
+      color: 'var(--color-outline)',
+      label: rawStatus,
+      badgeVariant: 'outline' as BadgeVariant,
+    }
+  );
+}
 
 export const MarketplaceAnalytics: React.FC = () => {
-  const prefersReducedMotion = useReducedMotion();
-  const [data, setData] = useState<AdminMarketplaceData | null>(null);
-  const [loading, setLoading] = useState(true);
+  useSEO({
+    title: 'Marketplace & Order Pipeline',
+    description: 'Order fulfillment metrics, stage distribution, and produce category demand shares.',
+  });
+
+  const prefersReducedMotion = useReducedMotion() ?? false;
+  const [reloadTick, setReloadTick] = useState(0);
   const [exporting, setExporting] = useState(false);
+  const [fetchState, setFetchState] = useState<MarketplaceFetchState>({
+    settledKey: '',
+    data: null,
+    error: null,
+  });
+
+  const requestKey = `marketplace|${reloadTick}`;
+  const loading = fetchState.settledKey !== requestKey;
 
   useEffect(() => {
-    let isMounted = true;
+    let cancelled = false;
     adminAnalyticsService
       .getMarketplaceAnalytics()
       .then((res) => {
-        if (isMounted) setData(res);
+        if (cancelled) return;
+        setFetchState({ settledKey: requestKey, data: res, error: null });
       })
-      .catch((err) => {
-        console.error('Failed to load marketplace analytics:', err);
-        if (isMounted) toast.error('Failed to load marketplace analytics data');
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
+      .catch((error) => {
+        if (cancelled) return;
+        setFetchState((prev) => ({
+          settledKey: requestKey,
+          data: prev.data,
+          error: extractApiErrorMessage(error, 'Failed to load marketplace analytics data.'),
+        }));
       });
 
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, []);
+  }, [requestKey]);
 
   const handleExport = async () => {
     setExporting(true);
     try {
       await adminAnalyticsService.exportReport('orders');
-      toast.success('Marketplace orders report exported successfully');
-    } catch {
-      toast.error('Failed to export orders report');
+      toast.success('Marketplace orders report exported');
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, 'Failed to export orders report.'));
     } finally {
       setExporting(false);
     }
   };
 
-  if (loading) {
+  const data = fetchState.data;
+  const statusRows = useMemo<OrderStatusRow[]>(
+    () =>
+      (data?.order_status || []).map((row, idx) => ({
+        ...row,
+        id: `${row.status}-${idx}`,
+      })),
+    [data?.order_status]
+  );
+
+  if (loading && !data) {
     return <PageSkeleton />;
   }
 
-  const orderStatuses = data?.order_status || [];
-  const topCategories = data?.top_categories || [];
-
-  const totalOrdersCalc = orderStatuses.reduce((acc, curr) => acc + (curr.count || 0), 0);
-  const totalOrders = data?.total_orders ?? totalOrdersCalc;
-
-  const deliveredCount =
-    orderStatuses.find((s) => s.status.toLowerCase() === 'delivered')?.count ??
-    data?.delivered_orders ??
-    0;
-
-  const pendingCount =
-    orderStatuses.find((s) => s.status.toLowerCase() === 'pending')?.count ??
-    data?.pending_orders ??
-    0;
-
-  const cancelledCount =
-    orderStatuses.find((s) => s.status.toLowerCase() === 'cancelled')?.count ?? 0;
-
-  const activePipelineCount =
-    orderStatuses
-      .filter((s) => ['confirmed', 'shipped', 'pending'].includes(s.status.toLowerCase()))
-      .reduce((acc, curr) => acc + (curr.count || 0), 0);
-
-  const fulfillmentRate =
-    totalOrders > 0 ? Math.round((deliveredCount / totalOrders) * 100) : 0;
-  const cancellationRate =
-    totalOrders > 0 ? ((cancelledCount / totalOrders) * 100).toFixed(1) : '0';
-
-  const getStatusConfig = (rawStatus: string) => {
-    const key = rawStatus.toLowerCase();
+  if (!loading && fetchState.error && !data) {
     return (
-      STATUS_COLOR_MAP[key] || {
-        color: 'var(--color-outline)',
-        label: rawStatus,
-        badgeVariant: 'outline' as BadgeVariant,
-      }
+      <div className="mx-auto max-w-2xl py-16 px-4">
+        <ErrorState
+          title="Could not load marketplace analytics"
+          description={fetchState.error}
+          onRetry={() => setReloadTick((tick) => tick + 1)}
+          retrying={loading}
+        />
+      </div>
     );
-  };
+  }
 
-  const orderChartData = orderStatuses.map((item) => {
+  const topCategories = data?.top_categories || [];
+  const summary = computeMarketplaceOrderSummary(data);
+
+  const orderChartData = statusRows.map((item) => {
     const config = getStatusConfig(item.status);
     return {
       name: config.label,
@@ -169,19 +191,98 @@ export const MarketplaceAnalytics: React.FC = () => {
     };
   });
 
+  const columns: ColumnDef<OrderStatusRow>[] = [
+    {
+      key: 'status',
+      header: 'Lifecycle Stage',
+      render: (row) => {
+        const config = getStatusConfig(row.status);
+        return (
+          <div className="flex items-center gap-2">
+            <ChartSwatch color={config.color} size="md" />
+            <span className="type-label text-on-surface capitalize">{row.status}</span>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'count',
+      header: 'Orders',
+      align: 'right',
+      render: (row) => (
+        <span className="type-label text-on-surface tabular-nums">
+          {formatNumber(row.count, 0)}
+        </span>
+      ),
+    },
+    {
+      key: 'share',
+      header: 'Volume Share',
+      align: 'right',
+      render: (row) => {
+        const pct =
+          summary.totalOrders > 0 ? ((row.count / summary.totalOrders) * 100).toFixed(1) : '0';
+        return (
+          <span className="type-caption font-medium text-on-surface-variant tabular-nums">
+            {pct}%
+          </span>
+        );
+      },
+    },
+    {
+      key: 'health',
+      header: 'Pipeline State',
+      align: 'right',
+      render: (row) => {
+        const key = row.status.toLowerCase();
+        const config = getStatusConfig(row.status);
+        return (
+          <Badge variant={config.badgeVariant} size="sm">
+            {key === 'cancelled'
+              ? 'Cancelled'
+              : key === 'delivered'
+              ? 'Fulfilled'
+              : 'In Pipeline'}
+          </Badge>
+        );
+      },
+    },
+  ];
+
+  const renderMobileRow = (row: OrderStatusRow) => {
+    const key = row.status.toLowerCase();
+    const config = getStatusConfig(row.status);
+    const pct =
+      summary.totalOrders > 0 ? ((row.count / summary.totalOrders) * 100).toFixed(1) : '0';
+
+    return (
+      <div className="p-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <ChartSwatch color={config.color} size="md" />
+          <div className="min-w-0">
+            <p className="type-label text-on-surface capitalize truncate">{row.status}</p>
+            <p className="type-caption text-on-surface-variant tabular-nums">
+              {formatNumber(row.count, 0)} orders ({pct}%)
+            </p>
+          </div>
+        </div>
+        <Badge variant={config.badgeVariant} size="sm">
+          {key === 'cancelled' ? 'Cancelled' : key === 'delivered' ? 'Fulfilled' : 'Active'}
+        </Badge>
+      </div>
+    );
+  };
+
   return (
     <div className="w-full space-y-6 pb-12">
-      {/* ── Page Header ── */}
+      {/* 1. Header */}
       <PageHeader
         title="Marketplace & Order Pipeline"
-        description="Comprehensive order lifecycle fulfillment, stage distribution, category demand shares, and transactional platform health."
+        description="Comprehensive order lifecycle fulfillment, stage distribution, category demand shares, and transaction health."
         badge={<Badge variant="brand">Marketplace Intelligence</Badge>}
-        backLink={{
-          to: '/dashboard/admin/executive',
-          label: 'Executive Hub',
-        }}
         actions={
           <Button
+            type="button"
             variant="tonal"
             size="sm"
             leftIcon={<Icon name="download" size="sm" />}
@@ -193,14 +294,14 @@ export const MarketplaceAnalytics: React.FC = () => {
         }
       />
 
-      {/* ── Cockpit Sub-Navigation ── */}
+      {/* Compact mobile/tablet navigation */}
       <AdminAnalyticsNav />
 
-      {/* ── Top Metric Bento (4 KPIs) ── */}
-      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
+      {/* 2. Top Metric Bento */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
         <KPICard
           title="Total Orders"
-          value={totalOrders.toLocaleString('en-IN')}
+          value={formatNumber(summary.totalOrders, 0)}
           icon={<Icon name="shopping_bag" size="sm" />}
           description="All recorded platform orders"
           variant="brand"
@@ -208,106 +309,52 @@ export const MarketplaceAnalytics: React.FC = () => {
         />
         <KPICard
           title="Delivered / Fulfilled"
-          value={deliveredCount.toLocaleString('en-IN')}
+          value={formatNumber(summary.deliveredCount, 0)}
           icon={<Icon name="check_circle" size="sm" />}
-          deltaLabel={`${fulfillmentRate}% fulfillment rate`}
-          description="Completed farm-to-table deliveries"
+          deltaLabel={`${summary.fulfillmentRate}% fulfillment rate`}
+          description="Completed deliveries"
           variant="emerald"
           delay={0.05}
         />
         <KPICard
           title="In-Flight Pipeline"
-          value={activePipelineCount.toLocaleString('en-IN')}
+          value={formatNumber(summary.activePipelineCount, 0)}
           icon={<Icon name="schedule" size="sm" />}
-          deltaLabel={`${pendingCount} awaiting processing`}
+          deltaLabel={`${summary.pendingCount} awaiting processing`}
           description="Pending, confirmed, or in-transit"
           variant="info"
           delay={0.1}
         />
         <KPICard
-          title="Cancelled / Disrupted"
-          value={cancelledCount.toLocaleString('en-IN')}
+          title="Cancelled"
+          value={formatNumber(summary.cancelledCount, 0)}
           icon={<Icon name="error" size="sm" />}
-          deltaLabel={`${cancellationRate}% cancellation share`}
-          description="Aborted or returned orders"
+          deltaLabel={`${summary.cancellationRate}% cancellation share`}
+          description="Cancelled orders"
           variant="warning"
           delay={0.15}
         />
       </div>
 
-      {/* ── Visualizations (Order Status Donut + Top Categories Bar) ── */}
+      {/* 3. Visualizations */}
       <div className="grid grid-cols-1 min-[1200px]:grid-cols-12 gap-4 min-[600px]:gap-6">
-        {/* Left: Order Status Donut & Stage Pills */}
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
-          className="min-[1200px]:col-span-6 rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
-        >
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Icon name="bar_chart" size="md" className="text-primary shrink-0" />
-              <h3 className="[font:var(--type-subtitle)] text-on-surface">
-                Order Status Distribution
-              </h3>
-            </div>
-            <p className="[font:var(--type-caption)] text-on-surface-variant mb-4">
-              Real-time proportion of active order fulfillment states.
-            </p>
-
-            <div className="h-64 w-full relative flex items-center justify-center">
-              {orderChartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={orderChartData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={65}
-                      outerRadius={95}
-                      paddingAngle={4}
-                      dataKey="value"
-                      nameKey="name"
-                      stroke="none"
-                      isAnimationActive={!prefersReducedMotion}
-                    >
-                      {orderChartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      content={
-                        <AdminChartTooltip
-                          valueFormatter={(val) =>
-                            `${val.toLocaleString('en-IN')} orders (${totalOrders > 0 ? ((val / totalOrders) * 100).toFixed(1) : 0}%)`
-                          }
-                        />
-                      }
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-full flex items-center justify-center [font:var(--type-caption)] text-on-surface-variant">
-                  No orders recorded.
-                </div>
-              )}
-
-              {/* Center Metric */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
-                  Total
-                </span>
-                <span className="[font:var(--type-title)] font-medium text-on-surface tabular-nums">
-                  {totalOrders.toLocaleString('en-IN')}
-                </span>
-              </div>
-            </div>
-
-            {/* Custom Status Chips Grid */}
-            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5 mt-4">
-              {orderStatuses.map((item, idx) => {
+        <ChartCard
+          className="min-[1200px]:col-span-6"
+          icon="bar_chart"
+          title="Order Status Distribution"
+          description="Proportion of order fulfillment states across all transactions."
+          loading={loading}
+          isEmpty={orderChartData.length === 0}
+          emptyMessage="No orders recorded yet."
+          heightClassName="h-auto"
+          footer={
+            <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {statusRows.map((item, idx) => {
                 const config = getStatusConfig(item.status);
-                const pct = totalOrders > 0 ? ((item.count / totalOrders) * 100).toFixed(1) : '0';
+                const pct =
+                  summary.totalOrders > 0
+                    ? ((item.count / summary.totalOrders) * 100).toFixed(1)
+                    : '0';
 
                 return (
                   <div
@@ -315,256 +362,168 @@ export const MarketplaceAnalytics: React.FC = () => {
                     className="flex items-center justify-between gap-2 p-2.5 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        aria-hidden="true"
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: config.color }}
-                      />
-                      <span className="[font:var(--type-caption)] font-medium text-on-surface capitalize truncate">
+                      <ChartSwatch color={config.color} size="md" />
+                      <span className="type-caption font-medium text-on-surface capitalize truncate">
                         {item.status}
                       </span>
                     </div>
                     <div className="text-right shrink-0 tabular-nums">
-                      <span className="[font:var(--type-caption)] font-medium text-on-surface">
+                      <span className="type-caption font-medium text-on-surface">
                         {item.count}
                       </span>
-                      <span className="[font:var(--type-caption)] text-on-surface-variant ml-1">
-                        ({pct}%)
-                      </span>
+                      <span className="type-caption text-on-surface-variant ml-1">({pct}%)</span>
                     </div>
                   </div>
                 );
               })}
             </div>
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-outline-variant [font:var(--type-caption)] text-on-surface-variant flex items-center justify-between">
-            <span>Fulfillment Velocity</span>
-            <span className="font-medium text-success flex items-center gap-1">
-              <Icon name="check" size="sm" /> High Reliability
-            </span>
-          </div>
-        </motion.div>
-
-        {/* Right: Top Product Categories Bar Chart */}
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: 0.08 }}
-          className="min-[1200px]:col-span-6 rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
+          }
         >
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Icon name="bar_chart" size="md" className="text-primary shrink-0" />
-              <h3 className="[font:var(--type-subtitle)] text-on-surface">
-                Top Agricultural Categories
-              </h3>
-            </div>
-            <p className="[font:var(--type-caption)] text-on-surface-variant mb-4">
-              Catalog depth and listing volume ranked by major crop categories.
-            </p>
+          <div className="h-64 w-full relative flex items-center justify-center">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={orderChartData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={65}
+                  outerRadius={95}
+                  paddingAngle={4}
+                  dataKey="value"
+                  nameKey="name"
+                  stroke="none"
+                  isAnimationActive={!prefersReducedMotion}
+                >
+                  {orderChartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  content={
+                    <ChartTooltip
+                      valueFormatter={(val) =>
+                        `${formatNumber(val, 0)} orders (${
+                          summary.totalOrders > 0
+                            ? ((val / summary.totalOrders) * 100).toFixed(1)
+                            : 0
+                        }%)`
+                      }
+                    />
+                  }
+                />
+              </PieChart>
+            </ResponsiveContainer>
 
-            <div className="h-64 w-full min-w-0">
-              {topCategories.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={topCategories}
-                    layout="vertical"
-                    margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      horizontal={false}
-                      vertical={true}
-                      stroke="var(--color-outline-variant)"
-                      strokeOpacity={0.5}
-                    />
-                    <XAxis
-                      type="number"
-                      axisLine={false}
-                      tickLine={false}
-                      tickMargin={8}
-                      tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
-                      allowDecimals={false}
-                    />
-                    <YAxis
-                      dataKey="name"
-                      type="category"
-                      axisLine={false}
-                      tickLine={false}
-                      tickMargin={8}
-                      tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface)' }}
-                      tickFormatter={(v: string) => (v.length > 12 ? `${v.slice(0, 11)}…` : v)}
-                      width={96}
-                    />
-                    <Tooltip
-                      content={<AdminChartTooltip suffix=" listings" />}
-                      cursor={{ fill: 'var(--color-surface-variant)', opacity: 0.4 }}
-                    />
-                    <Bar
-                      dataKey="value"
-                      name="Listings"
-                      radius={[0, 6, 6, 0]}
-                      maxBarSize={28}
-                      isAnimationActive={!prefersReducedMotion}
-                    >
-                      {topCategories.map((_, index) => (
-                        <Cell
-                          key={`cell-cat-${index}`}
-                          fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]}
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-full flex items-center justify-center [font:var(--type-caption)] text-on-surface-variant">
-                  No category listings found.
-                </div>
-              )}
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span className="type-overline text-on-surface-variant">Total</span>
+              <span className="type-title font-medium text-on-surface tabular-nums">
+                {formatNumber(summary.totalOrders, 0)}
+              </span>
             </div>
+          </div>
+        </ChartCard>
 
-            {/* Category Leaderboard */}
-            <div className="space-y-2 mt-4">
+        <ChartCard
+          className="min-[1200px]:col-span-6"
+          icon="sell"
+          title="Top Agricultural Categories"
+          description="Catalog depth and listing volume ranked by major crop categories."
+          loading={loading}
+          isEmpty={topCategories.length === 0}
+          emptyMessage="No category listings found."
+          heightClassName="h-auto"
+          footer={
+            <div className="w-full space-y-2">
               {topCategories.slice(0, 3).map((cat, idx) => (
                 <div
-                  key={idx}
-                  className="flex items-center justify-between gap-2 p-2.5 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant [font:var(--type-caption)]"
+                  key={cat.name}
+                  className="flex items-center justify-between gap-2 p-2.5 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant type-caption"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="h-6 w-6 rounded-[var(--radius-xs)] bg-primary-container text-on-primary-container font-medium flex items-center justify-center shrink-0 tabular-nums">
                       #{idx + 1}
                     </span>
-                    <span className="font-medium text-on-surface truncate">
-                      {cat.name}
-                    </span>
+                    <span className="font-medium text-on-surface truncate">{cat.name}</span>
                   </div>
                   <span className="font-medium text-on-surface tabular-nums shrink-0">
-                    {cat.value.toLocaleString('en-IN')} items
+                    {formatNumber(cat.value, 0)} items
                   </span>
                 </div>
               ))}
             </div>
+          }
+        >
+          <div className="h-64 w-full min-w-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={topCategories}
+                layout="vertical"
+                margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
+              >
+                <CartesianGrid {...CHART_VERTICAL_GRID_PROPS} />
+                <XAxis
+                  type="number"
+                  axisLine={false}
+                  tickLine={false}
+                  tickMargin={8}
+                  tick={CHART_AXIS_TICK_STYLE}
+                  allowDecimals={false}
+                />
+                <YAxis
+                  dataKey="name"
+                  type="category"
+                  axisLine={false}
+                  tickLine={false}
+                  tickMargin={8}
+                  tick={CHART_AXIS_LABEL_TICK_STYLE}
+                  tickFormatter={(v: string) => truncateChartLabel(v, 12)}
+                  width={96}
+                />
+                <Tooltip
+                  content={<ChartTooltip suffix=" listings" />}
+                  cursor={CHART_BAR_CURSOR}
+                />
+                <Bar
+                  dataKey="value"
+                  name="Listings"
+                  radius={[0, 6, 6, 0]}
+                  maxBarSize={28}
+                  isAnimationActive={!prefersReducedMotion}
+                >
+                  {topCategories.map((_, index) => (
+                    <Cell key={`cell-cat-${index}`} fill={getChartSeriesColor(index)} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </div>
-
-          <div className="mt-5 pt-4 border-t border-outline-variant [font:var(--type-caption)] text-on-surface-variant flex items-center justify-between">
-            <span>Leading Segment</span>
-            <span className="font-medium text-on-surface flex items-center gap-1">
-              <Icon name="sell" size="sm" className="text-primary" />
-              {topCategories[0]?.name || 'Produce'}
-            </span>
-          </div>
-        </motion.div>
+        </ChartCard>
       </div>
 
-      {/* ── Order Status Pipeline Table ── */}
-      <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: 0.14 }}
-        className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-2">
-            <Icon name="shopping_bag" size="md" className="text-primary shrink-0" />
-            <h3 className="[font:var(--type-subtitle)] text-on-surface">
-              Order Lifecycle Breakdown
-            </h3>
+      {/* 4. Order Status Breakdown DataTable */}
+      <DataTable
+        toolbar={
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Icon name="shopping_bag" size="md" className="text-primary shrink-0" />
+              <h3 className="type-subtitle text-on-surface">Order Lifecycle Breakdown</h3>
+            </div>
+            <span className="type-caption font-medium text-on-surface-variant tabular-nums">
+              {statusRows.length} Stages Monitored
+            </span>
           </div>
-          <span className="[font:var(--type-caption)] font-medium text-on-surface-variant tabular-nums">
-            {orderStatuses.length} Stages Monitored
-          </span>
-        </div>
-
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="px-3 min-[600px]:px-[var(--space-4)] whitespace-nowrap">
-                <span className="min-[600px]:hidden">Stage</span>
-                <span className="hidden min-[600px]:inline">Lifecycle Stage</span>
-              </TableHead>
-              <TableHead className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                Orders
-              </TableHead>
-              <TableHead className="hidden min-[600px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                Volume Share
-              </TableHead>
-              <TableHead className="hidden min-[840px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                Operational SLA
-              </TableHead>
-              <TableHead className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                <span className="min-[600px]:hidden">Status</span>
-                <span className="hidden min-[600px]:inline">Status Health</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {orderStatuses.length > 0 ? (
-              orderStatuses.map((row, idx) => {
-                const key = row.status.toLowerCase();
-                const config = getStatusConfig(row.status);
-                const pct =
-                  totalOrders > 0 ? ((row.count / totalOrders) * 100).toFixed(1) : '0';
-
-                const slaMap: Record<string, string> = {
-                  delivered: 'Completed',
-                  shipped: '1-2 Days Transit',
-                  confirmed: '< 24 Hours Prep',
-                  pending: 'Awaiting Auth',
-                  cancelled: 'Archived',
-                };
-
-                return (
-                  <TableRow key={idx}>
-                    <TableCell className="px-3 min-[600px]:px-[var(--space-4)] whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="h-2.5 w-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: config.color }}
-                        />
-                        <span className="[font:var(--type-label)] text-on-surface capitalize">
-                          {row.status}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-label)] text-on-surface whitespace-nowrap tabular-nums">
-                      <span>{row.count.toLocaleString('en-IN')}</span>
-                      <span className="min-[600px]:hidden block [font:var(--type-caption)] font-normal text-on-surface-variant tabular-nums">
-                        {pct}%
-                      </span>
-                    </TableCell>
-                    <TableCell className="hidden min-[600px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-caption)] font-medium text-on-surface-variant whitespace-nowrap tabular-nums">
-                      {pct}%
-                    </TableCell>
-                    <TableCell className="hidden min-[840px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-caption)] text-on-surface-variant font-medium whitespace-nowrap">
-                      {slaMap[key] || 'Standard SLA'}
-                    </TableCell>
-                    <TableCell className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                      <Badge variant={config.badgeVariant} size="sm">
-                        {key === 'cancelled'
-                          ? 'Flagged'
-                          : key === 'delivered'
-                          ? 'Optimal'
-                          : 'In Progress'}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={5}
-                  className="text-center py-8 text-on-surface-variant [font:var(--type-caption)]"
-                >
-                  No order statuses recorded yet.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </motion.div>
+        }
+        columns={columns}
+        data={statusRows}
+        isLoading={loading}
+        skeletonRows={5}
+        renderMobileRow={renderMobileRow}
+        emptyState={{
+          icon: <Icon name="shopping_bag" size="lg" className="text-on-surface-variant" />,
+          title: 'No order statuses recorded yet',
+          description: 'Status distribution rows appear automatically once orders are placed.',
+        }}
+      />
     </div>
   );
 };

@@ -1,22 +1,19 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useForm, useWatch } from 'react-hook-form';
-import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { closeStageUpdateModal } from '../cropsSlice';
 import { useUpdateCropStageMutation, useGetCropDetailsQuery } from '../cropsApi';
 import { toast } from 'sonner';
-import { Modal, Button, Textarea, Badge } from '@/components/ui';
+import { Alert, Badge, Button, Modal, Textarea } from '@/components/ui';
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { cn } from '@/lib/utils/cn';
+import { cn, extractApiErrorMessage } from '@/lib/utils';
 import type { CropStage } from '@/types/crops';
-
-const stageSchema = z.object({
-  stage: z.enum(['PLANTED', 'GROWING', 'NEAR_HARVEST', 'HARVESTED']),
-  remarks: z.string().optional(),
-});
-
-type StageFormData = z.infer<typeof stageSchema>;
+import {
+  computeNextCropStage,
+  stageUpdateSchema,
+  type StageUpdateFormValues,
+} from '../schemas/cropSchemas';
 
 interface StageOption {
   id: CropStage;
@@ -25,7 +22,7 @@ interface StageOption {
   iconName: IconName;
 }
 
-const STAGE_OPTIONS: StageOption[] = [
+const STAGE_OPTIONS: ReadonlyArray<StageOption> = [
   {
     id: 'PLANTED',
     label: 'Planted',
@@ -56,10 +53,19 @@ export const StageUpdateModal: React.FC = () => {
   const dispatch = useAppDispatch();
   const { isStageUpdateModalOpen, selectedCropId } = useAppSelector((state) => state.crops);
   const [updateStage, { isLoading }] = useUpdateCropStageMutation();
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const { data: currentCrop } = useGetCropDetailsQuery(selectedCropId ?? 0, {
     skip: !selectedCropId || !isStageUpdateModalOpen,
   });
+
+  const hydratedValues = useMemo<StageUpdateFormValues>(
+    () => ({
+      stage: computeNextCropStage(currentCrop?.stage),
+      remarks: '',
+    }),
+    [currentCrop?.stage]
+  );
 
   const {
     register,
@@ -68,41 +74,30 @@ export const StageUpdateModal: React.FC = () => {
     control,
     formState: { errors },
     reset,
-  } = useForm<StageFormData>({
-    resolver: zodResolver(stageSchema),
-    defaultValues: {
-      stage: 'GROWING',
-    },
+  } = useForm<StageUpdateFormValues>({
+    resolver: zodResolver(stageUpdateSchema),
+    values: hydratedValues,
   });
 
   const selectedStage = useWatch({ control, name: 'stage' });
 
-  // Sync current stage when modal opens with crop data
-  React.useEffect(() => {
-    if (currentCrop?.stage) {
-      const stages: CropStage[] = ['PLANTED', 'GROWING', 'NEAR_HARVEST', 'HARVESTED'];
-      const currentIndex = stages.indexOf(currentCrop.stage);
-      // Default to next stage if available, otherwise current stage
-      const nextStage = currentIndex >= 0 && currentIndex < stages.length - 1
-        ? stages[currentIndex + 1]
-        : currentCrop.stage;
-      setValue('stage', nextStage);
-    }
-  }, [currentCrop, setValue]);
-
   const handleClose = () => {
+    setSubmitError(null);
     dispatch(closeStageUpdateModal());
     reset();
   };
 
-  const onSubmit = async (data: StageFormData) => {
+  const onSubmit = async (data: StageUpdateFormValues) => {
     if (!selectedCropId) return;
+    setSubmitError(null);
     try {
       await updateStage({ id: selectedCropId, ...data }).unwrap();
-      toast.success('Crop stage updated successfully! Interested buyers will be notified.');
+      toast.success('Crop stage updated; interested buyers will be notified');
       handleClose();
-    } catch (err: unknown) {
-      toast.error((err as { data?: { error?: string } })?.data?.error || 'Failed to update stage');
+    } catch (error) {
+      const message = extractApiErrorMessage(error, 'Failed to update crop stage.');
+      setSubmitError(message);
+      toast.error(message);
     }
   };
 
@@ -121,18 +116,13 @@ export const StageUpdateModal: React.FC = () => {
       size="md"
       footer={
         <>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleClose}
-            disabled={isLoading}
-          >
+          <Button type="button" variant="outline" onClick={handleClose} disabled={isLoading}>
             Cancel
           </Button>
           <Button
             type="submit"
             form="stage-update-form"
-            variant="filled"
+            variant="primary"
             isLoading={isLoading}
             leftIcon={<Icon name="auto_awesome" size="sm" />}
           >
@@ -141,13 +131,23 @@ export const StageUpdateModal: React.FC = () => {
         </>
       }
     >
-      <form id="stage-update-form" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form id="stage-update-form" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+        {submitError && (
+          <Alert variant="danger" title="Could not update stage">
+            {submitError}
+          </Alert>
+        )}
+
         {/* Interactive Stage Cards */}
         <div className="space-y-2">
-          <label className="block [font:var(--type-caption)] uppercase tracking-wider font-medium text-on-surface-variant">
+          <span className="block type-overline text-on-surface-variant">
             Select New Stage *
-          </label>
-          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-2.5" role="radiogroup" aria-label="Growth Stage">
+          </span>
+          <div
+            className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-2.5"
+            role="radiogroup"
+            aria-label="Growth Stage"
+          >
             {STAGE_OPTIONS.map((opt) => {
               const isSelected = selectedStage === opt.id;
               const isCurrent = currentCrop?.stage === opt.id;
@@ -179,7 +179,12 @@ export const StageUpdateModal: React.FC = () => {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1 mb-0.5">
-                      <span className={cn('[font:var(--type-label)]', isSelected ? 'text-primary' : 'text-on-surface')}>
+                      <span
+                        className={cn(
+                          'type-label',
+                          isSelected ? 'text-primary' : 'text-on-surface'
+                        )}
+                      >
                         {opt.label}
                       </span>
                       {isCurrent ? (
@@ -190,7 +195,7 @@ export const StageUpdateModal: React.FC = () => {
                         <Icon name="check" size="sm" className="text-primary shrink-0" />
                       ) : null}
                     </div>
-                    <p className="[font:var(--type-caption)] text-on-surface-variant leading-snug line-clamp-2">
+                    <p className="type-caption text-on-surface-variant leading-snug line-clamp-2">
                       {opt.description}
                     </p>
                   </div>
@@ -199,21 +204,20 @@ export const StageUpdateModal: React.FC = () => {
             })}
           </div>
           {errors.stage && (
-            <p className="[font:var(--type-caption)] text-error font-medium mt-1">{errors.stage.message}</p>
+            <p className="type-caption text-error font-medium mt-1">{errors.stage.message}</p>
           )}
         </div>
 
         {/* Remarks Input */}
-        <div>
-          <Textarea
-            label="Field Remarks & Harvest Observations (Optional)"
-            placeholder="E.g., Flowering stage reached, organic neem spray applied, weather favorable..."
-            rows={3}
-            error={errors.remarks?.message}
-            {...register('remarks')}
-            helperText="Notes are logged in your crop's historical timeline for buyer transparency."
-          />
-        </div>
+        <Textarea
+          label="Field Remarks & Harvest Observations (Optional)"
+          placeholder="E.g., Flowering stage reached, organic neem spray applied, weather favorable..."
+          rows={3}
+          error={errors.remarks?.message}
+          disabled={isLoading}
+          helperText="Notes are logged in your crop's historical timeline for buyer transparency."
+          {...register('remarks')}
+        />
       </form>
     </Modal>
   );

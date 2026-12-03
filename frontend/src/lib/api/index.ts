@@ -1,5 +1,13 @@
-import axios, { type AxiosError } from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { API_BASE_URL } from '@/config/env';
+import {
+  MissingRefreshTokenError,
+  isAuthRefreshExcludedRoute,
+  refreshSessionAccessToken,
+  subscribeSessionAccessTokenRefreshed,
+} from './tokenRefresh';
+
+const REFRESH_ENDPOINT = `${API_BASE_URL}/accounts/login/refresh/`;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -7,7 +15,12 @@ const api = axios.create({
   withCredentials: true,
 });
 
-// ── Request interceptor — attach JWT access token ─────────────────────────────
+// Synchronize Axios default Authorization header whenever Axios or RTK Query refreshes JWTs
+subscribeSessionAccessTokenRefreshed((newToken) => {
+  api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+});
+
+// Request interceptor — attach latest JWT access token
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('access_token');
@@ -19,80 +32,35 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// ── Response interceptor — auto-refresh on 401 ───────────────────────────────
-let isRefreshing = false;
-let failedQueue: Array<{ resolve: (v: string) => void; reject: (e: unknown) => void }> = [];
-
-function processQueue(error: unknown, token: string | null = null) {
-  failedQueue.forEach((p) => (token ? p.resolve(token) : p.reject(error)));
-  failedQueue = [];
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
 }
 
+// Response interceptor — shared single-flight refresh on 401
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as typeof error.config & { _retry?: boolean };
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
 
-    const isAuthRoute =
-      originalRequest?.url?.includes('/accounts/login') ||
-      originalRequest?.url?.includes('/accounts/register') ||
-      originalRequest?.url?.includes('/accounts/password-reset');
-
-    if (error.response?.status === 401 && !originalRequest._retry && !isAuthRoute) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            originalRequest!.headers!['Authorization'] = `Bearer ${token}`;
-            return api(originalRequest!);
-          })
-          .catch((err) => Promise.reject(err));
-      }
-
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isAuthRefreshExcludedRoute(originalRequest.url)
+    ) {
       originalRequest._retry = true;
-      isRefreshing = true;
-
-      const refreshToken = localStorage.getItem('refresh_token');
-
-      if (!refreshToken) {
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        localStorage.removeItem('user');
-        isRefreshing = false;
-        window.dispatchEvent(new Event('auth:logout'));
-        return Promise.reject(error);
-      }
 
       try {
-        const response = await axios.post<{ access: string; refresh?: string }>(
-          `${API_BASE_URL}/accounts/login/refresh/`,
-          { refresh: refreshToken }
-        );
-        const newAccessToken = response.data.access;
-        localStorage.setItem('access_token', newAccessToken);
-
-        // If the backend rotated the refresh token, store the new one
-        if (response.data.refresh) {
-          localStorage.setItem('refresh_token', response.data.refresh);
-        }
-
-        api.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
-        processQueue(null, newAccessToken);
-        originalRequest!.headers!['Authorization'] = `Bearer ${newAccessToken}`;
-        return api(originalRequest!);
+        const newAccessToken = await refreshSessionAccessToken(REFRESH_ENDPOINT);
+        originalRequest.headers.set('Authorization', `Bearer ${newAccessToken}`);
+        return api(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null);
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        localStorage.removeItem('user');
-        window.dispatchEvent(new Event('auth:logout'));
+        if (refreshError instanceof MissingRefreshTokenError) {
+          return Promise.reject(error);
+        }
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
-
 
     return Promise.reject(error);
   }

@@ -1,29 +1,43 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AreaChart,
   Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
 } from 'recharts';
+import { useReducedMotion } from 'framer-motion';
 import {
-  PageHeader,
+  CHART_AXIS_TICK_STYLE,
+  CHART_GRID_PROPS,
+  CHART_LINE_CURSOR,
+  CHART_SERIES_COLORS,
+  ChartCard,
+  ChartSwatch,
+  ChartTooltip,
+  KPICard,
+  formatAxisINR,
+} from '@/components/charts';
+import {
   Badge,
   Button,
+  ErrorState,
   Icon,
+  PageHeader,
   PageSkeleton,
   type IconName,
 } from '@/components/ui';
-import { KPICard, AdminAnalyticsNav, AdminChartTooltip } from '../components';
+import { useSEO } from '@/hooks';
+import { extractApiErrorMessage, formatCurrencyINR, formatNumber } from '@/lib/utils';
+import { AdminAnalyticsNav } from '../components';
 import {
   adminAnalyticsService,
   type AdminExecutiveData,
 } from '../services/adminAnalyticsService';
 import { toast } from 'sonner';
-import { motion, useReducedMotion } from 'framer-motion';
 
 const SUITE_MODULES: Array<{
   to: string;
@@ -39,7 +53,7 @@ const SUITE_MODULES: Array<{
     iconTone: 'bg-secondary-container border-outline-variant text-on-secondary-container',
     title: 'User Analytics',
     description:
-      'Monthly farmer vs buyer growth ratios, account verification status, and acquisition trends.',
+      'Monthly farmer vs buyer growth ratios, account activity metrics, and acquisition trends.',
     cta: 'View User Cohorts',
   },
   {
@@ -57,7 +71,7 @@ const SUITE_MODULES: Array<{
     iconTone: 'bg-primary-container border-primary/20 text-on-primary-container',
     title: 'Crop Analytics',
     description:
-      'Upcoming regional harvests, top cultivated crops, and forward pre-booking volume tracking.',
+      'Upcoming regional harvests, top cultivated crops, and pre-booking readiness tracking.',
     cta: 'View Harvest Pipelines',
   },
   {
@@ -66,65 +80,92 @@ const SUITE_MODULES: Array<{
     iconTone: 'bg-surface-container border-outline-variant text-primary',
     title: 'Revenue Analytics',
     description:
-      'Platform financial health, GMV velocity, fee collection, and monthly monetary reports.',
+      'Platform GMV velocity, average order value benchmarks, and daily gross revenue reports.',
     cta: 'View Financial Reports',
   },
 ];
 
+interface ExecutiveFetchState {
+  settledKey: string;
+  data: AdminExecutiveData | null;
+  error: string | null;
+}
+
 export const AdminDashboard: React.FC = () => {
-  const prefersReducedMotion = useReducedMotion();
-  const [data, setData] = useState<AdminExecutiveData | null>(null);
-  const [loading, setLoading] = useState(true);
+  useSEO({
+    title: 'Executive Overview',
+    description: 'Monitor marketplace GMV, user growth trends, and trade volume across Farmket.',
+  });
+
+  const prefersReducedMotion = useReducedMotion() ?? false;
+  const [reloadTick, setReloadTick] = useState(0);
   const [exportingType, setExportingType] = useState<string | null>(null);
+  const [fetchState, setFetchState] = useState<ExecutiveFetchState>({
+    settledKey: '',
+    data: null,
+    error: null,
+  });
+
+  const requestKey = `executive|${reloadTick}`;
+  const loading = fetchState.settledKey !== requestKey;
 
   useEffect(() => {
-    let isMounted = true;
+    let cancelled = false;
     adminAnalyticsService
       .getExecutiveOverview()
       .then((response) => {
-        if (isMounted) setData(response);
+        if (cancelled) return;
+        setFetchState({ settledKey: requestKey, data: response, error: null });
       })
       .catch((error) => {
-        console.error('Failed to fetch admin analytics:', error);
-        if (isMounted) toast.error('Failed to load dashboard data');
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
+        if (cancelled) return;
+        setFetchState((prev) => ({
+          settledKey: requestKey,
+          data: prev.data,
+          error: extractApiErrorMessage(error, 'Failed to load executive overview.'),
+        }));
       });
 
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, []);
+  }, [requestKey]);
 
   const handleExport = async (type: string) => {
     setExportingType(type);
     try {
       await adminAnalyticsService.exportReport(type);
-      toast.success(`${type.toUpperCase()} report exported successfully`);
-    } catch {
-      toast.error(`Failed to export ${type} report`);
+      toast.success(`${type.toUpperCase()} report exported`);
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, `Failed to export ${type} report.`));
     } finally {
       setExportingType(null);
     }
   };
 
-  const fmtCurrency = (n: number) =>
-    new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(n);
-
-  if (loading || !data) {
+  if (loading && !fetchState.data) {
     return <PageSkeleton />;
   }
 
+  if (!loading && fetchState.error && !fetchState.data) {
+    return (
+      <div className="mx-auto max-w-2xl py-16 px-4">
+        <ErrorState
+          title="Could not load executive overview"
+          description={fetchState.error}
+          onRetry={() => setReloadTick((tick) => tick + 1)}
+          retrying={loading}
+        />
+      </div>
+    );
+  }
+
+  const data = fetchState.data!;
   const kpis = data.kpis;
 
   return (
     <div className="w-full space-y-6 min-[600px]:space-y-8 pb-16">
-      {/* ── 1. Standardized Header with PageHeader ── */}
+      {/* 1. Header */}
       <PageHeader
         title="Executive Overview"
         badge={<Badge variant="brand">Platform Administration</Badge>}
@@ -132,37 +173,39 @@ export const AdminDashboard: React.FC = () => {
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
+              type="button"
               variant="outline"
               size="sm"
               onClick={() => handleExport('users')}
               isLoading={exportingType === 'users'}
               disabled={exportingType !== null}
+              leftIcon={<Icon name="download" size="sm" />}
             >
-              <Icon name="download" size="sm" />
-              <span>Export Users</span>
+              Export Users
             </Button>
             <Button
-              variant="filled"
+              type="button"
+              variant="primary"
               size="sm"
               onClick={() => handleExport('orders')}
               isLoading={exportingType === 'orders'}
               disabled={exportingType !== null}
+              leftIcon={<Icon name="download" size="sm" />}
             >
-              <Icon name="download" size="sm" />
-              <span>Export Orders</span>
+              Export Orders
             </Button>
           </div>
         }
       />
 
-      {/* ── Cockpit Sub-Navigation ── */}
+      {/* Compact mobile/tablet navigation */}
       <AdminAnalyticsNav />
 
-      {/* ── 2. Tactile Executive KPI Bento (6 Cards) ── */}
-      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 gap-4">
+      {/* 2. Executive KPI Bento */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 min-[840px]:grid-cols-3 gap-4">
         <KPICard
           title="Gross Revenue"
-          value={fmtCurrency(kpis.total_revenue)}
+          value={formatCurrencyINR(kpis.total_revenue)}
           icon={<Icon name="currency_rupee" size="sm" />}
           description="Delivered GMV"
           variant="brand"
@@ -170,7 +213,7 @@ export const AdminDashboard: React.FC = () => {
         />
         <KPICard
           title="Active Users"
-          value={kpis.active_users.toLocaleString('en-IN')}
+          value={formatNumber(kpis.active_users, 0)}
           icon={<Icon name="bar_chart" size="sm" />}
           description="Past 7 days active"
           variant="info"
@@ -178,16 +221,16 @@ export const AdminDashboard: React.FC = () => {
         />
         <KPICard
           title="Total Farmers"
-          value={kpis.total_farmers.toLocaleString('en-IN')}
+          value={formatNumber(kpis.total_farmers, 0)}
           icon={<Icon name="eco" size="sm" />}
           deltaLabel={`+${kpis.new_farmers_month} this mo`}
-          description="Verified producers"
+          description="Registered producers"
           variant="emerald"
           delay={0.1}
         />
         <KPICard
           title="Total Buyers"
-          value={kpis.total_buyers.toLocaleString('en-IN')}
+          value={formatNumber(kpis.total_buyers, 0)}
           icon={<Icon name="people" size="sm" />}
           deltaLabel={`+${kpis.new_buyers_month} this mo`}
           description="Direct consumers"
@@ -196,7 +239,7 @@ export const AdminDashboard: React.FC = () => {
         />
         <KPICard
           title="Lifetime Orders"
-          value={kpis.total_orders.toLocaleString('en-IN')}
+          value={formatNumber(kpis.total_orders, 0)}
           icon={<Icon name="shopping_bag" size="sm" />}
           description="Processed orders"
           variant="warning"
@@ -204,7 +247,7 @@ export const AdminDashboard: React.FC = () => {
         />
         <KPICard
           title="Active Produce"
-          value={kpis.total_products.toLocaleString('en-IN')}
+          value={formatNumber(kpis.total_products, 0)}
           icon={<Icon name="inventory_2" size="sm" />}
           deltaLabel={`+${kpis.new_products_month} this mo`}
           description="Market listings"
@@ -213,173 +256,170 @@ export const AdminDashboard: React.FC = () => {
         />
       </div>
 
-      {/* ── 3. Visual Charts Grid (Revenue Velocity & User Growth) ── */}
+      {/* 3. Charts Row: Revenue Velocity & User Acquisition */}
       <div className="grid grid-cols-1 min-[840px]:grid-cols-2 gap-4 min-[600px]:gap-6">
-        {/* Revenue Velocity Chart */}
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.12 }}
-          className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
-            <div className="min-w-0">
-              <h3 className="[font:var(--type-subtitle)] text-on-surface">Revenue Velocity</h3>
-              <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
-                Daily marketplace sales over the last 30 days.
-              </p>
-            </div>
+        <ChartCard
+          icon="trending_up"
+          title="Revenue Velocity"
+          description="Daily marketplace sales over the last 30 days."
+          loading={loading}
+          isEmpty={data.revenue_trend.length === 0}
+          emptyMessage="No sales recorded in this 30-day window."
+          headerAction={
             <Badge variant="brand" size="sm">
               30 Days Snapshot
             </Badge>
-          </div>
-
-          <div className="h-72 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.revenue_trend} margin={{ top: 10, right: 10, left: 0, bottom: 4 }}>
-                <defs>
-                  <linearGradient id="adminRevenueGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="var(--color-outline-variant)"
-                  strokeOpacity={0.5}
-                />
-                <XAxis
-                  dataKey="date"
-                  axisLine={false}
-                  tickLine={false}
-                  tickMargin={8}
-                  minTickGap={24}
-                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
-                />
-                <YAxis
-                  width={44}
-                  axisLine={false}
-                  tickLine={false}
-                  tickMargin={8}
-                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
-                  tickFormatter={(val: number) => `₹${val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}`}
-                />
-                <Tooltip content={<AdminChartTooltip prefix="₹" />} />
-                <Area
-                  type="monotone"
-                  dataKey="revenue"
-                  name="Revenue"
-                  stroke="var(--color-primary)"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#adminRevenueGrad)"
-                  isAnimationActive={!prefersReducedMotion}
-                  activeDot={{ r: 6, fill: 'var(--color-primary)', stroke: 'var(--color-surface)', strokeWidth: 2 }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
-
-        {/* User Acquisition Chart */}
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.16 }}
-          className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
+          }
         >
-          <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
-            <div className="min-w-0">
-              <h3 className="[font:var(--type-subtitle)] text-on-surface">
-                User Acquisition Trajectory
-              </h3>
-              <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
-                Farmer and buyer registration curves over time.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 [font:var(--type-caption)] shrink-0">
-              <span className="flex items-center gap-1.5 font-medium text-on-surface">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary" /> Farmers
-              </span>
-              <span className="flex items-center gap-1.5 font-medium text-on-surface">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-warning" /> Buyers
-              </span>
-            </div>
-          </div>
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart
+              data={data.revenue_trend}
+              margin={{ top: 10, right: 10, left: 0, bottom: 4 }}
+            >
+              <defs>
+                <linearGradient id="adminRevenueGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={CHART_SERIES_COLORS[0]} stopOpacity={0.35} />
+                  <stop offset="95%" stopColor={CHART_SERIES_COLORS[0]} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid {...CHART_GRID_PROPS} />
+              <XAxis
+                dataKey="date"
+                axisLine={false}
+                tickLine={false}
+                tickMargin={8}
+                minTickGap={24}
+                tick={CHART_AXIS_TICK_STYLE}
+              />
+              <YAxis
+                width={48}
+                axisLine={false}
+                tickLine={false}
+                tickMargin={8}
+                tick={CHART_AXIS_TICK_STYLE}
+                tickFormatter={formatAxisINR}
+              />
+              <Tooltip
+                content={<ChartTooltip valueFormatter={(val) => formatCurrencyINR(val)} />}
+                cursor={CHART_LINE_CURSOR}
+              />
+              <Area
+                type="monotone"
+                dataKey="revenue"
+                name="Revenue"
+                stroke={CHART_SERIES_COLORS[0]}
+                strokeWidth={2.5}
+                fillOpacity={1}
+                fill="url(#adminRevenueGrad)"
+                isAnimationActive={!prefersReducedMotion}
+                activeDot={{
+                  r: 6,
+                  fill: CHART_SERIES_COLORS[0],
+                  stroke: 'var(--color-surface)',
+                  strokeWidth: 2,
+                }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </ChartCard>
 
-          <div className="h-72 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.user_trend} margin={{ top: 10, right: 10, left: 0, bottom: 4 }}>
-                <defs>
-                  <linearGradient id="adminFarmersGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0.0} />
-                  </linearGradient>
-                  <linearGradient id="adminBuyersGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-warning)" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="var(--color-warning)" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="var(--color-outline-variant)"
-                  strokeOpacity={0.5}
-                />
-                <XAxis
-                  dataKey="date"
-                  axisLine={false}
-                  tickLine={false}
-                  tickMargin={8}
-                  minTickGap={24}
-                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
-                />
-                <YAxis
-                  width={36}
-                  axisLine={false}
-                  tickLine={false}
-                  tickMargin={8}
-                  allowDecimals={false}
-                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
-                />
-                <Tooltip content={<AdminChartTooltip suffix=" users" />} />
-                <Area
-                  type="monotone"
-                  dataKey="farmers"
-                  name="Farmers"
-                  stroke="var(--color-primary)"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#adminFarmersGrad)"
-                  isAnimationActive={!prefersReducedMotion}
-                  activeDot={{ r: 5, fill: 'var(--color-primary)', stroke: 'var(--color-surface)', strokeWidth: 2 }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="buyers"
-                  name="Buyers"
-                  stroke="var(--color-warning)"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#adminBuyersGrad)"
-                  isAnimationActive={!prefersReducedMotion}
-                  activeDot={{ r: 5, fill: 'var(--color-warning)', stroke: 'var(--color-surface)', strokeWidth: 2 }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
+        <ChartCard
+          icon="people"
+          title="User Acquisition Trajectory"
+          description="Farmer and buyer registration curves over time."
+          loading={loading}
+          isEmpty={data.user_trend.length === 0}
+          emptyMessage="No registration curves recorded yet."
+          headerAction={
+            <div className="flex items-center gap-3 type-caption">
+              <span className="inline-flex items-center gap-1.5 font-medium text-on-surface">
+                <ChartSwatch color={CHART_SERIES_COLORS[0]} /> Farmers
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-on-surface">
+                <ChartSwatch color={CHART_SERIES_COLORS[2]} /> Buyers
+              </span>
+            </div>
+          }
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart
+              data={data.user_trend}
+              margin={{ top: 10, right: 10, left: 0, bottom: 4 }}
+            >
+              <defs>
+                <linearGradient id="adminFarmersGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={CHART_SERIES_COLORS[0]} stopOpacity={0.3} />
+                  <stop offset="95%" stopColor={CHART_SERIES_COLORS[0]} stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="adminBuyersGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={CHART_SERIES_COLORS[2]} stopOpacity={0.28} />
+                  <stop offset="95%" stopColor={CHART_SERIES_COLORS[2]} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid {...CHART_GRID_PROPS} />
+              <XAxis
+                dataKey="date"
+                axisLine={false}
+                tickLine={false}
+                tickMargin={8}
+                minTickGap={24}
+                tick={CHART_AXIS_TICK_STYLE}
+              />
+              <YAxis
+                width={36}
+                axisLine={false}
+                tickLine={false}
+                tickMargin={8}
+                allowDecimals={false}
+                tick={CHART_AXIS_TICK_STYLE}
+              />
+              <Tooltip
+                content={<ChartTooltip suffix=" users" />}
+                cursor={CHART_LINE_CURSOR}
+              />
+              <Area
+                type="monotone"
+                dataKey="farmers"
+                name="Farmers"
+                stroke={CHART_SERIES_COLORS[0]}
+                strokeWidth={2.5}
+                fillOpacity={1}
+                fill="url(#adminFarmersGrad)"
+                isAnimationActive={!prefersReducedMotion}
+                activeDot={{
+                  r: 5,
+                  fill: CHART_SERIES_COLORS[0],
+                  stroke: 'var(--color-surface)',
+                  strokeWidth: 2,
+                }}
+              />
+              <Area
+                type="monotone"
+                dataKey="buyers"
+                name="Buyers"
+                stroke={CHART_SERIES_COLORS[2]}
+                strokeWidth={2.5}
+                fillOpacity={1}
+                fill="url(#adminBuyersGrad)"
+                isAnimationActive={!prefersReducedMotion}
+                activeDot={{
+                  r: 5,
+                  fill: CHART_SERIES_COLORS[2],
+                  stroke: 'var(--color-surface)',
+                  strokeWidth: 2,
+                }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </ChartCard>
       </div>
 
-      {/* ── 4. Specialized Analytics Navigation Bento Hub ── */}
+      {/* 4. Specialized Analytics Suites Hub */}
       <div className="space-y-4 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="[font:var(--type-subtitle)] text-on-surface">
-              Specialized Analytics Suites
-            </h3>
-            <p className="[font:var(--type-caption)] text-on-surface-variant mt-0.5">
+            <h3 className="type-subtitle text-on-surface">Specialized Analytics Suites</h3>
+            <p className="type-caption text-on-surface-variant mt-0.5">
               Deep-dive metrics across platform domains.
             </p>
           </div>
@@ -401,14 +441,14 @@ export const AdminDashboard: React.FC = () => {
                 >
                   <Icon name={mod.icon} size="md" />
                 </div>
-                <h4 className="[font:var(--type-label)] text-on-surface mb-1 group-hover:text-primary transition-colors">
+                <h4 className="type-label text-on-surface mb-1 group-hover:text-primary transition-colors">
                   {mod.title}
                 </h4>
-                <p className="[font:var(--type-caption)] text-on-surface-variant leading-relaxed">
+                <p className="type-caption text-on-surface-variant leading-relaxed">
                   {mod.description}
                 </p>
               </div>
-              <div className="pt-4 mt-4 border-t border-outline-variant flex items-center justify-between [font:var(--type-caption)] font-medium text-primary">
+              <div className="pt-4 mt-4 border-t border-outline-variant flex items-center justify-between type-caption font-medium text-primary">
                 <span>{mod.cta}</span>
                 <Icon
                   name="arrow_forward"
@@ -421,16 +461,14 @@ export const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* ── 5. Platform Integrity Banner ── */}
-      <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 flex flex-col min-[600px]:flex-row items-start min-[600px]:items-center justify-between gap-3 [font:var(--type-caption)] text-on-surface-variant">
+      {/* 5. Data Provenance Footer */}
+      <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 flex flex-col min-[600px]:flex-row items-start min-[600px]:items-center justify-between gap-3 type-caption text-on-surface-variant">
         <div className="flex items-center gap-2">
           <Icon name="verified_user" size="sm" className="text-primary shrink-0" />
-          <span>
-            Executive metrics are synced with real-time PostgreSQL database snapshots every 24 hours.
-          </span>
+          <span>Aggregated directly from marketplace database order and account records.</span>
         </div>
-        <span className="[font:var(--type-caption)] font-mono text-on-surface-variant shrink-0">
-          Platform Version 2.0 • Fresh Harvest
+        <span className="type-caption font-mono text-on-surface-variant shrink-0">
+          Farmket Executive Analytics
         </span>
       </div>
     </div>

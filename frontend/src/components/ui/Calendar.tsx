@@ -57,7 +57,7 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
       )}
     >
       <div className="flex items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] min-[600px]:px-[var(--space-6)] py-[var(--space-3)] border-b border-outline-variant rounded-t-[var(--radius-card)]">
-        <h2 className="[font:var(--type-title)] text-on-surface m-0 truncate">{monthName}</h2>
+        <h2 className="type-title text-on-surface m-0 truncate">{monthName}</h2>
         <div className="flex items-center gap-[var(--space-1)] shrink-0">
           <IconButton
             icon="chevron_left"
@@ -80,7 +80,7 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
           <div
             key={day}
             role="columnheader"
-            className="min-w-0 px-[var(--space-1)] min-[600px]:px-[var(--space-2)] py-[var(--space-2)] text-center [font:var(--type-caption)] font-medium text-on-surface-variant"
+            className="min-w-0 px-[var(--space-1)] min-[600px]:px-[var(--space-2)] py-[var(--space-2)] text-center type-caption font-medium text-on-surface-variant"
           >
             {day}
           </div>
@@ -124,7 +124,7 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
             >
               <div
                 className={cn(
-                  'w-7 h-7 flex items-center justify-center rounded-full [font:var(--type-caption)] font-medium mb-[var(--space-1)]',
+                  'w-7 h-7 flex items-center justify-center rounded-full type-caption font-medium mb-[var(--space-1)]',
                   isToday ? 'bg-primary text-on-primary' : 'text-on-surface-variant'
                 )}
               >
@@ -150,7 +150,7 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
                       type="button"
                       onClick={() => onEventClick?.(event)}
                       className={cn(
-                        'state focus-ring w-full min-w-0 px-[var(--space-1)] min-[600px]:px-[var(--space-2)] py-[var(--space-1)] [font:var(--type-caption)] font-medium truncate rounded-[var(--radius-xs)] cursor-pointer text-left',
+                        'state focus-ring w-full min-w-0 px-[var(--space-1)] min-[600px]:px-[var(--space-2)] py-[var(--space-1)] type-caption font-medium truncate rounded-[var(--radius-xs)] cursor-pointer text-left',
                         event.color
                           ? cn('text-on-primary', event.color)
                           : 'bg-primary-container text-on-primary-container'

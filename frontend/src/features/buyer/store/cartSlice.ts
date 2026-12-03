@@ -1,17 +1,22 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import type { Cart, CartItemDetail } from '@/features/orders';
-import { orderService } from '@/features/orders';
+import {
+  orderService,
+  type Cart,
+  type CartItemDetail,
+} from '@/features/orders/services/orderService';
 import type { Product } from '@/types';
 import { toast } from "sonner";
 
 interface CartState {
   cart: Cart | null;
   loading: boolean;
+  error: string | null;
 }
 
 const initialState: CartState = {
   cart: null,
   loading: false,
+  error: null,
 };
 
 export const refreshCartThunk = createAsyncThunk('cart/refresh', async (_, { rejectWithValue }) => {
@@ -73,15 +78,21 @@ const cartSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(refreshCartThunk.pending, (state) => {
-        state.loading = true;
+        if (!state.cart) {
+          state.loading = true;
+        }
+        state.error = null;
       })
       .addCase(refreshCartThunk.fulfilled, (state, action) => {
         state.cart = action.payload;
         state.loading = false;
+        state.error = null;
       })
-      .addCase(refreshCartThunk.rejected, (state) => {
-        // Fail silently based on original code, but we stop loading
+      .addCase(refreshCartThunk.rejected, (state, action) => {
         state.loading = false;
+        state.error =
+          (typeof action.payload === 'string' && action.payload) ||
+          'Could not load your harvest basket.';
       })
       .addCase(removeItemThunk.fulfilled, (state, action) => {
         const itemId = action.payload as number;

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { CropGrowth } from '@/types/crops';
 import { useAppDispatch } from '@/app/hooks';
 import { openStageUpdateModal, openCropDetail } from '../cropsSlice';
@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { CropLifecycleStepper } from './CropLifecycleStepper';
 import { getHarvestTiming, formatCropQuantity } from '../utils/cropUtils';
 import { Button, Badge, QualityBadge, Icon } from '@/components/ui';
+import { formatDate, resolveMediaUrl } from '@/lib/utils';
 import { CropStageBadge } from './CropStageBadge';
 
 export interface CropCardProps {
@@ -18,6 +19,7 @@ export interface CropCardProps {
 export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetails, onUpdateStage }) => {
   const dispatch = useAppDispatch();
   const prefersReducedMotion = useReducedMotion() ?? false;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   const handleUpdateStage = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -37,7 +39,9 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
   };
 
   const timing = getHarvestTiming(crop.expected_harvest_date, crop.stage, crop.actual_harvest_date);
-  const imageUrl = crop.product_details?.images?.[0]?.image;
+  const rawImageUrl = crop.product_details?.images?.[0]?.image;
+  const resolvedImageUrl = rawImageUrl ? resolveMediaUrl(rawImageUrl) : null;
+  const showImage = Boolean(resolvedImageUrl && failedSrc !== resolvedImageUrl);
   const isHarvested = crop.stage === 'HARVESTED';
 
   const pendingReservations = crop.reservations?.filter((r) => r.reservation_status === 'PENDING') || [];
@@ -70,18 +74,19 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
     >
       {/* 1. Header Banner / Thumbnail */}
       <div className="relative h-36 w-full overflow-hidden bg-surface-container border-b border-outline-variant shrink-0">
-        {imageUrl ? (
+        {showImage && resolvedImageUrl ? (
           <img
-            src={imageUrl}
+            src={resolvedImageUrl}
             alt={cropName}
             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             loading="lazy"
+            onError={() => setFailedSrc(resolvedImageUrl)}
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-primary-container/35 p-4 text-center">
-            <Icon name="eco" size="md" className="h-8 w-8 text-primary mb-1" aria-hidden="true" />
-            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">
-              Farmket Verified Crop
+          <div className="w-full h-full flex flex-col items-center justify-center bg-surface-container-low p-4 text-center">
+            <Icon name="eco" size="lg" className="text-on-surface-variant mb-1" aria-hidden="true" />
+            <span className="type-caption font-medium text-on-surface-variant">
+              No crop photo uploaded yet
             </span>
           </div>
         )}
@@ -119,22 +124,22 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
         {/* Title & Sowing Date */}
         <div>
           <div className="flex items-start justify-between gap-2">
-            <h3 className="[font:var(--type-subtitle)] text-on-surface group-hover:text-primary transition-colors line-clamp-1">
+            <h3 className="type-subtitle text-on-surface group-hover:text-primary transition-colors line-clamp-1">
               {cropName}
             </h3>
             {crop.product_details?.category && (
-              <span className="[font:var(--type-caption)] font-medium text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-[var(--radius-xs)] border border-outline-variant shrink-0">
+              <span className="type-caption font-medium text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-[var(--radius-xs)] border border-outline-variant shrink-0">
                 {crop.product_details.category}
               </span>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 [font:var(--type-caption)] text-on-surface-variant tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 type-caption text-on-surface-variant tabular-nums">
             <span className="flex items-center gap-1">
               <Icon name="calendar_month" size="sm" aria-hidden="true" />
-              Sown {new Date(crop.sowing_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+              Sown {formatDate(crop.sowing_date, { month: 'short', day: 'numeric' })}
             </span>
-            <span aria-hidden="true">•</span>
+            <span aria-hidden="true">·</span>
             <span>Est. Harvest {timing.formattedDate}</span>
           </div>
         </div>
@@ -147,26 +152,26 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
         {/* Metrics Grid */}
         <div className="grid grid-cols-2 gap-2.5 p-3 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant text-left">
           <div>
-            <p className="text-[length:var(--type-caption-size)] leading-[var(--type-caption-line)] uppercase tracking-wider font-medium text-on-surface-variant mb-0.5">
+            <p className="type-overline text-on-surface-variant mb-0.5">
               Available Yield
             </p>
-            <p className="[font:var(--type-label)] text-on-surface truncate tabular-nums">
+            <p className="type-label text-on-surface truncate tabular-nums">
               {formatCropQuantity(crop.available_quantity, unit)}
             </p>
           </div>
 
           <div className="border-l border-outline-variant pl-2.5">
-            <p className="text-[length:var(--type-caption-size)] leading-[var(--type-caption-line)] uppercase tracking-wider font-medium text-on-surface-variant mb-0.5">
+            <p className="type-overline text-on-surface-variant mb-0.5">
               Expected Total
             </p>
-            <p className="[font:var(--type-label)] text-on-surface-variant truncate tabular-nums">
+            <p className="type-label text-on-surface-variant truncate tabular-nums">
               {formatCropQuantity(crop.expected_quantity, unit)}
             </p>
           </div>
         </div>
 
         {/* Buyer Reservation Status Bar */}
-        <div className="flex items-center justify-between gap-2 [font:var(--type-caption)] p-2.5 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant">
+        <div className="flex items-center justify-between gap-2 type-caption p-2.5 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant">
           <div className="flex items-center gap-1.5 font-medium text-on-surface min-w-0">
             <Icon name="people" size="sm" className="text-primary shrink-0" aria-hidden="true" />
             <span className="truncate">
@@ -181,11 +186,11 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
           </div>
 
           {pendingReservations.length > 0 ? (
-            <span className="px-2 py-0.5 rounded-full [font:var(--type-caption)] font-medium bg-warning-container text-warning shrink-0 tabular-nums">
+            <span className="px-2 py-0.5 rounded-full type-caption font-medium bg-warning-container text-warning shrink-0 tabular-nums">
               {pendingReservations.length} pending
             </span>
           ) : confirmedReservations.length > 0 ? (
-            <span className="px-2 py-0.5 rounded-full [font:var(--type-caption)] font-medium bg-success-container text-success shrink-0 tabular-nums">
+            <span className="px-2 py-0.5 rounded-full type-caption font-medium bg-success-container text-success shrink-0 tabular-nums">
               {confirmedReservations.length} confirmed
             </span>
           ) : null}
@@ -195,7 +200,7 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
         <div className="pt-2 border-t border-outline-variant flex items-center gap-2">
           <Button
             type="button"
-            variant="filled"
+            variant="primary"
             size="sm"
             onClick={handleUpdateStage}
             disabled={isHarvested}

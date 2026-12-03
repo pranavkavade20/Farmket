@@ -91,11 +91,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           {resolvedIcon}
         </div>
       )}
-      <h3 className="[font:var(--type-title)] text-on-surface m-0 max-w-md">
+      <h3 className="type-title text-on-surface m-0 max-w-md">
         {title}
       </h3>
       {description && (
-        <p className="[font:var(--type-body)] text-on-surface-variant max-w-md mt-[var(--space-2)] m-0">
+        <p className="type-body text-on-surface-variant max-w-md mt-[var(--space-2)] m-0">
           {description}
         </p>
       )}

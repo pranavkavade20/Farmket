@@ -1,79 +1,135 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  AreaChart,
   Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
 } from 'recharts';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
-  PageHeader,
+  CHART_AXIS_TICK_STYLE,
+  CHART_GRID_PROPS,
+  CHART_LINE_CURSOR,
+  CHART_SERIES_COLORS,
+  ChartCard,
+  ChartSwatch,
+  ChartTooltip,
+  KPICard,
+  formatAxisINR,
+} from '@/components/charts';
+import {
   Badge,
   Button,
+  DataTable,
+  ErrorState,
   Icon,
+  PageHeader,
   PageSkeleton,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
+  type ColumnDef,
   type IconName,
 } from '@/components/ui';
-import {
-  KPICard,
-  AdminChartTooltip,
-  AdminAnalyticsNav,
-} from '../components';
+import { useSEO } from '@/hooks';
+import { extractApiErrorMessage, formatCurrencyINR, formatNumber } from '@/lib/utils';
+import { AdminAnalyticsNav } from '../components';
 import {
   adminAnalyticsService,
   type AdminExecutiveData,
+  type TrendPoint,
 } from '../services/adminAnalyticsService';
+import { computeRevenueWindowSummary } from '../utils/adminAnalyticsHelpers';
 import { toast } from 'sonner';
-import { motion, useReducedMotion } from 'framer-motion';
+
+interface RevenueFetchState {
+  settledKey: string;
+  data: AdminExecutiveData | null;
+  error: string | null;
+}
+
+interface DailyRevenueRow extends TrendPoint {
+  id: string;
+}
 
 export const RevenueAnalytics: React.FC = () => {
-  const prefersReducedMotion = useReducedMotion();
-  const [data, setData] = useState<AdminExecutiveData | null>(null);
-  const [loading, setLoading] = useState(true);
+  useSEO({
+    title: 'Platform Financial & Revenue Analytics',
+    description: 'Cumulative Gross Merchandise Value, order averages, and daily order volume.',
+  });
+
+  const prefersReducedMotion = useReducedMotion() ?? false;
+  const [reloadTick, setReloadTick] = useState(0);
   const [exporting, setExporting] = useState(false);
+  const [fetchState, setFetchState] = useState<RevenueFetchState>({
+    settledKey: '',
+    data: null,
+    error: null,
+  });
+
+  const requestKey = `revenue|${reloadTick}`;
+  const loading = fetchState.settledKey !== requestKey;
 
   useEffect(() => {
-    let isMounted = true;
+    let cancelled = false;
     adminAnalyticsService
       .getExecutiveOverview()
       .then((res) => {
-        if (isMounted) setData(res);
+        if (cancelled) return;
+        setFetchState({ settledKey: requestKey, data: res, error: null });
       })
-      .catch((err) => {
-        console.error('Failed to load revenue analytics:', err);
-        if (isMounted) toast.error('Failed to load revenue analytics data');
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
+      .catch((error) => {
+        if (cancelled) return;
+        setFetchState((prev) => ({
+          settledKey: requestKey,
+          data: prev.data,
+          error: extractApiErrorMessage(error, 'Failed to load revenue analytics data.'),
+        }));
       });
 
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, []);
+  }, [requestKey]);
 
   const handleExport = async () => {
     setExporting(true);
     try {
       await adminAnalyticsService.exportReport('orders');
-      toast.success('Financial orders ledger exported successfully');
-    } catch {
-      toast.error('Failed to export financial report');
+      toast.success('Financial orders ledger exported');
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, 'Failed to export financial report.'));
     } finally {
       setExporting(false);
     }
   };
 
-  if (loading) {
+  const data = fetchState.data;
+  const revenueTrend = useMemo(() => data?.revenue_trend || [], [data?.revenue_trend]);
+  const recentDaysRows = useMemo<DailyRevenueRow[]>(
+    () =>
+      revenueTrend
+        .slice(-10)
+        .reverse()
+        .map((row, idx) => ({ ...row, id: `${row.date}-${idx}` })),
+    [revenueTrend]
+  );
+
+  if (loading && !data) {
     return <PageSkeleton />;
+  }
+
+  if (!loading && fetchState.error && !data) {
+    return (
+      <div className="mx-auto max-w-2xl py-16 px-4">
+        <ErrorState
+          title="Could not load revenue analytics"
+          description={fetchState.error}
+          onRetry={() => setReloadTick((tick) => tick + 1)}
+          retrying={loading}
+        />
+      </div>
+    );
   }
 
   const kpis = data?.kpis || {
@@ -88,23 +144,11 @@ export const RevenueAnalytics: React.FC = () => {
     active_users: 0,
   };
 
-  const revenueTrend = data?.revenue_trend || [];
-  const gmv = kpis.total_revenue || 0;
-  const aov = kpis.total_orders > 0 ? gmv / kpis.total_orders : 0;
-  const buyerLtv = kpis.total_buyers > 0 ? gmv / kpis.total_buyers : 0;
-  const trailing30Total = revenueTrend.reduce((sum, p) => sum + (p.revenue || 0), 0);
-  const activeDaysCount = revenueTrend.filter((p) => (p.revenue || 0) > 0).length;
-
-  const fmtCurrency = (n: number) =>
-    new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(n);
-
-  const peakRevenue = revenueTrend.reduce(
-    (max, p) => ((p.revenue || 0) > max ? p.revenue || 0 : max),
-    0
+  const summary = computeRevenueWindowSummary(
+    kpis.total_revenue || 0,
+    kpis.total_orders || 0,
+    kpis.total_buyers || 0,
+    revenueTrend
   );
 
   const summaryCards: Array<{
@@ -123,7 +167,7 @@ export const RevenueAnalytics: React.FC = () => {
       title: '30-Day Recorded Volume',
       body: 'Sum of daily gross order totals returned by the executive analytics endpoint over the trailing 30-day window.',
       footerLabel: 'Trailing Total:',
-      footerValue: fmtCurrency(trailing30Total),
+      footerValue: formatCurrencyINR(summary.trailing30Total),
       footerClass: 'text-primary tabular-nums',
       delay: 0.08,
     },
@@ -131,9 +175,9 @@ export const RevenueAnalytics: React.FC = () => {
       icon: 'people',
       iconTone: 'bg-secondary-container text-on-secondary-container border-outline-variant',
       title: 'Active Marketplace Footprint',
-      body: `Analytics currently span ${kpis.total_farmers.toLocaleString()} farmer accounts, ${kpis.total_buyers.toLocaleString()} buyer accounts, and ${kpis.total_products.toLocaleString()} listed products.`,
+      body: `Analytics currently span ${formatNumber(kpis.total_farmers, 0)} farmer accounts, ${formatNumber(kpis.total_buyers, 0)} buyer accounts, and ${formatNumber(kpis.total_products, 0)} listed products.`,
       footerLabel: 'Total Orders:',
-      footerValue: kpis.total_orders.toLocaleString(),
+      footerValue: formatNumber(kpis.total_orders, 0),
       footerClass: 'text-on-surface tabular-nums',
       delay: 0.12,
     },
@@ -143,25 +187,90 @@ export const RevenueAnalytics: React.FC = () => {
       title: 'Reporting Coverage Note',
       body: 'Figures represent database order totals aggregated per day. External payment gateway settlement and refund reconciliation are not tracked here.',
       footerLabel: 'Active Order Days:',
-      footerValue: `${activeDaysCount} / ${revenueTrend.length}`,
+      footerValue: `${summary.activeDaysCount} / ${revenueTrend.length}`,
       footerClass: 'text-on-surface tabular-nums',
       delay: 0.16,
     },
   ];
 
+  const columns: ColumnDef<DailyRevenueRow>[] = [
+    {
+      key: 'date',
+      header: 'Date',
+      render: (row) => <span className="type-label text-on-surface">{row.date}</span>,
+    },
+    {
+      key: 'revenue',
+      header: 'Daily GMV',
+      align: 'right',
+      render: (row) => (
+        <span className="type-label text-on-surface tabular-nums">
+          {formatCurrencyINR(row.revenue || 0)}
+        </span>
+      ),
+    },
+    {
+      key: 'share',
+      header: 'Share of 30d GMV',
+      align: 'right',
+      render: (row) => {
+        const sharePct =
+          summary.trailing30Total > 0
+            ? (((row.revenue || 0) / summary.trailing30Total) * 100).toFixed(1)
+            : '0.0';
+        return (
+          <span className="type-caption font-medium text-on-surface-variant tabular-nums">
+            {sharePct}%
+          </span>
+        );
+      },
+    },
+    {
+      key: 'activity',
+      header: 'Activity',
+      align: 'right',
+      render: (row) => {
+        const dayRev = row.revenue || 0;
+        return (
+          <Badge variant={dayRev > 0 ? 'success' : 'outline'} size="sm">
+            {dayRev > 0 ? 'Recorded' : 'No Orders'}
+          </Badge>
+        );
+      },
+    },
+  ];
+
+  const renderMobileRow = (row: DailyRevenueRow) => {
+    const dayRev = row.revenue || 0;
+    const sharePct =
+      summary.trailing30Total > 0 ? ((dayRev / summary.trailing30Total) * 100).toFixed(1) : '0.0';
+
+    return (
+      <div className="p-4 flex items-center justify-between gap-3">
+        <div>
+          <p className="type-label text-on-surface">{row.date}</p>
+          <p className="type-caption text-primary tabular-nums mt-0.5">{sharePct}% of 30d GMV</p>
+        </div>
+        <div className="text-right space-y-1">
+          <p className="type-label text-on-surface tabular-nums">{formatCurrencyINR(dayRev)}</p>
+          <Badge variant={dayRev > 0 ? 'success' : 'outline'} size="sm">
+            {dayRev > 0 ? 'Recorded' : 'No Orders'}
+          </Badge>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="w-full space-y-6 pb-12">
-      {/* ── Page Header ── */}
+      {/* 1. Header */}
       <PageHeader
         title="Platform Financial & Revenue Analytics"
         description="Cumulative Gross Merchandise Value (GMV), order averages, buyer spend metrics, and daily order volume snapshots."
         badge={<Badge variant="brand">Revenue Reporting</Badge>}
-        backLink={{
-          to: '/dashboard/admin/executive',
-          label: 'Executive Hub',
-        }}
         actions={
           <Button
+            type="button"
             variant="tonal"
             size="sm"
             leftIcon={<Icon name="download" size="sm" />}
@@ -173,14 +282,14 @@ export const RevenueAnalytics: React.FC = () => {
         }
       />
 
-      {/* ── Cockpit Sub-Navigation ── */}
+      {/* Compact mobile/tablet navigation */}
       <AdminAnalyticsNav />
 
-      {/* ── Top Metric Bento (4 KPIs) ── */}
-      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
+      {/* 2. Top Metric Bento */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
         <KPICard
           title="Gross Merchandise Value"
-          value={fmtCurrency(gmv)}
+          value={formatCurrencyINR(summary.gmv)}
           icon={<Icon name="currency_rupee" size="sm" />}
           description="Cumulative recorded order volume"
           variant="emerald"
@@ -188,7 +297,7 @@ export const RevenueAnalytics: React.FC = () => {
         />
         <KPICard
           title="Recorded Orders"
-          value={kpis.total_orders.toLocaleString()}
+          value={formatNumber(kpis.total_orders, 0)}
           icon={<Icon name="shopping_bag" size="sm" />}
           description="Total platform orders tracked"
           variant="brand"
@@ -196,7 +305,7 @@ export const RevenueAnalytics: React.FC = () => {
         />
         <KPICard
           title="Average Order Value"
-          value={fmtCurrency(aov)}
+          value={formatCurrencyINR(summary.aov)}
           icon={<Icon name="trending_up" size="sm" />}
           description="Mean GMV per recorded order"
           variant="info"
@@ -204,7 +313,7 @@ export const RevenueAnalytics: React.FC = () => {
         />
         <KPICard
           title="Spend per Registered Buyer"
-          value={fmtCurrency(buyerLtv)}
+          value={formatCurrencyINR(summary.buyerLtv)}
           icon={<Icon name="people" size="sm" />}
           description="Cumulative GMV divided by buyers"
           variant="purple"
@@ -212,110 +321,100 @@ export const RevenueAnalytics: React.FC = () => {
         />
       </div>
 
-      {/* ── Main Visualization: 30-Day Revenue Velocity ── */}
-      <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
-        className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6"
-      >
-        <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-4 mb-6">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <Icon name="currency_rupee" size="md" className="text-primary shrink-0" />
-              <h3 className="[font:var(--type-subtitle)] text-on-surface">
-                30-Day Platform Revenue Velocity
-              </h3>
-            </div>
-            <p className="[font:var(--type-caption)] text-on-surface-variant mt-1">
-              Daily Gross Merchandise Value from recorded platform orders over the trailing window.
-            </p>
-          </div>
-
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant [font:var(--type-caption)] self-start min-[600px]:self-auto shrink-0">
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary shrink-0" />
+      {/* 3. Main Visualization */}
+      <ChartCard
+        icon="currency_rupee"
+        title="30-Day Platform Revenue Velocity"
+        description="Daily Gross Merchandise Value from recorded platform orders over the trailing window."
+        loading={loading}
+        isEmpty={revenueTrend.length === 0}
+        emptyMessage="No revenue velocity snapshots recorded yet."
+        heightClassName="h-80"
+        headerAction={
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant type-caption">
+            <ChartSwatch color={CHART_SERIES_COLORS[0]} />
             <span className="text-on-surface-variant">Peak Day:</span>
-            <span className="font-medium text-on-surface tabular-nums">{fmtCurrency(peakRevenue)}</span>
+            <span className="font-medium text-on-surface tabular-nums">
+              {formatCurrencyINR(summary.peakRevenue)}
+            </span>
           </div>
-        </div>
+        }
+        footer={
+          <div className="w-full flex flex-wrap items-center justify-between gap-2 tabular-nums">
+            <span>
+              Trailing 30-Day GMV:{' '}
+              <strong className="font-medium text-on-surface">
+                {formatCurrencyINR(summary.trailing30Total)}
+              </strong>
+            </span>
+            <span>
+              Days with order activity: {summary.activeDaysCount} of {revenueTrend.length}
+            </span>
+          </div>
+        }
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart
+            data={revenueTrend}
+            margin={{ top: 10, right: 10, left: 0, bottom: 4 }}
+          >
+            <defs>
+              <linearGradient id="colorRevVelocity" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={CHART_SERIES_COLORS[0]} stopOpacity={0.35} />
+                <stop offset="95%" stopColor={CHART_SERIES_COLORS[0]} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid {...CHART_GRID_PROPS} />
+            <XAxis
+              dataKey="date"
+              axisLine={false}
+              tickLine={false}
+              tickMargin={8}
+              minTickGap={24}
+              tick={CHART_AXIS_TICK_STYLE}
+            />
+            <YAxis
+              width={48}
+              axisLine={false}
+              tickLine={false}
+              tickMargin={8}
+              tick={CHART_AXIS_TICK_STYLE}
+              tickFormatter={formatAxisINR}
+            />
+            <Tooltip
+              content={<ChartTooltip valueFormatter={(val) => formatCurrencyINR(val)} />}
+              cursor={CHART_LINE_CURSOR}
+            />
+            <Area
+              type="monotone"
+              dataKey="revenue"
+              name="Daily GMV"
+              stroke={CHART_SERIES_COLORS[0]}
+              strokeWidth={2.5}
+              fillOpacity={1}
+              fill="url(#colorRevVelocity)"
+              isAnimationActive={!prefersReducedMotion}
+              activeDot={{
+                r: 6,
+                fill: CHART_SERIES_COLORS[0],
+                stroke: 'var(--color-surface)',
+                strokeWidth: 2,
+              }}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </ChartCard>
 
-        <div className="h-80 w-full min-w-0">
-          {revenueTrend.length > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={revenueTrend}
-                margin={{ top: 10, right: 10, left: 0, bottom: 4 }}
-              >
-                <defs>
-                  <linearGradient id="colorRevVelocity" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="var(--color-outline-variant)"
-                  strokeOpacity={0.5}
-                />
-                <XAxis
-                  dataKey="date"
-                  axisLine={false}
-                  tickLine={false}
-                  tickMargin={8}
-                  minTickGap={24}
-                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
-                />
-                <YAxis
-                  width={44}
-                  axisLine={false}
-                  tickLine={false}
-                  tickMargin={8}
-                  tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
-                  tickFormatter={(val: number) => `₹${val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}`}
-                />
-                <Tooltip
-                  content={<AdminChartTooltip prefix="₹" />}
-                  cursor={{ stroke: 'var(--color-primary)', strokeWidth: 1, strokeDasharray: '3 3' }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="revenue"
-                  name="Daily GMV"
-                  stroke="var(--color-primary)"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#colorRevVelocity)"
-                  isAnimationActive={!prefersReducedMotion}
-                  activeDot={{ r: 6, fill: 'var(--color-primary)', stroke: 'var(--color-surface)', strokeWidth: 2 }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="h-full flex items-center justify-center [font:var(--type-caption)] text-on-surface-variant">
-              No revenue velocity snapshots recorded.
-            </div>
-          )}
-        </div>
-
-        <div className="mt-4 pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-2 [font:var(--type-caption)] text-on-surface-variant tabular-nums">
-          <span>
-            Trailing 30-Day GMV: <strong className="font-medium text-on-surface">{fmtCurrency(trailing30Total)}</strong>
-          </span>
-          <span>
-            Days with order activity: {activeDaysCount} of {revenueTrend.length}
-          </span>
-        </div>
-      </motion.div>
-
-      {/* ── Volume & Coverage Summary Bento ── */}
+      {/* 4. Volume & Coverage Summary Bento */}
       <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-4">
         {summaryCards.map((card) => (
           <motion.div
             key={card.title}
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: card.delay }}
+            transition={
+              prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: card.delay }
+            }
             className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-5 flex flex-col justify-between"
           >
             <div>
@@ -324,14 +423,10 @@ export const RevenueAnalytics: React.FC = () => {
               >
                 <Icon name={card.icon} size="sm" />
               </div>
-              <h4 className="[font:var(--type-label)] text-on-surface mb-1">
-                {card.title}
-              </h4>
-              <p className="[font:var(--type-caption)] text-on-surface-variant leading-relaxed">
-                {card.body}
-              </p>
+              <h4 className="type-label text-on-surface mb-1">{card.title}</h4>
+              <p className="type-caption text-on-surface-variant leading-relaxed">{card.body}</p>
             </div>
-            <div className="mt-4 pt-3 border-t border-outline-variant flex items-center justify-between [font:var(--type-caption)]">
+            <div className="mt-4 pt-3 border-t border-outline-variant flex items-center justify-between type-caption">
               <span className="text-on-surface-variant">{card.footerLabel}</span>
               <span className={`font-medium ${card.footerClass}`}>{card.footerValue}</span>
             </div>
@@ -339,87 +434,30 @@ export const RevenueAnalytics: React.FC = () => {
         ))}
       </div>
 
-      {/* ── Daily Revenue Breakdown Table ── */}
-      <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: 0.2 }}
-        className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-2">
-            <Icon name="currency_rupee" size="md" className="text-primary shrink-0" />
-            <h3 className="[font:var(--type-subtitle)] text-on-surface">
-              Daily Revenue Breakdown
-            </h3>
+      {/* 5. Daily Revenue DataTable */}
+      <DataTable
+        toolbar={
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Icon name="currency_rupee" size="md" className="text-primary shrink-0" />
+              <h3 className="type-subtitle text-on-surface">Daily Revenue Breakdown</h3>
+            </div>
+            <span className="type-caption font-medium text-on-surface-variant tabular-nums">
+              Recent {Math.min(revenueTrend.length, 10)} Recorded Days
+            </span>
           </div>
-          <span className="[font:var(--type-caption)] font-medium text-on-surface-variant tabular-nums">
-            Recent {Math.min(revenueTrend.length, 10)} Recorded Days
-          </span>
-        </div>
-
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="px-3 min-[600px]:px-[var(--space-4)] whitespace-nowrap">
-                Date
-              </TableHead>
-              <TableHead className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                Daily GMV
-              </TableHead>
-              <TableHead className="hidden min-[600px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                Share of 30d GMV
-              </TableHead>
-              <TableHead className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                Activity
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {revenueTrend.length > 0 ? (
-              revenueTrend.slice(-10).reverse().map((row, idx) => {
-                const dayRev = row.revenue || 0;
-                const sharePct =
-                  trailing30Total > 0 ? ((dayRev / trailing30Total) * 100).toFixed(1) : '0.0';
-
-                return (
-                  <TableRow key={idx}>
-                    <TableCell className="px-3 min-[600px]:px-[var(--space-4)] [font:var(--type-label)] text-on-surface whitespace-nowrap">
-                      <span>{row.date}</span>
-                      <span className="min-[600px]:hidden block [font:var(--type-caption)] font-normal text-primary tabular-nums mt-0.5">
-                        {sharePct}% of 30d
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-label)] text-on-surface whitespace-nowrap tabular-nums">
-                      {fmtCurrency(dayRev)}
-                    </TableCell>
-                    <TableCell className="hidden min-[600px]:table-cell px-3 min-[600px]:px-[var(--space-4)] text-right [font:var(--type-caption)] font-medium text-on-surface-variant whitespace-nowrap tabular-nums">
-                      {sharePct}%
-                    </TableCell>
-                    <TableCell className="px-3 min-[600px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                      <Badge
-                        variant={dayRev > 0 ? 'success' : 'outline'}
-                        size="sm"
-                      >
-                        {dayRev > 0 ? 'Recorded' : 'No Orders'}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={4}
-                  className="text-center py-8 text-on-surface-variant [font:var(--type-caption)]"
-                >
-                  No revenue breakdown entries available yet.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </motion.div>
+        }
+        columns={columns}
+        data={recentDaysRows}
+        isLoading={loading}
+        skeletonRows={5}
+        renderMobileRow={renderMobileRow}
+        emptyState={{
+          icon: <Icon name="currency_rupee" size="lg" className="text-on-surface-variant" />,
+          title: 'No revenue breakdown entries available',
+          description: 'Daily order totals appear here once marketplace transactions are recorded.',
+        }}
+      />
     </div>
   );
 };

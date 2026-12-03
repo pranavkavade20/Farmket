@@ -1,14 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { cn } from '@/lib/utils/cn';
-import type { ChatMessage } from '@/features/chat';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Icon } from '@/components/ui';
-import { MessageBubbleContent } from './MessageBubbleContent';
+import { cn } from '@/lib/utils/cn';
+import type { ChatMessage } from '../services/chatService';
+import { formatMessageTimestamp } from '../utils/chatHelpers';
 import { ChatAvatar } from './ChatAvatar';
+import { MessageBubbleContent } from './MessageBubbleContent';
 
 const QUICK_REACTIONS = ['👍', '❤️', '🌾', '🥦', '👏', '🔥'];
 
-interface Props {
+export interface MessageBubbleProps {
   msg: ChatMessage;
   isMe: boolean;
   showAvatar?: boolean;
@@ -19,10 +20,7 @@ interface Props {
   onDelete?: (msgId: number) => void;
 }
 
-const fmtTime = (s: string) =>
-  new Date(s).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
-
-export const MessageBubble: React.FC<Props> = ({
+export const MessageBubble: React.FC<MessageBubbleProps> = ({
   msg,
   isMe,
   showAvatar,
@@ -32,30 +30,36 @@ export const MessageBubble: React.FC<Props> = ({
   onEdit,
   onDelete,
 }) => {
-  const shouldReduceMotion = useReducedMotion();
-  const [showActions, setShowActions] = useState(false);
+  const shouldReduceMotion = Boolean(useReducedMotion());
+  const [actionsPinnedOpen, setActionsPinnedOpen] = useState(false);
   const [showReactPicker, setShowReactPicker] = useState(false);
-
-  const enterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    return () => {
-      if (enterTimerRef.current) clearTimeout(enterTimerRef.current);
-      if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
-    };
-  }, []);
+    if (!actionsPinnedOpen && !showReactPicker) return;
 
-  useEffect(() => {
-    if (!showReactPicker) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setActionsPinnedOpen(false);
         setShowReactPicker(false);
       }
     };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [showReactPicker]);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActionsPinnedOpen(false);
+        setShowReactPicker(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [actionsPinnedOpen, showReactPicker]);
 
   const groupedReactions = (msg.reactions || []).reduce<
     Record<string, { count: number; reactedByMe: boolean }>
@@ -70,21 +74,12 @@ export const MessageBubble: React.FC<Props> = ({
     return acc;
   }, {});
 
-  const handleMouseEnter = () => {
-    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
-    enterTimerRef.current = setTimeout(() => setShowActions(true), 150);
-  };
-
-  const handleMouseLeave = () => {
-    if (enterTimerRef.current) clearTimeout(enterTimerRef.current);
-    leaveTimerRef.current = setTimeout(() => {
-      setShowActions(false);
-      setShowReactPicker(false);
-    }, 200);
-  };
+  const canInteract = !msg.is_deleted && !msg.deleted_for_everyone;
+  const isBarVisible = canInteract && (actionsPinnedOpen || showReactPicker);
 
   return (
     <motion.div
+      ref={containerRef}
       initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: 'easeOut' }}
@@ -92,11 +87,7 @@ export const MessageBubble: React.FC<Props> = ({
         'flex items-end gap-2.5 group relative',
         isMe ? 'flex-row-reverse justify-start' : 'flex-row justify-start'
       )}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onFocus={() => setShowActions(true)}
     >
-      {/* Sender Avatar */}
       {!isMe && showAvatar && (
         <ChatAvatar
           name={msg.sender_details?.full_name || 'Farmer'}
@@ -106,14 +97,12 @@ export const MessageBubble: React.FC<Props> = ({
       )}
       {!isMe && !showAvatar && <div className="w-8 shrink-0" />}
 
-      {/* Message Column */}
       <div
         className={cn(
-          'flex flex-col max-w-[82%] min-[600px]:max-w-md min-[840px]:max-w-lg',
+          'flex flex-col max-w-[82%] min-[600px]:max-w-md min-[840px]:max-w-lg min-w-0',
           isMe ? 'items-end' : 'items-start'
         )}
       >
-        {/* Reply Quote Block */}
         {msg.reply_to_details && (
           <div
             className={cn(
@@ -123,25 +112,18 @@ export const MessageBubble: React.FC<Props> = ({
                 : 'bg-surface-container border-primary text-on-surface-variant'
             )}
           >
-            <span
-              style={{ font: 'var(--type-caption)', fontWeight: 600 }}
-              className="block truncate"
-            >
+            <span className="type-caption font-semibold block truncate">
               {msg.reply_to_details.sender_name}
             </span>
-            <span
-              style={{ font: 'var(--type-caption)' }}
-              className="truncate block opacity-85"
-            >
+            <span className="type-caption truncate block opacity-85">
               {msg.reply_to_details.content}
             </span>
           </div>
         )}
 
-        {/* Message Bubble Card */}
         <div
           className={cn(
-            'relative px-4 py-2.5 transition-colors',
+            'relative px-4 py-2.5 transition-colors max-w-full',
             isMe
               ? 'bg-primary-container text-on-primary-container border border-primary/15 rounded-[var(--radius-lg)] rounded-br-[var(--radius-xs)]'
               : 'bg-surface text-on-surface border border-outline-variant rounded-[var(--radius-lg)] rounded-bl-[var(--radius-xs)]',
@@ -150,16 +132,14 @@ export const MessageBubble: React.FC<Props> = ({
         >
           <MessageBubbleContent msg={msg} isMe={isMe} />
 
-          {/* Time & Read Receipts */}
           <div
-            style={{ font: 'var(--type-caption)' }}
             className={cn(
-              'flex items-center gap-1 mt-1 justify-end select-none tabular-nums',
+              'type-caption flex items-center gap-1 mt-1 justify-end select-none tabular-nums',
               isMe ? 'text-on-primary-container/75' : 'text-on-surface-variant'
             )}
           >
             {msg.is_edited && <span className="opacity-75 italic">edited</span>}
-            <span>{fmtTime(msg.created_at)}</span>
+            <span>{formatMessageTimestamp(msg.created_at)}</span>
             {isMe && (
               <span className="inline-flex items-center">
                 {msg.is_read ? (
@@ -172,7 +152,6 @@ export const MessageBubble: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Reaction Chips */}
         {Object.keys(groupedReactions).length > 0 && (
           <div className="flex gap-1 mt-1 flex-wrap items-center">
             {Object.entries(groupedReactions).map(([emoji, data]) => (
@@ -180,9 +159,8 @@ export const MessageBubble: React.FC<Props> = ({
                 key={emoji}
                 type="button"
                 onClick={() => onReact(msg.id, emoji)}
-                style={{ font: 'var(--type-caption)', fontWeight: 600 }}
                 className={cn(
-                  'h-7 rounded-full px-2.5 flex items-center gap-1 transition-colors border state focus-ring cursor-pointer',
+                  'type-caption font-semibold h-7 rounded-full px-2.5 flex items-center gap-1 transition-colors border state focus-ring cursor-pointer',
                   data.reactedByMe
                     ? 'bg-secondary-container border-primary text-on-secondary-container'
                     : 'bg-surface border-outline-variant text-on-surface hover:bg-surface-variant/60'
@@ -198,27 +176,50 @@ export const MessageBubble: React.FC<Props> = ({
         )}
       </div>
 
-      {/* Floating Action Bar on Hover / Focus */}
-      <AnimatePresence>
-        {showActions && !msg.is_deleted && !msg.deleted_for_everyone && (
-          <motion.div
-            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.94, y: 4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 4 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.14 }}
+      {/* Touch-first action discovery toggle + desktop hover/focus bar */}
+      {canInteract && (
+        <div
+          className={cn(
+            'flex items-center gap-1 self-center shrink-0',
+            isMe ? 'flex-row-reverse' : 'flex-row'
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setActionsPinnedOpen((prev) => !prev);
+              setShowReactPicker(false);
+            }}
+            aria-expanded={actionsPinnedOpen}
+            aria-label="Message actions"
+            title="Message actions"
             className={cn(
-              'flex items-center gap-0.5 self-center bg-surface border border-outline-variant rounded-full shadow-e2 p-1 z-10',
-              isMe ? 'flex-row-reverse' : 'flex-row'
+              'h-8 w-8 rounded-full flex items-center justify-center border border-outline-variant bg-surface text-on-surface-variant hover:text-primary transition-colors state focus-ring cursor-pointer',
+              actionsPinnedOpen
+                ? 'text-primary border-primary bg-secondary-container'
+                : 'min-[840px]:[@media(hover:hover)]:hidden'
             )}
           >
-            {/* Quick Emoji React Trigger */}
+            <Icon name="more_vert" size="sm" />
+          </button>
+
+          <div
+            className={cn(
+              'items-center gap-0.5 bg-surface border border-outline-variant rounded-full shadow-e2 p-1 z-10 transition-opacity duration-150',
+              isMe ? 'flex-row-reverse' : 'flex-row',
+              isBarVisible
+                ? 'flex opacity-100'
+                : 'hidden min-[840px]:[@media(hover:hover)]:flex min-[840px]:[@media(hover:hover)]:opacity-0 min-[840px]:[@media(hover:hover)]:group-hover:opacity-100 min-[840px]:[@media(hover:hover)]:group-focus-within:opacity-100'
+            )}
+          >
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setShowReactPicker((v) => !v)}
+                onClick={() => setShowReactPicker((prev) => !prev)}
                 className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-surface-variant text-on-surface-variant hover:text-primary transition-colors state focus-ring cursor-pointer"
                 title="Add reaction"
                 aria-label="Add reaction"
+                aria-expanded={showReactPicker}
               >
                 <Icon name="mood" size="sm" />
               </button>
@@ -244,10 +245,9 @@ export const MessageBubble: React.FC<Props> = ({
                         onClick={() => {
                           onReact(msg.id, emoji);
                           setShowReactPicker(false);
-                          setShowActions(false);
+                          setActionsPinnedOpen(false);
                         }}
-                        style={{ font: 'var(--type-body-large)' }}
-                        className="h-8 w-8 flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-surface-variant transition-colors state focus-ring cursor-pointer"
+                        className="type-body-large h-8 w-8 flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-surface-variant transition-colors state focus-ring cursor-pointer"
                         aria-label={`React with ${emoji}`}
                       >
                         {emoji}
@@ -258,12 +258,11 @@ export const MessageBubble: React.FC<Props> = ({
               </AnimatePresence>
             </div>
 
-            {/* Reply */}
             <button
               type="button"
               onClick={() => {
                 onReply(msg);
-                setShowActions(false);
+                setActionsPinnedOpen(false);
               }}
               className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-surface-variant text-on-surface-variant hover:text-primary transition-colors state focus-ring cursor-pointer"
               title="Reply"
@@ -272,13 +271,12 @@ export const MessageBubble: React.FC<Props> = ({
               <Icon name="reply" size="sm" />
             </button>
 
-            {/* Edit (Own text messages only) */}
             {isMe && msg.message_type === 'text' && onEdit && (
               <button
                 type="button"
                 onClick={() => {
                   onEdit(msg);
-                  setShowActions(false);
+                  setActionsPinnedOpen(false);
                 }}
                 className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-surface-variant text-on-surface-variant hover:text-primary transition-colors state focus-ring cursor-pointer"
                 title="Edit message"
@@ -288,13 +286,12 @@ export const MessageBubble: React.FC<Props> = ({
               </button>
             )}
 
-            {/* Delete (Own messages only) */}
             {isMe && onDelete && (
               <button
                 type="button"
                 onClick={() => {
                   onDelete(msg.id);
-                  setShowActions(false);
+                  setActionsPinnedOpen(false);
                 }}
                 className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-surface-variant text-on-surface-variant hover:text-error transition-colors state focus-ring cursor-pointer"
                 title="Delete message"
@@ -303,9 +300,9 @@ export const MessageBubble: React.FC<Props> = ({
                 <Icon name="delete" size="sm" />
               </button>
             )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </motion.div>
   );
 };

@@ -6,5 +6,6 @@ export { default as ProductCard } from './components/ProductCard';
 export { ProductTable } from './components/ProductTable';
 export { ProductInventoryCard } from './components/ProductInventoryCard';
 export { QuickEditProductModal } from './components/QuickEditProductModal';
+export { AddProductSummaryCard } from './components/AddProductSummaryCard';
 export { ProductStatusBadge } from './components/ProductStatusBadge';
 export { productService } from './services/productService';

@@ -70,12 +70,12 @@ export const Alert: React.FC<AlertProps> = ({
       </div>
       <div className="flex-1 min-w-0">
         {title && (
-          <h5 className={cn('[font:var(--type-label)] mb-[var(--space-1)] m-0', config.textClass)}>
+          <h5 className={cn('type-label mb-[var(--space-1)] m-0', config.textClass)}>
             {title}
           </h5>
         )}
         {children && (
-          <div className={cn('[font:var(--type-body)] leading-relaxed', config.textClass)}>
+          <div className={cn('type-body leading-relaxed', config.textClass)}>
             {children}
           </div>
         )}

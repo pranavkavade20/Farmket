@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
+import { useCart } from '@/features/buyer';
 import { Avatar, Badge } from '@/components/ui';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { cn } from '@/lib/utils/cn';
@@ -28,6 +29,7 @@ interface NavGroup {
 
 export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   const { user, logout } = useAuth();
+  const { itemCount } = useCart();
   const navigate = useNavigate();
 
   const isFarmer = user?.user_type === 'farmer';
@@ -144,6 +146,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                 to: '/marketplace',
                 label: 'Explore Marketplace',
                 icon: 'storefront' as IconName,
+              },
+              {
+                to: '/cart',
+                label: 'Harvest Basket',
+                icon: 'shopping_bag' as IconName,
+                badge: itemCount > 0 ? String(itemCount) : undefined,
               },
               {
                 to: '/dashboard/orders',

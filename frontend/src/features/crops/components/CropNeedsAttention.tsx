@@ -2,6 +2,7 @@ import React from 'react';
 import type { AttentionItem } from '../utils/cropUtils';
 import { Icon } from '@/components/ui/Icon';
 import { Badge, Button } from '@/components/ui';
+import { cn } from '@/lib/utils';
 
 interface CropNeedsAttentionProps {
   items: AttentionItem[];
@@ -21,10 +22,10 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
           <Icon name="auto_awesome" size="sm" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="[font:var(--type-label)] text-on-surface">
-            You're all caught up
+          <p className="type-label text-on-surface">
+            You&apos;re all caught up
           </p>
-          <p className="[font:var(--type-caption)] text-on-surface-variant">
+          <p className="type-caption text-on-surface-variant">
             All your crops are on schedule and there are no pending buyer requests.
           </p>
         </div>
@@ -37,14 +38,14 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="inline-flex rounded-[var(--radius-full)] h-2.5 w-2.5 bg-warning shrink-0" />
-          <h2 className="[font:var(--type-subtitle)] text-on-surface truncate">
+          <h2 className="type-subtitle text-on-surface truncate">
             Needs Attention
           </h2>
           <Badge variant="warning" size="sm" className="shrink-0 tabular-nums">
             {items.length} {items.length === 1 ? 'action' : 'actions'}
           </Badge>
         </div>
-        <span className="[font:var(--type-caption)] text-on-surface-variant hidden min-[600px]:inline-block shrink-0">
+        <span className="type-caption text-on-surface-variant hidden min-[600px]:inline-block shrink-0">
           Crops requiring updates or reservation reviews
         </span>
       </div>
@@ -57,32 +58,34 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
           return (
             <div
               key={`${item.id}-${item.type}`}
-              className={`p-4 rounded-[var(--radius-card)] bg-surface border transition-colors flex flex-col justify-between ${
+              className={cn(
+                'p-4 rounded-[var(--radius-card)] bg-surface border transition-colors flex flex-col justify-between',
                 isOverdue
                   ? 'border-error/40 hover:border-error/70'
                   : isReservation
                   ? 'border-warning/40 hover:border-warning/70'
                   : 'border-outline-variant hover:border-primary/50'
-              }`}
+              )}
             >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                   <div className="flex items-center gap-2 min-w-[min(100%,150px)] flex-1">
                     <div
-                      className={`w-7 h-7 rounded-[var(--radius-chip)] flex items-center justify-center shrink-0 ${
+                      className={cn(
+                        'w-7 h-7 rounded-[var(--radius-chip)] flex items-center justify-center shrink-0',
                         isOverdue
                           ? 'bg-error-container text-error'
                           : isReservation
                           ? 'bg-warning-container text-warning'
                           : 'bg-primary-container text-on-primary-container'
-                      }`}
+                      )}
                     >
                       <Icon
                         name={isReservation ? 'people' : isOverdue ? 'error' : 'schedule'}
                         size="sm"
                       />
                     </div>
-                    <h3 className="[font:var(--type-label)] text-on-surface truncate min-w-0">
+                    <h3 className="type-label text-on-surface truncate min-w-0">
                       {item.title}
                     </h3>
                   </div>
@@ -96,13 +99,14 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
                   </Badge>
                 </div>
 
-                <p className="[font:var(--type-caption)] text-on-surface-variant line-clamp-2 mb-4 leading-relaxed">
+                <p className="type-caption text-on-surface-variant line-clamp-2 mb-4 leading-relaxed">
                   {item.subtitle}
                 </p>
               </div>
 
               <div className="flex items-center gap-2 pt-3 border-t border-outline-variant">
                 <Button
+                  type="button"
                   size="sm"
                   variant="outline"
                   onClick={() => onViewDetails(item.id)}
@@ -113,8 +117,9 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
                 </Button>
 
                 <Button
+                  type="button"
                   size="sm"
-                  variant={isOverdue ? 'danger' : 'filled'}
+                  variant={isOverdue ? 'danger' : 'primary'}
                   onClick={() => {
                     if (isReservation) {
                       onViewDetails(item.id);

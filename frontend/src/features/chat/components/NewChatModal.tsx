@@ -1,24 +1,39 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { chatService, type ChatUser } from '@/features/chat';
-import { ChatAvatar } from './ChatAvatar';
-import { Badge, EmptyState, Icon, IconButton, Modal, Skeleton } from '@/components/ui';
+import {
+  Badge,
+  EmptyState,
+  ErrorState,
+  Icon,
+  IconButton,
+  Modal,
+  Skeleton,
+} from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
+import { chatService, type ChatUser } from '../services/chatService';
+import { ChatAvatar } from './ChatAvatar';
 
-interface Props {
+interface NewChatModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectUser: (user: ChatUser) => void;
 }
 
-export const NewChatModal: React.FC<Props> = ({ isOpen, onClose, onSelectUser }) => {
+export const NewChatModal: React.FC<NewChatModalProps> = ({
+  isOpen,
+  onClose,
+  onSelectUser,
+}) => {
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState<ChatUser[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleClose = useCallback(() => {
     setQuery('');
     setUsers([]);
+    setSearchError(false);
     onClose();
   }, [onClose]);
 
@@ -31,24 +46,36 @@ export const NewChatModal: React.FC<Props> = ({ isOpen, onClose, onSelectUser })
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !query.trim() || query.length < 2) {
+    if (!isOpen || !query.trim() || query.trim().length < 2) {
       return;
     }
 
+    let cancelled = false;
     const delay = setTimeout(async () => {
       setLoading(true);
+      setSearchError(false);
       try {
-        const res = await chatService.searchUsers(query);
-        setUsers(res || []);
-      } catch (err) {
-        console.error('Failed to search users', err);
+        const res = await chatService.searchUsers(query.trim());
+        if (!cancelled) {
+          setUsers(res || []);
+        }
+      } catch {
+        if (!cancelled) {
+          setSearchError(true);
+          setUsers([]);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }, 350);
 
-    return () => clearTimeout(delay);
-  }, [isOpen, query]);
+    return () => {
+      cancelled = true;
+      clearTimeout(delay);
+    };
+  }, [isOpen, query, retryCount]);
 
   const displayedUsers = !isOpen || query.trim().length < 2 ? [] : users;
 
@@ -70,7 +97,6 @@ export const NewChatModal: React.FC<Props> = ({ isOpen, onClose, onSelectUser })
       }
       description="Direct contact with farmers and buyers"
     >
-      {/* M3 Pill Search Bar */}
       <div className="mb-4">
         <div className="flex items-center gap-2 pl-4 pr-1 h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface border border-outline-variant focus-within:border-primary focus-within:shadow-[0_0_0_1px_var(--color-primary)] transition-colors">
           <Icon
@@ -81,34 +107,36 @@ export const NewChatModal: React.FC<Props> = ({ isOpen, onClose, onSelectUser })
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (e.target.value.trim().length < 2) {
+                setSearchError(false);
+              }
+            }}
             placeholder="Search farmers or buyers by name..."
             aria-label="Search farmers or buyers by name"
-            style={{ font: 'var(--type-body)' }}
             className={cn(
-              'flex-1 min-w-0 bg-transparent text-on-surface placeholder:text-on-surface-variant focus:outline-none',
+              'type-body flex-1 min-w-0 bg-transparent text-on-surface placeholder:text-on-surface-variant focus:outline-none',
               !query && 'pr-3'
             )}
           />
           {query && (
             <IconButton
               icon="close"
-              onClick={() => setQuery('')}
-              aria-label="Clear search query"
-              title="Clear search query"
+              label="Clear search query"
+              onClick={() => {
+                setQuery('');
+                setSearchError(false);
+              }}
             />
           )}
         </div>
       </div>
 
-      {/* User Search Results */}
       <div className="min-h-[260px] flex flex-col">
         {loading ? (
           <div className="space-y-2 py-2" role="status" aria-live="polite">
-            <p
-              style={{ font: 'var(--type-caption)' }}
-              className="text-on-surface-variant px-2 pb-1"
-            >
+            <p className="type-caption text-on-surface-variant px-2 pb-1 m-0">
               Searching users across Farmket...
             </p>
             {[1, 2, 3].map((i) => (
@@ -126,6 +154,17 @@ export const NewChatModal: React.FC<Props> = ({ isOpen, onClose, onSelectUser })
                 <Skeleton rounded="chip" className="h-6 w-16 shrink-0" />
               </div>
             ))}
+          </div>
+        ) : searchError ? (
+          <div className="my-auto py-4">
+            <ErrorState
+              size="sm"
+              tone="error"
+              title="Search unavailable"
+              description="Could not look up users right now. Please try again."
+              onRetry={() => setRetryCount((c) => c + 1)}
+              className="border-0 bg-transparent"
+            />
           </div>
         ) : displayedUsers.length === 0 ? (
           <div className="my-auto py-4">
@@ -169,16 +208,10 @@ export const NewChatModal: React.FC<Props> = ({ isOpen, onClose, onSelectUser })
                       online={u.is_online}
                     />
                     <div className="min-w-0">
-                      <p
-                        style={{ font: 'var(--type-label)', fontWeight: 600 }}
-                        className="text-on-surface group-hover:text-primary truncate"
-                      >
+                      <p className="type-label font-semibold text-on-surface group-hover:text-primary truncate m-0">
                         {u.full_name || u.username}
                       </p>
-                      <p
-                        style={{ font: 'var(--type-caption)' }}
-                        className="text-on-surface-variant truncate"
-                      >
+                      <p className="type-caption text-on-surface-variant truncate m-0">
                         @{u.username}
                       </p>
                     </div>

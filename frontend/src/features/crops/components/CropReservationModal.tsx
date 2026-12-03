@@ -1,55 +1,86 @@
-import React, { useState } from 'react';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { closeReservationModal } from '../cropsSlice';
-import { useReserveCropMutation, useGetCropDetailsQuery } from '../cropsApi';
-import { Icon } from '@/components/ui/Icon';
+import React, { useMemo, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { Modal, Button, Input, Alert } from '@/components/ui';
-import { formatCurrencyINR, formatDate, parseNumericValue } from '@/lib/utils/format';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { Alert, Button, ErrorState, Icon, Input, Modal } from '@/components/ui';
+import {
+  extractApiErrorMessage,
+  formatCurrencyINR,
+  formatDate,
+  parseNumericValue,
+} from '@/lib/utils';
+import { useReserveCropMutation, useGetCropDetailsQuery } from '../cropsApi';
+import { closeReservationModal } from '../cropsSlice';
+import {
+  createReservationRequestSchema,
+  type ReservationRequestFormValues,
+} from '../schemas/cropSchemas';
 
 export const CropReservationModal: React.FC = () => {
   const dispatch = useAppDispatch();
   const { isReservationModalOpen, selectedCropId } = useAppSelector((state) => state.crops);
 
-  const { data: crop, isLoading: isLoadingCrop } = useGetCropDetailsQuery(selectedCropId ?? 0, {
+  const {
+    data: crop,
+    isLoading: isLoadingCrop,
+    isError,
+    refetch,
+  } = useGetCropDetailsQuery(selectedCropId ?? 0, {
     skip: !selectedCropId || !isReservationModalOpen,
   });
 
   const [reserveCrop, { isLoading: isReserving }] = useReserveCropMutation();
-  const [quantity, setQuantity] = useState<number>(0);
-
-  if (!isReservationModalOpen || !selectedCropId) return null;
-
-  const handleClose = () => {
-    dispatch(closeReservationModal());
-    setQuantity(0);
-  };
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const maxAvailable = Number(crop?.available_quantity || 0);
   const unit = crop?.product_details?.unit || 'units';
   const cropName = crop?.product_details?.name || crop?.crop_name || 'Crop Harvest';
 
+  const schema = useMemo(
+    () => createReservationRequestSchema(maxAvailable, unit),
+    [maxAvailable, unit]
+  );
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<ReservationRequestFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { quantity: '' },
+  });
+
+  const quantityStr = useWatch({ control, name: 'quantity' });
+  const numericQty = parseNumericValue(quantityStr);
+
+  if (!isReservationModalOpen || !selectedCropId) return null;
+
+  const handleClose = () => {
+    setSubmitError(null);
+    reset({ quantity: '' });
+    dispatch(closeReservationModal());
+  };
+
   const unitPrice = parseNumericValue(crop?.product_details?.price);
   const estimatedCost =
-    unitPrice > 0 && quantity > 0
-      ? formatCurrencyINR(quantity * unitPrice)
+    unitPrice > 0 && numericQty > 0
+      ? formatCurrencyINR(numericQty * unitPrice, { maximumFractionDigits: 2 })
       : null;
 
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = async (values: ReservationRequestFormValues) => {
     if (!crop) return;
-
-    if (quantity <= 0 || quantity > maxAvailable) {
-      toast.error(`Please enter a valid quantity between 0.1 and ${maxAvailable} ${unit}`);
-      return;
-    }
-
+    setSubmitError(null);
     try {
-      await reserveCrop({ id: selectedCropId, quantity }).unwrap();
-      toast.success('Pre-booking reservation submitted to farmer for approval!');
+      await reserveCrop({ id: selectedCropId, quantity: Number(values.quantity) }).unwrap();
+      toast.success('Pre-booking reservation submitted for farmer approval');
       handleClose();
-    } catch (err: unknown) {
-      toast.error((err as { data?: { error?: string } })?.data?.error || 'Failed to reserve harvest');
+    } catch (error) {
+      const message = extractApiErrorMessage(error, 'Failed to reserve harvest.');
+      setSubmitError(message);
+      toast.error(message);
     }
   };
 
@@ -61,7 +92,14 @@ export const CropReservationModal: React.FC = () => {
       description="Reserve fresh harvest allocations directly from the farm before harvesting."
       size="sm"
     >
-      {isLoadingCrop || !crop ? (
+      {isError ? (
+        <ErrorState
+          size="sm"
+          title="Could not load crop harvest"
+          description="Check your connection and retry loading availability."
+          onRetry={() => refetch()}
+        />
+      ) : isLoadingCrop || !crop ? (
         <div className="p-10 flex flex-col items-center justify-center space-y-3">
           <Icon name="progress_activity" size="md" className="h-8 w-8 animate-spin text-primary" />
           <p className="type-caption text-on-surface-variant font-medium">
@@ -69,7 +107,13 @@ export const CropReservationModal: React.FC = () => {
           </p>
         </div>
       ) : (
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+          {submitError && (
+            <Alert variant="danger" title="Reservation failed">
+              {submitError}
+            </Alert>
+          )}
+
           {/* Crop Overview Banner */}
           <Alert variant="info" icon={<Icon name="eco" size="sm" />}>
             <div className="space-y-1">
@@ -81,7 +125,9 @@ export const CropReservationModal: React.FC = () => {
                     {crop.available_quantity} {unit}
                   </span>
                 </span>
-                <span aria-hidden="true" className="hidden min-[600px]:inline">•</span>
+                <span aria-hidden="true" className="hidden min-[600px]:inline">
+                  ·
+                </span>
                 <span className="inline-flex items-center gap-1">
                   <Icon name="calendar_month" size="sm" />
                   <strong className="font-medium text-on-secondary-container">Expected:</strong>{' '}
@@ -92,22 +138,21 @@ export const CropReservationModal: React.FC = () => {
           </Alert>
 
           {/* Quantity Input */}
-          <div>
-            <Input
-              id="reserve-quantity"
-              label={`Quantity to Reserve (${unit}) *`}
-              type="number"
-              min={0.1}
-              max={maxAvailable}
-              step={0.1}
-              value={quantity || ''}
-              onChange={(e) => setQuantity(Number(e.target.value))}
-              placeholder={`Up to ${maxAvailable} ${unit}`}
-              icon={<Icon name="inventory_2" size="sm" />}
-              helperText={`Farmer confirmation required. Maximum order: ${maxAvailable} ${unit}`}
-              required
-            />
-          </div>
+          <Input
+            id="reserve-quantity"
+            label={`Quantity to Reserve (${unit}) *`}
+            type="number"
+            min="0.1"
+            max={maxAvailable}
+            step="0.1"
+            inputMode="decimal"
+            placeholder={`Up to ${maxAvailable} ${unit}`}
+            icon={<Icon name="inventory_2" size="sm" />}
+            error={errors.quantity?.message}
+            helperText={`Farmer confirmation required. Maximum order: ${maxAvailable} ${unit}`}
+            disabled={isReserving}
+            {...register('quantity')}
+          />
 
           {/* Cost Estimate Preview */}
           {estimatedCost && (
@@ -130,7 +175,7 @@ export const CropReservationModal: React.FC = () => {
             <Button
               type="submit"
               variant="primary"
-              disabled={isReserving || quantity <= 0 || quantity > maxAvailable}
+              disabled={isReserving || maxAvailable <= 0}
               isLoading={isReserving}
               leftIcon={<Icon name="auto_awesome" size="sm" />}
             >

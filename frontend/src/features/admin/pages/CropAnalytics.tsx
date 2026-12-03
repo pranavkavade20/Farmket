@@ -1,110 +1,228 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  BarChart,
   Bar,
+  BarChart,
+  CartesianGrid,
   Cell,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
 } from 'recharts';
+import { useReducedMotion } from 'framer-motion';
 import {
-  PageHeader,
+  CHART_AXIS_LABEL_TICK_STYLE,
+  CHART_AXIS_TICK_STYLE,
+  CHART_BAR_CURSOR,
+  CHART_VERTICAL_GRID_PROPS,
+  ChartCard,
+  ChartTooltip,
+  KPICard,
+  getChartSeriesColor,
+  truncateChartLabel,
+} from '@/components/charts';
+import {
   Badge,
-  Icon,
-  PageSkeleton,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
   CropStageBadge,
+  DataTable,
+  ErrorState,
+  Icon,
+  PageHeader,
+  PageSkeleton,
+  type ColumnDef,
   type CropStage,
 } from '@/components/ui';
-import {
-  KPICard,
-  AdminChartTooltip,
-  AdminAnalyticsNav,
-} from '../components';
+import { useSEO } from '@/hooks';
+import { extractApiErrorMessage, formatDate, formatNumber } from '@/lib/utils';
+import { AdminAnalyticsNav } from '../components';
 import {
   adminAnalyticsService,
   type AdminCropData,
+  type HarvestData,
 } from '../services/adminAnalyticsService';
-import { toast } from 'sonner';
-import { motion, useReducedMotion } from 'framer-motion';
+import { formatDaysUntilHarvest } from '../utils/adminAnalyticsHelpers';
+
+interface CropFetchState {
+  settledKey: string;
+  data: AdminCropData | null;
+  error: string | null;
+}
+
+interface HarvestRow extends HarvestData {
+  rowId: string;
+}
 
 export const CropAnalytics: React.FC = () => {
-  const prefersReducedMotion = useReducedMotion();
-  const [data, setData] = useState<AdminCropData | null>(null);
-  const [loading, setLoading] = useState(true);
+  useSEO({
+    title: 'Crop Intelligence & Harvest Forecast',
+    description: 'Monitor cultivated crop volumes and upcoming harvest readiness timelines.',
+  });
+
+  const prefersReducedMotion = useReducedMotion() ?? false;
+  const [reloadTick, setReloadTick] = useState(0);
   const [nowMs] = useState(() => Date.now());
+  const [fetchState, setFetchState] = useState<CropFetchState>({
+    settledKey: '',
+    data: null,
+    error: null,
+  });
+
+  const requestKey = `crops|${reloadTick}`;
+  const loading = fetchState.settledKey !== requestKey;
 
   useEffect(() => {
-    let isMounted = true;
+    let cancelled = false;
     adminAnalyticsService
       .getCropAnalytics()
       .then((res) => {
-        if (isMounted) setData(res);
+        if (cancelled) return;
+        setFetchState({ settledKey: requestKey, data: res, error: null });
       })
-      .catch((err) => {
-        console.error('Failed to load crop analytics:', err);
-        if (isMounted) toast.error('Failed to load crop analytics data');
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
+      .catch((error) => {
+        if (cancelled) return;
+        setFetchState((prev) => ({
+          settledKey: requestKey,
+          data: prev.data,
+          error: extractApiErrorMessage(error, 'Failed to load crop analytics data.'),
+        }));
       });
 
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, []);
+  }, [requestKey]);
 
-  if (loading) {
+  const data = fetchState.data;
+  const harvestRows = useMemo<HarvestRow[]>(
+    () =>
+      (data?.upcoming_harvests || []).map((row, idx) => ({
+        ...row,
+        rowId: `${row.id ?? row.product}-${idx}`,
+      })),
+    [data?.upcoming_harvests]
+  );
+
+  if (loading && !data) {
     return <PageSkeleton />;
   }
 
-  const topCrops = data?.top_crops || [];
-  const upcomingHarvests = data?.upcoming_harvests || [];
+  if (!loading && fetchState.error && !data) {
+    return (
+      <div className="mx-auto max-w-2xl py-16 px-4">
+        <ErrorState
+          title="Could not load crop analytics"
+          description={fetchState.error}
+          onRetry={() => setReloadTick((tick) => tick + 1)}
+          retrying={loading}
+        />
+      </div>
+    );
+  }
 
+  const topCrops = data?.top_crops || [];
   const topCropLeader = topCrops[0]?.name || 'Produce';
   const topCropCount = topCrops[0]?.count || 0;
   const distinctCropsCount = topCrops.length;
-  const scheduledHarvestsCount = upcomingHarvests.length;
+  const scheduledHarvestsCount = harvestRows.length;
   const totalTracked = data?.total_tracked_crops ?? scheduledHarvestsCount + topCropCount;
 
-  const getDaysUntil = (dateStr: string) => {
-    try {
-      const target = new Date(dateStr).getTime();
-      const diffDays = Math.ceil((target - nowMs) / (1000 * 60 * 60 * 24));
-      if (diffDays < 0) return 'Harvesting now';
-      if (diffDays === 0) return 'Due today';
-      if (diffDays === 1) return 'Tomorrow';
-      return `In ${diffDays} days`;
-    } catch {
-      return dateStr;
-    }
-  };
+  const columns: ColumnDef<HarvestRow>[] = [
+    {
+      key: 'product',
+      header: 'Crop / Produce',
+      render: (row) => (
+        <span className="type-label text-on-surface block truncate max-w-[220px]">
+          {row.product}
+        </span>
+      ),
+    },
+    {
+      key: 'farmer',
+      header: 'Farmer / Producer',
+      render: (row) => (
+        <div className="flex items-center gap-1.5 type-body-small text-on-surface-variant">
+          <Icon name="person" size="sm" className="text-primary shrink-0" />
+          <span className="truncate max-w-[180px]">{row.farmer}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'stage',
+      header: 'Cultivation Stage',
+      render: (row) => <CropStageBadge stage={(row.stage || 'GROWING') as CropStage} />,
+    },
+    {
+      key: 'expected_date',
+      header: 'Expected Harvest',
+      align: 'right',
+      render: (row) => (
+        <div className="tabular-nums">
+          <div className="type-caption font-medium text-on-surface">
+            {formatDate(row.expected_date)}
+          </div>
+          <div className="type-caption text-warning font-medium">
+            {formatDaysUntilHarvest(row.expected_date, nowMs)}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'yield',
+      header: 'Est. Yield',
+      align: 'right',
+      render: (row) => (
+        <span className="type-label text-on-surface tabular-nums">
+          {row.expected_quantity ? `${formatNumber(row.expected_quantity, 0)} kg` : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'organic',
+      header: 'Certification',
+      align: 'right',
+      render: (row) => (
+        <Badge variant={row.organic ? 'success' : 'outline'} size="sm">
+          {row.organic ? 'Organic' : 'Standard'}
+        </Badge>
+      ),
+    },
+  ];
+
+  const renderMobileRow = (row: HarvestRow) => (
+    <div className="p-4 space-y-2.5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="type-subtitle text-on-surface truncate">{row.product}</p>
+          <p className="type-caption text-on-surface-variant truncate">{row.farmer}</p>
+        </div>
+        <CropStageBadge stage={(row.stage || 'GROWING') as CropStage} />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-outline-variant">
+        <span className="type-caption font-medium text-warning tabular-nums">
+          {formatDate(row.expected_date)} · {formatDaysUntilHarvest(row.expected_date, nowMs)}
+        </span>
+        <Badge variant={row.organic ? 'success' : 'outline'} size="sm">
+          {row.organic ? 'Organic' : 'Standard'}
+        </Badge>
+      </div>
+    </div>
+  );
 
   return (
     <div className="w-full space-y-6 pb-12">
-      {/* ── Page Header ── */}
+      {/* 1. Header */}
       <PageHeader
         title="Crop Intelligence & Harvest Forecast"
-        description="Monitor agricultural production cycles, cultivate variety volume rankings, and track real-time harvest readiness timelines."
+        description="Monitor agricultural production cycles, variety volume rankings, and harvest readiness timelines."
         badge={<Badge variant="brand">Agronomic Radar</Badge>}
-        backLink={{
-          to: '/dashboard/admin/executive',
-          label: 'Executive Hub',
-        }}
       />
 
-      {/* ── Cockpit Sub-Navigation ── */}
+      {/* Compact mobile/tablet navigation */}
       <AdminAnalyticsNav />
 
-      {/* ── Top Metric Bento (4 KPIs) ── */}
-      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
+      {/* 2. Top Metric Bento */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
         <KPICard
           title="Top Cultivated Variety"
           value={topCropLeader}
@@ -116,7 +234,7 @@ export const CropAnalytics: React.FC = () => {
         />
         <KPICard
           title="Tracked Crop Cycles"
-          value={totalTracked.toLocaleString('en-IN')}
+          value={formatNumber(totalTracked, 0)}
           icon={<Icon name="layers" size="sm" />}
           description="Total agricultural batches logged"
           variant="emerald"
@@ -124,158 +242,118 @@ export const CropAnalytics: React.FC = () => {
         />
         <KPICard
           title="Scheduled Harvests"
-          value={scheduledHarvestsCount.toLocaleString('en-IN')}
+          value={formatNumber(scheduledHarvestsCount, 0)}
           icon={<Icon name="calendar_month" size="sm" />}
-          description="Batches ripening in next 30 days"
+          description="Upcoming tracked batches"
           variant="info"
           delay={0.1}
         />
         <KPICard
           title="Crop Varieties"
-          value={distinctCropsCount.toLocaleString('en-IN')}
+          value={formatNumber(distinctCropsCount, 0)}
           icon={<Icon name="eco" size="sm" />}
-          description="Distinct listed produce species"
+          description="Distinct listed produce types"
           variant="purple"
           delay={0.15}
         />
       </div>
 
-      {/* ── Visualizations (Top Crops Bar + Harvest Pipeline Overview) ── */}
+      {/* 3. Visualizations */}
       <div className="grid grid-cols-1 min-[1200px]:grid-cols-12 gap-4 min-[600px]:gap-6">
-        {/* Left: Top Cultivated Produce Horizontal Bar Chart */}
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
-          className="min-[1200px]:col-span-7 rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
-        >
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Icon name="trending_up" size="md" className="text-primary shrink-0" />
-              <h3 className="[font:var(--type-subtitle)] text-on-surface">
-                Top Cultivated Produce Varieties
-              </h3>
-            </div>
-            <p className="[font:var(--type-caption)] text-on-surface-variant mb-4">
-              Ranked distribution of listings and production volume by crop name.
-            </p>
-
-            <div className="h-72 w-full min-w-0">
-              {topCrops.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={topCrops}
-                    layout="vertical"
-                    margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      horizontal={false}
-                      vertical={true}
-                      stroke="var(--color-outline-variant)"
-                      strokeOpacity={0.5}
-                    />
-                    <XAxis
-                      type="number"
-                      axisLine={false}
-                      tickLine={false}
-                      tickMargin={8}
-                      tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface-variant)' }}
-                      allowDecimals={false}
-                    />
-                    <YAxis
-                      dataKey="name"
-                      type="category"
-                      axisLine={false}
-                      tickLine={false}
-                      tickMargin={8}
-                      tick={{ style: { font: 'var(--type-caption)' }, fill: 'var(--color-on-surface)' }}
-                      tickFormatter={(v: string) => (v.length > 12 ? `${v.slice(0, 11)}…` : v)}
-                      width={96}
-                    />
-                    <Tooltip
-                      content={<AdminChartTooltip suffix=" listings" />}
-                      cursor={{ fill: 'var(--color-surface-variant)', opacity: 0.4 }}
-                    />
-                    <Bar
-                      dataKey="count"
-                      name="Listings"
-                      fill="var(--color-primary)"
-                      isAnimationActive={!prefersReducedMotion}
-                      animationDuration={350}
-                      radius={[0, 6, 6, 0]}
-                      barSize={22}
-                    >
-                      {topCrops.map((_, index) => (
-                        <Cell
-                          key={`cell-crop-${index}`}
-                          fill="var(--color-primary)"
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-full flex items-center justify-center [font:var(--type-caption)] text-on-surface-variant">
-                  No crops logged in the system.
-                </div>
-              )}
-            </div>
-
-            {/* Quick Rank Chips */}
-            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 min-[600px]:grid-cols-3 gap-2 mt-4">
-              {topCrops.slice(0, 3).map((c, i) => (
+        <ChartCard
+          className="min-[1200px]:col-span-7"
+          icon="trending_up"
+          title="Top Cultivated Produce Varieties"
+          description="Ranked distribution of listings and production volume by crop name."
+          loading={loading}
+          isEmpty={topCrops.length === 0}
+          emptyMessage="No crops logged in the system."
+          heightClassName="h-auto"
+          footer={
+            <div className="w-full grid grid-cols-1 sm:grid-cols-2 min-[600px]:grid-cols-3 gap-2">
+              {topCrops.slice(0, 3).map((crop, i) => (
                 <div
-                  key={i}
-                  className="flex items-center justify-between gap-2 p-2.5 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant [font:var(--type-caption)]"
+                  key={crop.name}
+                  className="flex items-center justify-between gap-2 p-2.5 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant type-caption"
                 >
                   <span className="font-medium text-on-surface truncate">
-                    #{i + 1} {c.name}
+                    #{i + 1} {crop.name}
                   </span>
                   <span className="font-medium text-primary shrink-0 tabular-nums">
-                    {c.count}
+                    {formatNumber(crop.count, 0)}
                   </span>
                 </div>
               ))}
             </div>
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-outline-variant [font:var(--type-caption)] text-on-surface-variant flex flex-wrap items-center justify-between gap-2">
-            <span>Production Dominance</span>
-            <span className="font-medium text-on-surface tabular-nums">
-              {topCropLeader} ({((topCropCount / (totalTracked || 1)) * 100).toFixed(0)}% Share)
-            </span>
-          </div>
-        </motion.div>
-
-        {/* Right: Agronomic Pipeline & Readiness Card */}
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: 0.08 }}
-          className="min-[1200px]:col-span-5 rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0"
+          }
         >
+          <div className="h-72 w-full min-w-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={topCrops}
+                layout="vertical"
+                margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
+              >
+                <CartesianGrid {...CHART_VERTICAL_GRID_PROPS} />
+                <XAxis
+                  type="number"
+                  axisLine={false}
+                  tickLine={false}
+                  tickMargin={8}
+                  tick={CHART_AXIS_TICK_STYLE}
+                  allowDecimals={false}
+                />
+                <YAxis
+                  dataKey="name"
+                  type="category"
+                  axisLine={false}
+                  tickLine={false}
+                  tickMargin={8}
+                  tick={CHART_AXIS_LABEL_TICK_STYLE}
+                  tickFormatter={(v: string) => truncateChartLabel(v, 12)}
+                  width={96}
+                />
+                <Tooltip
+                  content={<ChartTooltip suffix=" listings" />}
+                  cursor={CHART_BAR_CURSOR}
+                />
+                <Bar
+                  dataKey="count"
+                  name="Listings"
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={350}
+                  radius={[0, 6, 6, 0]}
+                  barSize={22}
+                >
+                  {topCrops.map((_, index) => (
+                    <Cell key={`cell-crop-${index}`} fill={getChartSeriesColor(index)} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </ChartCard>
+
+        <section className="min-[1200px]:col-span-5 rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Icon name="calendar_month" size="md" className="text-primary shrink-0" />
-              <h3 className="[font:var(--type-subtitle)] text-on-surface">
-                Ripening &amp; Harvest Radar
-              </h3>
+              <h3 className="type-subtitle text-on-surface">Ripening &amp; Harvest Radar</h3>
             </div>
-            <p className="[font:var(--type-caption)] text-on-surface-variant mb-4">
-              Next scheduled harvest dates across verified regional producers.
+            <p className="type-caption text-on-surface-variant mb-4">
+              Next scheduled harvest dates across tracked farm batches.
             </p>
 
             <div className="space-y-3">
-              {upcomingHarvests.length > 0 ? (
-                upcomingHarvests.slice(0, 4).map((harvest, idx) => (
+              {harvestRows.length > 0 ? (
+                harvestRows.slice(0, 4).map((harvest) => (
                   <div
-                    key={idx}
+                    key={harvest.rowId}
                     className="p-3 rounded-[var(--radius-chip)] border border-outline-variant bg-surface-container flex items-center justify-between gap-3 hover:border-primary/40 transition-colors"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="[font:var(--type-caption)] font-medium text-on-surface truncate">
+                        <p className="type-caption font-medium text-on-surface truncate">
                           {harvest.product}
                         </p>
                         {harvest.organic && (
@@ -284,7 +362,7 @@ export const CropAnalytics: React.FC = () => {
                           </Badge>
                         )}
                       </div>
-                      <p className="[font:var(--type-caption)] text-on-surface-variant truncate flex items-center gap-1 mt-0.5">
+                      <p className="type-caption text-on-surface-variant truncate flex items-center gap-1 mt-0.5">
                         <Icon name="person" size="sm" className="shrink-0" />
                         {harvest.farmer}
                       </p>
@@ -296,139 +374,62 @@ export const CropAnalytics: React.FC = () => {
                         size="sm"
                         icon={<Icon name="schedule" size="sm" />}
                       >
-                        {getDaysUntil(harvest.expected_date)}
+                        {formatDaysUntilHarvest(harvest.expected_date, nowMs)}
                       </Badge>
-                      <p className="[font:var(--type-caption)] text-on-surface-variant mt-1 tabular-nums">
-                        {harvest.expected_date}
+                      <p className="type-caption text-on-surface-variant mt-1 tabular-nums">
+                        {formatDate(harvest.expected_date)}
                       </p>
                     </div>
                   </div>
                 ))
               ) : (
-                <div className="text-center py-10 text-on-surface-variant [font:var(--type-caption)]">
-                  <Icon name="calendar_month" size="md" className="h-8 w-8 mx-auto mb-2 text-primary opacity-60" />
+                <div className="text-center py-10 text-on-surface-variant type-caption">
+                  <Icon
+                    name="calendar_month"
+                    size="md"
+                    className="mx-auto mb-2 text-primary opacity-60"
+                  />
                   No upcoming harvest events logged in this period.
                 </div>
               )}
             </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-outline-variant [font:var(--type-caption)] text-on-surface-variant flex items-center justify-between">
-            <span>Forecast Window</span>
-            <span className="font-medium text-on-surface flex items-center gap-1">
-              <Icon name="auto_awesome" size="sm" className="text-primary" /> Next 30 Calendar Days
+          <div className="mt-5 pt-4 border-t border-outline-variant type-caption text-on-surface-variant flex items-center justify-between">
+            <span>Lead Crop Share</span>
+            <span className="font-medium text-on-surface tabular-nums">
+              {topCropLeader} ({((topCropCount / (totalTracked || 1)) * 100).toFixed(0)}%)
             </span>
           </div>
-        </motion.div>
+        </section>
       </div>
 
-      {/* ── Scheduled Harvest Pipeline Table ── */}
-      <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: 0.14 }}
-        className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-2">
-            <Icon name="calendar_month" size="md" className="text-primary shrink-0" />
-            <h3 className="[font:var(--type-subtitle)] text-on-surface">
-              Detailed Harvest Forecast Pipeline
-            </h3>
+      {/* 4. Harvest Pipeline DataTable */}
+      <DataTable
+        toolbar={
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Icon name="calendar_month" size="md" className="text-primary shrink-0" />
+              <h3 className="type-subtitle text-on-surface">
+                Detailed Harvest Forecast Pipeline
+              </h3>
+            </div>
+            <span className="type-caption font-medium text-on-surface-variant tabular-nums">
+              {harvestRows.length} Batches Logged
+            </span>
           </div>
-          <span className="[font:var(--type-caption)] font-medium text-on-surface-variant tabular-nums">
-            {upcomingHarvests.length} Batches Ripening
-          </span>
-        </div>
-
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="px-3 min-[840px]:px-[var(--space-4)] whitespace-nowrap">
-                Crop / Produce
-              </TableHead>
-              <TableHead className="hidden min-[840px]:table-cell px-3 min-[840px]:px-[var(--space-4)] whitespace-nowrap">
-                Farmer / Producer
-              </TableHead>
-              <TableHead className="hidden min-[600px]:table-cell px-3 min-[840px]:px-[var(--space-4)] whitespace-nowrap">
-                Cultivation Stage
-              </TableHead>
-              <TableHead className="px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                <span className="min-[600px]:hidden">Harvest</span>
-                <span className="hidden min-[600px]:inline">Expected Harvest</span>
-              </TableHead>
-              <TableHead className="hidden min-[1200px]:table-cell px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                Est. Yield
-              </TableHead>
-              <TableHead className="hidden min-[600px]:table-cell px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                Certification
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {upcomingHarvests.length > 0 ? (
-              upcomingHarvests.map((row, idx) => {
-                const stage = (row.stage || 'GROWING') as CropStage;
-
-                return (
-                  <TableRow key={idx}>
-                    <TableCell className="px-3 min-[840px]:px-[var(--space-4)] [font:var(--type-label)] text-on-surface min-w-0">
-                      <span className="block truncate max-w-[160px] min-[600px]:max-w-[210px] min-[840px]:max-w-none">
-                        {row.product}
-                      </span>
-                      <span className="min-[840px]:hidden block [font:var(--type-caption)] font-normal text-on-surface-variant truncate mt-0.5">
-                        {row.farmer}
-                      </span>
-                      <div className="min-[600px]:hidden mt-1.5 flex flex-wrap items-center gap-1.5">
-                        <CropStageBadge stage={stage} />
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden min-[840px]:table-cell px-3 min-[840px]:px-[var(--space-4)] text-on-surface-variant font-medium whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <Icon name="person" size="sm" className="text-primary shrink-0" />
-                        <span>{row.farmer}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden min-[600px]:table-cell px-3 min-[840px]:px-[var(--space-4)] whitespace-nowrap">
-                      <CropStageBadge stage={stage} />
-                    </TableCell>
-                    <TableCell className="px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap tabular-nums">
-                      <div className="[font:var(--type-caption)] font-medium text-on-surface">
-                        {row.expected_date}
-                      </div>
-                      <div className="[font:var(--type-caption)] text-warning font-medium">
-                        {getDaysUntil(row.expected_date)}
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden min-[1200px]:table-cell px-3 min-[840px]:px-[var(--space-4)] text-right [font:var(--type-label)] text-on-surface whitespace-nowrap tabular-nums">
-                      {row.expected_quantity
-                        ? `${row.expected_quantity.toLocaleString('en-IN')} kg`
-                        : '—'}
-                    </TableCell>
-                    <TableCell className="hidden min-[600px]:table-cell px-3 min-[840px]:px-[var(--space-4)] text-right whitespace-nowrap">
-                      <Badge
-                        variant={row.organic ? 'success' : 'outline'}
-                        size="sm"
-                      >
-                        {row.organic ? 'Organic' : 'Standard'}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="text-center py-8 text-on-surface-variant [font:var(--type-caption)]"
-                >
-                  No upcoming harvests logged in the crop growth database.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </motion.div>
+        }
+        columns={columns}
+        data={harvestRows}
+        isLoading={loading}
+        skeletonRows={5}
+        renderMobileRow={renderMobileRow}
+        emptyState={{
+          icon: <Icon name="calendar_month" size="lg" className="text-on-surface-variant" />,
+          title: 'No upcoming harvests logged',
+          description: 'Active harvest batches appear here once farmers log sowing and dates.',
+        }}
+      />
     </div>
   );
 };

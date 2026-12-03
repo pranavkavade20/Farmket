@@ -1,5 +1,6 @@
 import React from 'react';
 import { Icon } from '@/components/ui';
+import { cn } from '@/lib/utils';
 
 interface CropOverviewStripProps {
   analytics: {
@@ -73,33 +74,37 @@ export const CropOverviewStrip: React.FC<CropOverviewStripProps> = ({
               type="button"
               aria-pressed={isSelected}
               onClick={() => onSelectFilter(isSelected ? 'ALL' : item.id)}
-              className={`group w-full text-left p-3.5 min-[600px]:p-4 rounded-[var(--radius-card)] border transition-colors state focus-ring cursor-pointer ${
+              className={cn(
+                'group w-full text-left p-3.5 min-[600px]:p-4 rounded-[var(--radius-card)] border transition-colors state focus-ring cursor-pointer',
                 isSelected
                   ? item.activeCardClass
                   : 'bg-surface border-outline-variant hover:border-outline'
-              }`}
+              )}
             >
               <div className="flex items-center justify-between gap-2 mb-2.5">
                 <div
-                  className={`w-9 h-9 rounded-[var(--radius-md)] ${item.iconBoxClass} flex items-center justify-center shrink-0`}
+                  className={cn(
+                    'w-9 h-9 rounded-[var(--radius-md)] flex items-center justify-center shrink-0',
+                    item.iconBoxClass
+                  )}
                 >
                   <Icon name={item.icon} size="md" aria-hidden="true" />
                 </div>
-                <span className="[font:var(--type-caption)] font-medium text-on-surface-variant bg-surface-container px-2.5 py-0.5 rounded-full border border-outline-variant group-hover:text-on-surface transition-colors text-right leading-tight">
+                <span className="type-caption font-medium text-on-surface-variant bg-surface-container px-2.5 py-0.5 rounded-full border border-outline-variant group-hover:text-on-surface transition-colors text-right leading-tight">
                   {item.badge}
                 </span>
               </div>
 
               <div className="flex items-baseline gap-1.5">
-                <span className="text-[length:var(--type-headline-size)] min-[600px]:text-[length:var(--type-display-size)] leading-none font-bold text-on-surface tabular-nums">
+                <span className="type-kpi text-on-surface tabular-nums">
                   {item.count}
                 </span>
-                <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">
+                <span className="type-caption font-medium text-on-surface-variant">
                   {item.unit}
                 </span>
               </div>
 
-              <p className="[font:var(--type-label)] text-on-surface-variant mt-1 group-hover:text-on-surface transition-colors truncate">
+              <p className="type-label text-on-surface-variant mt-1 group-hover:text-on-surface transition-colors truncate">
                 {item.label}
               </p>
             </button>

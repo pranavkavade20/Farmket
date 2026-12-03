@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Navbar, Sidebar } from '@/components/common';
 import {
@@ -6,14 +6,19 @@ import {
   NavRail,
   type ShellNavDestination,
 } from '@/components/common/AppShellNav';
+import { useAppSelector } from '@/app/hooks';
 import { useAuth } from '@/features/auth';
 import { useGetReservationsQuery } from '@/features/crops/cropsApi';
-import { CropReservationModal } from '@/features/crops/components/CropReservationModal';
 import { cn } from '@/lib/utils/cn';
+
+const CropReservationModal = lazy(
+  () => import('@/features/crops/components/CropReservationModal')
+);
 
 const DashboardLayout = () => {
   const location = useLocation();
   const { user } = useAuth();
+  const { isReservationModalOpen, selectedCropId } = useAppSelector((state) => state.crops);
   const isChat = location.pathname.startsWith('/messages');
   const isFarmer = user?.user_type === 'farmer';
 
@@ -148,8 +153,12 @@ const DashboardLayout = () => {
       {/* Compact (<600px) Bottom Navigation Bar */}
       <BottomNav destinations={bottomDestinations} ariaLabel="Workspace bottom navigation" />
 
-      {/* Global Crop Pre-booking Reservation Modal */}
-      <CropReservationModal />
+      {/* Global Crop Pre-booking Reservation Modal (loaded on demand) */}
+      {isReservationModalOpen && selectedCropId ? (
+        <Suspense fallback={null}>
+          <CropReservationModal />
+        </Suspense>
+      ) : null}
     </div>
   );
 };

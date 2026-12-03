@@ -41,12 +41,16 @@ const navItems: Array<{
   },
 ];
 
+/**
+ * Compact horizontal module switcher for `<840px` viewports where the persistent
+ * desktop Sidebar is collapsed, avoiding multi-nav duplication on large screens.
+ */
 export const AdminAnalyticsNav: React.FC<AdminAnalyticsNavProps> = ({ className = '' }) => {
   return (
     <nav
       aria-label="Admin analytics modules"
       className={cn(
-        'flex items-center gap-1 overflow-x-auto p-1 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant scrollbar-none',
+        'min-[840px]:hidden flex items-center gap-1 overflow-x-auto p-1 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant scrollbar-none',
         className
       )}
     >
@@ -57,7 +61,7 @@ export const AdminAnalyticsNav: React.FC<AdminAnalyticsNavProps> = ({ className 
           end={item.exact}
           className={({ isActive }) =>
             cn(
-              'state focus-ring touch-target relative inline-flex items-center gap-2 min-h-[var(--size-chip-h)] px-3.5 rounded-[var(--radius-sm)] [font:var(--type-caption)] font-medium whitespace-nowrap transition-colors duration-[var(--motion-fast)] shrink-0 border',
+              'state focus-ring touch-target relative inline-flex items-center gap-2 min-h-[var(--size-chip-h)] px-3.5 rounded-[var(--radius-sm)] type-caption font-medium whitespace-nowrap transition-colors duration-[var(--motion-fast)] shrink-0 border',
               isActive
                 ? 'bg-primary-container text-on-primary-container border-primary/20'
                 : 'border-transparent text-on-surface-variant hover:text-on-surface hover:bg-state-hover'

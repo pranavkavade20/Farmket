@@ -8,3 +8,4 @@ export {
   formatRelativeTime,
 } from './format';
 export { resolveMediaUrl } from './media';
+export { extractApiErrorMessage } from './error';

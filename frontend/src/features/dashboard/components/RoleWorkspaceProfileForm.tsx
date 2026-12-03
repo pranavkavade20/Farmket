@@ -1,0 +1,504 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
+import {
+  Alert,
+  Button,
+  Card,
+  ErrorState,
+  Icon,
+  Input,
+  Skeleton,
+  Switch,
+  Textarea,
+} from '@/components/ui';
+import { buyerService, type BuyerProfileData } from '@/features/buyer';
+import {
+  farmerService,
+  type FarmerProfileData,
+} from '@/features/farmer/services/farmerService';
+import type { User } from '@/types';
+import {
+  buyerProfileSchema,
+  extractApiErrorMessage,
+  farmerProfileSchema,
+  type BuyerProfileFormValues,
+  type FarmerProfileFormValues,
+} from '../schemas/profileSchemas';
+import { ProfileSectionHeader } from './ProfileSectionHeader';
+
+export interface RoleWorkspaceProfileFormProps {
+  user: User;
+}
+
+type RoleLoadState =
+  | {
+      key: string;
+      status: 'loaded';
+      farmer: FarmerProfileData | null;
+      buyer: BuyerProfileData | null;
+    }
+  | {
+      key: string;
+      status: 'error';
+      errorMessage: string;
+    };
+
+interface FarmerWorkspaceFormProps {
+  profile: FarmerProfileData;
+  onProfileSaved: (updated: FarmerProfileData) => void;
+}
+
+const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
+  profile,
+  onProfileSaved,
+}) => {
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const syncedValues = useMemo<FarmerProfileFormValues>(
+    () => ({
+      farm_name: profile.farm_name ?? '',
+      farm_size:
+        profile.farm_size === null || profile.farm_size === undefined
+          ? '0'
+          : String(profile.farm_size),
+      location: profile.location ?? '',
+      organic_certified: Boolean(profile.organic_certified),
+      description: profile.description ?? '',
+    }),
+    [
+      profile.description,
+      profile.farm_name,
+      profile.farm_size,
+      profile.location,
+      profile.organic_certified,
+    ]
+  );
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<FarmerProfileFormValues>({
+    resolver: zodResolver(farmerProfileSchema),
+    values: syncedValues,
+    resetOptions: {
+      keepDirtyValues: true,
+    },
+  });
+
+  const handleSave = async (values: FarmerProfileFormValues) => {
+    setSubmitError(null);
+    try {
+      const updated = await farmerService.updateFarmerProfile(profile.id, {
+        farm_name: values.farm_name,
+        farm_size: Number(values.farm_size),
+        location: values.location,
+        organic_certified: values.organic_certified,
+        description: values.description,
+      });
+      onProfileSaved(updated);
+      reset({
+        farm_name: updated.farm_name ?? values.farm_name,
+        farm_size:
+          updated.farm_size === null || updated.farm_size === undefined
+            ? values.farm_size
+            : String(updated.farm_size),
+        location: updated.location ?? values.location,
+        organic_certified: Boolean(updated.organic_certified),
+        description: updated.description ?? values.description,
+      });
+      toast.success('Farm profile updated.');
+    } catch (err) {
+      const message = extractApiErrorMessage(
+        err,
+        'Could not update farm details. Please try again.'
+      );
+      setSubmitError(message);
+      toast.error(message);
+    }
+  };
+
+  return (
+    <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+      <ProfileSectionHeader
+        icon="eco"
+        title="Farm & Grower Profile"
+        description="Showcase your farm location, acreage, and certification status to buyers on Farmket."
+      />
+
+      <form
+        onSubmit={handleSubmit(handleSave)}
+        noValidate
+        className="mt-[var(--space-5)] flex flex-col gap-[var(--space-5)]"
+      >
+        {submitError && (
+          <Alert variant="danger" onClose={() => setSubmitError(null)}>
+            {submitError}
+          </Alert>
+        )}
+
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)]">
+          <Input
+            label="Farm Name"
+            placeholder="e.g., Sahyadri Organic Farms"
+            leftElement={<Icon name="eco" size="sm" />}
+            error={errors.farm_name?.message}
+            {...register('farm_name')}
+          />
+
+          <Input
+            label="Farm Size (Acres)"
+            type="number"
+            step="0.1"
+            min="0"
+            placeholder="0.0"
+            helperText="Total cultivated or harvestable land in acres."
+            error={errors.farm_size?.message}
+            {...register('farm_size')}
+          />
+        </div>
+
+        <Input
+          label="Farm Location"
+          placeholder="District, region, or town"
+          leftElement={<Icon name="location_on" size="sm" />}
+          error={errors.location?.message}
+          {...register('location')}
+        />
+
+        <Textarea
+          label="Farm Story & Crop Specialties"
+          placeholder="Describe your growing practices, seasonal crops, and harvest quality."
+          rows={4}
+          error={errors.description?.message}
+          {...register('description')}
+        />
+
+        <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-4)]">
+          <Controller
+            name="organic_certified"
+            control={control}
+            render={({ field }) => (
+              <Switch
+                checked={field.value}
+                onChange={field.onChange}
+                label="Organic Certification"
+                description="Mark your farm profile as organically certified for buyers filtering organic produce."
+              />
+            )}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-[var(--space-3)] pt-[var(--space-3)] border-t border-outline-variant">
+          {isDirty && (
+            <Button
+              type="button"
+              variant="tonal"
+              disabled={isSubmitting}
+              onClick={() => {
+                setSubmitError(null);
+                reset(syncedValues);
+              }}
+            >
+              Discard Changes
+            </Button>
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            isLoading={isSubmitting}
+            disabled={isSubmitting}
+            leftIcon={<Icon name="check" size="sm" />}
+          >
+            Save Farm Profile
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+};
+
+interface BuyerWorkspaceFormProps {
+  profile: BuyerProfileData;
+  onProfileSaved: (updated: BuyerProfileData) => void;
+}
+
+const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
+  profile,
+  onProfileSaved,
+}) => {
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const syncedValues = useMemo<BuyerProfileFormValues>(
+    () => ({
+      company_name: profile.company_name ?? '',
+      delivery_address: profile.delivery_address ?? '',
+      preferences: profile.preferences ?? '',
+    }),
+    [profile.company_name, profile.delivery_address, profile.preferences]
+  );
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<BuyerProfileFormValues>({
+    resolver: zodResolver(buyerProfileSchema),
+    values: syncedValues,
+    resetOptions: {
+      keepDirtyValues: true,
+    },
+  });
+
+  const handleSave = async (values: BuyerProfileFormValues) => {
+    setSubmitError(null);
+    try {
+      const updated = await buyerService.updateBuyerProfile(profile.id, values);
+      onProfileSaved(updated);
+      reset({
+        company_name: updated.company_name ?? values.company_name,
+        delivery_address: updated.delivery_address ?? values.delivery_address,
+        preferences: updated.preferences ?? values.preferences,
+      });
+      toast.success('Buyer profile updated.');
+    } catch (err) {
+      const message = extractApiErrorMessage(
+        err,
+        'Could not update buyer preferences. Please try again.'
+      );
+      setSubmitError(message);
+      toast.error(message);
+    }
+  };
+
+  return (
+    <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+      <ProfileSectionHeader
+        icon="local_shipping"
+        title="Buyer & Delivery Preferences"
+        description="Configure your default delivery destination, business name, and produce sourcing preferences."
+      />
+
+      <form
+        onSubmit={handleSubmit(handleSave)}
+        noValidate
+        className="mt-[var(--space-5)] flex flex-col gap-[var(--space-5)]"
+      >
+        {submitError && (
+          <Alert variant="danger" onClose={() => setSubmitError(null)}>
+            {submitError}
+          </Alert>
+        )}
+
+        <Input
+          label="Company or Household Name"
+          placeholder="Optional for personal buyers"
+          leftElement={<Icon name="apartment" size="sm" />}
+          error={errors.company_name?.message}
+          {...register('company_name')}
+        />
+
+        <Textarea
+          label="Default Delivery Address"
+          placeholder="Receiving dock, apartment, landmarks, and contact instructions"
+          rows={3}
+          error={errors.delivery_address?.message}
+          {...register('delivery_address')}
+        />
+
+        <Textarea
+          label="Sourcing & Produce Preferences"
+          placeholder="Preferred organic crops, ripeness windows, or recurring volume notes"
+          helperText="Helps farmers understand your quality and scheduling preferences."
+          rows={3}
+          error={errors.preferences?.message}
+          {...register('preferences')}
+        />
+
+        <div className="flex flex-wrap items-center justify-end gap-[var(--space-3)] pt-[var(--space-3)] border-t border-outline-variant">
+          {isDirty && (
+            <Button
+              type="button"
+              variant="tonal"
+              disabled={isSubmitting}
+              onClick={() => {
+                setSubmitError(null);
+                reset(syncedValues);
+              }}
+            >
+              Discard Changes
+            </Button>
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            isLoading={isSubmitting}
+            disabled={isSubmitting}
+            leftIcon={<Icon name="check" size="sm" />}
+          >
+            Save Buyer Profile
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+};
+
+/**
+ * Loads and manages the authenticated user's role-specific Farmer or Buyer workspace profile.
+ */
+export const RoleWorkspaceProfileForm: React.FC<RoleWorkspaceProfileFormProps> = ({
+  user,
+}) => {
+  const [reloadCount, setReloadCount] = useState(0);
+  const [loadState, setLoadState] = useState<RoleLoadState | null>(null);
+
+  const requestKey = `${user.id}:${user.user_type}:${reloadCount}`;
+  const isLoading = loadState?.key !== requestKey;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadRoleProfile = async () => {
+      try {
+        if (user.user_type === 'farmer') {
+          const farmer = await farmerService.getFarmerProfile(user.id);
+          if (!cancelled) {
+            setLoadState({
+              key: requestKey,
+              status: 'loaded',
+              farmer,
+              buyer: null,
+            });
+          }
+          return;
+        }
+
+        if (user.user_type === 'buyer') {
+          const buyer = await buyerService.getBuyerProfile(user.id);
+          if (!cancelled) {
+            if (!buyer) {
+              setLoadState({
+                key: requestKey,
+                status: 'error',
+                errorMessage:
+                  'We could not retrieve your buyer workspace record. Please try again.',
+              });
+            } else {
+              setLoadState({
+                key: requestKey,
+                status: 'loaded',
+                farmer: null,
+                buyer,
+              });
+            }
+          }
+          return;
+        }
+
+        if (!cancelled) {
+          setLoadState({
+            key: requestKey,
+            status: 'loaded',
+            farmer: null,
+            buyer: null,
+          });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setLoadState({
+            key: requestKey,
+            status: 'error',
+            errorMessage: extractApiErrorMessage(
+              err,
+              'Could not load role profile details. Please try again.'
+            ),
+          });
+        }
+      }
+    };
+
+    void loadRoleProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [requestKey, user.id, user.user_type]);
+
+  if (isLoading) {
+    return (
+      <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+        <div className="flex flex-col gap-[var(--space-4)]">
+          <Skeleton className="h-10 w-64" />
+          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)]">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-28 w-full" />
+        </div>
+      </Card>
+    );
+  }
+
+  if (loadState.status === 'error') {
+    return (
+      <ErrorState
+        tone="error"
+        title={
+          user.user_type === 'farmer'
+            ? 'Could not load farm profile'
+            : 'Buyer profile unavailable'
+        }
+        description={loadState.errorMessage}
+        onRetry={() => setReloadCount((prev) => prev + 1)}
+      />
+    );
+  }
+
+  if (user.user_type === 'farmer' && loadState.farmer) {
+    return (
+      <FarmerWorkspaceForm
+        profile={loadState.farmer}
+        onProfileSaved={(updatedFarmer) =>
+          setLoadState({
+            key: requestKey,
+            status: 'loaded',
+            farmer: updatedFarmer,
+            buyer: null,
+          })
+        }
+      />
+    );
+  }
+
+  if (user.user_type === 'buyer' && loadState.buyer) {
+    return (
+      <BuyerWorkspaceForm
+        profile={loadState.buyer}
+        onProfileSaved={(updatedBuyer) =>
+          setLoadState({
+            key: requestKey,
+            status: 'loaded',
+            farmer: null,
+            buyer: updatedBuyer,
+          })
+        }
+      />
+    );
+  }
+
+  return (
+    <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+      <ProfileSectionHeader
+        icon="verified_user"
+        title="Administrator Workspace"
+        description="Administrative permissions and moderation scopes are managed centrally."
+      />
+    </Card>
+  );
+};

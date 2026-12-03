@@ -6,7 +6,7 @@ const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableE
     <div className="relative w-full min-w-0 overflow-auto custom-scrollbar rounded-[var(--radius-card)] border border-outline-variant bg-surface">
       <table
         ref={ref}
-        className={cn('w-full caption-bottom [font:var(--type-body)] text-on-surface border-collapse', className)}
+        className={cn('w-full caption-bottom type-body text-on-surface border-collapse', className)}
         {...props}
       />
     </div>
@@ -55,7 +55,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-[var(--size-list-row)] px-[var(--space-4)] text-left align-middle [font:var(--type-label)] text-on-surface-variant [&:has([role=checkbox])]:pr-0',
+      'h-[var(--size-list-row)] px-[var(--space-4)] text-left align-middle type-label text-on-surface-variant [&:has([role=checkbox])]:pr-0',
       className
     )}
     {...props}
@@ -70,7 +70,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      'px-[var(--space-4)] py-[var(--space-3)] align-middle [&:has([role=checkbox])]:pr-0 [font:var(--type-body)] text-on-surface',
+      'px-[var(--space-4)] py-[var(--space-3)] align-middle [&:has([role=checkbox])]:pr-0 type-body text-on-surface',
       className
     )}
     {...props}

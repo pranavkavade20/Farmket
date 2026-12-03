@@ -1,9 +1,13 @@
 export { default as Chat } from './pages/Chat';
 export { ChatAvatar } from './components/ChatAvatar';
+export { ChatInfoDrawer } from './components/ChatInfoDrawer';
 export { ChatInput } from './components/ChatInput';
+export { ChatMessageList } from './components/ChatMessageList';
 export { ChatSidebar } from './components/ChatSidebar';
+export { ChatThreadHeader } from './components/ChatThreadHeader';
 export { MessageBubble } from './components/MessageBubble';
 export { MessageBubbleContent } from './components/MessageBubbleContent';
 export { NewChatModal } from './components/NewChatModal';
+export { useChatWebSocket } from './hooks/useChatWebSocket';
 export { chatService } from './services/chatService';
 export type { ChatUser, Conversation, MessageReaction, ChatMessage } from './services/chatService';

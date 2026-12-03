@@ -106,12 +106,15 @@ export const adminAnalyticsService = {
     const res = await api.get(`/analytics/admin/export/?type=${type}`, {
       responseType: 'blob',
     });
-    const url = window.URL.createObjectURL(new Blob([res.data]));
+    const url = window.URL.createObjectURL(
+      new Blob([res.data], { type: 'text/csv;charset=utf-8;' })
+    );
     const link = document.createElement('a');
     link.href = url;
     link.setAttribute('download', `${type}_report.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
   }
 };

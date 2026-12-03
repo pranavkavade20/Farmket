@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { CropGrowth } from '@/types/crops';
 import { CropLifecycleStepper } from './CropLifecycleStepper';
 import { useAppDispatch } from '@/app/hooks';
@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth';
 import { toast } from 'sonner';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Button, Badge, QualityBadge, Icon, IconButton } from '@/components/ui';
+import { extractApiErrorMessage, formatCurrencyINR, resolveMediaUrl } from '@/lib/utils';
 import { CropStageBadge } from './CropStageBadge';
 
 interface BuyerCropCardProps {
@@ -20,6 +21,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
   const prefersReducedMotion = useReducedMotion() ?? false;
   const [followCrop, { isLoading: isFollowing }] = useFollowCropMutation();
   const [unfollowCrop, { isLoading: isUnfollowing }] = useUnfollowCropMutation();
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   const handleReserve = () => {
     dispatch(openReservationModal(crop.id));
@@ -35,8 +37,8 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
         await followCrop(crop.id).unwrap();
         toast.success(`Following ${crop.product_details?.name || 'crop'} for harvest updates`);
       }
-    } catch {
-      toast.error('Failed to update follow status');
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, 'Failed to update follow status.'));
     }
   };
 
@@ -45,7 +47,9 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
     (new Date(crop.expected_harvest_date).getTime() - new Date().getTime()) / (1000 * 3600 * 24)
   );
 
-  const imageUrl = crop.product_details?.images?.[0]?.image;
+  const rawImageUrl = crop.product_details?.images?.[0]?.image;
+  const resolvedImageUrl = rawImageUrl ? resolveMediaUrl(rawImageUrl) : null;
+  const showImage = Boolean(resolvedImageUrl && failedSrc !== resolvedImageUrl);
   const isAvailable = Number(crop.available_quantity) > 0;
   const unit = crop.product_details?.unit || 'unit';
 
@@ -58,18 +62,19 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
     >
       {/* Top: Image Hero */}
       <div className="relative h-44 w-full overflow-hidden bg-surface-container border-b border-outline-variant shrink-0">
-        {imageUrl ? (
+        {showImage && resolvedImageUrl ? (
           <img
-            src={imageUrl}
+            src={resolvedImageUrl}
             alt={crop.product_details?.name || 'Crop'}
             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             loading="lazy"
+            onError={() => setFailedSrc(resolvedImageUrl)}
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-primary-container/35 text-on-surface-variant">
-            <Icon name="eco" size="md" className="h-8 w-8 text-primary mb-1" aria-hidden="true" />
-            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">
-              Farm Verified Crop
+          <div className="w-full h-full flex flex-col items-center justify-center bg-surface-container-low text-on-surface-variant p-4 text-center">
+            <Icon name="eco" size="lg" className="text-on-surface-variant mb-1" aria-hidden="true" />
+            <span className="type-caption font-medium text-on-surface-variant">
+              Harvest photo unavailable
             </span>
           </div>
         )}
@@ -93,22 +98,22 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
       <div className="flex-1 flex flex-col p-4 min-[600px]:p-5 bg-surface justify-between gap-4">
         <div>
           <div className="flex items-center justify-between gap-2 mb-1">
-            <p className="[font:var(--type-caption)] font-medium text-on-surface-variant truncate">
+            <p className="type-caption font-medium text-on-surface-variant truncate">
               {crop.farmer_name || 'Local Farm'}
             </p>
             {crop.product_details?.category && (
-              <span className="[font:var(--type-caption)] font-medium px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant shrink-0">
+              <span className="type-caption font-medium px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant shrink-0">
                 {crop.product_details.category}
               </span>
             )}
           </div>
 
-          <h3 className="[font:var(--type-subtitle)] text-on-surface group-hover:text-primary transition-colors line-clamp-1">
-            {crop.product_details?.name || 'Fresh Harvest Crop'}
+          <h3 className="type-subtitle text-on-surface group-hover:text-primary transition-colors line-clamp-1">
+            {crop.product_details?.name || 'Seasonal Harvest'}
           </h3>
 
-          <p className="[font:var(--type-caption)] text-on-surface-variant mt-1 line-clamp-2 leading-relaxed">
-            {crop.product_details?.description || crop.notes || 'Locally grown with sustainable agricultural practices.'}
+          <p className="type-caption text-on-surface-variant mt-1 line-clamp-2 leading-relaxed">
+            {crop.product_details?.description || crop.notes || 'Seasonal farm harvest available for pre-booking.'}
           </p>
 
           <div className="mt-3">
@@ -120,21 +125,23 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
         <div>
           <div className="grid grid-cols-2 gap-2.5 p-3 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant mb-3">
             <div>
-              <p className="text-[length:var(--type-caption-size)] leading-[var(--type-caption-line)] text-on-surface-variant font-medium uppercase tracking-wider mb-0.5">
+              <p className="type-overline text-on-surface-variant mb-0.5">
                 Available
               </p>
-              <p className="[font:var(--type-label)] text-on-surface truncate tabular-nums">
+              <p className="type-label text-on-surface truncate tabular-nums">
                 {crop.available_quantity}{' '}
-                <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">{unit}</span>
+                <span className="type-caption font-medium text-on-surface-variant">{unit}</span>
               </p>
             </div>
             <div className="border-l border-outline-variant pl-2.5">
-              <p className="text-[length:var(--type-caption-size)] leading-[var(--type-caption-line)] text-on-surface-variant font-medium uppercase tracking-wider mb-0.5">
+              <p className="type-overline text-on-surface-variant mb-0.5">
                 Target Price
               </p>
-              <p className="[font:var(--type-label)] text-primary truncate tabular-nums">
-                {crop.product_details?.price ? `₹${crop.product_details.price}` : 'Market Rate'}{' '}
-                <span className="[font:var(--type-caption)] font-medium text-on-surface-variant">/{unit}</span>
+              <p className="type-label text-primary truncate tabular-nums">
+                {crop.product_details?.price
+                  ? formatCurrencyINR(crop.product_details.price, { maximumFractionDigits: 2 })
+                  : 'Market Rate'}{' '}
+                <span className="type-caption font-medium text-on-surface-variant">/{unit}</span>
               </p>
             </div>
           </div>
@@ -154,7 +161,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
             {user?.user_type === 'farmer' || user?.user_type === 'admin' ? null : (
               <Button
                 type="button"
-                variant="filled"
+                variant="primary"
                 size="md"
                 onClick={handleReserve}
                 disabled={!isAvailable}

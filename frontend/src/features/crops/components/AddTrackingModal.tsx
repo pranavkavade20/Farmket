@@ -1,28 +1,32 @@
 import React, { useEffect, useState } from 'react';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { useForm, useWatch } from 'react-hook-form';
-import { z } from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { closeAddTrackingModal } from '../cropsSlice';
-import { useCreateCropMutation } from '../cropsApi';
-import { productService } from '@/features/products';
-import { useAuth } from '@/features/auth';
-import type { Product } from '@/types';
-import { Icon } from '@/components/ui/Icon';
-import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
-import { Modal, Button, Textarea, Select, Input, Alert } from '@/components/ui';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useAuth } from '@/features/auth';
+import { productService } from '@/features/products';
+import type { Product } from '@/types';
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Icon,
+  Input,
+  Modal,
+  Select,
+  Textarea,
+} from '@/components/ui';
+import { extractApiErrorMessage, resolveMediaUrl } from '@/lib/utils';
+import { useCreateCropMutation } from '../cropsApi';
+import { closeAddTrackingModal } from '../cropsSlice';
+import { trackingSchema, type TrackingFormValues } from '../schemas/cropSchemas';
 
-const trackingSchema = z.object({
-  product: z.string().min(1, 'Please select an eligible product'),
-  sowing_date: z.string().min(1, 'Sowing date is required'),
-  expected_harvest_date: z.string().min(1, 'Expected harvest date is required'),
-  expected_quantity: z.string().min(1, 'Expected quantity is required'),
-  organic: z.boolean(),
-  notes: z.string().optional(),
-});
-
-type TrackingFormData = z.infer<typeof trackingSchema>;
+interface EligibleLoadState {
+  settledKey: string;
+  products: Product[];
+  error: string | null;
+}
 
 export const AddTrackingModal: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -30,67 +34,84 @@ export const AddTrackingModal: React.FC = () => {
   const { isAddTrackingModalOpen } = useAppSelector((state) => state.crops);
   const [createCrop, { isLoading: isSubmitting }] = useCreateCropMutation();
 
-  const [availableProducts, setAvailableProducts] = useState<Product[]>([]);
-  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
+  const [failedThumbSrc, setFailedThumbSrc] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [loadState, setLoadState] = useState<EligibleLoadState>({
+    settledKey: '',
+    products: [],
+    error: null,
+  });
 
   const {
+    control,
     register,
     handleSubmit,
-    control,
     formState: { errors },
     reset,
-  } = useForm<TrackingFormData>({
+  } = useForm<TrackingFormValues>({
     resolver: zodResolver(trackingSchema),
-    defaultValues: { organic: false },
+    defaultValues: {
+      product: '',
+      sowing_date: '',
+      expected_harvest_date: '',
+      expected_quantity: '',
+      organic: false,
+      notes: '',
+    },
   });
 
   const selectedProductId = useWatch({ control, name: 'product' });
-  const selectedProduct = availableProducts.find((p) => String(p.id) === selectedProductId);
+  const selectedProduct = loadState.products.find((p) => String(p.id) === selectedProductId);
+
+  const fetchKey =
+    isAddTrackingModalOpen && user ? `${user.id}|${reloadTick}` : 'closed';
+  const isLoadingProducts = Boolean(
+    isAddTrackingModalOpen && user && loadState.settledKey !== fetchKey
+  );
 
   useEffect(() => {
-    let isMounted = true;
-    if (isAddTrackingModalOpen && user) {
-      // Async product loader avoiding synchronous setState in effect body
-      const fetchEligibleProducts = async () => {
-        try {
-          const res = await productService.getProducts({ ordering: '-created_at' });
-          if (!isMounted) return;
-          const eligible = res.results.filter(
-            (p) => p.farmer === user.id && !p.active_crop_growth_id
-          );
-          setAvailableProducts(eligible);
-        } catch {
-          if (isMounted) {
-            toast.error('Failed to load eligible products');
-          }
-        } finally {
-          if (isMounted) {
-            setIsLoadingProducts(false);
-          }
-        }
-      };
+    if (!isAddTrackingModalOpen || !user) return;
+    let cancelled = false;
 
-      fetchEligibleProducts();
-    }
+    productService
+      .getProducts({ farmer: user.id, ordering: '-created_at' })
+      .then((res) => {
+        if (cancelled) return;
+        const eligible = res.results.filter(
+          (p) => p.farmer === user.id && !p.active_crop_growth_id
+        );
+        setLoadState({
+          settledKey: fetchKey,
+          products: eligible,
+          error: null,
+        });
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setLoadState((prev) => ({
+          settledKey: fetchKey,
+          products: prev.products,
+          error: extractApiErrorMessage(error, 'Failed to load eligible produce listings.'),
+        }));
+      });
+
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, [isAddTrackingModalOpen, user]);
+  }, [isAddTrackingModalOpen, user, fetchKey]);
 
   const handleClose = () => {
+    setSubmitError(null);
     dispatch(closeAddTrackingModal());
     reset();
   };
 
-  const onSubmit = async (data: TrackingFormData) => {
-    if (new Date(data.expected_harvest_date) <= new Date(data.sowing_date)) {
-      toast.error('Expected harvest date must be after sowing date');
-      return;
-    }
-
+  const onSubmit = async (data: TrackingFormValues) => {
+    setSubmitError(null);
     try {
       await createCrop({
-        product: parseInt(data.product, 10),
+        product: Number.parseInt(data.product, 10),
         sowing_date: data.sowing_date,
         expected_harvest_date: data.expected_harvest_date,
         expected_quantity: data.expected_quantity,
@@ -98,42 +119,37 @@ export const AddTrackingModal: React.FC = () => {
         notes: data.notes || '',
       }).unwrap();
 
-      toast.success('Crop tracking started successfully!');
+      toast.success('Crop lifecycle tracking started');
       handleClose();
-    } catch (error: unknown) {
-      const err = error as { data?: unknown };
-      const apiErr = err?.data;
-      if (apiErr && typeof apiErr === 'object') {
-        const firstError = Object.values(apiErr)[0];
-        toast.error(Array.isArray(firstError) ? firstError[0] : String(firstError));
-      } else {
-        toast.error('Failed to start tracking');
-      }
+    } catch (error) {
+      const message = extractApiErrorMessage(error, 'Failed to start crop tracking.');
+      setSubmitError(message);
+      toast.error(message);
     }
   };
+
+  const rawThumb = selectedProduct?.images?.[0]?.image;
+  const resolvedThumb = rawThumb ? resolveMediaUrl(rawThumb) : null;
+  const showThumb = Boolean(resolvedThumb && failedThumbSrc !== resolvedThumb);
 
   return (
     <Modal
       isOpen={isAddTrackingModalOpen}
       onClose={handleClose}
       title="Track Existing Crop"
-      description="Connect an active catalog product to a live growth cycle to forecast harvests and accept pre-bookings."
+      description="Connect an active catalog listing to a live growth cycle to forecast harvests and accept pre-bookings."
       size="lg"
       footer={
         <>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleClose}
-          >
+          <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
 
           <Button
             type="submit"
             form="tracking-form"
-            variant="filled"
-            disabled={isSubmitting || availableProducts.length === 0}
+            variant="primary"
+            disabled={isSubmitting || isLoadingProducts || loadState.products.length === 0}
             isLoading={isSubmitting}
             leftIcon={<Icon name="auto_awesome" size="sm" />}
           >
@@ -142,56 +158,85 @@ export const AddTrackingModal: React.FC = () => {
         </>
       }
     >
-      <form id="tracking-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form id="tracking-form" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+        {submitError && (
+          <Alert variant="danger" title="Could not start tracking">
+            {submitError}
+          </Alert>
+        )}
+
         {/* 1. Crop Product Selection */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="[font:var(--type-caption)] uppercase tracking-wider font-medium text-on-surface-variant flex items-center gap-1.5">
+            <span className="type-overline text-on-surface-variant flex items-center gap-1.5">
               <Icon name="inventory_2" size="sm" className="text-primary" /> 1. Crop Selection
-            </label>
+            </span>
             <Link
               to="/dashboard/products/new"
               onClick={handleClose}
-              className="focus-ring rounded-[var(--radius-xs)] [font:var(--type-caption)] text-primary hover:underline font-medium inline-flex items-center gap-1"
+              className="focus-ring rounded-[var(--radius-xs)] type-caption text-primary hover:underline font-medium inline-flex items-center gap-1"
             >
               <Icon name="add" size="sm" /> Add New Product Listing
             </Link>
           </div>
 
           {isLoadingProducts ? (
-            <div className="w-full px-4 py-3 rounded-[var(--radius-input)] border border-outline-variant bg-surface flex items-center [font:var(--type-caption)] text-on-surface-variant">
-              <Icon name="progress_activity" size="sm" className="mr-2 animate-spin text-primary shrink-0" />
-              Loading your eligible products...
+            <div className="w-full px-4 py-3 rounded-[var(--radius-input)] border border-outline-variant bg-surface flex items-center type-caption text-on-surface-variant">
+              <Icon
+                name="progress_activity"
+                size="sm"
+                className="mr-2 animate-spin text-primary shrink-0"
+              />
+              Loading your eligible produce listings...
             </div>
+          ) : loadState.error ? (
+            <Alert
+              variant="danger"
+              title="Could not load products"
+              action={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setReloadTick((tick) => tick + 1)}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              {loadState.error}
+            </Alert>
           ) : (
             <Select
               aria-label="Choose a product to track"
               options={[
                 { value: '', label: '-- Choose a product to track --' },
-                ...availableProducts.map((p) => ({
-                  value: p.id,
+                ...loadState.products.map((p) => ({
+                  value: String(p.id),
                   label: `${p.name} (${p.stock_quantity} ${p.unit} current stock)`,
                 })),
               ]}
               error={errors.product?.message}
+              disabled={isSubmitting}
               {...register('product')}
             />
           )}
 
-          {!isLoadingProducts && availableProducts.length === 0 && (
+          {!isLoadingProducts && !loadState.error && loadState.products.length === 0 && (
             <Alert variant="warning">
-              All of your catalog products currently have active tracking cycles or none exist yet. You can create a new product first.
+              All of your catalog products currently have active tracking cycles or none exist yet. You can create a new produce listing first.
             </Alert>
           )}
 
           {/* Product Preview Card */}
           {selectedProduct && (
             <div className="p-3 rounded-[var(--radius-card)] bg-surface border border-outline-variant flex items-center gap-3">
-              {selectedProduct.images?.[0]?.image ? (
+              {showThumb && resolvedThumb ? (
                 <img
-                  src={selectedProduct.images[0].image}
+                  src={resolvedThumb}
                   alt={selectedProduct.name}
                   className="w-12 h-12 rounded-[var(--radius-chip)] object-cover border border-outline-variant shrink-0"
+                  onError={() => setFailedThumbSrc(resolvedThumb)}
                 />
               ) : (
                 <div className="w-12 h-12 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center border border-outline-variant shrink-0">
@@ -199,39 +244,46 @@ export const AddTrackingModal: React.FC = () => {
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <p className="[font:var(--type-label)] text-on-surface truncate">{selectedProduct.name}</p>
-                <p className="[font:var(--type-caption)] text-on-surface-variant">
-                  Category: {selectedProduct.category || 'Agricultural'} • Unit: {selectedProduct.unit}
+                <p className="type-label text-on-surface truncate">{selectedProduct.name}</p>
+                <p className="type-caption text-on-surface-variant">
+                  {selectedProduct.category_name || 'Uncategorized'} · Unit: {selectedProduct.unit}
                 </p>
               </div>
             </div>
           )}
 
           {/* Organic Checkbox */}
-          <label className="flex items-center gap-3 cursor-pointer py-1 group select-none">
-            <input
-              type="checkbox"
-              {...register('organic')}
-              className="h-4 w-4 rounded-[var(--radius-xs)] border-outline text-primary focus-ring bg-surface transition-colors cursor-pointer accent-primary shrink-0"
-            />
-            <span className="[font:var(--type-caption)] font-medium text-on-surface group-hover:text-primary transition-colors flex items-center gap-1.5">
-              <Icon name="eco" size="sm" className="text-primary shrink-0" />
-              Cultivated organically without synthetic chemical pesticides
-            </span>
-          </label>
+          <Controller
+            name="organic"
+            control={control}
+            render={({ field }) => (
+              <Checkbox
+                checked={field.value}
+                onChange={field.onChange}
+                disabled={isSubmitting}
+                label={
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon name="eco" size="sm" className="text-primary shrink-0" />
+                    <span>Cultivated organically without synthetic chemical pesticides</span>
+                  </span>
+                }
+              />
+            )}
+          />
         </div>
 
         {/* 2. Lifecycle Timeline */}
         <div className="space-y-3 pt-3 border-t border-outline-variant">
-          <label className="[font:var(--type-caption)] uppercase tracking-wider font-medium text-on-surface-variant flex items-center gap-1.5">
+          <span className="type-overline text-on-surface-variant flex items-center gap-1.5">
             <Icon name="calendar_month" size="sm" className="text-primary" /> 2. Growing Timeline
-          </label>
+          </span>
 
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
             <Input
               type="date"
               label="Sowing / Planting Date *"
               error={errors.sowing_date?.message}
+              disabled={isSubmitting}
               {...register('sowing_date')}
             />
 
@@ -239,6 +291,7 @@ export const AddTrackingModal: React.FC = () => {
               type="date"
               label="Expected Harvest Date *"
               error={errors.expected_harvest_date?.message}
+              disabled={isSubmitting}
               {...register('expected_harvest_date')}
             />
           </div>
@@ -246,19 +299,20 @@ export const AddTrackingModal: React.FC = () => {
 
         {/* 3. Production Yield */}
         <div className="space-y-3 pt-3 border-t border-outline-variant">
-          <label className="[font:var(--type-caption)] uppercase tracking-wider font-medium text-on-surface-variant flex items-center gap-1.5">
+          <span className="type-overline text-on-surface-variant flex items-center gap-1.5">
             <Icon name="eco" size="sm" className="text-primary" /> 3. Expected Yield Quantity
-          </label>
+          </span>
 
           <Input
             type="number"
             step="0.01"
-            min="0"
+            min="0.01"
             placeholder="e.g. 500"
             className="pr-20"
             error={errors.expected_quantity?.message}
+            disabled={isSubmitting}
             rightElement={
-              <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase pr-1">
+              <span className="type-caption font-medium text-on-surface-variant uppercase pr-1">
                 {selectedProduct?.unit || 'units'}
               </span>
             }
@@ -270,13 +324,13 @@ export const AddTrackingModal: React.FC = () => {
         <div className="space-y-2 pt-3 border-t border-outline-variant">
           <Textarea
             label="Field Notes & Seed Variety (Optional)"
-            {...register('notes')}
             rows={2}
-            placeholder="e.g. Alphonso graft, drip irrigated, high nitrogen organic soil..."
+            placeholder="e.g. Alphonso graft, drip irrigated, organic compost soil..."
             error={errors.notes?.message}
+            disabled={isSubmitting}
+            {...register('notes')}
           />
         </div>
-
       </form>
     </Modal>
   );

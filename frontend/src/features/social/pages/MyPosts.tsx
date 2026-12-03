@@ -1,44 +1,99 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useGetMyPostsQuery, useDeletePostMutation } from '../api/socialApi';
-import { PostComposer } from '../components/PostComposer';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Button, IconButton, Badge, EmptyState, PageHeader, ConfirmDialog, Skeleton, Icon } from '@/components/ui';
-import { cn } from '@/lib/utils/cn';
-import { useSEO } from '@/hooks';
 import { toast } from 'sonner';
+import {
+  Badge,
+  Button,
+  Chip,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Icon,
+  IconButton,
+  Input,
+  PageHeader,
+  Skeleton,
+} from '@/components/ui';
+import { useSEO } from '@/hooks';
+import {
+  cn,
+  extractApiErrorMessage,
+  formatCurrencyINR,
+  formatDate,
+  formatNumber,
+  resolveMediaUrl,
+} from '@/lib/utils';
 import type { Post } from '@/types';
-import { MEDIA_BASE_URL } from '@/config/env';
+import { useDeletePostMutation, useGetMyPostsQuery } from '../api/socialApi';
+import { PostComposer } from '../components/PostComposer';
+import {
+  STUDIO_FILTER_TABS,
+  computeStudioStats,
+  filterStudioPosts,
+  type StudioFilterType,
+} from '../utils/studioHelpers';
 
-type FilterType = 'ALL' | 'PHOTO' | 'VIDEO' | 'COMMERCE';
 type ViewMode = 'grid' | 'feed';
 
-const resolveMediaUrl = (url?: string) => {
-  if (!url) return '';
-  if (url.startsWith('http')) return url;
-  return `${MEDIA_BASE_URL}${url}`;
-};
+const StoryMediaThumb: React.FC<{
+  post: Post;
+  className?: string;
+}> = ({ post, className }) => {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const firstMedia = post.media && post.media.length > 0 ? post.media[0] : null;
+  const resolvedUrl = firstMedia ? resolveMediaUrl(firstMedia.file) : null;
+  const isVideo = firstMedia?.type === 'video';
+  const showMedia = Boolean(resolvedUrl && failedSrc !== resolvedUrl);
 
-const formatDate = (isoString: string) => {
-  try {
-    return new Date(isoString).toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  } catch {
-    return isoString;
+  if (!showMedia || !resolvedUrl) {
+    return (
+      <div className={cn('w-full h-full flex flex-col justify-between p-4 bg-primary-container/25', className)}>
+        <div className="flex items-center gap-1.5 text-primary">
+          <Icon name="description" size="sm" />
+          <span className="type-overline">Story</span>
+        </div>
+        <p className="type-body text-on-surface line-clamp-3 leading-relaxed">
+          {post.description}
+        </p>
+        <span className="type-caption text-on-surface-variant tabular-nums">
+          {formatDate(post.created_at)}
+        </span>
+      </div>
+    );
   }
+
+  if (isVideo) {
+    return (
+      <video
+        src={resolvedUrl}
+        className={cn('w-full h-full object-cover', className)}
+      />
+    );
+  }
+
+  return (
+    <img
+      src={resolvedUrl}
+      alt={post.title || 'Farm update'}
+      loading="lazy"
+      onError={() => setFailedSrc(resolvedUrl)}
+      className={cn(
+        'w-full h-full object-cover transition-transform duration-[var(--motion-slow)] group-hover:scale-105',
+        className
+      )}
+    />
+  );
 };
 
 export default function MyPosts() {
   useSEO({
-    title: 'My Published Updates | Farmket Community',
+    title: 'My Published Updates',
     description: 'Manage your farm updates, customer interactions, and community engagement.',
   });
 
   const prefersReducedMotion = useReducedMotion();
-  const { data, isLoading } = useGetMyPostsQuery();
+  const { data, isLoading, isError, refetch } = useGetMyPostsQuery();
   const [deletePost, { isLoading: isDeleting }] = useDeletePostMutation();
 
   const posts: Post[] = useMemo(() => {
@@ -48,64 +103,44 @@ export default function MyPosts() {
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState<FilterType>('ALL');
+  const [activeFilter, setActiveFilter] = useState<StudioFilterType>('ALL');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
-
-  // Delete modal state
   const [postToDelete, setPostToDelete] = useState<Post | null>(null);
 
-  // Compute stats across all user posts
-  const stats = useMemo(() => {
-    const totalLikes = posts.reduce((sum, p) => sum + (p.likes_count || 0), 0);
-    const totalComments = posts.reduce((sum, p) => sum + (p.comments_count || 0), 0);
-    const linkedProducts = posts.filter((p) => Boolean(p.product)).length;
+  const stats = useMemo(() => computeStudioStats(posts), [posts]);
 
-    return {
-      totalPosts: posts.length,
-      totalLikes,
-      totalComments,
-      linkedProducts,
-    };
-  }, [posts]);
-
-  // Filtered posts based on search & media filter
-  const filteredPosts = useMemo(() => {
-    return posts.filter((post) => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !q ||
-        post.title?.toLowerCase().includes(q) ||
-        post.description?.toLowerCase().includes(q) ||
-        post.hashtags?.some((tag) => tag.toLowerCase().includes(q));
-
-      let matchesType = true;
-      if (activeFilter === 'PHOTO') {
-        matchesType = Boolean(post.media?.some((m) => m.type === 'image'));
-      } else if (activeFilter === 'VIDEO') {
-        matchesType = Boolean(post.media?.some((m) => m.type === 'video'));
-      } else if (activeFilter === 'COMMERCE') {
-        matchesType = Boolean(post.product);
-      }
-
-      return matchesSearch && matchesType;
-    });
-  }, [posts, searchQuery, activeFilter]);
+  const filteredPosts = useMemo(
+    () => filterStudioPosts(posts, searchQuery, activeFilter),
+    [posts, searchQuery, activeFilter]
+  );
 
   const confirmDelete = async () => {
     if (!postToDelete) return;
-
     try {
       await deletePost(postToDelete.id).unwrap();
       toast.success('Post removed from community feed');
       setPostToDelete(null);
-    } catch {
-      toast.error('Failed to delete post. Please try again.');
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, 'Failed to delete post. Please try again.'));
     }
   };
 
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-2xl py-12 px-4">
+        <ErrorState
+          title="Couldn't load your farm stories"
+          description="Unable to fetch your published updates. Please check your connection and try again."
+          onRetry={() => refetch()}
+          retrying={isLoading}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-7xl w-full pb-20 space-y-6 min-[600px]:space-y-8">
-      {/* Standardized PageHeader */}
+      {/* Header */}
       <PageHeader
         title="Community Stories & Updates"
         description="Publish crop lifecycle milestones, harvest dates, and transparent agricultural updates to local buyers."
@@ -119,13 +154,14 @@ export default function MyPosts() {
           <div className="flex flex-wrap items-center gap-2.5 w-full min-[600px]:w-auto">
             <Link
               to="/feed"
-              className="relative inline-flex items-center justify-center flex-1 min-[600px]:flex-none min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] [font:var(--type-label)] state focus-ring touch-target whitespace-nowrap transition-colors"
+              className="relative inline-flex items-center justify-center flex-1 min-[600px]:flex-none min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] type-label state focus-ring touch-target whitespace-nowrap transition-colors"
             >
               <Icon name="north_east" size="sm" />
               <span>Public Feed</span>
             </Link>
             <Button
-              variant="filled"
+              type="button"
+              variant="primary"
               size="sm"
               onClick={() => setIsCreateOpen(true)}
               leftIcon={<Icon name="add" size="sm" />}
@@ -139,122 +175,91 @@ export default function MyPosts() {
 
       {/* KPI Performance Metrics Grid */}
       <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-3 min-[600px]:gap-4">
-        {/* Total Posts */}
         <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-5">
           <div className="flex items-start justify-between gap-2 mb-3">
-            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
-              Total Stories
-            </span>
+            <span className="type-overline text-on-surface-variant">Total Stories</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
               <Icon name="eco" size="sm" />
             </div>
           </div>
-          <div className="[font:var(--type-title)] min-[840px]:[font:var(--type-headline)] font-medium text-on-surface tabular-nums">
-            {isLoading ? <Skeleton className="h-8 w-16" /> : stats.totalPosts}
+          <div className="type-kpi text-on-surface tabular-nums">
+            {isLoading ? <Skeleton className="h-8 w-16" /> : formatNumber(stats.totalPosts, 0)}
           </div>
         </div>
 
-        {/* Total Likes */}
         <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-5">
           <div className="flex items-start justify-between gap-2 mb-3">
-            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
-              Community Likes
-            </span>
+            <span className="type-overline text-on-surface-variant">Community Likes</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-error-container text-error flex items-center justify-center shrink-0">
               <Icon name="favorite" filled size="sm" />
             </div>
           </div>
-          <div className="[font:var(--type-title)] min-[840px]:[font:var(--type-headline)] font-medium text-on-surface tabular-nums">
-            {isLoading ? <Skeleton className="h-8 w-16" /> : stats.totalLikes}
+          <div className="type-kpi text-on-surface tabular-nums">
+            {isLoading ? <Skeleton className="h-8 w-16" /> : formatNumber(stats.totalLikes, 0)}
           </div>
         </div>
 
-        {/* Total Comments */}
         <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-5">
           <div className="flex items-start justify-between gap-2 mb-3">
-            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
-              Discussions
-            </span>
+            <span className="type-overline text-on-surface-variant">Discussions</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
               <Icon name="comment" size="sm" />
             </div>
           </div>
-          <div className="[font:var(--type-title)] min-[840px]:[font:var(--type-headline)] font-medium text-on-surface tabular-nums">
-            {isLoading ? <Skeleton className="h-8 w-16" /> : stats.totalComments}
+          <div className="type-kpi text-on-surface tabular-nums">
+            {isLoading ? <Skeleton className="h-8 w-16" /> : formatNumber(stats.totalComments, 0)}
           </div>
         </div>
 
-        {/* Linked Produce */}
         <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-5">
           <div className="flex items-start justify-between gap-2 mb-3">
-            <span className="[font:var(--type-caption)] font-medium text-on-surface-variant uppercase tracking-wider">
-              Tagged Harvests
-            </span>
+            <span className="type-overline text-on-surface-variant">Tagged Harvests</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-warning-container text-warning flex items-center justify-center shrink-0">
               <Icon name="shopping_bag" size="sm" />
             </div>
           </div>
-          <div className="[font:var(--type-title)] min-[840px]:[font:var(--type-headline)] font-medium text-on-surface tabular-nums">
-            {isLoading ? <Skeleton className="h-8 w-16" /> : stats.linkedProducts}
+          <div className="type-kpi text-on-surface tabular-nums">
+            {isLoading ? <Skeleton className="h-8 w-16" /> : formatNumber(stats.linkedProducts, 0)}
           </div>
         </div>
       </div>
 
-      {/* Control Bar: Search Input, Category Filter Chips, View Switcher */}
+      {/* Control Bar: Search Input, Filter Chips, View Switcher */}
       <div className="flex flex-col min-[840px]:flex-row items-stretch min-[840px]:items-center justify-between gap-3">
         <div className="flex flex-col min-[600px]:flex-row items-stretch min-[600px]:items-center gap-3 flex-1 min-w-0">
-          {/* Search Box */}
-          <div className="relative flex-1 min-[600px]:max-w-md w-full flex items-center h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface-container border border-outline-variant focus-within:border-primary px-3.5 gap-2 transition-colors">
-            <Icon name="search" size="sm" className="text-on-surface-variant shrink-0 pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search by title, description, #hashtag..."
-              aria-label="Search stories by title, description, or hashtag"
+          <div className="flex-1 min-[600px]:max-w-md w-full">
+            <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full min-w-0 bg-transparent [font:var(--type-body)] text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+              placeholder="Search by title, description, #hashtag..."
+              aria-label="Search stories by title, description, or hashtag"
+              leftElement={<Icon name="search" size="sm" />}
+              rightElement={
+                searchQuery ? (
+                  <IconButton
+                    icon="close"
+                    label="Clear search"
+                    onClick={() => setSearchQuery('')}
+                  />
+                ) : undefined
+              }
             />
-            {searchQuery && (
-              <IconButton
-                icon="close"
-                label="Clear search"
-                onClick={() => setSearchQuery('')}
-              />
-            )}
           </div>
 
-          {/* Quick Filter Chips */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 min-[600px]:pb-0 custom-scrollbar">
-            {(
-              [
-                { key: 'ALL', label: 'All Stories' },
-                { key: 'PHOTO', label: 'Photos' },
-                { key: 'VIDEO', label: 'Videos' },
-                { key: 'COMMERCE', label: 'Harvests' },
-              ] as { key: FilterType; label: string }[]
-            ).map((filter) => {
-              const isSelected = activeFilter === filter.key;
-              return (
-                <button
-                  key={filter.key}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setActiveFilter(filter.key)}
-                  className={cn(
-                    'state focus-ring touch-target inline-flex items-center min-h-[var(--size-chip-h)] px-3.5 rounded-[var(--radius-chip)] [font:var(--type-label)] border transition-colors cursor-pointer whitespace-nowrap shrink-0',
-                    isSelected
-                      ? 'bg-secondary-container text-on-secondary-container border-transparent'
-                      : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-on-surface'
-                  )}
-                >
-                  {filter.label}
-                </button>
-              );
-            })}
+            {STUDIO_FILTER_TABS.map((filter) => (
+              <Chip
+                key={filter.key}
+                selected={activeFilter === filter.key}
+                onClick={() => setActiveFilter(filter.key)}
+              >
+                {filter.label}
+              </Chip>
+            ))}
           </div>
         </div>
 
-        {/* View Switcher: Grid vs Feed/List */}
+        {/* View Switcher */}
         <div
           role="tablist"
           aria-label="Story display mode"
@@ -297,7 +302,7 @@ export default function MyPosts() {
 
       {/* Main Content Area */}
       {isLoading ? (
-        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 min-[600px]:grid-cols-3 min-[840px]:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 min-[600px]:grid-cols-3 min-[840px]:grid-cols-4 gap-4">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
             <div
               key={i}
@@ -317,7 +322,8 @@ export default function MyPosts() {
           description="Share your first crop lifecycle milestone, harvest schedule, or farming announcement to connect with local buyers."
           action={
             <Button
-              variant="filled"
+              type="button"
+              variant="primary"
               onClick={() => setIsCreateOpen(true)}
               leftIcon={<Icon name="add" size="sm" />}
             >
@@ -328,9 +334,14 @@ export default function MyPosts() {
       ) : filteredPosts.length === 0 ? (
         <EmptyState
           title="No matching posts found"
-          description={`No updates match "${searchQuery}". Try searching with different keywords or reset your filter.`}
+          description={
+            searchQuery
+              ? `No updates match "${searchQuery}". Try searching with different keywords or reset your filter.`
+              : 'No stories match the selected category filter.'
+          }
           action={
             <Button
+              type="button"
               variant="outline"
               onClick={() => {
                 setSearchQuery('');
@@ -343,7 +354,7 @@ export default function MyPosts() {
         />
       ) : viewMode === 'grid' ? (
         /* Grid Layout */
-        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 min-[600px]:grid-cols-3 min-[840px]:grid-cols-4 gap-4 min-[600px]:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 min-[600px]:grid-cols-3 min-[840px]:grid-cols-4 gap-4 min-[600px]:gap-5">
           {filteredPosts.map((post) => {
             const firstMedia = post.media && post.media.length > 0 ? post.media[0] : null;
             const hasMultipleMedia = (post.media?.length || 0) > 1;
@@ -356,113 +367,87 @@ export default function MyPosts() {
                 initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.18 }}
+                role="button"
+                tabIndex={0}
                 onClick={() => setEditingPost(post)}
-                className="group relative rounded-[var(--radius-card)] bg-surface border border-outline-variant hover:border-primary/50 overflow-hidden transition-colors cursor-pointer flex flex-col select-none"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setEditingPost(post);
+                  }
+                }}
+                className="group relative rounded-[var(--radius-card)] bg-surface border border-outline-variant hover:border-primary/50 overflow-hidden transition-colors cursor-pointer flex flex-col select-none focus-ring"
               >
                 {/* Media or Text Preview Slot */}
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-container">
-                  {firstMedia ? (
-                    isVideo ? (
-                      <video
-                        src={resolveMediaUrl(firstMedia.file)}
-                        className="w-full h-full object-cover transition-transform duration-[var(--motion-slow)] group-hover:scale-105"
-                      />
-                    ) : (
-                      <img
-                        src={resolveMediaUrl(firstMedia.file)}
-                        alt={post.title || 'Farm update'}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-[var(--motion-slow)] group-hover:scale-105"
-                      />
-                    )
-                  ) : (
-                    <div className="w-full h-full flex flex-col justify-between p-4 bg-primary-container/25">
-                      <div className="flex items-center gap-1.5 text-primary">
-                        <Icon name="description" size="sm" />
-                        <span className="[font:var(--type-caption)] font-medium uppercase tracking-wider">
-                          Story
-                        </span>
-                      </div>
-                      <p className="[font:var(--type-body)] text-on-surface line-clamp-3 leading-relaxed">
-                        {post.description}
-                      </p>
-                      <span className="[font:var(--type-caption)] text-on-surface-variant tabular-nums">
-                        {formatDate(post.created_at)}
-                      </span>
-                    </div>
-                  )}
+                  <StoryMediaThumb post={post} />
 
                   {/* Top-Left Badges */}
                   <div className="absolute top-2.5 left-2.5 right-20 flex flex-wrap items-center gap-1.5 pointer-events-none z-10">
                     {post.is_pinned && (
-                      <span className="bg-primary text-on-primary px-2 py-0.5 rounded-[var(--radius-full)] [font:var(--type-caption)] font-medium inline-flex items-center gap-1">
+                      <span className="bg-primary text-on-primary px-2 py-0.5 rounded-[var(--radius-full)] type-caption font-medium inline-flex items-center gap-1">
                         <Icon name="push_pin" size="sm" /> Pinned
                       </span>
                     )}
                     {post.product && (
-                      <span className="bg-surface text-on-surface border border-outline-variant px-2 py-0.5 rounded-[var(--radius-full)] [font:var(--type-caption)] font-medium inline-flex items-center gap-1 tabular-nums">
-                        <Icon name="shopping_bag" size="sm" className="text-primary" /> ₹{post.product.price}
+                      <span className="bg-surface text-on-surface border border-outline-variant px-2 py-0.5 rounded-[var(--radius-full)] type-caption font-medium inline-flex items-center gap-1 tabular-nums">
+                        <Icon name="shopping_bag" size="sm" className="text-primary" />{' '}
+                        {formatCurrencyINR(post.product.price, { maximumFractionDigits: 2 })}
                       </span>
                     )}
                     {isVideo && (
-                      <span className="bg-inverse-surface text-inverse-on-surface px-2 py-0.5 rounded-[var(--radius-full)] [font:var(--type-caption)] font-medium inline-flex items-center gap-1">
+                      <span className="bg-inverse-surface text-inverse-on-surface px-2 py-0.5 rounded-[var(--radius-full)] type-caption font-medium inline-flex items-center gap-1">
                         <Icon name="videocam" size="sm" />
                       </span>
                     )}
                     {hasMultipleMedia && (
-                      <span className="bg-inverse-surface text-inverse-on-surface px-2 py-0.5 rounded-[var(--radius-full)] [font:var(--type-caption)] font-medium inline-flex items-center gap-1 tabular-nums">
+                      <span className="bg-inverse-surface text-inverse-on-surface px-2 py-0.5 rounded-[var(--radius-full)] type-caption font-medium inline-flex items-center gap-1 tabular-nums">
                         <Icon name="layers" size="sm" /> {post.media.length}
                       </span>
                     )}
                   </div>
 
-                  {/* Top-Right Quick Action Bar (always visible on touch/focus, hover-revealed on desktop) */}
-                  <div className="absolute top-2.5 right-2.5 opacity-100 min-[840px]:opacity-0 min-[840px]:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity z-20 flex items-center gap-1 pointer-events-auto">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingPost(post);
-                      }}
-                      className="state focus-ring h-8 w-8 rounded-[var(--radius-full)] bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:text-primary transition-colors cursor-pointer"
-                      title="Edit Post"
-                      aria-label="Edit Post"
-                    >
-                      <Icon name="edit" size="sm" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setPostToDelete(post);
-                      }}
+                  {/* Quick Action Bar */}
+                  <div
+                    className="absolute top-2.5 right-2.5 opacity-100 min-[840px]:opacity-0 min-[840px]:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity z-20 flex items-center gap-1 pointer-events-auto"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <IconButton
+                      icon="edit"
+                      label="Edit story"
+                      variant="outlined"
+                      className="h-8 w-8 bg-surface"
+                      onClick={() => setEditingPost(post)}
+                    />
+                    <IconButton
+                      icon="delete"
+                      label="Delete story"
+                      variant="outlined"
                       disabled={isDeleting}
-                      className="state focus-ring h-8 w-8 rounded-[var(--radius-full)] bg-surface border border-outline-variant flex items-center justify-center text-error hover:bg-error hover:text-on-error transition-colors cursor-pointer"
-                      title="Delete Post"
-                      aria-label="Delete Post"
-                    >
-                      <Icon name="delete" size="sm" />
-                    </button>
+                      className="h-8 w-8 bg-surface text-error hover:bg-error-container/50"
+                      onClick={() => setPostToDelete(post)}
+                    />
                   </div>
                 </div>
 
                 {/* Card Body */}
                 <div className="p-3.5 bg-surface flex-1 flex flex-col justify-between gap-2 border-t border-outline-variant">
                   <div className="min-w-0">
-                    <h3 className="[font:var(--type-label)] text-on-surface group-hover:text-primary transition-colors truncate">
+                    <h3 className="type-label text-on-surface group-hover:text-primary transition-colors truncate">
                       {post.title || 'Farm Update'}
                     </h3>
                     {firstMedia && post.description && (
-                      <p className="[font:var(--type-caption)] text-on-surface-variant line-clamp-1 mt-0.5">
+                      <p className="type-caption text-on-surface-variant line-clamp-1 mt-0.5">
                         {post.description}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 [font:var(--type-caption)] text-on-surface-variant pt-1">
+                  <div className="flex items-center justify-between gap-2 type-caption text-on-surface-variant pt-1">
                     <div className="flex items-center gap-3 tabular-nums">
                       <span className="inline-flex items-center gap-1">
-                        <Icon name="favorite" filled size="sm" className="text-error" /> {post.likes_count}
+                        <Icon name="favorite" filled size="sm" className="text-error" />{' '}
+                        {post.likes_count}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Icon name="comment" size="sm" /> {post.comments_count}
@@ -491,37 +476,22 @@ export default function MyPosts() {
                 className="rounded-[var(--radius-card)] bg-surface border border-outline-variant hover:border-primary/40 p-4 min-[600px]:p-5 transition-colors flex flex-col min-[600px]:flex-row gap-4 min-[600px]:gap-5 items-start"
               >
                 {/* Thumbnail */}
-                <div
+                <button
+                  type="button"
                   onClick={() => setEditingPost(post)}
-                  className="relative w-full min-[600px]:w-44 aspect-video min-[600px]:aspect-square rounded-[var(--radius-media)] bg-surface-container border border-outline-variant overflow-hidden shrink-0 cursor-pointer group"
+                  aria-label={`Edit "${post.title || 'Farm Update'}"`}
+                  className="relative w-full min-[600px]:w-44 aspect-video min-[600px]:aspect-square rounded-[var(--radius-media)] bg-surface-container border border-outline-variant overflow-hidden shrink-0 cursor-pointer group text-left focus-ring"
                 >
-                  {firstMedia ? (
-                    firstMedia.type === 'video' ? (
-                      <video
-                        src={resolveMediaUrl(firstMedia.file)}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <img
-                        src={resolveMediaUrl(firstMedia.file)}
-                        alt={post.title || 'Post thumbnail'}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[var(--motion-slow)]"
-                      />
-                    )
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-primary-container/35 text-primary">
-                      <Icon name="eco" size="md" className="h-8 w-8 opacity-75" />
-                    </div>
-                  )}
+                  <StoryMediaThumb post={post} />
 
                   {firstMedia?.type === 'video' && (
-                    <div className="absolute inset-0 bg-scrim flex items-center justify-center">
+                    <div className="absolute inset-0 bg-scrim/50 flex items-center justify-center">
                       <span className="w-10 h-10 rounded-[var(--radius-full)] bg-surface text-on-surface flex items-center justify-center border border-outline-variant">
                         <Icon name="videocam" size="sm" />
                       </span>
                     </div>
                   )}
-                </div>
+                </button>
 
                 {/* Details */}
                 <div className="flex-1 min-w-0 flex flex-col justify-between h-full w-full">
@@ -533,35 +503,37 @@ export default function MyPosts() {
                           <span>Pinned</span>
                         </Badge>
                       )}
-                      <span className="[font:var(--type-caption)] font-medium text-on-surface-variant inline-flex items-center gap-1">
+                      <span className="type-caption font-medium text-on-surface-variant inline-flex items-center gap-1">
                         <Icon name="calendar_month" size="sm" />
                         {formatDate(post.created_at)}
                       </span>
                       {post.location && (
-                        <span className="[font:var(--type-caption)] font-medium text-on-surface-variant inline-flex items-center gap-1">
-                          • {post.location}
+                        <span className="type-caption font-medium text-on-surface-variant inline-flex items-center gap-1">
+                          · {post.location}
                         </span>
                       )}
                     </div>
 
-                    <h3
+                    <button
+                      type="button"
                       onClick={() => setEditingPost(post)}
-                      className="[font:var(--type-subtitle)] min-[600px]:[font:var(--type-title)] text-on-surface hover:text-primary transition-colors cursor-pointer"
+                      className="text-left focus-ring rounded-[var(--radius-xs)]"
                     >
-                      {post.title || 'Farm Update'}
-                    </h3>
+                      <h3 className="type-subtitle min-[600px]:type-title text-on-surface hover:text-primary transition-colors">
+                        {post.title || 'Farm Update'}
+                      </h3>
+                    </button>
 
-                    <p className="[font:var(--type-body)] text-on-surface-variant mt-1 line-clamp-2 leading-relaxed">
+                    <p className="type-body text-on-surface-variant mt-1 line-clamp-2 leading-relaxed">
                       {post.description}
                     </p>
 
-                    {/* Hashtags */}
                     {post.hashtags && post.hashtags.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mt-2.5">
                         {post.hashtags.map((tag, i) => (
                           <span
                             key={i}
-                            className="[font:var(--type-caption)] font-medium text-primary bg-primary-container/40 px-2.5 py-0.5 rounded-[var(--radius-full)] border border-primary/20"
+                            className="type-caption font-medium text-primary bg-primary-container/40 px-2.5 py-0.5 rounded-[var(--radius-full)] border border-primary/20"
                           >
                             #{tag.replace(/^#/, '')}
                           </span>
@@ -573,24 +545,29 @@ export default function MyPosts() {
                   {/* Commerce Attachment & Actions Row */}
                   <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-3 mt-4 pt-4 border-t border-outline-variant">
                     {post.product ? (
-                      <div className="inline-flex items-center gap-2 [font:var(--type-caption)] font-medium text-on-surface bg-surface-container px-3 py-1.5 rounded-[var(--radius-chip)] border border-outline-variant self-start min-[600px]:self-auto">
+                      <div className="inline-flex items-center gap-2 type-caption font-medium text-on-surface bg-surface-container px-3 py-1.5 rounded-[var(--radius-chip)] border border-outline-variant self-start min-[600px]:self-auto">
                         <Icon name="shopping_bag" size="sm" className="text-primary shrink-0" />
                         <span>{post.product.name}</span>
-                        <span className="text-primary font-medium tabular-nums">₹{post.product.price}</span>
+                        <span className="text-primary font-medium tabular-nums">
+                          {formatCurrencyINR(post.product.price, { maximumFractionDigits: 2 })}
+                        </span>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-4 [font:var(--type-caption)] font-medium text-on-surface-variant tabular-nums">
+                      <div className="flex items-center gap-4 type-caption font-medium text-on-surface-variant tabular-nums">
                         <span className="inline-flex items-center gap-1.5">
-                          <Icon name="favorite" filled size="sm" className="text-error" /> {post.likes_count} likes
+                          <Icon name="favorite" filled size="sm" className="text-error" />{' '}
+                          {post.likes_count} likes
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <Icon name="comment" size="sm" className="text-primary" /> {post.comments_count} comments
+                          <Icon name="comment" size="sm" className="text-primary" />{' '}
+                          {post.comments_count} comments
                         </span>
                       </div>
                     )}
 
                     <div className="flex items-center gap-2 self-end min-[600px]:self-auto">
                       <Button
+                        type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => setEditingPost(post)}
@@ -599,6 +576,7 @@ export default function MyPosts() {
                         Edit
                       </Button>
                       <Button
+                        type="button"
                         variant="ghost"
                         size="sm"
                         onClick={() => setPostToDelete(post)}
@@ -616,7 +594,7 @@ export default function MyPosts() {
         </div>
       )}
 
-      {/* Composer Modal (For both Create and Edit) */}
+      {/* Composer Modal */}
       <PostComposer
         isOpen={isCreateOpen || Boolean(editingPost)}
         existingPost={editingPost || undefined}

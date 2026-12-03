@@ -1,13 +1,8 @@
 import api from '@/lib/api';
-import { MEDIA_BASE_URL } from '@/config/env';
-
-// ── Base URL for media ─────────────────────────────────────────────────────────
-const MEDIA_BASE = MEDIA_BASE_URL;
+import { resolveMediaUrl } from '@/lib/utils/media';
 
 export function resolveMedia(url: string | null | undefined): string | null {
-  if (!url) return null;
-  if (url.startsWith('http')) return url;
-  return `${MEDIA_BASE}${url}`;
+  return resolveMediaUrl(url) ?? null;
 }
 
 // ── Types aligned with Django chat models ─────────────────────────────────────

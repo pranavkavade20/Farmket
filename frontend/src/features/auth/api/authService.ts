@@ -121,6 +121,16 @@ export const authService = {
     return response.data;
   },
 
+  /** PATCH /accounts/me/ (multipart profile photo upload) */
+  updateProfilePicture: async (file: File): Promise<User> => {
+    const formData = new FormData();
+    formData.append('profile_picture', file);
+    const response = await api.patch<User>('/accounts/me/', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
   /** GET /accounts/dashboard-stats/ */
   getDashboardStats: async (): Promise<DashboardStats> => {
     const response = await api.get<DashboardStats>('/accounts/dashboard-stats/');

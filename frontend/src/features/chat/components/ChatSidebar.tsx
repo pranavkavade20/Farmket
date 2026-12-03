@@ -1,15 +1,28 @@
 import React from 'react';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  Icon,
+  IconButton,
+  Skeleton,
+} from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
+import type { Conversation } from '../services/chatService';
+import {
+  formatConversationTimestamp,
+  getConversationLastMessagePreview,
+} from '../utils/chatHelpers';
 import { ChatAvatar } from './ChatAvatar';
-import { lastMsgPreview } from './MessageBubbleContent';
-import type { Conversation } from '@/features/chat';
-import { Badge, Button, EmptyState, Icon, IconButton, Skeleton } from '@/components/ui';
 
-interface Props {
+export interface ChatSidebarProps {
   conversations: Conversation[];
   selectedId?: number;
   onSelect: (conv: Conversation) => void;
   loading: boolean;
+  error?: boolean;
+  onRetry?: () => void;
   search: string;
   onSearchChange: (val: string) => void;
   onStartNewChat: () => void;
@@ -17,23 +30,13 @@ interface Props {
   onlineUsers?: Set<number>;
 }
 
-const fmtDate = (s: string) => {
-  const d = new Date(s);
-  const today = new Date();
-  if (d.toDateString() === today.toDateString()) {
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  }
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString([], { day: '2-digit', month: 'short' });
-};
-
-export const ChatSidebar: React.FC<Props> = ({
+export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   conversations,
   selectedId,
   onSelect,
   loading,
+  error = false,
+  onRetry,
   search,
   onSearchChange,
   onStartNewChat,
@@ -44,13 +47,9 @@ export const ChatSidebar: React.FC<Props> = ({
 
   return (
     <div className="flex flex-col h-full bg-surface-container border-r border-outline-variant transition-colors">
-      {/* Header */}
-      <div className="px-4 py-3 min-[600px]:px-5 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <h2
-            style={{ font: 'var(--type-title)', fontWeight: 500 }}
-            className="text-on-surface truncate"
-          >
+      <div className="px-[var(--space-4)] py-[var(--space-3)] min-[600px]:px-[var(--space-5)] border-b border-outline-variant flex items-center justify-between gap-[var(--space-2)] shrink-0">
+        <div className="flex items-center gap-[var(--space-2)] min-w-0">
+          <h2 className="type-title font-medium text-on-surface truncate m-0">
             Messages
           </h2>
           {totalUnread > 0 && (
@@ -73,9 +72,8 @@ export const ChatSidebar: React.FC<Props> = ({
         </Button>
       </div>
 
-      {/* M3 Pill Search Bar */}
-      <div className="px-4 py-3 border-b border-outline-variant/60 shrink-0">
-        <div className="flex items-center gap-2 pl-4 pr-1 h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface border border-outline-variant focus-within:border-primary focus-within:shadow-[0_0_0_1px_var(--color-primary)] transition-colors">
+      <div className="px-[var(--space-4)] py-[var(--space-3)] border-b border-outline-variant/60 shrink-0">
+        <div className="flex items-center gap-[var(--space-2)] pl-4 pr-1 h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface border border-outline-variant focus-within:border-primary focus-within:shadow-[0_0_0_1px_var(--color-primary)] transition-colors">
           <Icon
             name="search"
             size="sm"
@@ -86,27 +84,24 @@ export const ChatSidebar: React.FC<Props> = ({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search conversations..."
             aria-label="Search conversations"
-            style={{ font: 'var(--type-body)' }}
             className={cn(
-              'flex-1 min-w-0 bg-transparent text-on-surface placeholder:text-on-surface-variant focus:outline-none',
+              'type-body flex-1 min-w-0 bg-transparent text-on-surface placeholder:text-on-surface-variant focus:outline-none',
               !search && 'pr-3'
             )}
           />
           {search && (
             <IconButton
               icon="close"
+              label="Clear search"
               onClick={() => onSearchChange('')}
-              title="Clear search"
-              aria-label="Clear search"
             />
           )}
         </div>
       </div>
 
-      {/* Conversations List */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto p-[var(--space-2)] space-y-1 custom-scrollbar">
         {loading ? (
-          <div className="p-2 space-y-2">
+          <div className="p-2 space-y-2" role="status" aria-busy="true" aria-label="Loading conversations">
             {[1, 2, 3, 4, 5].map((i) => (
               <div
                 key={i}
@@ -122,6 +117,17 @@ export const ChatSidebar: React.FC<Props> = ({
                 </div>
               </div>
             ))}
+          </div>
+        ) : error && conversations.length === 0 ? (
+          <div className="flex items-center justify-center min-h-60 px-2">
+            <ErrorState
+              size="sm"
+              tone="error"
+              title="Could not load conversations"
+              description="Check your connection and try refreshing your inbox."
+              onRetry={onRetry}
+              className="border-0 bg-transparent"
+            />
           </div>
         ) : conversations.length === 0 ? (
           <div className="flex items-center justify-center min-h-60 px-2">
@@ -176,43 +182,37 @@ export const ChatSidebar: React.FC<Props> = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-baseline gap-2 mb-0.5">
                     <p
-                      style={{
-                        font: 'var(--type-label)',
-                        fontWeight: isActive ? 600 : 500,
-                      }}
-                      className="truncate"
+                      className={cn(
+                        'type-label truncate m-0',
+                        isActive ? 'font-semibold' : 'font-medium'
+                      )}
                     >
                       {name}
                     </p>
                     {conv.last_message && (
                       <span
-                        style={{ font: 'var(--type-caption)' }}
                         className={cn(
-                          'shrink-0 tabular-nums',
+                          'type-caption shrink-0 tabular-nums',
                           isActive ? 'text-on-secondary-container/80' : 'text-on-surface-variant'
                         )}
                       >
-                        {fmtDate(conv.last_message.created_at)}
+                        {formatConversationTimestamp(conv.last_message.created_at)}
                       </span>
                     )}
                   </div>
 
                   <div className="flex justify-between items-center gap-2">
                     <p
-                      style={{ font: 'var(--type-caption)' }}
                       className={cn(
-                        'truncate pr-1',
+                        'type-caption truncate pr-1 m-0',
                         isActive ? 'text-on-secondary-container/90' : 'text-on-surface-variant'
                       )}
                     >
-                      {lastMsgPreview(conv.last_message)}
+                      {getConversationLastMessagePreview(conv.last_message)}
                     </p>
 
                     {conv.unread_count > 0 && (
-                      <span
-                        style={{ font: 'var(--type-caption)', fontWeight: 700 }}
-                        className="h-5 min-w-5 rounded-full bg-primary text-on-primary inline-flex items-center justify-center px-1.5 shrink-0 tabular-nums"
-                      >
+                      <span className="type-caption font-bold h-5 min-w-5 rounded-full bg-primary text-on-primary inline-flex items-center justify-center px-1.5 shrink-0 tabular-nums">
                         {conv.unread_count}
                       </span>
                     )}

@@ -47,7 +47,7 @@ export const SearchInterfaceMock = ({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-[var(--space-2)]">
-          <div className="hidden min-[420px]:inline-flex h-[var(--size-chip-h)] items-center gap-[var(--space-1)] rounded-[var(--radius-chip)] border border-outline-variant bg-surface px-[var(--space-2)] type-caption font-medium text-on-surface-variant">
+          <div className="hidden min-[600px]:inline-flex h-[var(--size-chip-h)] items-center gap-[var(--space-1)] rounded-[var(--radius-chip)] border border-outline-variant bg-surface px-[var(--space-2)] type-caption font-medium text-on-surface-variant">
             <Icon name="tune" size="sm" />
             <span>Organic</span>
           </div>

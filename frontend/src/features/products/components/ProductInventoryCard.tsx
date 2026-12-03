@@ -1,17 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Switch, Icon } from '@/components/ui';
-import { ProductStatusBadge } from './ProductStatusBadge';
 import type { Product } from '@/types';
-import { motion, useReducedMotion } from 'framer-motion';
+import { Badge, Button, Icon, IconButton, ProgressBar, Switch } from '@/components/ui';
+import { cn, formatCurrencyINR, resolveMediaUrl } from '@/lib/utils';
+import { getPrimaryProductImage, isLowStockProduct } from '../utils/inventoryHelpers';
+import { ProductStatusBadge } from './ProductStatusBadge';
 
-interface ProductInventoryCardProps {
+export interface ProductInventoryCardProps {
   product: Product;
   onEdit: (product: Product) => void;
   onDelete: (product: Product) => void;
   onToggleAvailability: (product: Product) => void;
-  onOpenStageUpdate: (cropGrowthId: number) => void;
-  isToggling?: boolean;
+  onOpenStageUpdate?: (cropGrowthId: number) => void;
+  isUpdating?: boolean;
 }
 
 export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
@@ -20,246 +21,214 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
   onDelete,
   onToggleAvailability,
   onOpenStageUpdate,
-  isToggling = false,
+  isUpdating = false,
 }) => {
-  const prefersReducedMotion = useReducedMotion();
+  const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
 
-  const primaryImage =
-    product.images?.find((img) => img.is_primary)?.image ?? product.images?.[0]?.image;
+  const primaryImage = getPrimaryProductImage(product);
+  const imageUrl = primaryImage ? resolveMediaUrl(primaryImage.image) : null;
+  const showImage = Boolean(imageUrl && failedImageSrc !== imageUrl);
 
-  const avgRating =
-    product.reviews && product.reviews.length > 0
-      ? product.reviews.reduce((s, r) => s + r.rating, 0) / product.reviews.length
-      : null;
-
-  const fmtCurrency = (n: string | number) => {
-    const val = typeof n === 'string' ? parseFloat(n) : n;
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(isNaN(val) ? 0 : val);
-  };
-
-  const isLowStock = product.stock_quantity > 0 && product.stock_quantity <= 10;
   const isOutOfStock = product.stock_quantity === 0;
+  const isLowStock = isLowStockProduct(product);
 
   return (
-    <motion.div
-      layout={!prefersReducedMotion}
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.95 }}
-      className="group flex flex-col rounded-[var(--radius-card)] bg-surface border border-outline-variant hover:border-primary/40 hover:shadow-e1 transition-colors overflow-hidden h-full"
-    >
-      {/* 4:3 Image Container with Badges */}
-      <div className="relative aspect-[4/3] w-full bg-surface-container border-b border-outline-variant overflow-hidden">
-        {primaryImage ? (
+    <article className="group flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-outline-variant bg-surface-container-lowest transition-standard hover:border-outline hover:shadow-[var(--shadow-sm)]">
+      {/* Thumbnail + Status Overlay */}
+      <div className="relative h-44 overflow-hidden bg-surface-container">
+        {showImage && imageUrl ? (
           <img
-            src={primaryImage}
+            src={imageUrl}
             alt={product.name}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            onError={() => setFailedImageSrc(imageUrl)}
           />
         ) : (
-          <div className="h-full w-full flex flex-col items-center justify-center text-on-surface-variant gap-2">
-            <Icon name="inventory_2" size="md" className="h-8 w-8" aria-hidden="true" />
-            <span className="[font:var(--type-body-small)]">No media attached</span>
+          <div className="flex h-full w-full items-center justify-center text-on-surface-variant">
+            <Icon name="eco" size="xl" />
           </div>
         )}
 
-        {/* Top-Left Floating Badges */}
-        <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
+        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          <ProductStatusBadge product={product} size="sm" />
           {product.is_organic && (
-            <Badge variant="success" size="sm">
+            <Badge variant="brand" size="sm" dot>
               Organic
             </Badge>
           )}
-          {product.market_state && (
-            <ProductStatusBadge product={product} size="sm" />
-          )}
         </div>
 
-        {/* Top-Right Stock Alert Badge */}
-        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
-          {isOutOfStock ? (
-            <Badge variant="failed" size="sm">
-              Out of Stock
-            </Badge>
-          ) : isLowStock ? (
-            <Badge variant="pending" size="sm">
-              Low: {product.stock_quantity} {product.unit}
+        <div className="absolute right-3 top-3">
+          {product.is_prebookable ? (
+            <Badge variant="submitted" size="sm" dot>
+              Pre-bookable
             </Badge>
           ) : (
-            <Badge variant="outline" size="sm" className="bg-surface/95 font-mono">
-              {product.stock_quantity} {product.unit} left
-            </Badge>
+            <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-surface-container-lowest/90 px-2.5 py-1 type-caption text-on-surface backdrop-blur-xs">
+              <Icon name="visibility" size="xs" />
+              <span className="tabular-nums">{product.views}</span>
+            </span>
           )}
         </div>
-
-        {/* Pre-Booking Tag Indicator */}
-        {product.is_prebookable && (
-          <div className="absolute bottom-3 left-3 z-10">
-            <Badge variant="submitted" size="sm">
-              Pre-Booking Active ({product.reservation_count || 0})
-            </Badge>
-          </div>
-        )}
       </div>
 
-      {/* Card Body */}
-      <div className="p-4 flex flex-1 flex-col">
-        {/* Category & SKU */}
-        <div className="flex items-center justify-between gap-2 mb-1">
-          <span className="text-[length:var(--type-label-small)] font-medium uppercase tracking-wider text-on-surface-variant truncate">
-            {product.category_name || 'Produce'}
-          </span>
-          <span className="text-[length:var(--type-label-small)] font-mono text-on-surface-variant/80">
-            #{product.slug.slice(0, 8)}
-          </span>
+      {/* Body */}
+      <div className="flex flex-1 flex-col p-[var(--space-4)]">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="type-overline text-on-surface-variant">
+              {product.category_name || 'Uncategorized'}
+            </p>
+            <Link
+              to={`/marketplace/${product.slug}`}
+              className="mt-0.5 block truncate type-title text-on-surface hover:text-primary transition-standard"
+              title={product.name}
+            >
+              {product.name}
+            </Link>
+          </div>
+
+          <IconButton
+            icon="north_east"
+            label={`View ${product.name} in marketplace`}
+            variant="standard"
+            onClick={() => window.open(`/marketplace/${product.slug}`, '_blank', 'noopener,noreferrer')}
+          />
         </div>
 
-        {/* Title */}
-        <h3 className="[font:var(--type-title-medium)] text-on-surface mb-2 truncate group-hover:text-primary transition-colors">
-          <Link
-            to={`/marketplace/${product.slug}`}
-            title={product.name}
-            className="focus-ring rounded-[var(--radius-xs)]"
-          >
-            {product.name}
-          </Link>
-        </h3>
+        {/* Crop growth strip when linked */}
+        {(product.stage || product.active_crop_growth_id) && (
+          <div className="mt-[var(--space-3)] rounded-[var(--radius-md)] border border-outline-variant bg-surface-container-low p-2.5">
+            <ProgressBar
+              value={product.progress ?? 0}
+              size="sm"
+              showValue
+              label={
+                <span className="inline-flex items-center gap-1.5 text-primary truncate">
+                  <Icon name="eco" size="xs" />
+                  <span className="truncate">{product.stage || 'Crop Stage Active'}</span>
+                </span>
+              }
+            />
+          </div>
+        )}
 
-        {/* Pricing & Stock Summary */}
-        <div className="flex items-baseline justify-between mb-3 pb-3 border-b border-outline-variant">
-          <div className="flex items-baseline gap-1">
-            <span className="text-[length:var(--type-title-large)] font-bold tabular-nums text-on-surface">
-              {fmtCurrency(product.price)}
-            </span>
-            <span className="[font:var(--type-body-small)] text-on-surface-variant">
-              /{product.unit}
-            </span>
+        {/* Pricing + Stock */}
+        <div className="mt-[var(--space-3)] grid grid-cols-2 gap-2 border-y border-outline-variant py-3">
+          <div>
+            <p className="type-caption text-on-surface-variant">Unit Price</p>
+            <p className="mt-0.5 type-subtitle text-on-surface tabular-nums">
+              {formatCurrencyINR(product.price, { maximumFractionDigits: 2 })}
+              <span className="ml-1 type-caption font-normal text-on-surface-variant">
+                / {product.unit}
+              </span>
+            </p>
           </div>
 
           <div className="text-right">
-            <span className="[font:var(--type-body-small)] text-on-surface-variant">
-              Min:{' '}
-              <strong className="text-on-surface font-medium tabular-nums">
-                {product.minimum_order} {product.unit}
-              </strong>
-            </span>
+            <p className="type-caption text-on-surface-variant">In Stock</p>
+            <p
+              className={cn(
+                'mt-0.5 type-subtitle tabular-nums',
+                isOutOfStock
+                  ? 'text-error'
+                  : isLowStock
+                  ? 'text-warning'
+                  : 'text-on-surface'
+              )}
+            >
+              {product.stock_quantity} {product.unit}
+            </p>
           </div>
         </div>
 
-        {/* Engagement Stats & Crop Integration */}
-        <div className="flex items-center justify-between [font:var(--type-body-small)] text-on-surface-variant mb-4">
-          <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1 font-medium tabular-nums" title="Public Views">
-              <Icon name="visibility" size="sm" className="text-on-surface-variant" aria-hidden="true" />{' '}
-              {product.views}
-            </span>
-            {avgRating ? (
-              <span className="flex items-center gap-1 font-medium text-warning tabular-nums">
-                <Icon name="star" filled size="sm" aria-hidden="true" />
-                {avgRating.toFixed(1)}
-              </span>
-            ) : (
-              <span className="text-on-surface-variant">No reviews yet</span>
+        {/* Stock & Pre-booking Alert Pills */}
+        {(isLowStock || isOutOfStock || product.reservation_count > 0) && (
+          <div className="mt-[var(--space-3)] flex flex-wrap items-center gap-1.5">
+            {isOutOfStock && (
+              <Badge variant="danger" size="sm">
+                Out of Stock
+              </Badge>
+            )}
+            {isLowStock && !isOutOfStock && (
+              <Badge variant="warning" size="sm">
+                Low Stock
+              </Badge>
+            )}
+            {product.reservation_count > 0 && (
+              <Badge variant="info" size="sm">
+                {product.reservation_count} pre-booking{product.reservation_count > 1 ? 's' : ''}
+              </Badge>
             )}
           </div>
+        )}
 
-          {product.active_crop_growth_id && (
-            <button
-              type="button"
-              onClick={() => onOpenStageUpdate(product.active_crop_growth_id!)}
-              className="inline-flex items-center gap-1 [font:var(--type-label-medium)] text-primary hover:underline state focus-ring rounded-[var(--radius-xs)] px-1.5 py-0.5 cursor-pointer"
-              title="Update Crop Growth Stage"
-              aria-label={`Update crop growth stage for ${product.name}`}
-            >
-              <Icon name="trending_up" size="sm" aria-hidden="true" /> Stage
-            </button>
-          )}
-        </div>
-
-        {/* Footer Actions */}
-        <div className="mt-auto pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
-          {/* Availability Switch */}
-          <div className="flex items-center gap-2">
+        {/* Controls Footer */}
+        <div className="mt-auto pt-[var(--space-4)] space-y-2.5">
+          <div className="flex items-center justify-between rounded-[var(--radius-md)] bg-surface-container-low px-3 py-2">
+            <span className="type-label-small text-on-surface-variant">Marketplace Status</span>
             <Switch
               checked={product.is_available}
               onChange={() => onToggleAvailability(product)}
-              disabled={isToggling}
-              aria-label={`Toggle availability for ${product.name}`}
+              disabled={isUpdating}
+              aria-label={`Toggle marketplace availability for ${product.name}`}
+              label={
+                <span className={product.is_available ? 'text-primary' : 'text-on-surface-variant'}>
+                  {product.is_available ? 'Live' : 'Hidden'}
+                </span>
+              }
             />
-            <span className="[font:var(--type-label-medium)] text-on-surface-variant">
-              {isToggling ? (
-                <Icon name="progress_activity" size="sm" className="animate-spin text-primary" />
-              ) : product.is_available ? (
-                <span className="text-success font-medium">Live</span>
-              ) : (
-                <span className="text-on-surface-variant">Hidden</span>
-              )}
-            </span>
           </div>
 
-          {/* Quick Action Button Group */}
-          <div className="flex items-center gap-0.5">
-            <button
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
+              className="flex-1"
               onClick={() => onEdit(product)}
-              className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] text-on-surface-variant hover:text-primary hover:bg-primary-container/50 transition-colors state focus-ring touch-target cursor-pointer"
-              title="Quick Adjust Pricing & Stock"
-              aria-label={`Quick edit ${product.name}`}
+              leftIcon={<Icon name="tune" size="sm" />}
             >
-              <Icon name="edit" size="sm" aria-hidden="true" />
-            </button>
+              Quick Edit
+            </Button>
 
             <Link
               to={`/dashboard/products/${product.slug}/edit`}
-              className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] text-on-surface-variant hover:text-primary hover:bg-primary-container/50 transition-colors state focus-ring touch-target"
-              title="Full Edit Listing Specifications"
-              aria-label={`Full edit ${product.name}`}
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-[var(--radius-button)] border border-outline-variant bg-surface px-3 type-label text-on-surface hover:bg-surface-container transition-standard"
+              title="Open full product editor"
             >
-              <Icon name="tune" size="sm" aria-hidden="true" />
+              <Icon name="edit" size="sm" />
+              <span>Edit</span>
             </Link>
 
-            {product.active_crop_growth_id ? (
+            {product.active_crop_growth_id && onOpenStageUpdate ? (
+              <IconButton
+                icon="refresh"
+                label={`Update crop stage for ${product.name}`}
+                variant="tonal"
+                onClick={() => onOpenStageUpdate(product.active_crop_growth_id!)}
+              />
+            ) : (
               <Link
                 to="/farmer/crops"
-                className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] text-on-surface-variant hover:text-success hover:bg-success-container/60 transition-colors state focus-ring touch-target"
-                title="Manage Crop Lifecycle"
-                aria-label={`Manage crop lifecycle for ${product.name}`}
+                className="inline-flex h-[var(--size-control-h)] w-[var(--size-control-h)] items-center justify-center rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-primary transition-standard"
+                title="View crop growth timeline"
+                aria-label={`Open crop timeline for ${product.name}`}
               >
-                <Icon name="eco" size="sm" aria-hidden="true" />
+                <Icon name="eco" size="sm" />
               </Link>
-            ) : null}
+            )}
 
-            <Link
-              to={`/marketplace/${product.slug}`}
-              className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/60 transition-colors state focus-ring touch-target"
-              title="Preview on Public Marketplace"
-              aria-label={`Preview ${product.name} on marketplace`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Icon name="north_east" size="sm" aria-hidden="true" />
-            </Link>
-
-            <button
-              type="button"
+            <IconButton
+              icon="delete"
+              label={`Delete ${product.name}`}
+              variant="standard"
+              className="text-error hover:bg-error-container/50"
               onClick={() => onDelete(product)}
-              className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] text-error hover:bg-error-container/60 transition-colors state focus-ring touch-target cursor-pointer"
-              title="Delete produce listing"
-              aria-label={`Delete listing for ${product.name}`}
-            >
-              <Icon name="delete" size="sm" aria-hidden="true" />
-            </button>
+            />
           </div>
         </div>
       </div>
-    </motion.div>
+    </article>
   );
 };
-
-export default ProductInventoryCard;
-

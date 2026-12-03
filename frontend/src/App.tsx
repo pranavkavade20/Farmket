@@ -7,9 +7,10 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { CartProvider } from '@/features/buyer';
 import { ErrorBoundary } from '@/components/feedback';
 import MainLayout from '@/app/layouts/MainLayout';
-import AuthLayout from '@/app/layouts/AuthLayout';
-import DashboardLayout from '@/app/layouts/DashboardLayout';
 import { PrivateRoute, RoleRoute } from '@/routes';
+
+const AuthLayout = lazy(() => import('@/app/layouts/AuthLayout'));
+const DashboardLayout = lazy(() => import('@/app/layouts/DashboardLayout'));
 
 
 
@@ -100,6 +101,7 @@ function App() {
 
                         {/* ── Buyer Routes ── */}
                         <Route element={<RoleRoute allowedRoles={['buyer']} />}>
+                          <Route path="cart"                 element={<Cart />} />
                           <Route path="dashboard/orders"     element={<Orders />} />
                           <Route path="dashboard/orders/:id" element={<OrderDetail />} />
                           <Route path="dashboard/prebookings" element={<PreBookings />} />
@@ -126,12 +128,6 @@ function App() {
                           <Route path="dashboard/admin/marketplace" element={<AdminMarketplaceAnalytics />} />
                           <Route path="dashboard/admin/crops" element={<AdminCropAnalytics />} />
                           <Route path="dashboard/admin/revenue" element={<AdminRevenueAnalytics />} />
-                        </Route>
-                      </Route>
-                      <Route element={<MainLayout />}>
-                        {/* Cart (needs auth to fetch/modify) */}
-                        <Route element={<RoleRoute allowedRoles={['buyer']} />}>
-                          <Route path="cart" element={<Cart />} />
                         </Route>
                       </Route>
                     </Route>

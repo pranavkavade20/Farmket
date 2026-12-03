@@ -2,6 +2,7 @@
 import React, { useEffect, useCallback, useMemo } from 'react';
 import type { User } from '@/types';
 import { useAppSelector, useAppDispatch } from '@/app/hooks';
+import { apiSlice } from '@/app/api/apiSlice';
 import { 
   initAuth, 
   loginThunk, 
@@ -31,10 +32,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     dispatch(initAuth());
   }, [dispatch]);
 
-  // Listen for forced-logout event from API interceptor
+  // Listen for forced-logout event from API refresh/interceptor
   useEffect(() => {
     const handleForcedLogout = () => {
       dispatch(clearAuth());
+      dispatch(apiSlice.util.resetApiState());
     };
     window.addEventListener('auth:logout', handleForcedLogout);
     return () => window.removeEventListener('auth:logout', handleForcedLogout);
@@ -57,11 +59,19 @@ export const useAuth = (): AuthContextType => {
   }, [dispatch]);
 
   const logout = useCallback(async () => {
-    await dispatch(logoutThunk()).unwrap();
+    try {
+      await dispatch(logoutThunk()).unwrap();
+    } finally {
+      dispatch(apiSlice.util.resetApiState());
+    }
   }, [dispatch]);
 
   const logoutAll = useCallback(async () => {
-    await dispatch(logoutAllThunk()).unwrap();
+    try {
+      await dispatch(logoutAllThunk()).unwrap();
+    } finally {
+      dispatch(apiSlice.util.resetApiState());
+    }
   }, [dispatch]);
 
   const updateUser = useCallback((updated: User) => {

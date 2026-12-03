@@ -1,665 +1,738 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ProductTable } from '../components/ProductTable';
-import { ProductInventoryCard } from '../components/ProductInventoryCard';
-import { QuickEditProductModal } from '../components/QuickEditProductModal';
-import { useSEO } from '@/hooks';
-import { useAuth } from '@/features/auth';
-import { productService } from '@/features/products';
-import {
-  PageHeader,
-  Badge,
-  Button,
-  ConfirmDialog,
-  EmptyState,
-  Icon,
-  IconButton,
-  Skeleton,
-} from '@/components/ui';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import type { Product, Category } from '@/types';
 import { toast } from 'sonner';
 import { useAppDispatch } from '@/app/hooks';
-import { openStageUpdateModal } from '@/features/crops/cropsSlice';
+import { useAuth } from '@/features/auth';
 import { StageUpdateModal } from '@/features/crops/components/StageUpdateModal';
+import { openStageUpdateModal } from '@/features/crops/cropsSlice';
+import { useSEO } from '@/hooks';
+import type { Category, Product, ProductFilters } from '@/types';
+import {
+  Button,
+  Card,
+  Chip,
+  ConfirmDialog,
+  Container,
+  EmptyState,
+  ErrorState,
+  Icon,
+  IconButton,
+  Input,
+  PageHeader,
+  Section,
+  Select,
+  Skeleton,
+  type PaginationConfig,
+} from '@/components/ui';
+import { cn, extractApiErrorMessage, formatCurrencyINR } from '@/lib/utils';
+import { ProductInventoryCard } from '../components/ProductInventoryCard';
+import { ProductTable } from '../components/ProductTable';
+import { QuickEditProductModal } from '../components/QuickEditProductModal';
+import { productService } from '../services/productService';
+import {
+  PRODUCT_SORT_OPTIONS,
+  computeInventoryKpis,
+  countInventoryByStatus,
+  derivePaginationMeta,
+  filterInventoryProducts,
+  type InventoryFilterStatus,
+  type InventorySortOption,
+} from '../utils/inventoryHelpers';
 
-type FilterStatus = 'all' | 'active' | 'inactive' | 'low_stock' | 'out_of_stock' | 'prebookable' | 'organic';
-type SortOption = '-created_at' | 'price' | '-price' | '-views';
+interface InventoryFetchState {
+  settledKey: string;
+  products: Product[];
+  totalCount: number;
+  hasNext: boolean;
+  hasPrevious: boolean;
+  error: string | null;
+}
 
-export const MyProducts = () => {
-  useSEO({ title: 'Farmer Inventory | Farmket', description: 'Manage your farm produce listings, prices, and stock.' });
-  const { user } = useAuth();
+const FILTER_CHIPS: ReadonlyArray<{
+  value: InventoryFilterStatus;
+  label: string;
+}> = [
+  { value: 'all', label: 'All Listings' },
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Hidden' },
+  { value: 'low_stock', label: 'Low Stock' },
+  { value: 'out_of_stock', label: 'Out of Stock' },
+  { value: 'prebookable', label: 'Pre-bookable' },
+  { value: 'organic', label: 'Organic' },
+];
+
+const MyProducts: React.FC = () => {
+  useSEO({
+    title: 'My Produce Inventory',
+    description: 'Manage your farm catalog, live stock levels, harvest schedules, and pricing.',
+  });
+
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const { user, loading: authLoading } = useAuth();
+  const isAuthenticated = Boolean(user);
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Primary data states
-  const [products, setProducts] = useState<Product[]>([]);
+  const searchQuery = searchParams.get('search') ?? '';
+  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
+
   const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [sortOrder, setSortOrder] = useState<InventorySortOption>('-created_at');
+  const [filterStatus, setFilterStatus] = useState<InventoryFilterStatus>('all');
+  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [reloadTick, setReloadTick] = useState<number>(0);
 
-  // Search & Filter controls
-  const search = searchParams.get('search') ?? '';
-  const setSearch = useCallback(
-    (value: string) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (value) next.set('search', value);
-          else next.delete('search');
-          return next;
-        },
-        { replace: true }
-      );
-    },
-    [setSearchParams]
-  );
-  const [debouncedSearch, setDebouncedSearch] = useState(search);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [filterStatus, setFilterStatus] = useState<FilterStatus>('all');
-  const [sortOrdering, setSortOrdering] = useState<SortOption>('-created_at');
-  const [view, setView] = useState<'table' | 'grid'>('table');
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [quickEditProduct, setQuickEditProduct] = useState<Product | null>(null);
+  const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
-  // Pagination states
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+  const [fetchState, setFetchState] = useState<InventoryFetchState>({
+    settledKey: '',
+    products: [],
+    totalCount: 0,
+    hasNext: false,
+    hasPrevious: false,
+    error: null,
+  });
 
-  // Interactive Action & Modal states
-  const [togglingId, setTogglingId] = useState<string | null>(null);
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  // Guard: Only farmers can access this management page
+  // Redirect non-farmer accounts
   useEffect(() => {
-    if (user && user.user_type !== 'farmer') {
-      navigate('/dashboard');
+    if (!authLoading && (!isAuthenticated || user?.user_type !== 'farmer')) {
+      navigate('/dashboard', { replace: true });
     }
-  }, [user, navigate]);
+  }, [authLoading, isAuthenticated, user, navigate]);
 
-  // Load category list once on mount
+  // Debounce typed search queries while allowing instant clear
   useEffect(() => {
+    const timerId = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 280);
+    return () => window.clearTimeout(timerId);
+  }, [searchQuery]);
+
+  // Load categories once
+  useEffect(() => {
+    let active = true;
     productService
       .getCategories()
-      .then((data) => setCategories(data))
+      .then((res) => {
+        if (active) setCategories(res);
+      })
       .catch(() => {
-        // Non-blocking fallback
+        // Non-critical: category filter remains usable with All Categories
       });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Debounce search input
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search);
-      setCurrentPage(1);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const effectiveSearch = searchQuery === '' ? '' : debouncedSearch.trim();
+  const farmerId = user?.user_type === 'farmer' ? user.id : null;
+  const requestKey = farmerId
+    ? `${farmerId}|${currentPage}|${effectiveSearch}|${selectedCategory}|${sortOrder}|${reloadTick}`
+    : 'unauthenticated';
 
-  // Fetch farmer products from API
+  const isLoading = Boolean(farmerId) && fetchState.settledKey !== requestKey;
+
   useEffect(() => {
-    if (!user?.id) return;
-    let isMounted = true;
+    if (!farmerId) return;
+
+    let cancelled = false;
+    const params: ProductFilters = {
+      ordering: sortOrder,
+      farmer: farmerId,
+      page: currentPage,
+    };
+    if (effectiveSearch) params.search = effectiveSearch;
+    if (selectedCategory) params.category__slug = selectedCategory;
 
     productService
-      .getProducts({
-        ordering: sortOrdering,
-        farmer: user.id,
-        page: currentPage,
-        ...(debouncedSearch ? { search: debouncedSearch } : {}),
-        ...(selectedCategory !== 'all' ? { category__slug: selectedCategory } : {}),
-      })
+      .getProducts(params)
       .then((res) => {
-        if (!isMounted) return;
-        setProducts(res.results);
-        setTotalCount(res.count);
-        setTotalPages(Math.ceil(res.count / 10) || 1);
+        if (cancelled) return;
+        setFetchState({
+          settledKey: requestKey,
+          products: res.results,
+          totalCount: res.count,
+          hasNext: Boolean(res.next),
+          hasPrevious: Boolean(res.previous),
+          error: null,
+        });
       })
-      .catch(() => {
-        if (isMounted) toast.error('Failed to load produce listings');
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
+      .catch((error) => {
+        if (cancelled) return;
+        setFetchState((prev) => ({
+          settledKey: requestKey,
+          products: prev.products,
+          totalCount: prev.totalCount,
+          hasNext: prev.hasNext,
+          hasPrevious: prev.hasPrevious,
+          error: extractApiErrorMessage(error, 'Failed to load produce listings.'),
+        }));
       });
 
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, [user, currentPage, debouncedSearch, selectedCategory, sortOrdering]);
+  }, [farmerId, requestKey, sortOrder, currentPage, effectiveSearch, selectedCategory]);
 
-  // Client-side quick filter for status tabs (active, low_stock, out_of_stock, prebookable, organic)
-  const displayedProducts = useMemo(() => {
-    return products.filter((product) => {
-      switch (filterStatus) {
-        case 'active':
-          return product.is_available;
-        case 'inactive':
-          return !product.is_available;
-        case 'low_stock':
-          return product.stock_quantity > 0 && product.stock_quantity <= 10;
-        case 'out_of_stock':
-          return product.stock_quantity === 0;
-        case 'prebookable':
-          return product.is_prebookable || Boolean(product.active_crop_growth_id);
-        case 'organic':
-          return product.is_organic;
-        case 'all':
-        default:
-          return true;
-      }
-    });
-  }, [products, filterStatus]);
+  const kpis = useMemo(
+    () => computeInventoryKpis(fetchState.products, fetchState.totalCount),
+    [fetchState.products, fetchState.totalCount]
+  );
 
-  // KPI calculations
-  const kpiStats = useMemo(() => {
-    const total = totalCount || products.length;
-    const active = products.filter((p) => p.is_available).length;
-    const lowStock = products.filter((p) => p.stock_quantity <= 10).length;
-    const prebookable = products.filter((p) => p.is_prebookable || p.active_crop_growth_id).length;
+  const statusCounts = useMemo(
+    () => countInventoryByStatus(fetchState.products, fetchState.totalCount),
+    [fetchState.products, fetchState.totalCount]
+  );
 
-    return { total, active, lowStock, prebookable };
-  }, [totalCount, products]);
+  const filteredProducts = useMemo(
+    () => filterInventoryProducts(fetchState.products, filterStatus),
+    [fetchState.products, filterStatus]
+  );
 
-  // Toggle availability handler
+  const paginationMeta = useMemo(
+    () =>
+      derivePaginationMeta({
+        count: fetchState.totalCount,
+        resultsLength: fetchState.products.length,
+        currentPage,
+        hasNext: fetchState.hasNext,
+        hasPrevious: fetchState.hasPrevious,
+      }),
+    [
+      fetchState.totalCount,
+      fetchState.products.length,
+      currentPage,
+      fetchState.hasNext,
+      fetchState.hasPrevious,
+    ]
+  );
+
+  const hasActiveFilters = Boolean(
+    searchQuery || selectedCategory || filterStatus !== 'all' || sortOrder !== '-created_at'
+  );
+
+  const handleSearchChange = (value: string) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value) {
+          next.set('search', value);
+        } else {
+          next.delete('search');
+        }
+        return next;
+      },
+      { replace: true }
+    );
+    setCurrentPage(1);
+  };
+
+  const handleClearFilters = () => {
+    setSelectedCategory('');
+    setSortOrder('-created_at');
+    setFilterStatus('all');
+    handleSearchChange('');
+  };
+
   const handleToggleAvailability = async (product: Product) => {
-    setTogglingId(product.slug);
-    const newStatus = !product.is_available;
+    setUpdatingId(product.id);
     try {
       const updated = await productService.updateProduct(product.slug, {
-        is_available: newStatus,
+        is_available: !product.is_available,
       });
-      setProducts((prev) =>
-        prev.map((p) => (p.slug === product.slug ? { ...p, is_available: updated.is_available } : p))
-      );
+      setFetchState((prev) => ({
+        ...prev,
+        products: prev.products.map((item) => (item.id === updated.id ? updated : item)),
+      }));
       toast.success(
         updated.is_available
-          ? `"${product.name}" is now live in the marketplace`
-          : `"${product.name}" marked as hidden from marketplace`
+          ? `"${updated.name}" is now live in marketplace`
+          : `"${updated.name}" hidden from marketplace`
       );
-    } catch {
-      toast.error('Failed to update product availability');
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, 'Failed to update product availability.'));
     } finally {
-      setTogglingId(null);
+      setUpdatingId(null);
     }
   };
 
-  // Quick edit success handler
-  const handleQuickEditSuccess = (updatedProduct: Product) => {
-    setProducts((prev) =>
-      prev.map((p) => (p.slug === updatedProduct.slug ? { ...p, ...updatedProduct } : p))
-    );
+  const handleProductUpdated = (updated: Product) => {
+    setFetchState((prev) => ({
+      ...prev,
+      products: prev.products.map((item) => (item.id === updated.id ? updated : item)),
+    }));
   };
 
-  // Delete product handler via ConfirmDialog
   const handleConfirmDelete = async () => {
-    if (!productToDelete) return;
+    if (!deletingProduct) return;
     setIsDeleting(true);
     try {
-      await productService.deleteProduct(productToDelete.slug);
-      setProducts((prev) => prev.filter((p) => p.slug !== productToDelete.slug));
-      setTotalCount((c) => Math.max(0, c - 1));
-      toast.success(`"${productToDelete.name}" successfully deleted`);
-      setProductToDelete(null);
-    } catch {
-      toast.error('Failed to delete produce listing');
+      await productService.deleteProduct(deletingProduct.slug);
+      setFetchState((prev) => ({
+        ...prev,
+        products: prev.products.filter((item) => item.id !== deletingProduct.id),
+        totalCount: Math.max(0, prev.totalCount - 1),
+      }));
+      toast.success(`"${deletingProduct.name}" removed from inventory`);
+      setDeletingProduct(null);
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, 'Failed to delete produce listing.'));
     } finally {
       setIsDeleting(false);
     }
   };
 
-  // Open Stage Update modal from crop slice
   const handleOpenStageUpdate = (cropGrowthId: number) => {
     dispatch(openStageUpdateModal(cropGrowthId));
   };
 
-  const prefersReducedMotion = useReducedMotion();
+  if (authLoading || (!farmerId && !isAuthenticated)) {
+    return (
+      <Section spacing="md">
+        <Container>
+          <div className="space-y-[var(--space-4)]">
+            <Skeleton className="h-12 w-72" />
+            <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-3)]">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={index} className="h-24 w-full" />
+              ))}
+            </div>
+            <Skeleton className="h-80 w-full" />
+          </div>
+        </Container>
+      </Section>
+    );
+  }
 
-  const kpiCards = [
-    {
-      key: 'all' as FilterStatus,
-      label: 'Total Produce',
-      value: kpiStats.total,
-      sublabel: 'items cataloged',
-      icon: 'layers' as const,
-      activeClass: 'bg-primary-container/35 border-primary',
-      iconBoxClass: 'bg-surface-container border border-outline-variant text-on-surface',
-      sublabelClass: 'text-on-surface-variant',
-      hasDot: false,
-    },
-    {
-      key: 'active' as FilterStatus,
-      label: 'Live in Market',
-      value: kpiStats.active,
-      sublabel: 'active listings',
-      icon: 'check_circle' as const,
-      activeClass: 'bg-success-container/35 border-success',
-      iconBoxClass: 'bg-success-container text-success',
-      sublabelClass: 'text-success flex items-center gap-1.5',
-      hasDot: true,
-    },
-    {
-      key: 'low_stock' as FilterStatus,
-      label: 'Stock Warnings',
-      value: kpiStats.lowStock,
-      sublabel: 'need replenishment',
-      icon: 'warning' as const,
-      activeClass: 'bg-warning-container/40 border-warning',
-      iconBoxClass: 'bg-warning-container text-warning',
-      sublabelClass: 'text-warning',
-      hasDot: false,
-    },
-    {
-      key: 'prebookable' as FilterStatus,
-      label: 'Crop Linked',
-      value: kpiStats.prebookable,
-      sublabel: 'pre-orders open',
-      icon: 'auto_awesome' as const,
-      activeClass: 'bg-primary-container/35 border-primary',
-      iconBoxClass: 'bg-primary-container text-on-primary-container',
-      sublabelClass: 'text-primary',
-      hasDot: false,
-    },
+  if (user?.user_type !== 'farmer') {
+    return null;
+  }
+
+  const categoryOptions = [
+    { label: 'All Categories', value: '' },
+    ...categories.map((cat) => ({ label: cat.name, value: cat.slug })),
   ];
 
-  const statusChips: { key: FilterStatus; label: string; activeClass: string; showWarn?: boolean }[] = [
-    {
-      key: 'all',
-      label: 'All Items',
-      activeClass: 'bg-secondary-container text-on-secondary-container border-transparent',
-    },
-    {
-      key: 'active',
-      label: 'Active & Live',
-      activeClass: 'bg-secondary-container text-on-secondary-container border-transparent',
-    },
-    {
-      key: 'low_stock',
-      label: 'Low Stock',
-      activeClass: 'bg-warning-container text-warning border-warning/40',
-      showWarn: true,
-    },
-    {
-      key: 'out_of_stock',
-      label: 'Out of Stock',
-      activeClass: 'bg-error-container text-error border-error/40',
-    },
-    {
-      key: 'prebookable',
-      label: 'Pre-Booking Open',
-      activeClass: 'bg-secondary-container text-on-secondary-container border-transparent',
-    },
-    {
-      key: 'organic',
-      label: 'Certified Organic',
-      activeClass: 'bg-secondary-container text-on-secondary-container border-transparent',
-    },
-    {
-      key: 'inactive',
-      label: 'Hidden / Inactive',
-      activeClass: 'bg-surface-variant text-on-surface border-outline',
-    },
-  ];
+  const tablePagination: PaginationConfig | undefined =
+    paginationMeta.totalPages > 1
+      ? {
+          currentPage: paginationMeta.currentPage,
+          totalPages: paginationMeta.totalPages,
+          totalCount: paginationMeta.totalCount,
+          pageSize: paginationMeta.pageSize,
+          onPageChange: setCurrentPage,
+        }
+      : undefined;
+
+  const emptyStateConfig = {
+    title: hasActiveFilters ? 'No matching produce listings' : 'No produce listings yet',
+    description: hasActiveFilters
+      ? 'Try clearing your search, category, or status filter to view more items.'
+      : 'Add your first harvest or produce item to start selling directly to buyers.',
+    action: hasActiveFilters ? (
+      <Button type="button" variant="outline" onClick={handleClearFilters}>
+        Reset Filters
+      </Button>
+    ) : (
+      <Button
+        type="button"
+        variant="primary"
+        onClick={() => navigate('/dashboard/products/new')}
+        leftIcon={<Icon name="add" size="sm" />}
+      >
+        Add First Product
+      </Button>
+    ),
+  };
 
   return (
-    <div className="w-full space-y-8 pb-12">
-      {/* ── 1. Standardized Header with PageHeader ── */}
-      <PageHeader
-        title="Produce Inventory"
-        badge={<Badge variant="brand">Farmer Operations</Badge>}
-        description="Monitor harvest supply, track warehouse stock levels, adjust live market prices, and link crops to forward pre-bookings."
-        actions={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              to="/farmer/crops"
-              aria-label="Crop Cycles"
-              className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-3 min-[600px]:px-4 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 [font:var(--type-label-large)] transition-colors state focus-ring touch-target"
-            >
-              <Icon name="eco" size="sm" aria-hidden="true" />
-              <span className="hidden min-[600px]:inline">Crop Cycles</span>
-            </Link>
-            <Link
-              to="/dashboard/analytics"
-              aria-label="Sales Analytics"
-              className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-3 min-[600px]:px-4 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 [font:var(--type-label-large)] transition-colors state focus-ring touch-target"
-            >
-              <Icon name="trending_up" size="sm" aria-hidden="true" />
-              <span className="hidden min-[600px]:inline">Sales Analytics</span>
-            </Link>
-            <Link
-              to="/dashboard/products/new"
-              className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] bg-primary text-on-primary hover:bg-primary/90 [font:var(--type-label-large)] transition-colors state focus-ring touch-target"
-            >
-              <Icon name="add_circle" size="sm" aria-hidden="true" />
-              <span>Add Produce</span>
-            </Link>
-          </div>
-        }
-      />
+    <Section spacing="sm">
+      <Container className="space-y-[var(--space-6)]">
+        {/* Header */}
+        <PageHeader
+          title="Produce Inventory"
+          description="Monitor live stock levels, adjust pricing, and link active crop growth timelines."
+          actions={
+            <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+              <Link
+                to="/farmer/crops"
+                className="inline-flex h-[var(--size-button-h)] items-center justify-center gap-2 rounded-[var(--radius-button)] border border-outline-variant bg-surface px-[var(--space-4)] type-label text-on-surface hover:bg-surface-container transition-standard"
+              >
+                <Icon name="eco" size="sm" className="text-primary" />
+                <span>Crop Updates</span>
+              </Link>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => navigate('/dashboard/products/new')}
+                leftIcon={<Icon name="add" size="sm" />}
+              >
+                Add Produce
+              </Button>
+            </div>
+          }
+        />
 
-      {/* ── 2. Tactile KPI Inventory Metric Cards ── */}
-      <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-4">
-        {kpiCards.map((card) => {
-          const isSelected = filterStatus === card.key;
-          return (
-            <button
-              key={card.key}
-              type="button"
-              onClick={() => setFilterStatus(card.key)}
-              aria-pressed={isSelected}
-              className={`w-full text-left p-4 rounded-[var(--radius-card)] border transition-colors state focus-ring cursor-pointer ${
-                isSelected
-                  ? card.activeClass
-                  : 'bg-surface border-outline-variant hover:border-outline'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[length:var(--type-label-small)] font-medium text-on-surface-variant uppercase tracking-wider">
-                  {card.label}
-                </span>
-                <div
-                  className={`h-8 w-8 rounded-[var(--radius-md)] flex items-center justify-center shrink-0 ${card.iconBoxClass}`}
-                >
-                  <Icon name={card.icon} size="sm" aria-hidden="true" />
-                </div>
-              </div>
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="text-[length:var(--type-headline-medium)] font-bold tabular-nums text-on-surface leading-none">
-                  {card.value}
-                </span>
-                <span className={`[font:var(--type-body-small)] font-medium ${card.sublabelClass}`}>
-                  {card.hasDot && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />
-                  )}
-                  {card.sublabel}
-                </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ── 3. Search, Filter Bar & View Switcher ── */}
-      <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-4 space-y-4">
-        {/* Top Controls Row */}
-        <div className="flex flex-col min-[840px]:flex-row gap-3 items-stretch min-[840px]:items-center justify-between">
-          {/* Search Box */}
-          <div className="relative flex-1 min-[840px]:max-w-md flex items-center h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface-container border border-outline-variant focus-within:border-primary px-3.5 gap-2 transition-colors">
-            <Icon name="search" size="sm" className="text-on-surface-variant shrink-0" aria-hidden="true" />
-            <input
-              type="text"
-              placeholder="Search produce name, slug, or variety…"
-              aria-label="Search produce listings"
-              value={search}
-              onChange={(e) => {
-                setLoading(true);
-                setSearch(e.target.value);
-              }}
-              className="w-full min-w-0 bg-transparent [font:var(--type-body-medium)] text-on-surface placeholder:text-on-surface-variant focus:outline-none"
-            />
-            {search && (
-              <IconButton
-                icon="close"
-                label="Clear search"
-                onClick={() => setSearch('')}
-              />
+        {/* KPI Cards */}
+        <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-3)]">
+          <button
+            type="button"
+            onClick={() => {
+              setFilterStatus('all');
+              setCurrentPage(1);
+            }}
+            className={cn(
+              'text-left rounded-[var(--radius-card)] border p-[var(--space-4)] transition-standard bg-surface-container-lowest',
+              filterStatus === 'all'
+                ? 'border-primary ring-2 ring-primary/20'
+                : 'border-outline-variant hover:border-outline'
             )}
-          </div>
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="type-overline text-on-surface-variant">Total Listings</span>
+              <Icon name="inventory_2" size="sm" className="text-primary" />
+            </div>
+            <p className="mt-2 type-kpi text-on-surface tabular-nums">{kpis.total}</p>
+            <p className="mt-1 type-caption text-on-surface-variant tabular-nums">
+              {kpis.organic} organic on page
+            </p>
+          </button>
 
-          {/* Right Selectors: Category, Sort, and View Toggle */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Category Filter */}
-            <div className="flex items-center gap-1.5 h-[var(--size-control-h)] bg-surface-container border border-outline-variant focus-within:border-primary px-3 rounded-[var(--radius-chip)] transition-colors">
-              <Icon name="filter_list" size="sm" className="text-on-surface-variant shrink-0" aria-hidden="true" />
-              <select
-                aria-label="Filter by category"
+          <button
+            type="button"
+            onClick={() => {
+              setFilterStatus('active');
+              setCurrentPage(1);
+            }}
+            className={cn(
+              'text-left rounded-[var(--radius-card)] border p-[var(--space-4)] transition-standard bg-surface-container-lowest',
+              filterStatus === 'active'
+                ? 'border-primary ring-2 ring-primary/20'
+                : 'border-outline-variant hover:border-outline'
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="type-overline text-on-surface-variant">Active & In Stock</span>
+              <Icon name="check_circle" size="sm" className="text-success" />
+            </div>
+            <p className="mt-2 type-kpi text-on-surface tabular-nums">{kpis.active}</p>
+            <p className="mt-1 type-caption text-on-surface-variant tabular-nums">
+              {kpis.prebookable} pre-bookable
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFilterStatus('low_stock');
+              setCurrentPage(1);
+            }}
+            className={cn(
+              'text-left rounded-[var(--radius-card)] border p-[var(--space-4)] transition-standard bg-surface-container-lowest',
+              filterStatus === 'low_stock'
+                ? 'border-warning ring-2 ring-warning/25'
+                : 'border-outline-variant hover:border-outline'
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="type-overline text-on-surface-variant">Low Stock</span>
+              <Icon
+                name="warning"
+                size="sm"
+                className={kpis.lowStock > 0 ? 'text-warning' : 'text-on-surface-variant'}
+              />
+            </div>
+            <p
+              className={cn(
+                'mt-2 type-kpi tabular-nums',
+                kpis.lowStock > 0 ? 'text-warning' : 'text-on-surface'
+              )}
+            >
+              {kpis.lowStock}
+            </p>
+            <p className="mt-1 type-caption text-on-surface-variant">10 or fewer units left</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFilterStatus('out_of_stock');
+              setCurrentPage(1);
+            }}
+            className={cn(
+              'text-left rounded-[var(--radius-card)] border p-[var(--space-4)] transition-standard bg-surface-container-lowest',
+              filterStatus === 'out_of_stock'
+                ? 'border-error ring-2 ring-error/25'
+                : 'border-outline-variant hover:border-outline'
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="type-overline text-on-surface-variant">Out of Stock</span>
+              <Icon
+                name="error"
+                size="sm"
+                className={kpis.outOfStock > 0 ? 'text-error' : 'text-on-surface-variant'}
+              />
+            </div>
+            <p
+              className={cn(
+                'mt-2 type-kpi tabular-nums',
+                kpis.outOfStock > 0 ? 'text-error' : 'text-on-surface'
+              )}
+            >
+              {kpis.outOfStock}
+            </p>
+            <p className="mt-1 type-caption text-on-surface-variant tabular-nums">
+              Page stock value: {formatCurrencyINR(kpis.inventoryValue)}
+            </p>
+          </button>
+        </div>
+
+        {/* Search, Filter & View Toolbar */}
+        <Card variant="outline" className="p-[var(--space-4)] space-y-[var(--space-4)] bg-surface-container-lowest">
+          <div className="grid grid-cols-1 gap-[var(--space-3)] min-[840px]:grid-cols-12 items-end">
+            <div className="min-[840px]:col-span-5">
+              <Input
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder="Search produce by name or description..."
+                aria-label="Search produce inventory"
+                leftElement={<Icon name="search" size="sm" />}
+                rightElement={
+                  searchQuery ? (
+                    <IconButton
+                      icon="close"
+                      label="Clear search query"
+                      variant="standard"
+                      onClick={() => handleSearchChange('')}
+                    />
+                  ) : undefined
+                }
+              />
+            </div>
+
+            <div className="min-[840px]:col-span-3">
+              <Select
+                aria-label="Filter by produce category"
                 value={selectedCategory}
                 onChange={(e) => {
-                  setLoading(true);
                   setSelectedCategory(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="bg-transparent text-on-surface [font:var(--type-label-medium)] focus:outline-none cursor-pointer"
-              >
-                <option value="all">All Categories</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.slug}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
+                options={categoryOptions}
+              />
             </div>
 
-            {/* Sort Selector */}
-            <div className="flex items-center gap-1.5 h-[var(--size-control-h)] bg-surface-container border border-outline-variant focus-within:border-primary px-3 rounded-[var(--radius-chip)] transition-colors">
-              <Icon name="swap_vert" size="sm" className="text-on-surface-variant shrink-0" aria-hidden="true" />
-              <select
-                aria-label="Sort produce listings"
-                value={sortOrdering}
+            <div className="min-[840px]:col-span-2">
+              <Select
+                aria-label="Sort inventory"
+                value={sortOrder}
                 onChange={(e) => {
-                  setLoading(true);
-                  setSortOrdering(e.target.value as SortOption);
+                  setSortOrder(e.target.value as InventorySortOption);
                   setCurrentPage(1);
                 }}
-                className="bg-transparent text-on-surface [font:var(--type-label-medium)] focus:outline-none cursor-pointer"
-              >
-                <option value="-created_at">Newest First</option>
-                <option value="price">Price: Low to High</option>
-                <option value="-price">Price: High to Low</option>
-                <option value="-views">Most Popular</option>
-              </select>
-            </div>
-
-            {/* View Mode Toggle */}
-            <div className="inline-flex items-center bg-surface-container border border-outline-variant p-0.5 rounded-[var(--radius-chip)] shrink-0">
-              <button
-                type="button"
-                onClick={() => setView('table')}
-                aria-pressed={view === 'table'}
-                className={`h-8 px-2.5 inline-flex items-center justify-center rounded-[var(--radius-sm)] transition-colors state focus-ring touch-target cursor-pointer ${
-                  view === 'table'
-                    ? 'bg-secondary-container text-on-secondary-container'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-                title="Table View"
-                aria-label="Table View"
-              >
-                <Icon name="view_list" size="sm" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setView('grid')}
-                aria-pressed={view === 'grid'}
-                className={`h-8 px-2.5 inline-flex items-center justify-center rounded-[var(--radius-sm)] transition-colors state focus-ring touch-target cursor-pointer ${
-                  view === 'grid'
-                    ? 'bg-secondary-container text-on-secondary-container'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-                title="Grid View"
-                aria-label="Grid View"
-              >
-                <Icon name="grid_view" size="sm" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Filter Pills Row */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-2 custom-scrollbar border-t border-outline-variant">
-          <span className="text-[length:var(--type-label-small)] font-medium text-on-surface-variant shrink-0 uppercase tracking-wider mr-1">
-            Status:
-          </span>
-
-          {statusChips.map((chip) => {
-            const isSelected = filterStatus === chip.key;
-            return (
-              <button
-                key={chip.key}
-                type="button"
-                onClick={() => setFilterStatus(chip.key)}
-                aria-pressed={isSelected}
-                className={`min-h-[var(--size-chip-h)] px-3 rounded-[var(--radius-chip)] border [font:var(--type-label-medium)] inline-flex items-center gap-1.5 shrink-0 transition-colors state focus-ring touch-target cursor-pointer ${
-                  isSelected
-                    ? chip.activeClass
-                    : 'bg-surface-container border-outline-variant text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                {chip.showWarn && <Icon name="warning" size="sm" aria-hidden="true" />}
-                <span>{chip.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── 4. Main Listing Content: Loading, Empty, Table or Grid ── */}
-      {loading ? (
-        view === 'table' ? (
-          <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-6 space-y-4">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-14 w-full rounded-[var(--radius-md)]" />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 min-[1200px]:grid-cols-4 gap-5">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div
-                key={i}
-                className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 space-y-3"
-              >
-                <Skeleton className="aspect-[4/3] w-full rounded-[var(--radius-md)]" />
-                <Skeleton className="h-4 w-1/3" />
-                <Skeleton className="h-5 w-3/4" />
-                <Skeleton className="h-8 w-full" />
-              </div>
-            ))}
-          </div>
-        )
-      ) : displayedProducts.length === 0 ? (
-        <EmptyState
-          icon={<Icon name="inventory_2" size="md" className="h-8 w-8 text-on-surface-variant" />}
-          title={search || filterStatus !== 'all' ? 'No produce matches criteria' : 'No produce listings yet'}
-          description={
-            search || filterStatus !== 'all'
-              ? 'Try adjusting your search terms or clearing status filters.'
-              : 'Start listing your fresh farm harvests to connect with direct buyers.'
-          }
-          action={
-            search || filterStatus !== 'all'
-              ? {
-                  label: 'Clear All Filters',
-                  onClick: () => {
-                    setSearch('');
-                    setFilterStatus('all');
-                    setSelectedCategory('all');
-                  },
-                }
-              : {
-                  label: 'Add Your First Produce',
-                  onClick: () => navigate('/dashboard/products/new'),
-                  variant: 'filled',
-                }
-          }
-        />
-      ) : view === 'table' ? (
-        <ProductTable
-          products={displayedProducts}
-          onEdit={(prod) => setEditingProduct(prod)}
-          onDelete={(prod) => setProductToDelete(prod)}
-          onToggleAvailability={handleToggleAvailability}
-          onOpenStageUpdate={handleOpenStageUpdate}
-          deletingId={productToDelete?.slug || null}
-          togglingId={togglingId}
-        />
-      ) : (
-        <motion.div
-          layout={!prefersReducedMotion}
-          className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 min-[1200px]:grid-cols-4 gap-5"
-        >
-          <AnimatePresence>
-            {displayedProducts.map((product) => (
-              <ProductInventoryCard
-                key={product.id}
-                product={product}
-                onEdit={(prod) => setEditingProduct(prod)}
-                onDelete={(prod) => setProductToDelete(prod)}
-                onToggleAvailability={handleToggleAvailability}
-                onOpenStageUpdate={handleOpenStageUpdate}
-                isToggling={togglingId === product.slug}
+                options={PRODUCT_SORT_OPTIONS.map((opt) => ({
+                  label: opt.label,
+                  value: opt.value,
+                }))}
               />
-            ))}
-          </AnimatePresence>
-        </motion.div>
-      )}
+            </div>
 
-      {/* ── 5. Standardized Pagination Controls ── */}
-      {!loading && totalPages > 1 && (
-        <div className="flex flex-col min-[600px]:flex-row items-center justify-between gap-4 border-t border-outline-variant pt-6">
-          <p className="[font:var(--type-body-small)] text-on-surface-variant tabular-nums">
-            Showing <strong className="font-medium text-on-surface">{(currentPage - 1) * 10 + 1}</strong> to{' '}
-            <strong className="font-medium text-on-surface">
-              {Math.min(currentPage * 10, totalCount)}
-            </strong>{' '}
-            of <strong className="font-medium text-on-surface">{totalCount}</strong> produce items
-          </p>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={currentPage === 1}
-              onClick={() => {
-                setLoading(true);
-                setCurrentPage((p) => Math.max(1, p - 1));
-              }}
-            >
-              Previous
-            </Button>
-
-            <span className="[font:var(--type-label-medium)] px-3 py-1.5 rounded-[var(--radius-chip)] bg-surface border border-outline-variant text-on-surface tabular-nums">
-              {currentPage} / {totalPages}
-            </span>
-
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={currentPage === totalPages}
-              onClick={() => {
-                setLoading(true);
-                setCurrentPage((p) => Math.min(totalPages, p + 1));
-              }}
-            >
-              Next
-            </Button>
+            <div className="min-[840px]:col-span-2 flex justify-end">
+              <div
+                role="group"
+                aria-label="Inventory view layout"
+                className="inline-flex h-[var(--size-field-h)] items-center rounded-[var(--radius-input)] border border-outline-variant bg-surface-container-low p-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  aria-pressed={viewMode === 'table'}
+                  className={cn(
+                    'inline-flex h-full items-center gap-1.5 rounded-[var(--radius-sm)] px-3 type-label-small transition-standard',
+                    viewMode === 'table'
+                      ? 'bg-surface-container-lowest text-primary shadow-[var(--shadow-sm)]'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  )}
+                >
+                  <Icon name="view_list" size="sm" />
+                  <span>Table</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  aria-pressed={viewMode === 'grid'}
+                  className={cn(
+                    'inline-flex h-full items-center gap-1.5 rounded-[var(--radius-sm)] px-3 type-label-small transition-standard',
+                    viewMode === 'grid'
+                      ? 'bg-surface-container-lowest text-primary shadow-[var(--shadow-sm)]'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  )}
+                >
+                  <Icon name="grid_view" size="sm" />
+                  <span>Cards</span>
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
 
-      {/* ── 6. Modals & Overlays ── */}
-      {/* Quick Adjust Pricing & Inventory Modal */}
+          {/* Status Filter Chips */}
+          <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] border-t border-outline-variant pt-[var(--space-3)]">
+            <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+              {FILTER_CHIPS.map((chip) => {
+                const count = statusCounts[chip.value];
+                return (
+                  <Chip
+                    key={chip.value}
+                    selected={filterStatus === chip.value}
+                    onClick={() => setFilterStatus(chip.value)}
+                  >
+                    <span>{chip.label}</span>
+                    <span className="ml-1 opacity-75 tabular-nums">({count})</span>
+                  </Chip>
+                );
+              })}
+            </div>
+
+            {hasActiveFilters && (
+              <Button type="button" variant="ghost" size="sm" onClick={handleClearFilters}>
+                Clear all
+              </Button>
+            )}
+          </div>
+        </Card>
+
+        {/* Main Content: Error / Table / Grid */}
+        {!isLoading && fetchState.error ? (
+          <ErrorState
+            title="Could not load produce listings"
+            description={fetchState.error}
+            onRetry={() => setReloadTick((tick) => tick + 1)}
+            retrying={isLoading}
+          />
+        ) : viewMode === 'table' ? (
+          <ProductTable
+            products={filteredProducts}
+            isLoading={isLoading}
+            updatingId={updatingId}
+            onEdit={setQuickEditProduct}
+            onDelete={setDeletingProduct}
+            onToggleAvailability={handleToggleAvailability}
+            onOpenStageUpdate={handleOpenStageUpdate}
+            pagination={tablePagination}
+            emptyState={emptyStateConfig}
+          />
+        ) : isLoading ? (
+          <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <Skeleton key={index} className="h-96 w-full" />
+            ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <Card variant="outline" className="p-[var(--space-6)] bg-surface-container-lowest">
+            <EmptyState
+              icon={<Icon name="inventory_2" size="xl" />}
+              title={emptyStateConfig.title}
+              description={emptyStateConfig.description}
+              action={emptyStateConfig.action}
+            />
+          </Card>
+        ) : (
+          <div className="space-y-[var(--space-5)]">
+            <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2 lg:grid-cols-3">
+              {filteredProducts.map((product) => (
+                <ProductInventoryCard
+                  key={product.id}
+                  product={product}
+                  onEdit={setQuickEditProduct}
+                  onDelete={setDeletingProduct}
+                  onToggleAvailability={handleToggleAvailability}
+                  onOpenStageUpdate={handleOpenStageUpdate}
+                  isUpdating={updatingId === product.id}
+                />
+              ))}
+            </div>
+
+            {paginationMeta.totalPages > 1 && (
+              <div className="flex flex-col min-[600px]:flex-row items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container px-[var(--space-4)] py-[var(--space-3)] type-body text-on-surface-variant">
+                <span>
+                  Showing{' '}
+                  <strong className="font-medium text-on-surface tabular-nums">
+                    {paginationMeta.rangeStart}
+                  </strong>{' '}
+                  to{' '}
+                  <strong className="font-medium text-on-surface tabular-nums">
+                    {paginationMeta.rangeEnd}
+                  </strong>{' '}
+                  of{' '}
+                  <strong className="font-medium text-on-surface tabular-nums">
+                    {paginationMeta.totalCount}
+                  </strong>{' '}
+                  results
+                </span>
+
+                <div className="flex items-center gap-[var(--space-2)]">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={paginationMeta.currentPage <= 1 || isLoading}
+                    onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                    leftIcon={<Icon name="chevron_left" size="sm" />}
+                  >
+                    Previous
+                  </Button>
+                  <span className="px-[var(--space-2)] type-label text-on-surface tabular-nums">
+                    {paginationMeta.currentPage} / {paginationMeta.totalPages}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={paginationMeta.currentPage >= paginationMeta.totalPages || isLoading}
+                    onClick={() =>
+                      setCurrentPage((page) => Math.min(paginationMeta.totalPages, page + 1))
+                    }
+                    rightIcon={<Icon name="chevron_right" size="sm" />}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Container>
+
       <QuickEditProductModal
-        product={editingProduct}
-        isOpen={Boolean(editingProduct)}
-        onClose={() => setEditingProduct(null)}
-        onSuccess={handleQuickEditSuccess}
+        product={quickEditProduct}
+        isOpen={Boolean(quickEditProduct)}
+        onClose={() => setQuickEditProduct(null)}
+        onUpdated={handleProductUpdated}
       />
 
-      {/* Delete Safeguard ConfirmDialog */}
       <ConfirmDialog
-        isOpen={Boolean(productToDelete)}
-        onClose={() => setProductToDelete(null)}
+        isOpen={Boolean(deletingProduct)}
+        onClose={() => setDeletingProduct(null)}
         onConfirm={handleConfirmDelete}
         title="Delete Produce Listing"
-        description={`Are you sure you want to permanently delete "${productToDelete?.name}"? Any active marketplace inquiries or pre-booking reservations might be removed. This action cannot be undone.`}
-        confirmLabel="Delete Produce"
-        cancelLabel="Keep Listing"
+        description={
+          deletingProduct
+            ? `Are you sure you want to permanently remove "${deletingProduct.name}" from your catalog?`
+            : ''
+        }
+        confirmLabel="Delete Product"
         variant="danger"
         isLoading={isDeleting}
       />
 
-      {/* Crop Lifecycle Stage Update Modal */}
       <StageUpdateModal />
-    </div>
+    </Section>
   );
 };
 

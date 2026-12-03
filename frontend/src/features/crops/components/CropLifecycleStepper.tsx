@@ -98,12 +98,12 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
 
     return (
       <div className={cn('space-y-1.5', className)}>
-        <div className="flex items-center justify-between gap-2 [font:var(--type-caption)]">
+        <div className="flex items-center justify-between gap-2 type-caption">
           <div className="flex items-center gap-1.5 font-medium text-on-surface min-w-0">
             <Icon name={activeStage.iconName} size="sm" className="text-primary shrink-0" />
             <span className="truncate">{activeStage.label}</span>
           </div>
-          <span className="[font:var(--type-caption)] font-medium text-on-surface-variant tabular-nums shrink-0">
+          <span className="type-caption font-medium text-on-surface-variant tabular-nums shrink-0">
             {pct}%
           </span>
         </div>
@@ -165,7 +165,7 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
 
                 <div
                   className={cn(
-                    'relative z-10 w-7 h-7 rounded-[var(--radius-full)] flex items-center justify-center transition-colors border-2 [font:var(--type-caption)]',
+                    'relative z-10 w-7 h-7 rounded-[var(--radius-full)] flex items-center justify-center transition-colors border-2 type-caption',
                     isDone
                       ? 'bg-primary border-primary text-on-primary'
                       : isCurrent
@@ -183,7 +183,7 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
 
                 <span
                   className={cn(
-                    '[font:var(--type-caption)] font-medium mt-1.5 transition-colors text-center leading-tight px-0.5',
+                    'type-caption font-medium mt-1.5 transition-colors text-center leading-tight px-0.5',
                     isCurrent
                       ? 'text-primary'
                       : isDone

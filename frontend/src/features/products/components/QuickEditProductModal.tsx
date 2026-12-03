@@ -1,270 +1,257 @@
 import React, { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
+import type { Product } from '@/types';
+import { productService } from '../services/productService';
 import {
-  Modal,
-  ModalHeader,
-  ModalTitle,
-  ModalDescription,
-  ModalContent,
-  ModalFooter,
+  Alert,
+  Badge,
   Button,
+  Icon,
   Input,
+  Modal,
   Select,
   Switch,
-  Badge,
-  Icon,
 } from '@/components/ui';
-import { productService } from '../services/productService';
-import type { Product } from '@/types';
-import { toast } from 'sonner';
+import { extractApiErrorMessage, formatCurrencyINR, resolveMediaUrl } from '@/lib/utils';
+import {
+  PRODUCT_UNIT_OPTIONS,
+  getQuickEditFormValues,
+  productQuickEditSchema,
+  type ProductQuickEditFormValues,
+} from '../schemas/productSchemas';
+import { getPrimaryProductImage } from '../utils/inventoryHelpers';
+import { ProductStatusBadge } from './ProductStatusBadge';
 
-interface QuickEditProductModalProps {
+export interface QuickEditProductModalProps {
   product: Product | null;
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (updatedProduct: Product) => void;
+  onUpdated: (updated: Product) => void;
 }
-
-type UnitType = 'kg' | 'g' | 'l' | 'unit' | 'dozen';
-
-const UNIT_OPTIONS = [
-  { value: 'kg', label: 'Kilogram (kg)' },
-  { value: 'g', label: 'Gram (g)' },
-  { value: 'l', label: 'Liter (L)' },
-  { value: 'unit', label: 'Single Unit' },
-  { value: 'dozen', label: 'Dozen (12 pcs)' },
-];
-
-interface QuickEditFormProps {
-  product: Product;
-  onClose: () => void;
-  onSuccess: (updatedProduct: Product) => void;
-}
-
-const QuickEditForm: React.FC<QuickEditFormProps> = ({ product, onClose, onSuccess }) => {
-  const [price, setPrice] = useState(product.price ? String(parseFloat(product.price)) : '');
-  const [unit, setUnit] = useState<UnitType>(product.unit || 'kg');
-  const [stockQuantity, setStockQuantity] = useState(String(product.stock_quantity ?? 0));
-  const [minOrder, setMinOrder] = useState(String(product.minimum_order ?? 1));
-  const [isAvailable, setIsAvailable] = useState(Boolean(product.is_available));
-  const [isOrganic, setIsOrganic] = useState(Boolean(product.is_organic));
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const primaryImage =
-    product.images?.find((img) => img.is_primary)?.image ?? product.images?.[0]?.image;
-
-  const validate = () => {
-    const errs: Record<string, string> = {};
-    const parsedPrice = parseFloat(price);
-    const parsedStock = parseInt(stockQuantity, 10);
-    const parsedMinOrder = parseInt(minOrder, 10);
-
-    if (isNaN(parsedPrice) || parsedPrice <= 0) {
-      errs.price = 'Price must be greater than ₹0';
-    }
-    if (isNaN(parsedStock) || parsedStock < 0) {
-      errs.stock = 'Stock quantity cannot be negative';
-    }
-    if (isNaN(parsedMinOrder) || parsedMinOrder < 1) {
-      errs.minOrder = 'Minimum order must be at least 1';
-    }
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validate()) return;
-
-    setIsSubmitting(true);
-    try {
-      const updated = await productService.updateProduct(product.slug, {
-        price: price,
-        unit: unit,
-        stock_quantity: parseInt(stockQuantity, 10),
-        minimum_order: parseInt(minOrder, 10),
-        is_available: isAvailable,
-        is_organic: isOrganic,
-      });
-
-      toast.success(`Inventory for "${updated.name}" updated successfully`);
-      onSuccess(updated);
-      onClose();
-    } catch {
-      toast.error('Failed to update product. Please check your inputs.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="flex flex-col">
-      <ModalHeader className="pb-4 border-b border-outline-variant">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-[var(--radius-md)] bg-primary-container flex items-center justify-center text-on-primary-container shrink-0">
-            <Icon name="inventory_2" size="md" aria-hidden="true" />
-          </div>
-          <div>
-            <ModalTitle className="[font:var(--type-title-large)] text-on-surface">
-              Quick Adjust Inventory
-            </ModalTitle>
-            <ModalDescription className="[font:var(--type-body-small)] text-on-surface-variant">
-              Update stock levels, unit pricing, and availability in real-time.
-            </ModalDescription>
-          </div>
-        </div>
-      </ModalHeader>
-
-      <ModalContent className="py-4 space-y-4">
-        {/* Product Summary Header Banner */}
-        <div className="flex items-center gap-3 p-3 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
-          <div className="h-12 w-12 rounded-[var(--radius-sm)] bg-surface border border-outline-variant overflow-hidden shrink-0 flex items-center justify-center">
-            {primaryImage ? (
-              <img
-                src={primaryImage}
-                alt={product.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <Icon name="inventory_2" size="md" className="text-on-surface-variant" aria-hidden="true" />
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h4 className="[font:var(--type-title-small)] text-on-surface truncate">{product.name}</h4>
-              {product.is_organic && (
-                <Badge variant="success" size="sm" autoIcon={false}>
-                  Organic
-                </Badge>
-              )}
-            </div>
-            <p className="[font:var(--type-label-small)] text-on-surface-variant uppercase tracking-wider mt-0.5 tabular-nums">
-              {product.category_name || 'Produce'} • {product.views} Views
-            </p>
-          </div>
-        </div>
-
-        {/* Pricing & Unit */}
-        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
-          <Input
-            label="Unit Price (₹) *"
-            type="number"
-            step="0.01"
-            min="0.01"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            placeholder="0.00"
-            icon={<Icon name="currency_rupee" size="sm" />}
-            error={errors.price}
-            required
-          />
-
-          <Select
-            label="Selling Unit *"
-            value={unit}
-            onChange={(e) => setUnit(e.target.value as UnitType)}
-            options={UNIT_OPTIONS}
-          />
-        </div>
-
-        {/* Stock Quantity & Min Order */}
-        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
-          <Input
-            label={`Current Stock (${unit}) *`}
-            type="number"
-            min="0"
-            value={stockQuantity}
-            onChange={(e) => setStockQuantity(e.target.value)}
-            placeholder="0"
-            icon={<Icon name="layers" size="sm" />}
-            error={errors.stock}
-            required
-          />
-
-          <Input
-            label={`Minimum Order Quantity (${unit})`}
-            type="number"
-            min="1"
-            value={minOrder}
-            onChange={(e) => setMinOrder(e.target.value)}
-            placeholder="1"
-            icon={<Icon name="shopping_cart" size="sm" />}
-            error={errors.minOrder}
-          />
-        </div>
-
-        {/* Availability & Organic Switches */}
-        <div className="space-y-3 pt-2 border-t border-outline-variant">
-          <div className="p-3 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
-            <Switch
-              checked={isAvailable}
-              onChange={setIsAvailable}
-              label="Available on Marketplace"
-              description={
-                isAvailable
-                  ? 'Buyers can find and purchase this produce immediately.'
-                  : 'Hidden from public search and marketplace catalog.'
-              }
-            />
-          </div>
-
-          <div className="p-3 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
-            <Switch
-              checked={isOrganic}
-              onChange={setIsOrganic}
-              label={
-                <span className="flex items-center gap-1.5">
-                  <Icon name="verified_user" size="sm" className="text-primary" aria-hidden="true" /> Certified Organic Produce
-                </span>
-              }
-              description="Show organic harvest verification badge on marketplace cards."
-            />
-          </div>
-        </div>
-      </ModalContent>
-
-      <ModalFooter className="pt-3 border-t border-outline-variant flex items-center justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onClose}
-          disabled={isSubmitting}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          variant="filled"
-          size="sm"
-          isLoading={isSubmitting}
-          disabled={isSubmitting}
-        >
-          Save Adjustments
-        </Button>
-      </ModalFooter>
-    </form>
-  );
-};
 
 export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
   product,
   isOpen,
   onClose,
-  onSuccess,
+  onUpdated,
 }) => {
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<ProductQuickEditFormValues>({
+    resolver: zodResolver(productQuickEditSchema),
+    values: getQuickEditFormValues(product),
+  });
+
   if (!product) return null;
 
+  const primaryImage = getPrimaryProductImage(product);
+  const imageUrl = primaryImage ? resolveMediaUrl(primaryImage.image) : null;
+  const showImage = Boolean(imageUrl && failedImageSrc !== imageUrl);
+
+  const handleModalClose = () => {
+    setSubmitError(null);
+    reset(getQuickEditFormValues(product));
+    onClose();
+  };
+
+  const onSubmit = async (values: ProductQuickEditFormValues) => {
+    setSubmitError(null);
+    try {
+      const updated = await productService.updateProduct(product.slug, {
+        price: values.price,
+        unit: values.unit,
+        stock_quantity: Number.parseInt(values.stock_quantity, 10),
+        minimum_order: Number.parseInt(values.minimum_order, 10),
+        is_available: values.is_available,
+        is_organic: values.is_organic,
+      });
+      toast.success(`Updated "${updated.name}"`);
+      onUpdated(updated);
+      onClose();
+    } catch (error) {
+      const message = extractApiErrorMessage(error, 'Failed to update product details.');
+      setSubmitError(message);
+      toast.error(message);
+    }
+  };
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="md">
-      <QuickEditForm
-        key={product.slug}
-        product={product}
-        onClose={onClose}
-        onSuccess={onSuccess}
-      />
+    <Modal
+      isOpen={isOpen}
+      onClose={handleModalClose}
+      size="md"
+      title={
+        <span className="inline-flex items-center gap-2">
+          <Icon name="tune" size="md" className="text-primary" />
+          <span>Quick Edit Listing</span>
+        </span>
+      }
+      description={`Adjust live pricing, stock, and availability for ${product.name}`}
+      showCloseButton
+    >
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-[var(--space-5)]">
+        {/* Product Identity Banner */}
+          <div className="flex items-center gap-[var(--space-3)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container-low p-[var(--space-3)]">
+            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-outline-variant bg-surface-container flex items-center justify-center">
+              {showImage && imageUrl ? (
+                <img
+                  src={imageUrl}
+                  alt={product.name}
+                  className="h-full w-full object-cover"
+                  onError={() => setFailedImageSrc(imageUrl)}
+                />
+              ) : (
+                <Icon name="eco" size="md" className="text-on-surface-variant" />
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="type-title text-on-surface truncate">{product.name}</p>
+                <ProductStatusBadge product={product} size="sm" />
+              </div>
+              <p className="mt-0.5 type-body-small text-on-surface-variant truncate">
+                {product.category_name || 'Uncategorized'}
+                <span aria-hidden="true"> · </span>
+                <span className="tabular-nums">
+                  {formatCurrencyINR(product.price, { maximumFractionDigits: 2 })} / {product.unit}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          {submitError && (
+            <Alert variant="danger" title="Could not save changes">
+              {submitError}
+            </Alert>
+          )}
+
+          {/* Pricing & Unit */}
+          <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
+            <Input
+              label="Price (INR)"
+              type="number"
+              step="0.01"
+              min="0.01"
+              inputMode="decimal"
+              leftElement={<span className="type-label text-on-surface-variant">₹</span>}
+              error={errors.price?.message}
+              disabled={isSubmitting}
+              {...register('price')}
+            />
+
+            <Select
+              label="Measurement Unit"
+              options={PRODUCT_UNIT_OPTIONS.map((opt) => ({
+                label: opt.label,
+                value: opt.value,
+              }))}
+              error={errors.unit?.message}
+              disabled={isSubmitting}
+              {...register('unit')}
+            />
+          </div>
+
+          {/* Inventory Counts */}
+          <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
+            <Input
+              label="Available Stock"
+              type="number"
+              min="0"
+              step="1"
+              inputMode="numeric"
+              helperText={
+                product.reserved_quantity > 0
+                  ? `${product.reserved_quantity} ${product.unit} reserved in pre-bookings`
+                  : 'Whole units ready for sale'
+              }
+              error={errors.stock_quantity?.message}
+              disabled={isSubmitting}
+              {...register('stock_quantity')}
+            />
+
+            <Input
+              label="Minimum Order Quantity"
+              type="number"
+              min="1"
+              step="1"
+              inputMode="numeric"
+              helperText="Lowest quantity per checkout"
+              error={errors.minimum_order?.message}
+              disabled={isSubmitting}
+              {...register('minimum_order')}
+            />
+          </div>
+
+          {/* Toggles */}
+          <div className="space-y-[var(--space-3)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container-low p-[var(--space-4)]">
+            <Controller
+              name="is_available"
+              control={control}
+              render={({ field }) => (
+                <Switch
+                  checked={field.value}
+                  onChange={field.onChange}
+                  disabled={isSubmitting}
+                  label={
+                    <span className="inline-flex items-center gap-2">
+                      <span>Visible on Marketplace</span>
+                  <Badge variant={field.value ? 'success' : 'neutral'} size="sm">
+                        {field.value ? 'Live' : 'Hidden'}
+                      </Badge>
+                    </span>
+                  }
+                  description="Buyers can discover and purchase this item when live."
+                />
+              )}
+            />
+
+            <div className="border-t border-outline-variant pt-[var(--space-3)]">
+              <Controller
+                name="is_organic"
+                control={control}
+                render={({ field }) => (
+                  <Switch
+                    checked={field.value}
+                    onChange={field.onChange}
+                    disabled={isSubmitting}
+                    label="Certified Organic Produce"
+                    description="Displays an organic badge on marketplace cards and details."
+                  />
+                )}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-[var(--space-2)] border-t border-outline-variant pt-[var(--space-4)]">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleModalClose}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={isSubmitting}
+              disabled={isSubmitting || !isDirty}
+              leftIcon={<Icon name="check" size="sm" />}
+            >
+              Save Changes
+            </Button>
+          </div>
+      </form>
     </Modal>
   );
 };
-
-export default QuickEditProductModal;
