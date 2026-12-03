@@ -39,19 +39,18 @@ export const PopularCategories = ({
     <section aria-labelledby="categories-heading" className="w-full min-w-0">
       <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-end justify-between gap-[var(--space-4)] mb-[var(--space-8)]">
         <div className="min-w-0">
-          <div className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-label mb-[var(--space-3)]">
-            <Icon name="category" size="sm" />
-            <span>Browse by Category</span>
-          </div>
+          <span className="type-overline text-primary block mb-[var(--space-2)]">
+            Catalog Taxonomy
+          </span>
           <h2
             id="categories-heading"
-            className="type-headline text-on-surface m-0"
+            className="type-headline min-[600px]:type-display-small text-on-surface m-0"
           >
             Explore Agricultural Categories
           </h2>
-          <p className="type-body text-on-surface-variant mt-[var(--space-1)] max-w-[75ch] m-0">
-            Filter marketplace listings by crop type and product category to find
-            what you need faster.
+          <p className="type-body-large text-on-surface-variant mt-[var(--space-2)] max-w-[54ch] m-0">
+            Filter marketplace listings by crop type and product category to
+            find available harvests faster.
           </p>
         </div>
 
@@ -67,18 +66,20 @@ export const PopularCategories = ({
       {/* Loading State */}
       {isLoading ? (
         <div
-          className="grid grid-cols-2 min-[600px]:grid-cols-3 min-[840px]:grid-cols-6 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)]"
+          className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)]"
           aria-busy="true"
           aria-label="Loading product categories"
         >
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="flex flex-col items-center justify-center p-[var(--space-4)] rounded-[var(--radius-card)] bg-surface border border-outline-variant"
+              className="flex items-center gap-[var(--space-4)] p-[var(--space-4)] rounded-[var(--radius-card)] bg-surface border border-outline-variant"
             >
-              <Skeleton rounded="card" className="h-14 w-14 mb-[var(--space-3)]" />
-              <Skeleton rounded="sm" className="h-4 w-24 max-w-full mb-[var(--space-2)]" />
-              <Skeleton rounded="sm" className="h-3 w-16 max-w-full" />
+              <Skeleton rounded="sm" className="h-12 w-12 shrink-0" />
+              <div className="flex-1 min-w-0 space-y-[var(--space-2)]">
+                <Skeleton rounded="sm" className="h-4 w-32 max-w-full" />
+                <Skeleton rounded="sm" className="h-3 w-20 max-w-full" />
+              </div>
             </div>
           ))}
         </div>
@@ -88,7 +89,7 @@ export const PopularCategories = ({
           initial={shouldReduceMotion ? undefined : 'hidden'}
           whileInView={shouldReduceMotion ? undefined : 'visible'}
           viewport={VIEWPORT_ONCE}
-          className="grid grid-cols-2 min-[600px]:grid-cols-3 min-[840px]:grid-cols-6 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)]"
+          className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)]"
         >
           {visibleCategories.map((c) => {
             const hasCount =
@@ -102,13 +103,13 @@ export const PopularCategories = ({
               <motion.div
                 key={c.id}
                 variants={shouldReduceMotion ? undefined : itemVariants}
-                className="h-full min-w-0"
+                className="min-w-0"
               >
                 <Link
                   to={`/marketplace?category=${encodeURIComponent(c.slug)}`}
-                  className="state focus-ring group flex flex-col items-center text-center p-[var(--space-4)] rounded-[var(--radius-card)] bg-surface border border-outline-variant transition-colors duration-[var(--motion-fast)] hover:border-outline h-full min-w-0"
+                  className="state focus-ring group flex items-center gap-[var(--space-4)] p-[var(--space-4)] rounded-[var(--radius-card)] bg-surface border border-outline-variant transition-colors duration-[var(--motion-fast)] hover:border-outline h-full min-w-0"
                 >
-                  <div className="h-14 w-14 overflow-hidden flex items-center justify-center mb-[var(--space-3)] rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
+                  <div className="h-12 w-12 shrink-0 overflow-hidden flex items-center justify-center rounded-[var(--radius-sm)] bg-surface-container border border-outline-variant">
                     {imageSrc ? (
                       <img
                         src={imageSrc}
@@ -116,25 +117,27 @@ export const PopularCategories = ({
                         aria-hidden="true"
                         loading="lazy"
                         decoding="async"
-                        className="h-10 w-10 object-contain"
+                        className="h-9 w-9 object-contain"
                       />
                     ) : (
                       <Icon name="eco" className="text-primary" />
                     )}
                   </div>
 
-                  <h3 className="type-label text-on-surface mb-[var(--space-1)] m-0 group-hover:text-primary transition-colors">
-                    {c.name}
-                  </h3>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="type-subtitle text-on-surface m-0 truncate group-hover:text-primary transition-colors">
+                      {c.name}
+                    </h3>
+                    <span className="type-body-small text-on-surface-variant block mt-0.5 tabular-nums">
+                      {countLabel}
+                    </span>
+                  </div>
 
-                  <span className="inline-flex items-center gap-[var(--space-1)] type-caption text-on-surface-variant mt-auto pt-[var(--space-1)]">
-                    <span>{countLabel}</span>
-                    <Icon
-                      name="north_east"
-                      size="sm"
-                      className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-primary"
-                    />
-                  </span>
+                  <Icon
+                    name="north_east"
+                    size="sm"
+                    className="text-on-surface-variant group-hover:text-primary transition-colors shrink-0"
+                  />
                 </Link>
               </motion.div>
             );

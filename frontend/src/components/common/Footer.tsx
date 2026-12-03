@@ -59,15 +59,15 @@ const Footer = () => {
               />
             </Link>
             <p className="type-body text-on-surface-variant max-w-sm m-0">
-              Connecting farmers directly with buyers for a transparent, traceable, and fresh agricultural marketplace without unnecessary middlemen.
+              Connecting farmers directly with buyers for a transparent,
+              traceable, and fresh agricultural marketplace without unnecessary
+              middlemen.
             </p>
           </div>
 
           {/* Explore Links */}
           <div className="col-span-1 min-[600px]:col-span-6 min-[840px]:col-span-2">
-            <h3 className="type-label text-on-surface mb-4 m-0">
-              Platform
-            </h3>
+            <h3 className="type-label text-on-surface mb-4 m-0">Platform</h3>
             <ul className="space-y-2 m-0 p-0 list-none">
               {EXPLORE_LINKS.map((link) => (
                 <li key={link.name}>
@@ -84,9 +84,7 @@ const Footer = () => {
 
           {/* Company & Legal Links */}
           <div className="col-span-1 min-[600px]:col-span-6 min-[840px]:col-span-2">
-            <h3 className="type-label text-on-surface mb-4 m-0">
-              Company
-            </h3>
+            <h3 className="type-label text-on-surface mb-4 m-0">Company</h3>
             <ul className="space-y-2 m-0 p-0 list-none">
               {COMPANY_LINKS.map((link) => (
                 <li key={link.name}>
@@ -101,62 +99,60 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Seasonal Updates Card */}
+          {/* Seasonal Harvest Updates */}
           <div className="col-span-1 min-[600px]:col-span-12 min-[840px]:col-span-4">
-            <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant p-6 flex flex-col gap-4 h-full">
-              <div className="flex items-center gap-3">
-                <div
-                  className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-md)] bg-primary-container text-on-primary-container grid place-items-center shrink-0"
-                  aria-hidden="true"
+            <h3 className="type-label text-on-surface mb-2 m-0">
+              Harvest Updates
+            </h3>
+            <p className="type-body text-on-surface-variant mb-4 m-0 max-w-sm">
+              Stay notified on upcoming crop harvests and seasonal marketplace
+              availability.
+            </p>
+
+            <form
+              className="flex flex-col gap-2"
+              onSubmit={handleNewsletterSubmit}
+              noValidate
+            >
+              <div className="flex items-start gap-2">
+                <div className="flex-1 min-w-0">
+                  <Input
+                    type="email"
+                    inputSize="md"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (newsletterError) setNewsletterError(null);
+                      if (subscribed) setSubscribed(false);
+                    }}
+                    aria-label="Email address for harvest updates"
+                    placeholder="Email address..."
+                    error={newsletterError ?? undefined}
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  aria-label="Subscribe to harvest updates"
+                  className="h-[var(--size-field-h)] w-[var(--size-field-h)] px-0 shrink-0 rounded-[var(--radius-input)]"
                 >
-                  <Icon name="eco" size="sm" />
-                </div>
-                <h3 className="type-subtitle text-on-surface m-0">
-                  Harvest Updates
-                </h3>
+                  <Icon name="arrow_forward" size="sm" />
+                </Button>
               </div>
-              <p className="type-body text-on-surface-variant flex-1 m-0">
-                Stay notified on upcoming crop harvests and seasonal marketplace availability.
-              </p>
 
-              <form className="flex flex-col gap-2 mt-auto" onSubmit={handleNewsletterSubmit} noValidate>
-                <div className="flex items-start gap-2">
-                  <div className="flex-1 min-w-0">
-                    <Input
-                      type="email"
-                      inputSize="md"
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        if (newsletterError) setNewsletterError(null);
-                        if (subscribed) setSubscribed(false);
-                      }}
-                      aria-label="Email address for harvest updates"
-                      placeholder="Email address..."
-                      error={newsletterError ?? undefined}
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    variant="tonal"
-                    aria-label="Subscribe to harvest updates"
-                    className="h-[var(--size-field-h)] w-[var(--size-field-h)] px-0 shrink-0 rounded-[var(--radius-input)]"
-                  >
-                    <Icon name="arrow_forward" size="sm" />
-                  </Button>
-                </div>
-
-                {subscribed && !newsletterError && (
-                  <p
-                    role="status"
-                    className="flex items-center gap-1.5 type-caption text-success px-1 m-0"
-                  >
-                    <Icon name="check_circle" size="sm" />
-                    <span>Saved for preview — email newsletters are not wired to a mail server yet.</span>
-                  </p>
-                )}
-              </form>
-            </div>
+              {subscribed && !newsletterError && (
+                <p
+                  role="status"
+                  className="flex items-center gap-1.5 type-caption text-success px-1 m-0"
+                >
+                  <Icon name="check_circle" size="sm" />
+                  <span>
+                    Saved for preview — email newsletters are not wired to a
+                    mail server yet.
+                  </span>
+                </p>
+              )}
+            </form>
           </div>
         </div>
 
@@ -165,15 +161,9 @@ const Footer = () => {
           <p className="type-body text-on-surface-variant m-0">
             &copy; {new Date().getFullYear()} Farmket. All rights reserved.
           </p>
-          <div className="flex items-center gap-3 text-on-surface-variant type-caption font-medium">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-chip)] bg-surface border border-outline-variant">
-              <Icon name="language" size="sm" aria-hidden="true" />
-              <span>English (EN)</span>
-            </span>
-            <span className="inline-flex items-center px-2.5 py-1 rounded-[var(--radius-chip)] bg-surface border border-outline-variant tabular-nums">
-              INR (&#8377;)
-            </span>
-          </div>
+          <p className="type-caption text-on-surface-variant tabular-nums m-0">
+            English (EN) · INR (&#8377;)
+          </p>
         </div>
       </Container>
     </footer>

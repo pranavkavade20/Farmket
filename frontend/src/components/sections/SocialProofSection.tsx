@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
 import { analyticsService, type PlatformStats } from '@/features/farmer';
-import { Container, Icon, Skeleton, type IconName } from '@/components/ui';
+import { Container, Skeleton } from '@/components/ui';
 import { formatNumber } from '@/lib/utils/format';
 
 function formatStatConfig(rawNumber: number) {
@@ -31,7 +31,9 @@ const AnimatedCounter = ({
   isMillion,
 }: AnimatedCounterProps) => {
   const shouldReduceMotion = useReducedMotion();
-  const [count, setCount] = useState(() => (shouldReduceMotion ? Math.max(0, target) : 0));
+  const [count, setCount] = useState(() =>
+    shouldReduceMotion ? Math.max(0, target) : 0
+  );
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, margin: '-40px' });
 
@@ -82,36 +84,36 @@ const AnimatedCounter = ({
   );
 };
 
-interface CapabilityItem {
-  icon: IconName;
+interface CapabilitySpec {
+  index: string;
   title: string;
   description: string;
 }
 
-const PLATFORM_CAPABILITIES: CapabilityItem[] = [
+const PLATFORM_CAPABILITIES: CapabilitySpec[] = [
   {
-    icon: 'balance',
+    index: '01',
     title: 'Direct Unit Pricing',
     description:
-      'Farmers publish exact prices per kg, crate, or quintal. Buyers see true base rates with zero distributor inflation.',
+      'Farmers publish exact prices per kg, crate, or quintal with zero distributor inflation.',
   },
   {
-    icon: 'inventory_2',
-    title: 'Structured Category Discovery',
+    index: '02',
+    title: 'Structured Discovery',
     description:
-      'Browse fresh produce organized by agricultural harvest type with real-time stock availability on every listing.',
+      'Browse produce by crop category, organic flag, and live harvest availability.',
   },
   {
-    icon: 'verified_user',
-    title: 'Dedicated Producer Controls',
+    index: '03',
+    title: 'Producer Controls',
     description:
-      'Farmers manage crop lifecycle tracking, active harvest lots, and unit pricing directly from their mobile or desktop.',
+      'Growers track crop stages, active lots, and pricing from mobile or desktop.',
   },
   {
-    icon: 'shopping_cart',
-    title: 'Direct Order Workflows',
+    index: '04',
+    title: 'Direct Fulfillment',
     description:
-      'Place marketplace orders or request crop pre-bookings directly with growers using transparent unit pricing.',
+      'Place marketplace orders or request crop pre-bookings straight from the grower.',
   },
 ];
 
@@ -201,7 +203,7 @@ export const SocialProofSection = () => {
       className="w-full bg-surface border-b border-outline-variant py-[var(--space-12)] min-[840px]:py-[var(--space-16)]"
     >
       <Container>
-        {/* Metric proof row (only rendered when live API metrics return positive counts) */}
+        {/* Live API Metric Strip (suppressed when counts are zero) */}
         {loading ? (
           <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-6)] mb-[var(--space-12)] pb-[var(--space-10)] border-b border-outline-variant">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -230,40 +232,38 @@ export const SocialProofSection = () => {
           )
         )}
 
-        {/* Section Heading */}
-        <div className="text-left mb-[var(--space-8)] max-w-[75ch]">
-          <span className="type-label text-primary block mb-[var(--space-2)]">
-            Why Farmket
-          </span>
-          <h2
-            id="platform-proof-heading"
-            className="type-headline text-on-surface m-0"
-          >
-            Built for direct agricultural commerce.
-          </h2>
-          <p className="type-body-large text-on-surface-variant mt-[var(--space-2)] m-0">
-            Eliminating opacity and multi-tier broker markups through verified digital trade infrastructure.
+        {/* Editorial Split Header */}
+        <div className="grid grid-cols-1 min-[840px]:grid-cols-12 gap-[var(--space-4)] min-[840px]:gap-[var(--space-8)] items-end mb-[var(--space-10)]">
+          <div className="min-[840px]:col-span-7 min-w-0">
+            <span className="type-overline text-primary block mb-[var(--space-2)]">
+              Why Farmket
+            </span>
+            <h2
+              id="platform-proof-heading"
+              className="type-headline min-[600px]:type-display text-on-surface m-0 max-w-[24ch]"
+            >
+              Built for direct agricultural commerce.
+            </h2>
+          </div>
+          <p className="min-[840px]:col-span-5 type-body-large text-on-surface-variant m-0 max-w-[42ch]">
+            Replacing multi-tier broker opacity with verified digital trade
+            infrastructure for farms and buyers.
           </p>
         </div>
 
-        {/* Platform capability cards */}
-        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-4)]">
+        {/* Hairline-Ruled Architectural Specification Strip */}
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-4 gap-y-[var(--space-6)] gap-x-[var(--space-8)] border-t border-outline-variant pt-[var(--space-8)]">
           {PLATFORM_CAPABILITIES.map((cap) => (
-            <div
-              key={cap.title}
-              className="bg-surface-container rounded-[var(--radius-card)] border border-outline-variant p-[var(--space-6)] flex flex-col justify-between min-w-0"
-            >
-              <div>
-                <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container flex items-center justify-center mb-[var(--space-4)]">
-                  <Icon name={cap.icon} />
-                </div>
-                <h3 className="type-subtitle text-on-surface mb-[var(--space-2)] m-0">
-                  {cap.title}
-                </h3>
-                <p className="type-body text-on-surface-variant m-0">
-                  {cap.description}
-                </p>
-              </div>
+            <div key={cap.title} className="flex flex-col min-w-0">
+              <span className="font-mono type-caption text-primary tabular-nums mb-[var(--space-2)]">
+                {cap.index}
+              </span>
+              <h3 className="type-subtitle text-on-surface mb-[var(--space-2)] m-0">
+                {cap.title}
+              </h3>
+              <p className="type-body text-on-surface-variant m-0">
+                {cap.description}
+              </p>
             </div>
           ))}
         </div>

@@ -1,0 +1,106 @@
+/* Farmket StageShow Look Tokens
+   Maps Farmket's tokens.css palette, typography, and radii onto StageShow's --ss-* tokens. */
+
+.farmket-look .ss-stage {
+  --ss-font: var(--font-sans);
+  --ss-mono: var(--font-mono);
+
+  --ss-canvas: #f8fafd;
+  --ss-surface: #ffffff;
+  --ss-chrome: #ffffff;
+  --ss-well: #f0f4f9;
+  --ss-raised: #ffffff;
+
+  --ss-ink-1: rgba(31, 31, 31, 0.04);
+  --ss-ink-2: rgba(31, 31, 31, 0.07);
+  --ss-ink-3: rgba(31, 31, 31, 0.10);
+  --ss-fill: #e9eef6;
+  --ss-ink-4: rgba(31, 31, 31, 0.13);
+  --ss-ink-5: rgba(31, 31, 31, 0.18);
+
+  --ss-line: rgba(31, 31, 31, 0.09);
+  --ss-line-faint: rgba(31, 31, 31, 0.05);
+
+  --ss-text-strong: #1f1f1f;
+  --ss-text: #444746;
+  --ss-text-faint: #747775;
+  --ss-icon: #444746;
+  --ss-icon-faint: #9aa0a6;
+
+  --ss-accent: #098541;
+  --ss-accent-2: #0b57d0;
+  --ss-accent-soft: #d8f5e3;
+  --ss-accent-text: #066330;
+
+  --ss-success: #146c2e;
+  --ss-success-soft: #c4eed0;
+  --ss-success-text: #072711;
+
+  --ss-warning: #7a4f00;
+  --ss-warning-soft: #ffdea3;
+  --ss-warning-text: #2b1700;
+
+  --ss-danger: #b3261c;
+  --ss-danger-soft: #f9dedc;
+  --ss-danger-text: #410e0b;
+
+  --ss-radius-sm: 6px;
+  --ss-radius-md: 8px;
+  --ss-radius-lg: 12px;
+  --ss-radius-window: 12px;
+  --ss-radius-pill: 999px;
+
+  --ss-control: 34px;
+  --ss-row: 28px;
+
+  --ss-shadow-hero: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 24px 48px -16px rgba(15, 23, 42, 0.16), 0 8px 20px -8px rgba(15, 23, 42, 0.08);
+  --ss-shadow-window: 0 0 0 1px rgba(15, 23, 42, 0.07), 0 6px 18px -4px rgba(15, 23, 42, 0.10);
+  --ss-shadow-satellite: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 14px 30px -8px rgba(15, 23, 42, 0.18), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+  --ss-shadow-ground: 0 0 0 1px rgba(15, 23, 42, 0.07), 0 18px 36px -18px rgba(15, 23, 42, 0.14);
+}
+
+.farmket-look .ss-stage[data-theme="dark"] {
+  --ss-canvas: #131314;
+  --ss-surface: #1e1f20;
+  --ss-chrome: #1e1f20;
+  --ss-well: #191a1c;
+  --ss-raised: #242628;
+
+  --ss-ink-1: rgba(255, 255, 255, 0.05);
+  --ss-ink-2: rgba(255, 255, 255, 0.08);
+  --ss-ink-3: rgba(255, 255, 255, 0.11);
+  --ss-fill: #2d2f31;
+  --ss-ink-4: rgba(255, 255, 255, 0.15);
+  --ss-ink-5: rgba(255, 255, 255, 0.22);
+
+  --ss-line: rgba(255, 255, 255, 0.10);
+  --ss-line-faint: rgba(255, 255, 255, 0.06);
+
+  --ss-text-strong: #e3e3e3;
+  --ss-text: #c4c7c5;
+  --ss-text-faint: #8e918f;
+  --ss-icon: #c4c7c5;
+  --ss-icon-faint: #6b6e6c;
+
+  --ss-accent: #2fd477;
+  --ss-accent-2: #8ab4f8;
+  --ss-accent-soft: rgba(47, 212, 119, 0.16);
+  --ss-accent-text: #6dd58c;
+
+  --ss-success: #6dd58c;
+  --ss-success-soft: rgba(109, 213, 140, 0.16);
+  --ss-success-text: #c4eed0;
+
+  --ss-warning: #ffc670;
+  --ss-warning-soft: rgba(255, 198, 112, 0.16);
+  --ss-warning-text: #ffdea3;
+
+  --ss-danger: #f2b8b5;
+  --ss-danger-soft: rgba(242, 184, 181, 0.16);
+  --ss-danger-text: #f9dedc;
+
+  --ss-shadow-hero: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 28px 56px -14px rgba(0, 0, 0, 0.65);
+  --ss-shadow-window: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 20px rgba(0, 0, 0, 0.45);
+  --ss-shadow-satellite: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 16px 36px -8px rgba(0, 0, 0, 0.7);
+  --ss-shadow-ground: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 20px 40px -18px rgba(0, 0, 0, 0.55);
+}

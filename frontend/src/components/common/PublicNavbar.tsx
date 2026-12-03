@@ -45,7 +45,7 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
       className={cn(
         'sticky top-0 z-40 w-full h-[var(--size-topbar-h)] flex items-center transition-colors duration-[var(--motion-base)]',
         isScrolled
-          ? 'bg-surface-container border-b border-outline-variant'
+          ? 'bg-surface border-b border-outline-variant'
           : 'bg-background border-b border-transparent',
         className
       )}
@@ -81,7 +81,7 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
                   className={cn(
                     'inline-flex items-center h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] type-label transition-standard state focus-ring',
                     active
-                      ? 'bg-secondary-container text-on-secondary-container'
+                      ? 'bg-surface-container text-on-surface font-medium'
                       : 'text-on-surface-variant hover:text-on-surface'
                   )}
                 >

@@ -1,0 +1,309 @@
+/* StageShow choreography for Farmket's Farmer -> Hub -> Buyer online business story */
+
+.fk-story-stage {
+  width: 100%;
+  max-width: 576px;
+  margin-inline: auto;
+
+  & .ss-stage {
+    overflow: hidden;
+    background: transparent;
+  }
+
+  & .fk-story {
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+    box-sizing: border-box;
+    background: var(--color-background);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+  }
+
+  & .fk-story--compact {
+    padding: 12px;
+    gap: 14px;
+  }
+
+  /* Main 3-column horizontal flow */
+  & .fk-story-flow {
+    position: relative;
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr) 184px;
+    align-items: start;
+    gap: 12px;
+    width: 100%;
+  }
+
+  & .fk-story--compact .fk-story-flow {
+    grid-template-columns: 128px minmax(0, 1fr) 128px;
+    gap: 6px;
+  }
+
+  & .fk-story-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  & .fk-story--compact .fk-story-col {
+    gap: 8px;
+  }
+
+  /* Portrait frames */
+  & .fk-story-photo {
+    position: relative;
+    width: 100%;
+    height: 236px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--ss-accent-soft);
+    border: 1px solid var(--ss-line);
+    transition: border-color 240ms ease, box-shadow 240ms ease;
+  }
+
+  & .fk-story-photo[data-active] {
+    border-color: var(--ss-accent);
+    box-shadow: var(--ss-shadow-ground);
+  }
+
+  & .fk-story--compact .fk-story-photo {
+    height: 148px;
+    border-radius: 12px;
+  }
+
+  & .fk-story-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+  }
+
+  & .fk-story-role {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 9px;
+    border-radius: 999px;
+    background: var(--ss-surface);
+    color: var(--ss-text-strong);
+    border: 1px solid var(--ss-line);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    box-shadow: var(--ss-shadow-card);
+  }
+
+  & .fk-story--compact .fk-story-role {
+    top: 8px;
+    left: 8px;
+    height: 20px;
+    padding: 0 7px;
+    font-size: 10.5px;
+  }
+
+  & .fk-story-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--ss-accent);
+    flex: none;
+  }
+
+  /* Status card under each portrait */
+  & .fk-story-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--ss-surface);
+    border: 1px solid var(--ss-line);
+    transition: border-color 240ms ease, background-color 240ms ease;
+  }
+
+  & .fk-story-card[data-active] {
+    border-color: color-mix(in srgb, var(--ss-accent) 45%, transparent);
+    background: color-mix(in srgb, var(--ss-accent) 7%, var(--ss-surface));
+  }
+
+  & .fk-story--compact .fk-story-card {
+    padding: 8px 8px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+
+  & .fk-story-card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  & .fk-story-card-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ss-text-strong);
+    white-space: nowrap;
+  }
+
+  & .fk-story-card-sub {
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--ss-text-faint);
+    white-space: nowrap;
+  }
+
+  & .fk-story-card-sub--accent {
+    color: var(--ss-accent-text);
+    font-weight: 500;
+  }
+
+  & .fk-story--compact .fk-story-card-title {
+    font-size: 10.5px;
+  }
+
+  & .fk-story--compact .fk-story-card-sub {
+    font-size: 10px;
+  }
+
+  /* Center Farmket Hub column */
+  & .fk-story-hub-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 96px;
+    gap: 8px;
+  }
+
+  & .fk-story--compact .fk-story-hub-col {
+    padding-top: 52px;
+    gap: 6px;
+  }
+
+  & .fk-story-hub {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--ss-surface);
+    border: 1px solid var(--ss-line);
+    color: var(--ss-accent-text);
+    display: grid;
+    place-items: center;
+    box-shadow: var(--ss-shadow-card);
+    transition: border-color 240ms ease, background-color 240ms ease, box-shadow 240ms ease;
+  }
+
+  & .fk-story-hub[data-active] {
+    border-color: var(--ss-accent);
+    background: var(--ss-accent-soft);
+    box-shadow: var(--ss-shadow-ground);
+  }
+
+  & .fk-story--compact .fk-story-hub {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  & .fk-story-hub-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ss-text);
+    white-space: nowrap;
+  }
+
+  & .fk-story--compact .fk-story-hub-label {
+    font-size: 10.5px;
+  }
+
+  & .fk-story-hub-pill {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--ss-surface);
+    border: 1px solid var(--ss-line);
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--ss-text-faint);
+    white-space: nowrap;
+  }
+
+  & .fk-story-hub-pill[data-active] {
+    border-color: color-mix(in srgb, var(--ss-accent) 40%, transparent);
+    color: var(--ss-accent-text);
+  }
+
+  /* Measured connectors */
+  & .fk-story-conn path {
+    stroke: var(--ss-accent);
+  }
+
+  & .fk-story-rule {
+    width: 100%;
+    height: 1px;
+    background: var(--ss-line);
+    flex: none;
+  }
+
+  /* Bottom 3-step sequential progress strip */
+  & .fk-story-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  & .fk-story--compact .fk-story-steps {
+    gap: 10px;
+  }
+
+  & .fk-story-step {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  & .fk-story-meter {
+    width: 100%;
+    height: 4px;
+    margin-bottom: 4px;
+  }
+
+  & .fk-story-step-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ss-text-faint);
+    transition: color 200ms ease;
+    white-space: nowrap;
+  }
+
+  & .fk-story-step-title[data-active] {
+    color: var(--ss-text-strong);
+  }
+
+  & .fk-story--compact .fk-story-step-title {
+    font-size: 11px;
+  }
+
+  & .fk-story-step-sub {
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--ss-text-faint);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

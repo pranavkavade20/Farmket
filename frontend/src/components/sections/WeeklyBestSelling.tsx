@@ -41,12 +41,12 @@ const containerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.06 },
+    transition: { staggerChildren: 0.05 },
   },
 };
 
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 10 },
+  hidden: { opacity: 0, y: 8 },
   visible: {
     opacity: 1,
     y: 0,
@@ -91,19 +91,18 @@ export const WeeklyBestSelling = ({
     <section aria-labelledby="featured-produce-heading" className="relative w-full min-w-0">
       <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-end justify-between mb-[var(--space-6)] gap-[var(--space-4)]">
         <div className="min-w-0">
-          <div className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-label mb-[var(--space-3)]">
-            <Icon name="eco" size="sm" />
-            <span>Direct Farm Listings</span>
-          </div>
+          <span className="type-overline text-primary block mb-[var(--space-2)]">
+            Direct Farm Listings
+          </span>
           <h2
             id="featured-produce-heading"
-            className="type-headline text-on-surface m-0"
+            className="type-headline min-[600px]:type-display-small text-on-surface m-0"
           >
-            Featured <span className="text-primary">Agricultural Produce</span>
+            Featured Agricultural Produce
           </h2>
-          <p className="type-body text-on-surface-variant mt-[var(--space-1)] max-w-[75ch] m-0">
-            Compare available harvests, unit pricing, and farmer listings ready for
-            direct purchase.
+          <p className="type-body-large text-on-surface-variant mt-[var(--space-2)] max-w-[54ch] m-0">
+            Compare available harvests, unit pricing, and farmer listings ready
+            for direct purchase.
           </p>
         </div>
 
