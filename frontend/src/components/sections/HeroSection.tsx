@@ -21,27 +21,6 @@ export interface HeroSectionProps {
   onTrack?: (event: string, props?: Record<string, unknown>) => void;
 }
 
-/* ───────────── Hand-Drawn Underline SVG Curve ───────────── */
-
-const CurvedUnderline = ({ animated = true }: { animated?: boolean }) => (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 170 14"
-    fill="none"
-    className="absolute -bottom-1.5 left-0 w-full h-3 text-primary overflow-visible pointer-events-none"
-  >
-    <motion.path
-      d="M 3 8 C 38 2, 74 12, 118 6 C 142 2.5, 158 5, 167 8"
-      stroke="currentColor"
-      strokeWidth="3.5"
-      strokeLinecap="round"
-      initial={animated ? { pathLength: 0, opacity: 0 } : false}
-      animate={{ pathLength: 1, opacity: 1 }}
-      transition={{ duration: 0.8, delay: 0.35, ease: 'easeOut' }}
-    />
-  </svg>
-);
-
 /* ───────────── Search Component ───────────── */
 
 interface HeroSearchProps {
@@ -67,7 +46,7 @@ const HeroSearch = ({ onTrack }: HeroSearchProps) => {
     <form
       role="search"
       onSubmit={handleSubmit}
-      className="flex items-center w-full max-w-[720px] min-w-0 h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface-variant border border-outline-variant pl-[var(--space-3)] min-[600px]:pl-[var(--space-4)] pr-[var(--space-1)] gap-[var(--space-2)] transition-standard hover:bg-surface-container focus-within:bg-surface focus-within:border-primary focus-within:outline-[var(--focus-ring)] focus-within:outline-offset-[var(--focus-offset)]"
+      className="flex items-center w-full max-w-[600px] min-w-0 min-h-[52px] min-[840px]:min-h-[var(--size-field-h)] rounded-[var(--radius-search)] bg-surface border border-outline pl-[var(--space-4)] min-[600px]:pl-[var(--space-5)] pr-[var(--space-2)] gap-[var(--space-2)] min-[600px]:gap-[var(--space-3)] shadow-e1 transition-standard hover:border-on-surface-variant focus-within:border-primary focus-within:outline-[var(--focus-ring)] focus-within:outline-offset-[var(--focus-offset)]"
     >
       <label htmlFor="hero-farmer-search" className="sr-only">
         Search produce or farmers
@@ -86,12 +65,12 @@ const HeroSearch = ({ onTrack }: HeroSearchProps) => {
         placeholder="Search produce or a farmer by name"
         autoComplete="off"
         enterKeyHint="search"
-        className="w-full min-w-0 bg-transparent type-body min-[600px]:type-body-large text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+        className="w-full min-w-0 bg-transparent type-body-large min-[600px]:type-body-lead text-on-surface placeholder:text-on-surface-variant focus:outline-none"
       />
 
       <Button
         type="submit"
-        variant="filled"
+        variant="primary"
         className="px-[var(--space-4)] min-[600px]:px-[var(--space-6)] shrink-0"
         rightIcon={<Icon name="arrow_forward" size="sm" />}
       >
@@ -101,44 +80,31 @@ const HeroSearch = ({ onTrack }: HeroSearchProps) => {
   );
 };
 
-/* ───────────── Trust Indicators ───────────── */
+/* ───────────── Marketplace Value Strip ───────────── */
 
 const TrustIndicators = () => (
-  <div className="flex flex-wrap min-[600px]:flex-nowrap items-center gap-[var(--space-4)] min-[600px]:gap-[var(--space-6)] pt-[var(--space-2)]">
-    <div className="flex items-center gap-[var(--space-3)]">
-      <div className="w-[var(--size-avatar)] h-[var(--size-avatar)] rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-        <Icon name="eco" size="sm" />
-      </div>
-      <div>
-        <p className="type-label text-on-surface m-0">Direct Harvests</p>
-        <p className="type-caption text-on-surface-variant m-0">Fresh From Growers</p>
-      </div>
+  <dl className="grid grid-cols-1 min-[600px]:grid-cols-3 gap-[var(--space-4)] min-[600px]:gap-[var(--space-6)] border-t border-outline-variant pt-[var(--space-5)] m-0">
+    <div>
+      <dt className="type-subtitle text-on-surface">Direct farm pricing</dt>
+      <dd className="mt-[var(--space-1)] type-body text-on-surface-variant m-0">
+        Grower-set rates, zero broker markups
+      </dd>
     </div>
 
-    <div className="hidden min-[600px]:block h-8 w-px bg-outline-variant shrink-0" aria-hidden="true" />
-
-    <div className="flex items-center gap-[var(--space-3)]">
-      <div className="w-[var(--size-avatar)] h-[var(--size-avatar)] rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-        <Icon name="verified_user" size="sm" />
-      </div>
-      <div>
-        <p className="type-label text-on-surface m-0">Transparent Pricing</p>
-        <p className="type-caption text-on-surface-variant m-0">No Broker Markups</p>
-      </div>
+    <div>
+      <dt className="type-subtitle text-on-surface">Crop pre-booking</dt>
+      <dd className="mt-[var(--space-1)] type-body text-on-surface-variant m-0">
+        Reserve upcoming lots before harvest
+      </dd>
     </div>
 
-    <div className="hidden min-[600px]:block h-8 w-px bg-outline-variant shrink-0" aria-hidden="true" />
-
-    <div className="flex items-center gap-[var(--space-3)]">
-      <div className="w-[var(--size-avatar)] h-[var(--size-avatar)] rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-        <Icon name="calendar_month" size="sm" />
-      </div>
-      <div>
-        <p className="type-label text-on-surface m-0">Crop Pre-Booking</p>
-        <p className="type-caption text-on-surface-variant m-0">Reserve Upcoming Lots</p>
-      </div>
+    <div>
+      <dt className="type-subtitle text-on-surface">Direct farm chat</dt>
+      <dd className="mt-[var(--space-1)] type-body text-on-surface-variant m-0">
+        Confirm grade and pickup directly
+      </dd>
     </div>
-  </div>
+  </dl>
 );
 
 /* ───────────── Visual Storytelling & Animation Section ───────────── */
@@ -425,8 +391,6 @@ const FarmerBuyerStory = () => {
 /* ───────────── Main Hero Section Export ───────────── */
 
 export const HeroSection = ({ stats, onTrack }: HeroSectionProps) => {
-  const reduceMotion = useReducedMotion();
-
   const proof = [
     stats?.farmers
       ? `${formatNumber(stats.farmers, 0)}+ farmers selling direct`
@@ -445,37 +409,30 @@ export const HeroSection = ({ stats, onTrack }: HeroSectionProps) => {
         <div className="grid items-center gap-[var(--space-10)] min-[840px]:grid-cols-12 min-[840px]:gap-[var(--space-8)] min-[1200px]:gap-[var(--space-12)]">
           {/* Left Section: Hero Content */}
           <div className="min-[840px]:col-span-6 flex flex-col min-w-0">
-            <div className="mb-[var(--space-4)]">
-              <span className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-label">
-                Farm-to-buyer marketplace
-              </span>
-            </div>
+            <p className="mb-[var(--space-4)] inline-flex items-center gap-[var(--space-3)] type-overline text-primary m-0">
+              <span className="h-0.5 w-6 bg-primary shrink-0" aria-hidden="true" />
+              <span>Direct farm-to-buyer exchange</span>
+            </p>
 
             <h1
               id="hero-heading"
-              className="type-display text-on-surface m-0"
+              className="type-display-small min-[600px]:type-display-medium min-[1200px]:type-display-large max-w-[15ch] text-on-surface m-0"
             >
-              Buy it from
-              <br />
-              the{' '}
-              <span className="relative inline-block text-primary font-medium">
-                farmer
-                <CurvedUnderline animated={!reduceMotion} />
-              </span>
-              <br />
+              Buy it from{' '}
+              <span className="text-primary">the farmer</span>{' '}
               who grew it.
             </h1>
 
-            <p className="mt-[var(--space-5)] max-w-[75ch] type-body-large text-on-surface-variant m-0">
+            <p className="mt-[var(--space-5)] max-w-[46ch] type-body-lead min-[600px]:type-body-lead-large text-on-surface-variant m-0">
               Farmers set their own price. You order fresh produce straight from
               the field, or pre-book a crop while it&apos;s still growing.
             </p>
 
-            <div className="mt-[var(--space-6)]">
+            <div className="mt-[var(--space-6)] min-[840px]:mt-[var(--space-8)]">
               <HeroSearch onTrack={onTrack} />
             </div>
 
-            <div className="mt-[var(--space-6)]">
+            <div className="mt-[var(--space-8)]">
               <TrustIndicators />
             </div>
 

@@ -80,6 +80,21 @@
   --size-content-max: 1440px;
 
   /* Typography Scale & Semantic Roles */
+  --type-display-large-size: 56px;
+  --type-display-large-line: 62px;
+  --type-display-large-weight: 600;
+  --type-display-large: 600 56px/62px var(--font-sans);
+
+  --type-display-medium-size: 46px;
+  --type-display-medium-line: 52px;
+  --type-display-medium-weight: 600;
+  --type-display-medium: 600 46px/52px var(--font-sans);
+
+  --type-display-small-size: 40px;
+  --type-display-small-line: 46px;
+  --type-display-small-weight: 600;
+  --type-display-small: 600 40px/46px var(--font-sans);
+
   --type-display-size: 36px;
   --type-display-line: 44px;
   --type-display-weight: 500;
@@ -115,6 +130,16 @@
   --type-title-small-line: 20px;
   --type-title-small-weight: 500;
   --type-title-small: 500 14px/20px var(--font-sans);
+
+  --type-body-lead-large-size: 20px;
+  --type-body-lead-large-line: 30px;
+  --type-body-lead-large-weight: 400;
+  --type-body-lead-large: 400 20px/30px var(--font-sans);
+
+  --type-body-lead-size: 18px;
+  --type-body-lead-line: 28px;
+  --type-body-lead-weight: 400;
+  --type-body-lead: 400 18px/28px var(--font-sans);
 
   --type-body-large-size: 16px;
   --type-body-large-line: 24px;

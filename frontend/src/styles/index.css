@@ -149,6 +149,21 @@
    Reusable Typography Roles, Surface Boundaries, State & A11y Utilities
    ========================================================================== */
 /* Typography Hierarchy Utilities (@utility enables responsive/state variants in Tailwind v4) */
+@utility type-display-large {
+  font: var(--type-display-large);
+  letter-spacing: -0.025em;
+}
+
+@utility type-display-medium {
+  font: var(--type-display-medium);
+  letter-spacing: -0.025em;
+}
+
+@utility type-display-small {
+  font: var(--type-display-small);
+  letter-spacing: -0.02em;
+}
+
 @utility type-display {
   font: var(--type-display);
   letter-spacing: -0.02em;
@@ -166,6 +181,14 @@
 
 @utility type-subtitle {
   font: var(--type-subtitle);
+}
+
+@utility type-body-lead-large {
+  font: var(--type-body-lead-large);
+}
+
+@utility type-body-lead {
+  font: var(--type-body-lead);
 }
 
 @utility type-body-large {
