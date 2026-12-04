@@ -165,7 +165,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
         {/* Ratings & Clickable Grower Storefront Attribution */}
         <div className="flex flex-wrap items-center gap-[var(--space-2)] mb-[var(--space-5)]">
           {avgRating ? (
-            <div className="inline-flex items-center gap-[var(--space-1)] bg-warning-container text-on-surface border border-warning/20 px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] type-label tabular-nums">
+            <div className="inline-flex items-center gap-[var(--space-1)] bg-warning-container text-on-warning-container border border-warning/20 px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] type-label tabular-nums">
               <Icon name="star" filled size="sm" className="text-warning" />
               <span>
                 {avgRating} ({formatNumber(reviewsCount, 0)} review
@@ -370,7 +370,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               }
               className={cn(
                 isFollowing
-                  ? 'bg-error-container text-on-surface border-error/40'
+                  ? 'bg-error-container text-on-error-container border-error/40'
                   : 'text-on-surface-variant hover:text-on-surface'
               )}
               onClick={onToggleFollow}

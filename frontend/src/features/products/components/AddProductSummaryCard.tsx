@@ -55,7 +55,7 @@ const GalleryThumbnail: React.FC<{
             icon="delete"
             label="Remove gallery photo"
             variant="filled"
-            className="bg-error text-on-error hover:opacity-90"
+            className="bg-error text-on-error enabled:hover:bg-error-hover enabled:active:bg-error before:hidden"
             disabled={deleting}
             onClick={() => onRequestDelete(image)}
           />

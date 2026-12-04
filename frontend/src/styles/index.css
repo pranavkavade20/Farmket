@@ -16,40 +16,71 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
 
-  /* Semantic Color Roles */
+  /* Core Brand & Accent Palette */
+  --color-brand-primary: var(--color-brand-primary);
+  --color-brand-secondary: var(--color-brand-secondary);
+  --color-brand-deep: var(--color-brand-deep);
+  --color-brand-soft: var(--color-brand-soft);
+  --color-brand-lime: var(--color-brand-lime);
+  --color-brand-yellow: var(--color-brand-yellow);
+  --color-brand-coral: var(--color-brand-coral);
+  --color-brand-sky: var(--color-brand-sky);
+  --color-brand-text: var(--color-brand-text);
+
+  /* Semantic Surface, Text & Border Roles */
   --color-background: var(--color-background);
   --color-surface: var(--color-surface);
   --color-surface-elevated: var(--color-surface-elevated);
+  --color-surface-container-lowest: var(--color-surface-container-lowest);
+  --color-surface-container-low: var(--color-surface-container-low);
   --color-surface-container: var(--color-surface-container);
+  --color-surface-container-high: var(--color-surface-container-high);
+  --color-surface-container-highest: var(--color-surface-container-highest);
   --color-surface-variant: var(--color-surface-variant);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
   --color-on-surface: var(--color-on-surface);
   --color-on-surface-variant: var(--color-on-surface-variant);
+  --color-border: var(--color-border);
   --color-outline: var(--color-outline);
   --color-outline-variant: var(--color-outline-variant);
 
+  /* Interactive & Brand Role Mappings */
+  --color-primary-action: var(--color-primary-action);
   --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-active: var(--color-primary-active);
   --color-on-primary: var(--color-on-primary);
   --color-primary-container: var(--color-primary-container);
   --color-on-primary-container: var(--color-on-primary-container);
   --color-secondary-container: var(--color-secondary-container);
   --color-on-secondary-container: var(--color-on-secondary-container);
   --color-link: var(--color-link);
+  --color-focus: var(--color-focus);
 
+  /* Status Color Tokens */
   --color-info: var(--color-info);
+  --color-info-text: var(--color-info-text);
   --color-on-info: var(--color-on-info);
   --color-info-container: var(--color-info-container);
   --color-on-info-container: var(--color-on-info-container);
 
   --color-error: var(--color-error);
+  --color-error-text: var(--color-error-text);
+  --color-error-hover: var(--color-error-hover);
   --color-on-error: var(--color-on-error);
   --color-error-container: var(--color-error-container);
   --color-on-error-container: var(--color-on-error-container);
 
   --color-success: var(--color-success);
+  --color-success-text: var(--color-success-text);
+  --color-on-success: var(--color-on-success);
   --color-success-container: var(--color-success-container);
   --color-on-success-container: var(--color-on-success-container);
 
   --color-warning: var(--color-warning);
+  --color-warning-text: var(--color-warning-text);
+  --color-on-warning: var(--color-on-warning);
   --color-warning-container: var(--color-warning-container);
   --color-on-warning-container: var(--color-on-warning-container);
 
@@ -57,6 +88,22 @@
   --color-inverse-on-surface: var(--color-inverse-on-surface);
   --color-inverse-primary: var(--color-inverse-primary);
   --color-scrim: var(--color-scrim);
+
+  /* Property-Scoped Accessible Overrides (text/border/ring/outline contrast on light & dark surfaces) */
+  --text-color-primary: var(--color-brand-text);
+  --text-color-success: var(--color-success-text);
+  --text-color-warning: var(--color-warning-text);
+  --text-color-error: var(--color-error-text);
+  --text-color-info: var(--color-info-text);
+  --border-color-primary: var(--color-brand-secondary);
+  --ring-color-primary: var(--color-focus);
+  --outline-color-primary: var(--color-focus);
+  --border-color-warning: var(--color-warning-text);
+  --ring-color-warning: var(--color-warning-text);
+  --border-color-success: var(--color-success-text);
+  --border-color-error: var(--color-error-text);
+  --ring-color-error: var(--color-error-text);
+  --border-color-info: var(--color-info-text);
 
   /* Chart Tokens */
   --color-chart-1: var(--color-chart-1);
@@ -283,17 +330,41 @@
   }
 
   @media (hover: hover) {
-    .state:hover::before {
+    .state:not(:disabled):not([aria-disabled="true"]):hover::before {
       opacity: var(--state-hover);
+    }
+
+    .bg-primary.state:not(:disabled):not([aria-disabled="true"]):hover,
+    .bg-success.state:not(:disabled):not([aria-disabled="true"]):hover {
+      background-color: var(--color-primary-hover);
+    }
+
+    .bg-error.state:not(:disabled):not([aria-disabled="true"]):hover {
+      background-color: var(--color-error-hover);
     }
   }
 
-  .state:focus-visible::before {
+  .state:not(:disabled):not([aria-disabled="true"]):focus-visible::before {
     opacity: var(--state-focus);
   }
 
-  .state:active::before {
+  .state:not(:disabled):not([aria-disabled="true"]):active::before {
     opacity: var(--state-pressed);
+  }
+
+  .bg-primary.state:not(:disabled):not([aria-disabled="true"]):active,
+  .bg-success.state:not(:disabled):not([aria-disabled="true"]):active {
+    background-color: var(--color-primary-active);
+  }
+
+  .bg-error.state:not(:disabled):not([aria-disabled="true"]):active {
+    background-color: var(--color-error);
+  }
+
+  .bg-primary.state::before,
+  .bg-success.state::before,
+  .bg-error.state::before {
+    display: none;
   }
 
   /* Accessible Keyboard Focus Ring */
@@ -387,4 +458,25 @@
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background-color: var(--color-outline);
   }
+}
+
+/* Sonner richColors mapped to centralized Farmket semantic toast tokens */
+:root [data-sonner-toaster],
+:root [data-sonner-toaster][data-sonner-theme="light"],
+:root [data-sonner-toaster][data-sonner-theme="dark"] {
+  --normal-bg: var(--color-inverse-surface);
+  --normal-border: var(--color-border);
+  --normal-text: var(--color-inverse-on-surface);
+  --success-bg: var(--color-success-container);
+  --success-border: color-mix(in srgb, var(--color-success) 35%, transparent);
+  --success-text: var(--color-on-success-container);
+  --info-bg: var(--color-info-container);
+  --info-border: color-mix(in srgb, var(--color-info) 35%, transparent);
+  --info-text: var(--color-on-info-container);
+  --warning-bg: var(--color-warning-container);
+  --warning-border: color-mix(in srgb, var(--color-warning) 35%, transparent);
+  --warning-text: var(--color-on-warning-container);
+  --error-bg: var(--color-error-container);
+  --error-border: color-mix(in srgb, var(--color-error) 35%, transparent);
+  --error-text: var(--color-on-error-container);
 }

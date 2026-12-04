@@ -148,7 +148,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
             </div>
           )}
           {hasRating && (
-            <div className="inline-flex items-center gap-1.5 bg-warning-container text-on-surface px-[var(--space-3)] py-[var(--space-1)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] border border-warning/20 tabular-nums">
+            <div className="inline-flex items-center gap-1.5 bg-warning-container text-on-warning-container px-[var(--space-3)] py-[var(--space-1)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] border border-warning/20 tabular-nums">
               <Icon name="star" filled size="sm" className="text-warning" />
               <span>{parsedRating.toFixed(1)} Storefront Rating</span>
             </div>

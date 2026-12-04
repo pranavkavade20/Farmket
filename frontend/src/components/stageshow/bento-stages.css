@@ -312,7 +312,7 @@
 
   & .ss-thread.fk-chat-thread .ss-bubble[data-from='me'] {
     background: var(--ss-accent);
-    color: #fff;
+    color: var(--color-on-primary);
   }
 
   /* ---- Tile 4: Order Fulfillment Milestones ---- */

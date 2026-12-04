@@ -85,10 +85,22 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       'disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-surface)_12%,transparent)]';
 
     const variants: Record<ButtonVariant, string> = {
-      primary: cn('bg-primary text-on-primary', filledDisabled),
-      filled: cn('bg-primary text-on-primary', filledDisabled),
-      brand: cn('bg-primary text-on-primary', filledDisabled),
-      success: cn('bg-success text-on-primary', filledDisabled),
+      primary: cn(
+        'bg-primary text-on-primary enabled:hover:bg-primary-hover enabled:active:bg-primary-active before:hidden',
+        filledDisabled
+      ),
+      filled: cn(
+        'bg-primary text-on-primary enabled:hover:bg-primary-hover enabled:active:bg-primary-active before:hidden',
+        filledDisabled
+      ),
+      brand: cn(
+        'bg-primary text-on-primary enabled:hover:bg-primary-hover enabled:active:bg-primary-active before:hidden',
+        filledDisabled
+      ),
+      success: cn(
+        'bg-success text-on-success enabled:hover:bg-primary-hover enabled:active:bg-primary-active before:hidden',
+        filledDisabled
+      ),
       secondary: cn('bg-secondary-container text-on-secondary-container', filledDisabled),
       tonal: cn('bg-secondary-container text-on-secondary-container', filledDisabled),
       outline: cn(
@@ -101,7 +113,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ),
       ghost: cn('bg-transparent text-on-surface-variant hover:text-on-surface', textDisabled),
       text: cn('bg-transparent text-primary', textDisabled),
-      danger: cn('bg-error text-on-error', filledDisabled),
+      danger: cn(
+        'bg-error text-on-error enabled:hover:bg-error-hover enabled:active:bg-error before:hidden',
+        filledDisabled
+      ),
       neutral: cn('bg-inverse-surface text-inverse-on-surface', filledDisabled),
       link: cn(
         'bg-transparent text-link hover:underline underline-offset-4 p-0 min-h-0 h-auto min-w-0 rounded-[var(--radius-xs)]',

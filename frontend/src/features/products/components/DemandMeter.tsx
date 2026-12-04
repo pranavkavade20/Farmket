@@ -15,12 +15,12 @@ export const DemandMeter = ({ reservationCount, className = '' }: Props) => {
 
   if (reservationCount > 50) {
     demandLevel = 'High';
-    toneClass = 'bg-error-container text-on-surface border border-error/20';
+    toneClass = 'bg-error-container text-on-error-container border border-error/20';
     iconClass = 'text-error';
     iconName = 'local_fire_department';
   } else if (reservationCount > 10) {
     demandLevel = 'Medium';
-    toneClass = 'bg-warning-container text-on-surface border border-warning/20';
+    toneClass = 'bg-warning-container text-on-warning-container border border-warning/20';
     iconClass = 'text-warning';
   }
 
