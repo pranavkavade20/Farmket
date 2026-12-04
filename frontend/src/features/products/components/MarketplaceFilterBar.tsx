@@ -10,82 +10,53 @@ import {
   MenuItem,
   MenuTrigger,
 } from '@/components/ui';
-import type { Category } from '@/types';
-import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
-import {
-  SORT_OPTIONS,
-  type SortOption,
-} from '../utils/marketplaceQuery';
+import { SORT_OPTIONS, type SortOption } from '../utils/marketplaceQuery';
 
 export interface MarketplaceFilterBarProps {
-  isLoading: boolean;
-  total: number;
   search: string;
   onSearchChange: (val: string) => void;
   onClearSearch: () => void;
-  sortBy: SortOption;
-  onSortChange: (val: SortOption) => void;
-  selectedSortLabel: string;
   activeFilterCount: number;
   onOpenMobileFilters: () => void;
-  categories: Category[];
-  selectedCategory: string;
-  onSelectCategory: (slug: string) => void;
-  prebookOnly: boolean;
-  onTogglePrebook: (checked: boolean) => void;
-  organicOnly: boolean;
-  onToggleOrganic: (checked: boolean) => void;
 }
 
 export const MarketplaceFilterBar: React.FC<MarketplaceFilterBarProps> = ({
-  isLoading,
-  total,
   search,
   onSearchChange,
   onClearSearch,
-  sortBy,
-  onSortChange,
-  selectedSortLabel,
   activeFilterCount,
   onOpenMobileFilters,
-  categories,
-  selectedCategory,
-  onSelectCategory,
-  prebookOnly,
-  onTogglePrebook,
-  organicOnly,
-  onToggleOrganic,
 }) => (
-  <>
-    {/* Discovery Header & Search/Sort Controls */}
-    <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-end justify-between gap-[var(--space-4)] pb-[var(--space-4)] border-b border-outline-variant min-w-0">
-      <div className="space-y-[var(--space-2)] max-w-2xl min-w-0">
-        <Badge
-          variant="brand"
-          size="md"
-          icon={<Icon name="storefront" size="sm" />}
-        >
-          Direct Farm Marketplace
-        </Badge>
-        <h1 className="type-headline min-[600px]:type-display text-on-surface m-0">
-          Explore Fresh Harvests
-        </h1>
-        <p className="type-body text-on-surface-variant m-0 tabular-nums">
-          {isLoading
-            ? 'Loading farm harvest catalog...'
-            : `${formatNumber(total, 0)} active harvest${total !== 1 ? 's' : ''} listed directly by growers`}
+  <header className="flex flex-col gap-[var(--space-4)] pb-[var(--space-4)] border-b border-outline-variant min-w-0">
+    {/* Compact Discovery Header + Primary Search */}
+    <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-center justify-between gap-[var(--space-4)] min-w-0">
+      <div className="flex flex-col gap-[var(--space-1)] min-w-0">
+        <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+          <h1 className="type-headline min-[600px]:type-display text-on-surface m-0">
+            Explore Fresh Harvests
+          </h1>
+          <Badge
+            variant="brand"
+            size="sm"
+            icon={<Icon name="storefront" size="sm" />}
+          >
+            Direct from Growers
+          </Badge>
+        </div>
+        <p className="type-body text-on-surface-variant m-0">
+          Fresh farm produce and upcoming harvest pre-bookings listed directly by local farmers.
         </p>
       </div>
 
-      {/* Global Search, Sort & Filter Controls */}
-      <div className="flex flex-wrap min-[600px]:flex-nowrap items-center gap-[var(--space-3)] w-full min-[840px]:w-auto">
-        <div className="flex-1 min-w-0 min-[840px]:w-80">
+      {/* Prominent Search + Mobile Filter Trigger */}
+      <div className="flex items-center gap-[var(--space-2)] w-full min-[840px]:w-auto shrink-0">
+        <div className="flex-1 min-w-0 min-[840px]:w-[380px] min-[1200px]:w-[420px]">
           <Input
             type="search"
             inputSize="sm"
             aria-label="Search produce, farmer, or crop"
-            placeholder="Search produce, farmer, crop..."
+            placeholder="Search produce, farmer, or crop..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             leftElement={<Icon name="search" size="sm" />}
@@ -103,16 +74,91 @@ export const MarketplaceFilterBar: React.FC<MarketplaceFilterBarProps> = ({
           />
         </div>
 
-        {/* Sort Menu (>= 600px) */}
-        <div className="hidden min-[600px]:block shrink-0">
+        {/* Mobile/Tablet Filter Sheet Toggle (< 840px) */}
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          className="min-[840px]:hidden shrink-0 h-[var(--size-search-h)]"
+          leftIcon={<Icon name="tune" size="sm" />}
+          onClick={onOpenMobileFilters}
+        >
+          <span>Filters</span>
+          {activeFilterCount > 0 && (
+            <span className="inline-flex items-center justify-center h-[18px] min-w-[18px] px-1 rounded-full bg-primary text-on-primary type-caption font-medium tabular-nums">
+              {formatNumber(activeFilterCount, 0)}
+            </span>
+          )}
+        </Button>
+      </div>
+    </div>
+  </header>
+);
+
+export interface MarketplaceCatalogToolbarProps {
+  isLoading: boolean;
+  total: number;
+  selectedCategoryName: string | null;
+  search: string;
+  organicOnly: boolean;
+  prebookOnly: boolean;
+  sortBy: SortOption;
+  selectedSortLabel: string;
+  onSortChange: (val: SortOption) => void;
+  onRemoveCategory: () => void;
+  onRemoveSearch: () => void;
+  onRemoveOrganic: () => void;
+  onRemovePrebook: () => void;
+  onClearAll: () => void;
+}
+
+export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps> = ({
+  isLoading,
+  total,
+  selectedCategoryName,
+  search,
+  organicOnly,
+  prebookOnly,
+  sortBy,
+  selectedSortLabel,
+  onSortChange,
+  onRemoveCategory,
+  onRemoveSearch,
+  onRemoveOrganic,
+  onRemovePrebook,
+  onClearAll,
+}) => {
+  const trimmedSearch = search.trim();
+  const hasActiveFilters = Boolean(
+    selectedCategoryName || trimmedSearch || organicOnly || prebookOnly
+  );
+
+  return (
+    <div className="flex flex-col gap-[var(--space-3)] pb-[var(--space-4)]">
+      {/* Primary Row: Scope & Result Count (left) + Sort Menu (right) */}
+      <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)] min-w-0">
+        <div className="flex items-baseline gap-[var(--space-2)] min-w-0">
+          <h2 className="type-subtitle text-on-surface m-0 truncate">
+            {selectedCategoryName || 'All Produce'}
+          </h2>
+          <span className="type-body text-on-surface-variant tabular-nums shrink-0">
+            {isLoading
+              ? 'Loading...'
+              : `· ${formatNumber(total, 0)} ${total === 1 ? 'harvest' : 'harvests'}`}
+          </span>
+        </div>
+
+        {/* Sort Control (>= 600px; on < 600px sort lives inside the filter sheet) */}
+        <div className="hidden min-[600px]:flex items-center gap-[var(--space-2)] shrink-0">
+          <span className="type-caption text-on-surface-variant">Sort by</span>
           <Menu>
             <MenuTrigger>
               <Button
                 type="button"
                 variant="outline"
-                size="lg"
+                size="sm"
                 rightIcon={<Icon name="expand_more" size="sm" />}
-                className="min-w-[180px] justify-between"
+                className="min-w-[168px] justify-between bg-surface border-outline-variant"
               >
                 <span className="truncate">{selectedSortLabel}</span>
               </Button>
@@ -131,123 +177,72 @@ export const MarketplaceFilterBar: React.FC<MarketplaceFilterBarProps> = ({
             </MenuContent>
           </Menu>
         </div>
-
-        {/* Mobile/Medium Filter Sheet Toggle (< 840px) */}
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="min-[840px]:hidden shrink-0"
-          leftIcon={<Icon name="tune" size="sm" />}
-          onClick={onOpenMobileFilters}
-        >
-          <span>Filters</span>
-          {activeFilterCount > 0 && (
-            <span className="inline-flex items-center justify-center h-[18px] min-w-[18px] px-1 rounded-full bg-primary text-on-primary type-caption font-medium tabular-nums">
-              {formatNumber(activeFilterCount, 0)}
-            </span>
-          )}
-        </Button>
       </div>
-    </div>
 
-    {/* Horizontal Quick Filter Chips Bar */}
-    <div
-      className="flex items-center gap-[var(--space-2)] overflow-x-auto pb-[var(--space-1)] custom-scrollbar"
-      role="region"
-      aria-label="Quick category and attribute filters"
-    >
-      <button
-        type="button"
-        onClick={() => onSelectCategory('')}
-        aria-pressed={!selectedCategory}
-        className={cn(
-          'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] type-label whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring cursor-pointer',
-          !selectedCategory
-            ? 'bg-secondary-container text-on-secondary-container border-transparent'
-            : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
-        )}
-      >
-        {!selectedCategory && <Icon name="check" size="sm" />}
-        <span>All Produce</span>
-      </button>
+      {/* Active Filter Chips Row (only shown when filters are applied) */}
+      {hasActiveFilters && (
+        <div
+          className="flex flex-wrap items-center gap-[var(--space-2)]"
+          aria-label="Active filters"
+        >
+          {selectedCategoryName && (
+            <button
+              type="button"
+              onClick={onRemoveCategory}
+              className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
+            >
+              <span>{selectedCategoryName}</span>
+              <Icon name="close" size="sm" className="w-3.5 h-3.5" />
+            </button>
+          )}
 
-      <button
-        type="button"
-        onClick={() => onTogglePrebook(!prebookOnly)}
-        aria-pressed={prebookOnly}
-        className={cn(
-          'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] type-label whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring cursor-pointer',
-          prebookOnly
-            ? 'bg-secondary-container text-on-secondary-container border-transparent'
-            : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
-        )}
-      >
-        <Icon
-          name={prebookOnly ? 'check' : 'schedule'}
-          size="sm"
-          className={prebookOnly ? undefined : 'text-warning'}
-        />
-        <span>Pre-Bookable Harvests</span>
-      </button>
+          {prebookOnly && (
+            <button
+              type="button"
+              onClick={onRemovePrebook}
+              className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
+            >
+              <Icon name="schedule" size="sm" className="w-3.5 h-3.5 text-warning" />
+              <span>Pre-Bookable</span>
+              <Icon name="close" size="sm" className="w-3.5 h-3.5" />
+            </button>
+          )}
 
-      <button
-        type="button"
-        onClick={() => onToggleOrganic(!organicOnly)}
-        aria-pressed={organicOnly}
-        className={cn(
-          'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] type-label whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring cursor-pointer',
-          organicOnly
-            ? 'bg-secondary-container text-on-secondary-container border-transparent'
-            : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
-        )}
-      >
-        <Icon
-          name={organicOnly ? 'check' : 'eco'}
-          size="sm"
-          className={organicOnly ? undefined : 'text-primary'}
-        />
-        <span>Organic</span>
-      </button>
+          {organicOnly && (
+            <button
+              type="button"
+              onClick={onRemoveOrganic}
+              className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
+            >
+              <Icon name="eco" size="sm" className="w-3.5 h-3.5 text-primary" />
+              <span>Organic Only</span>
+              <Icon name="close" size="sm" className="w-3.5 h-3.5" />
+            </button>
+          )}
 
-      {categories.length > 0 && (
-        <div className="h-4 w-px bg-outline-variant shrink-0 mx-[var(--space-1)]" />
-      )}
+          {trimmedSearch && (
+            <button
+              type="button"
+              onClick={onRemoveSearch}
+              className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-surface-container text-on-surface border border-outline-variant type-caption font-medium transition-colors state focus-ring cursor-pointer"
+            >
+              <Icon name="search" size="sm" className="w-3.5 h-3.5 text-on-surface-variant" />
+              <span className="max-w-[160px] truncate">&ldquo;{trimmedSearch}&rdquo;</span>
+              <Icon name="close" size="sm" className="w-3.5 h-3.5" />
+            </button>
+          )}
 
-      {categories.map((cat) => {
-        const isSelected = selectedCategory === cat.slug;
-        return (
           <button
-            key={cat.slug}
             type="button"
-            onClick={() => onSelectCategory(cat.slug)}
-            aria-pressed={isSelected}
-            className={cn(
-              'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] type-label whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring cursor-pointer',
-              isSelected
-                ? 'bg-secondary-container text-on-secondary-container border-transparent'
-                : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
-            )}
+            onClick={onClearAll}
+            className="type-caption font-medium text-primary hover:underline px-[var(--space-1)] rounded-[var(--radius-xs)] focus-ring cursor-pointer"
           >
-            {isSelected && <Icon name="check" size="sm" />}
-            <span>{cat.name}</span>
-            {typeof cat.product_count === 'number' && (
-              <span
-                className={cn(
-                  'type-caption px-[var(--space-1)] rounded-[var(--radius-xs)] tabular-nums',
-                  isSelected
-                    ? 'bg-surface text-on-surface'
-                    : 'bg-surface-container text-on-surface-variant'
-                )}
-              >
-                {formatNumber(cat.product_count, 0)}
-              </span>
-            )}
+            Clear all
           </button>
-        );
-      })}
+        </div>
+      )}
     </div>
-  </>
-);
+  );
+};
 
 export default MarketplaceFilterBar;

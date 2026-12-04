@@ -67,7 +67,6 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
       updateQuantity(cartItem.id, cartItem.quantity + 1);
     };
 
-    // Calculate real rating if reviews exist
     const { ratingText, ratingCount } = useMemo(() => {
       if (product.reviews && product.reviews.length > 0) {
         const sum = product.reviews.reduce((acc, r) => acc + (r.rating || 0), 0);
@@ -88,6 +87,19 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
     const isGrowing = product.market_state === 'GROWING';
     const reachedMaxStock = maxStock > 0 && Boolean(cartItem && cartItem.quantity >= maxStock);
 
+    const showActionControl =
+      !hideAddToCart && user?.user_type !== 'farmer' && user?.user_type !== 'admin';
+
+    const stockLabel = useMemo(() => {
+      if (isAvailable) {
+        return maxStock > 0
+          ? `${formatNumber(maxStock, 0)} ${product.unit} left`
+          : 'In stock';
+      }
+      if (isPrebookable) return 'Reserve now';
+      return 'Sold out';
+    }, [isAvailable, isPrebookable, maxStock, product.unit]);
+
     return (
       <article
         className={cn(
@@ -96,7 +108,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
           className
         )}
       >
-        {/* Top Priority Badges (capped at max 2 for calm visual scannability) */}
+        {/* Top Priority Badges (max 2 for calm scannability) */}
         <div className="absolute left-[var(--space-3)] top-[var(--space-3)] z-10 flex flex-wrap gap-[var(--space-1)] max-w-[calc(100%-24px)]">
           {product.is_organic && (
             <Badge variant="success" size="sm" icon={<Icon name="eco" size="sm" />}>
@@ -134,7 +146,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                 loading="lazy"
                 decoding="async"
                 onError={() => setFailedImageUrl(primaryImage)}
-                className="h-full w-full object-cover transition-transform duration-[var(--motion-base)] ease-[var(--ease-standard)] group-hover:scale-[1.02]"
+                className="h-full w-full object-cover transition-transform duration-[var(--motion-base)] ease-[var(--ease-standard)] group-hover:scale-[1.03]"
               />
             ) : (
               <div className="flex flex-col items-center justify-center gap-[var(--space-1)] text-on-surface-variant p-[var(--space-4)]">
@@ -145,9 +157,9 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
           </div>
         </Link>
 
-        {/* Card Body & Content */}
+        {/* Card Body */}
         <div className="flex flex-1 flex-col p-[var(--space-4)] min-w-0">
-          {/* Category Tag & Rating Bar */}
+          {/* Category & Rating */}
           <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-1)] min-w-0">
             <span className="type-caption font-medium uppercase tracking-wider text-on-surface-variant truncate">
               {product.category_name || 'Farm Harvest'}
@@ -194,11 +206,11 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                 className="type-caption text-on-surface-variant hover:text-primary transition-colors truncate focus-ring rounded-[var(--radius-xs)]"
                 title={`Visit ${product.farmer_name || 'farmer'}'s storefront`}
               >
-                By {product.farmer_name || 'Farmket Grower'}
+                {product.farmer_name || 'Farmket Grower'}
               </Link>
             ) : (
               <span className="type-caption text-on-surface-variant truncate">
-                By {product.farmer_name || 'Farmket Grower'}
+                {product.farmer_name || 'Farmket Grower'}
               </span>
             )}
           </div>
@@ -215,7 +227,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
           )}
 
           {/* Price, Stock & Action Footer */}
-          <div className="mt-auto pt-[var(--space-3)] border-t border-outline-variant flex flex-col gap-[var(--space-3)]">
+          <div className="pt-[var(--space-3)] mt-[var(--space-3)] border-t border-outline-variant flex flex-col gap-[var(--space-3)]">
             <div className="flex items-baseline justify-between gap-[var(--space-2)] min-w-0">
               <div className="flex items-baseline gap-[var(--space-1)] truncate min-w-0">
                 <span className="type-title tabular-nums text-on-surface">
@@ -227,17 +239,12 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
               </div>
 
               <span className="type-caption text-on-surface-variant shrink-0 text-right tabular-nums">
-                {isAvailable
-                  ? `${formatNumber(maxStock, 0)} ${product.unit} left`
-                  : isPrebookable
-                    ? 'Reserve now'
-                    : 'Sold out'}
+                {stockLabel}
               </span>
             </div>
 
-            {/* Interactive Action Button / Counter */}
-            {!hideAddToCart &&
-              (user?.user_type === 'farmer' || user?.user_type === 'admin' ? null : cartItem ? (
+            {showActionControl &&
+              (cartItem ? (
                 <div className="flex h-[var(--size-control-h)] w-full items-center justify-between rounded-[var(--radius-button)] bg-secondary-container text-on-secondary-container border border-primary/20 p-[var(--space-1)]">
                   <button
                     type="button"

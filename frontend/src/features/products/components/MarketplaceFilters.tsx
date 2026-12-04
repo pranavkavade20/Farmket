@@ -32,10 +32,10 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
   activeFilterCount,
   onResetFilters,
 }) => (
-  <div className={cn('flex flex-col gap-[var(--space-6)]', className)}>
+  <div className={cn('flex flex-col gap-[var(--space-5)]', className)}>
     {/* Categories Filter */}
     <div>
-      <div className="flex items-center justify-between mb-[var(--space-3)] px-[var(--space-1)]">
+      <div className="flex items-center justify-between mb-[var(--space-2)] px-[var(--space-2)]">
         <h3 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider m-0">
           Categories
         </h3>
@@ -50,13 +50,13 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
         )}
       </div>
 
-      <div className="space-y-[var(--space-1)] flex flex-col">
+      <div className="space-y-0.5 flex flex-col">
         <button
           type="button"
           onClick={() => onSelectCategory('')}
           aria-pressed={!selectedCategory}
           className={cn(
-            'relative flex items-center gap-[var(--space-3)] min-h-[var(--size-control-h)] px-[var(--space-3)] py-[var(--space-2)] rounded-[var(--radius-button)] type-label transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] text-left state focus-ring cursor-pointer',
+            'relative flex items-center gap-[var(--space-2)] min-h-9 px-[var(--space-2)] py-1.5 rounded-[var(--radius-button)] type-label transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] text-left state focus-ring cursor-pointer',
             !selectedCategory
               ? 'bg-secondary-container text-on-secondary-container'
               : 'text-on-surface-variant hover:text-on-surface'
@@ -64,7 +64,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
         >
           <div
             className={cn(
-              'w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 transition-colors',
+              'w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 transition-colors',
               !selectedCategory
                 ? 'bg-primary text-on-primary'
                 : 'bg-surface-container text-on-surface-variant'
@@ -77,6 +77,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
 
         {categories.map((cat) => {
           const isSelected = selectedCategory === cat.slug;
+          const isEmpty = cat.product_count === 0 && !isSelected;
           const catImage = resolveMediaUrl(cat.image);
           return (
             <button
@@ -85,15 +86,16 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
               onClick={() => onSelectCategory(cat.slug)}
               aria-pressed={isSelected}
               className={cn(
-                'relative flex items-center gap-[var(--space-3)] min-h-[var(--size-control-h)] px-[var(--space-3)] py-[var(--space-2)] rounded-[var(--radius-button)] type-label transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] text-left state focus-ring cursor-pointer',
+                'relative flex items-center gap-[var(--space-2)] min-h-9 px-[var(--space-2)] py-1.5 rounded-[var(--radius-button)] type-label transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] text-left state focus-ring cursor-pointer',
                 isSelected
                   ? 'bg-secondary-container text-on-secondary-container'
-                  : 'text-on-surface-variant hover:text-on-surface'
+                  : 'text-on-surface-variant hover:text-on-surface',
+                isEmpty && 'opacity-50'
               )}
             >
               <div
                 className={cn(
-                  'w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 overflow-hidden transition-colors',
+                  'w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 overflow-hidden transition-colors',
                   isSelected
                     ? 'bg-primary text-on-primary'
                     : 'bg-surface-container text-on-surface-variant'
@@ -114,10 +116,10 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
               {typeof cat.product_count === 'number' && (
                 <span
                   className={cn(
-                    'type-caption px-[var(--space-2)] py-0.5 rounded-[var(--radius-chip)] shrink-0 tabular-nums',
+                    'type-caption shrink-0 tabular-nums',
                     isSelected
-                      ? 'bg-surface text-on-surface'
-                      : 'bg-surface-container text-on-surface-variant'
+                      ? 'text-on-secondary-container font-medium'
+                      : 'text-on-surface-variant'
                   )}
                 >
                   {formatNumber(cat.product_count, 0)}
@@ -130,7 +132,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
     </div>
 
     {/* Quality & Certification */}
-    <div className="pt-[var(--space-4)] border-t border-outline-variant px-[var(--space-1)] space-y-[var(--space-3)]">
+    <div className="pt-[var(--space-4)] border-t border-outline-variant px-[var(--space-2)] space-y-[var(--space-3)]">
       <h3 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider m-0">
         Harvest &amp; Standards
       </h3>
@@ -139,20 +141,20 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
         checked={prebookOnly}
         onChange={onTogglePrebook}
         label="Pre-Bookable Harvests"
-        description="Reserve growing produce before harvest"
+        description="Reserve produce before harvest"
       />
       <Checkbox
         id={`${idPrefix}-organic-filter`}
         checked={organicOnly}
         onChange={onToggleOrganic}
         label="Organic Only"
-        description="Produce listed as organically grown"
+        description="Organically grown produce"
       />
     </div>
 
     {/* Clear all active filters */}
     {activeFilterCount > 0 && (
-      <div className="pt-[var(--space-2)]">
+      <div className="pt-[var(--space-1)]">
         <Button
           type="button"
           variant="outline"
@@ -161,7 +163,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
           onClick={onResetFilters}
           leftIcon={<Icon name="refresh" size="sm" />}
         >
-          Reset All Filters ({formatNumber(activeFilterCount, 0)})
+          Reset Filters ({formatNumber(activeFilterCount, 0)})
         </Button>
       </div>
     )}

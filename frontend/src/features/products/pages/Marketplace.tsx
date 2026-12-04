@@ -10,7 +10,10 @@ import {
   SORT_OPTIONS,
   type SortOption,
 } from '@/features/products/utils/marketplaceQuery';
-import { MarketplaceFilterBar } from '@/features/products/components/MarketplaceFilterBar';
+import {
+  MarketplaceFilterBar,
+  MarketplaceCatalogToolbar,
+} from '@/features/products/components/MarketplaceFilterBar';
 import { MarketplacePagination } from '@/features/products/components/MarketplacePagination';
 import {
   Button,
@@ -59,7 +62,6 @@ const Marketplace = () => {
     page,
   } = parseMarketplaceParams(searchParams);
 
-  // Keep instant typing responsiveness while synchronizing cleanly with URL Back/Forward & external links
   const [syncedUrlSearch, setSyncedUrlSearch] = useState(urlSearch);
   const [searchInput, setSearchInput] = useState(urlSearch);
   if (urlSearch !== syncedUrlSearch) {
@@ -107,7 +109,6 @@ const Marketplace = () => {
     [setSearchParams]
   );
 
-  // Sync debounced text search to URL without triggering setState inside an effect
   useEffect(() => {
     const trimmed = debouncedSearch.trim();
     if (trimmed !== urlSearch) {
@@ -115,7 +116,6 @@ const Marketplace = () => {
     }
   }, [debouncedSearch, urlSearch, updateQueryParams]);
 
-  // Load Categories on mount
   useEffect(() => {
     let active = true;
     productService
@@ -123,15 +123,12 @@ const Marketplace = () => {
       .then((data) => {
         if (active) setCategories(Array.isArray(data) ? data : []);
       })
-      .catch(() => {
-        /* non-blocking: filter bar still functions without category chips */
-      });
+      .catch(() => { });
     return () => {
       active = false;
     };
   }, []);
 
-  // Fetch Products whenever canonical URL params change
   useEffect(() => {
     let cancelled = false;
 
@@ -204,6 +201,12 @@ const Marketplace = () => {
     scrollToTop();
   };
 
+  const handleClearSearch = () => {
+    setSyncedUrlSearch('');
+    setSearchInput('');
+    updateQueryParams({ search: null });
+  };
+
   const clearFilters = () => {
     setSyncedUrlSearch('');
     setSearchInput('');
@@ -238,37 +241,26 @@ const Marketplace = () => {
     [sortBy]
   );
 
+  const selectedCategoryName = useMemo(
+    () => categories.find((c) => c.slug === selectedCategory)?.name ?? null,
+    [categories, selectedCategory]
+  );
+
   return (
-    <Container className="py-[var(--space-6)] min-[600px]:py-[var(--space-8)] min-h-dvh flex flex-col gap-[var(--space-6)]">
+    <Container className="py-[var(--space-5)] min-[600px]:py-[var(--space-6)] min-h-dvh flex flex-col gap-[var(--space-5)]">
       <MarketplaceFilterBar
-        isLoading={isLoading}
-        total={total}
         search={searchInput}
         onSearchChange={setSearchInput}
-        onClearSearch={() => {
-          setSyncedUrlSearch('');
-          setSearchInput('');
-          updateQueryParams({ search: null });
-        }}
-        sortBy={sortBy}
-        onSortChange={handleSortChange}
-        selectedSortLabel={selectedSortLabel}
+        onClearSearch={handleClearSearch}
         activeFilterCount={activeFilterCount}
         onOpenMobileFilters={() => setShowMobileFilters(true)}
-        categories={categories}
-        selectedCategory={selectedCategory}
-        onSelectCategory={handleCategoryChange}
-        prebookOnly={prebookOnly}
-        onTogglePrebook={handlePrebookChange}
-        organicOnly={organicOnly}
-        onToggleOrganic={handleOrganicChange}
       />
 
-      {/* Main Catalog View: Sticky Sidebar + Product Grid */}
+      {/* Main Catalog View: Sticky Sidebar + Toolbar & Product Grid */}
       <div className="flex flex-col min-[840px]:flex-row gap-[var(--space-6)] items-start flex-1 min-h-[500px] min-w-0">
         {/* Desktop Sticky Filter Sidebar (>= 840px) */}
-        <aside className="hidden min-[840px]:block w-64 shrink-0 sticky top-24">
-          <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-[var(--space-4)]">
+        <aside className="hidden min-[840px]:block w-60 shrink-0 sticky top-20">
+          <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-[var(--space-3)] max-h-[calc(100dvh-6.5rem)] overflow-y-auto custom-scrollbar">
             <MarketplaceFilters
               idPrefix="sidebar"
               categories={categories}
@@ -303,7 +295,6 @@ const Marketplace = () => {
           }
         >
           <div className="space-y-[var(--space-6)]">
-            {/* Mobile Sort options inside sheet */}
             <div className="min-[600px]:hidden">
               <h3 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider mb-[var(--space-2)] m-0">
                 Sort Harvests
@@ -346,8 +337,25 @@ const Marketplace = () => {
           </div>
         </Modal>
 
-        {/* Product Cards Grid, Error Recovery, Empty & Pagination */}
+        {/* Right Column: Catalog Toolbar + Grid + Pagination */}
         <div className="flex-1 w-full min-w-0 flex flex-col">
+          <MarketplaceCatalogToolbar
+            isLoading={isLoading}
+            total={total}
+            selectedCategoryName={selectedCategoryName}
+            search={searchInput}
+            organicOnly={organicOnly}
+            prebookOnly={prebookOnly}
+            sortBy={sortBy}
+            selectedSortLabel={selectedSortLabel}
+            onSortChange={handleSortChange}
+            onRemoveCategory={() => handleCategoryChange('')}
+            onRemoveSearch={handleClearSearch}
+            onRemoveOrganic={() => handleOrganicChange(false)}
+            onRemovePrebook={() => handlePrebookChange(false)}
+            onClearAll={clearFilters}
+          />
+
           {isLoading ? (
             <div
               className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-3 gap-[var(--space-4)] min-[600px]:gap-[var(--space-5)]"
