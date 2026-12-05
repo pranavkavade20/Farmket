@@ -2,10 +2,10 @@ import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
 import { AppText } from './AppText';
 import { AppButton } from './AppButton';
-import { colors, spacing, radii } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 import { Sprout } from 'lucide-react-native';
 
-interface AppEmptyStateProps {
+export interface AppEmptyStateProps {
   title: string;
   description?: string;
   icon?: React.ReactNode;
@@ -24,23 +24,33 @@ export function AppEmptyState({
   onAction,
   secondaryActionTitle,
   onSecondaryAction,
-  style
+  style,
 }: AppEmptyStateProps) {
+  const { colors, spacing } = useTheme();
+
   return (
-    <View style={[styles.container, style]}>
-      <View style={styles.iconContainer}>
-        {icon || <Sprout size={44} color={colors.brand.primary} strokeWidth={1.8} />}
+    <View style={[styles.container, { padding: spacing.xxl }, style]}>
+      <View
+        style={[
+          styles.iconContainer,
+          {
+            backgroundColor: colors.semantic.primaryContainer,
+            borderColor: colors.border.subtle,
+          },
+        ]}
+      >
+        {icon || <Sprout size={40} color={colors.brand.primary} strokeWidth={1.8} />}
       </View>
-      
+
       <AppText variant="h2" weight="bold" align="center" style={styles.title}>
         {title}
       </AppText>
-      
+
       {description && (
-        <AppText 
-          variant="body" 
-          color={colors.text.secondary} 
-          align="center" 
+        <AppText
+          variant="body"
+          color={colors.text.secondary}
+          align="center"
           style={styles.description}
         >
           {description}
@@ -48,9 +58,9 @@ export function AppEmptyState({
       )}
 
       {actionTitle && onAction && (
-        <AppButton 
-          title={actionTitle} 
-          onPress={onAction} 
+        <AppButton
+          title={actionTitle}
+          onPress={onAction}
           variant="primary"
           shape="pill"
           style={styles.actionButton}
@@ -58,9 +68,9 @@ export function AppEmptyState({
       )}
 
       {secondaryActionTitle && onSecondaryAction && (
-        <AppButton 
-          title={secondaryActionTitle} 
-          onPress={onSecondaryAction} 
+        <AppButton
+          title={secondaryActionTitle}
+          onPress={onSecondaryAction}
           variant="ghost"
           style={{ marginTop: spacing.sm }}
         />
@@ -69,33 +79,32 @@ export function AppEmptyState({
   );
 }
 
+export const EmptyState = AppEmptyState;
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: spacing.xxl,
   },
   iconContainer: {
-    marginBottom: spacing.lg,
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: colors.brand.tint,
-    borderWidth: 1.5,
-    borderColor: colors.brand.muted,
+    marginBottom: 18,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   title: {
-    marginBottom: spacing.xs,
+    marginBottom: 8,
   },
   description: {
-    marginBottom: spacing.xl,
-    maxWidth: 280,
-    lineHeight: 22,
+    marginBottom: 24,
+    maxWidth: 300,
+    lineHeight: 21,
   },
   actionButton: {
     minWidth: 180,
-  }
+  },
 });

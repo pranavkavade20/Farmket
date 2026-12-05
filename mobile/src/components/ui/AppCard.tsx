@@ -1,31 +1,40 @@
 import React from 'react';
-import { View, StyleSheet, ViewProps, TouchableOpacity, StyleProp, ViewStyle } from 'react-native';
-import { colors, spacing, radii, shadows } from '../../theme';
+import {
+  View,
+  StyleSheet,
+  ViewProps,
+  TouchableOpacity,
+  StyleProp,
+  ViewStyle,
+} from 'react-native';
+import { spacing, radius } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 
-export type CardVariant = 'default' | 'elevated' | 'tinted' | 'interactive';
+export type CardVariant = 'default' | 'elevated' | 'tinted' | 'interactive' | 'flat';
 
 export interface AppCardProps extends ViewProps {
   children: React.ReactNode;
   variant?: CardVariant;
-  elevated?: boolean; // backwards compatibility
+  elevated?: boolean;
   padding?: keyof typeof spacing | number;
   borderRadius?: number;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }
 
-export function AppCard({ 
-  children, 
+export function AppCard({
+  children,
   variant = 'default',
-  elevated = false, 
+  elevated = false,
   padding = 'lg',
-  borderRadius = radii.xl,
-  style, 
+  borderRadius = radius.panel,
+  style,
   onPress,
-  ...props 
+  ...props
 }: AppCardProps) {
-  
-  const paddingValue = typeof padding === 'number' ? padding : spacing[padding] ?? spacing.lg;
+  const { colors, shadows } = useTheme();
+  const paddingValue =
+    typeof padding === 'number' ? padding : spacing[padding] ?? spacing.lg;
   const effectiveVariant: CardVariant = elevated ? 'elevated' : variant;
 
   const getVariantStyles = (): ViewStyle => {
@@ -39,9 +48,14 @@ export function AppCard({
         };
       case 'tinted':
         return {
-          backgroundColor: colors.brand.tint,
+          backgroundColor: colors.background.elevated,
           borderWidth: 1,
-          borderColor: colors.brand.muted,
+          borderColor: colors.semantic.primaryContainer,
+        };
+      case 'flat':
+        return {
+          backgroundColor: colors.background.container,
+          borderWidth: 0,
         };
       case 'interactive':
         return {
@@ -67,7 +81,7 @@ export function AppCard({
       padding: paddingValue,
     },
     getVariantStyles(),
-    style
+    style,
   ];
 
   const content = (
@@ -78,9 +92,10 @@ export function AppCard({
 
   if (onPress) {
     return (
-      <TouchableOpacity 
-        activeOpacity={0.85} 
-        onPress={onPress} 
+      <TouchableOpacity
+        activeOpacity={0.84}
+        onPress={onPress}
+        accessibilityRole="button"
       >
         {content}
       </TouchableOpacity>
@@ -93,5 +108,5 @@ export function AppCard({
 const styles = StyleSheet.create({
   card: {
     overflow: 'hidden',
-  }
+  },
 });

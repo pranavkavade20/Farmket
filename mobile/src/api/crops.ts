@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import { resolveMediaUrl } from './config';
 import type { Product } from './products';
 
 export type CropStageType = 'PLANTED' | 'GROWING' | 'NEAR_HARVEST' | 'HARVESTED';
@@ -18,8 +19,19 @@ export interface CropReservation {
   id: number;
   buyer: number;
   buyer_name: string;
+  buyer_email?: string;
+  buyer_phone?: string;
   crop_growth: number;
   crop_name: string;
+  farmer_name?: string;
+  farmer_id?: number;
+  farmer_phone?: string;
+  unit?: string;
+  price?: string | number;
+  crop_stage?: CropStageType;
+  expected_harvest_date?: string;
+  product_slug?: string;
+  image?: string | null;
   quantity_reserved: string | number;
   reservation_status: ReservationStatusType;
   reserved_at: string;
@@ -64,14 +76,21 @@ export interface ReservationsResponse {
   results: CropReservation[];
 }
 
-export const fetchCrops = async ({ 
+const normalizeReservation = (r: CropReservation): CropReservation => ({
+  ...r,
+  image: resolveMediaUrl(r.image) || r.image,
+});
+
+export const fetchCrops = async ({
   pageParam = 'crops/',
   search = '',
   stage = '',
+  farmer,
 }: {
   pageParam?: string;
   search?: string;
   stage?: string;
+  farmer?: number;
 } = {}): Promise<CropsResponse> => {
   let url = pageParam;
   if (url.startsWith('http')) {
@@ -87,6 +106,9 @@ export const fetchCrops = async ({
   }
   if (stage && !url.includes('stage=')) {
     params.push(`stage=${encodeURIComponent(stage)}`);
+  }
+  if (farmer && !url.includes('farmer=')) {
+    params.push(`farmer=${farmer}`);
   }
 
   if (params.length > 0) {
@@ -116,19 +138,33 @@ export const fetchUpcomingHarvests = async (): Promise<CropGrowth[]> => {
   return response.data.results || [];
 };
 
-export const createCrop = async (payload: Partial<CropGrowth>): Promise<CropGrowth> => {
+export const createCrop = async (payload: {
+  product?: number;
+  sowing_date: string;
+  expected_harvest_date: string;
+  expected_quantity: number | string;
+  stage?: CropStageType;
+  organic?: boolean;
+  notes?: string;
+}): Promise<CropGrowth> => {
   const response = await apiClient.post<CropGrowth>('crops/', payload);
   return response.data;
 };
 
-export const updateCropStage = async (id: number, payload: { stage: CropStageType; remarks?: string }): Promise<CropGrowth> => {
+export const updateCropStage = async (
+  id: number,
+  payload: { stage: CropStageType; remarks?: string }
+): Promise<CropGrowth> => {
   const response = await apiClient.post<CropGrowth>(`crops/${id}/update_stage/`, payload);
   return response.data;
 };
 
-export const reserveCrop = async (id: number, payload: { quantity: number; expected_delivery_date?: string }): Promise<CropReservation> => {
+export const reserveCrop = async (
+  id: number,
+  payload: { quantity: number; expected_delivery_date?: string }
+): Promise<CropReservation> => {
   const response = await apiClient.post<CropReservation>(`crops/${id}/reserve/`, payload);
-  return response.data;
+  return normalizeReservation(response.data);
 };
 
 export const followCrop = async (id: number): Promise<void> => {
@@ -141,8 +177,8 @@ export const unfollowCrop = async (id: number): Promise<void> => {
 
 export const fetchReservations = async (): Promise<CropReservation[]> => {
   const response = await apiClient.get<ReservationsResponse | CropReservation[]>('crops/reservations/');
-  if (Array.isArray(response.data)) return response.data;
-  return response.data.results || [];
+  const raw = Array.isArray(response.data) ? response.data : (response.data.results || []);
+  return raw.map(normalizeReservation);
 };
 
 export const approveReservation = async (id: number): Promise<void> => {
@@ -151,4 +187,8 @@ export const approveReservation = async (id: number): Promise<void> => {
 
 export const rejectReservation = async (id: number): Promise<void> => {
   await apiClient.post(`crops/reservations/${id}/reject/`);
+};
+
+export const cancelReservation = async (id: number): Promise<void> => {
+  await apiClient.post(`crops/reservations/${id}/cancel/`);
 };

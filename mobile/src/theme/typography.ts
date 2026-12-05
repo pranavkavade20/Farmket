@@ -1,5 +1,8 @@
+/**
+ * Typography scale synchronized with Farmket web design tokens (`tokens.json`)
+ * adapted with Manrope (display/headings) & Inter (body/controls) native fonts.
+ */
 export const typography = {
-  // Font Families (Inter for body/UI, Manrope for display/headings)
   family: {
     sans: 'Inter_400Regular',
     sansMedium: 'Inter_500Medium',
@@ -10,26 +13,23 @@ export const typography = {
     displayBold: 'Manrope_700Bold',
   },
 
-  // Font Sizes
   size: {
-    xs: 11,       // badges / micro labels
-    sm: 13,       // captions / secondary
-    md: 15,       // standard body
-    lg: 18,       // card title / subheading
-    xl: 24,       // section heading
-    xxl: 32,      // screen hero display
-    display: 36,  // large marketing hero
+    xs: 11,      // labelSmall
+    sm: 12,      // bodySmall / caption / labelMedium
+    md: 14,      // body / label
+    lg: 16,      // subtitle / titleMedium / bodyLarge
+    xl: 22,      // title / titleLarge
+    xxl: 24,     // headline
+    display: 36, // display
   },
 
-  // Line Heights
   lineHeight: {
     tight: 1.2,
     snug: 1.3,
-    normal: 1.5,
-    relaxed: 1.6,
+    normal: 1.45,
+    relaxed: 1.55,
   },
 
-  // Presets
   presets: {
     display: {
       fontSize: 32,
@@ -38,27 +38,32 @@ export const typography = {
     },
     h1: {
       fontSize: 24,
-      lineHeight: 30,
+      lineHeight: 32,
       fontFamily: 'Manrope_700Bold',
     },
     h2: {
       fontSize: 20,
-      lineHeight: 26,
+      lineHeight: 28,
       fontFamily: 'Manrope_600SemiBold',
     },
     h3: {
-      fontSize: 17,
-      lineHeight: 22,
+      fontSize: 16,
+      lineHeight: 24,
       fontFamily: 'Manrope_600SemiBold',
     },
+    bodyLarge: {
+      fontSize: 16,
+      lineHeight: 24,
+      fontFamily: 'Inter_400Regular',
+    },
     body: {
-      fontSize: 15,
-      lineHeight: 22,
+      fontSize: 14,
+      lineHeight: 20,
       fontFamily: 'Inter_400Regular',
     },
     bodySmall: {
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: 12,
+      lineHeight: 16,
       fontFamily: 'Inter_400Regular',
     },
     caption: {
@@ -68,9 +73,9 @@ export const typography = {
     },
     label: {
       fontSize: 11,
-      lineHeight: 14,
+      lineHeight: 16,
       fontFamily: 'Inter_600SemiBold',
-      letterSpacing: 0.5,
-    }
-  }
-};
+      letterSpacing: 0.4,
+    },
+  },
+} as const;

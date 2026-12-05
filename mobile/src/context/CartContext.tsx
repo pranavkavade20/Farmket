@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { 
   Cart, 
+  Order,
   fetchCart, 
   addToCart as apiAddToCart, 
   updateCartItem as apiUpdateCartItem, 
@@ -18,7 +19,7 @@ interface CartContextType {
   addToCart: (productId: number, quantity?: number, isPrebooking?: boolean) => Promise<void>;
   updateQuantity: (itemId: number, quantity: number) => Promise<void>;
   removeItem: (itemId: number) => Promise<void>;
-  checkout: (payload: PlaceOrderPayload | string) => Promise<void>;
+  checkout: (payload: PlaceOrderPayload | string) => Promise<Order>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -96,8 +97,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const checkout = async (payload: PlaceOrderPayload | string) => {
     try {
-      await apiCreateOrder(payload);
+      const order = await apiCreateOrder(payload);
       await refreshCart();
+      return order;
     } catch (error) {
       console.error('Failed to checkout:', error);
       throw error;

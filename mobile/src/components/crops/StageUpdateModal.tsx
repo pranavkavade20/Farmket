@@ -1,9 +1,17 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Modal, TouchableOpacity, TextInput, Alert, ActivityIndicator } from 'react-native';
-import { AppText, AppButton, AppCard, AppBadge } from '../ui';
-import { colors, spacing, radii } from '../../theme';
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  ScrollView,
+} from 'react-native';
+import { AppText, AppButton, AppBadge, BottomSheet } from '../ui';
+import { useTheme } from '../../context/ThemeContext';
 import { updateCropStage, CropGrowth, CropStageType } from '../../api/crops';
-import { X, Sprout, Check } from 'lucide-react-native';
+import { normalizeApiError } from '../../api/client';
+import { Sprout, Check } from 'lucide-react-native';
 
 interface StageUpdateModalProps {
   visible: boolean;
@@ -18,15 +26,39 @@ export const StageUpdateModal: React.FC<StageUpdateModalProps> = ({
   crop,
   onSuccess,
 }) => {
-  const [selectedStage, setSelectedStage] = useState<CropStageType>(crop.stage);
+  const { colors, radius } = useTheme();
+  const [stageOverride, setStageOverride] = useState<CropStageType | null>(null);
+  const selectedStage = stageOverride ?? crop.stage;
   const [remarks, setRemarks] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const handleClose = () => {
+    setStageOverride(null);
+    setRemarks('');
+    onClose();
+  };
+
   const stages: { stage: CropStageType; label: string; desc: string }[] = [
-    { stage: 'PLANTED', label: 'Planted', desc: 'Seeds sown, germination in progress (25%)' },
-    { stage: 'GROWING', label: 'Growing', desc: 'Vegetative growth & pest management (50%)' },
-    { stage: 'NEAR_HARVEST', label: 'Near Harvest', desc: 'Maturing crops, pre-booking open (75%)' },
-    { stage: 'HARVESTED', label: 'Harvested', desc: 'Harvest complete, ready for fulfillment (100%)' },
+    {
+      stage: 'PLANTED',
+      label: 'Planted',
+      desc: 'Seeds sown, germination in progress (25%)',
+    },
+    {
+      stage: 'GROWING',
+      label: 'Growing',
+      desc: 'Vegetative growth & crop care (50%)',
+    },
+    {
+      stage: 'NEAR_HARVEST',
+      label: 'Near Harvest',
+      desc: 'Maturing crops, pre-booking active (75%)',
+    },
+    {
+      stage: 'HARVESTED',
+      label: 'Harvested',
+      desc: 'Harvest complete, converts yield to live stock (100%)',
+    },
   ];
 
   const handleUpdate = async () => {
@@ -41,187 +73,177 @@ export const StageUpdateModal: React.FC<StageUpdateModalProps> = ({
         stage: selectedStage,
         remarks: remarks.trim() || undefined,
       });
-      Alert.alert('Stage Updated! 🌾', `Crop stage has been changed to ${selectedStage}. Followers and reserved buyers have been notified.`);
+      Alert.alert(
+        'Stage Updated',
+        `Crop stage updated to ${selectedStage.replace('_', ' ')}. Followers and reserved buyers have been notified.`
+      );
       onSuccess();
+      setStageOverride(null);
+      setRemarks('');
       onClose();
-    } catch (err: any) {
-      Alert.alert('Error', err.response?.data?.detail || 'Failed to update crop stage.');
+    } catch (err: unknown) {
+      Alert.alert(
+        'Update Failed',
+        normalizeApiError(err, 'Failed to update crop stage.')
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Modal
+    <BottomSheet
       visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
+      onClose={handleClose}
+      title="Update Crop Stage"
+      subtitle={crop.crop_name || crop.product_details?.name || 'Crop Cycle'}
+      headerLeft={<Sprout size={20} color={colors.brand.primary} />}
+      footer={
+        <AppButton
+          title={loading ? 'Updating...' : 'Save Stage Update'}
+          onPress={handleUpdate}
+          loading={loading}
+          fullWidth
+          size="lg"
+        />
+      }
     >
-      <View style={styles.overlay}>
-        <View style={styles.sheetContainer}>
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Sprout size={20} color={colors.brand.primary} style={{ marginRight: 8 }} />
-              <AppText variant="subheading" weight="bold">Update Crop Stage</AppText>
-            </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <X size={20} color={colors.text.secondary} />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.content}>
-            <AppText weight="bold" style={styles.cropTitle}>
-              {crop.crop_name || crop.product_details?.name || 'Crop'}
-            </AppText>
-            <AppText variant="small" color={colors.text.secondary} style={{ marginBottom: spacing.lg }}>
-              Current Stage: <AppBadge stage={crop.stage} size="sm" label="" />
-            </AppText>
-
-            {/* Stages Selection */}
-            <View style={styles.stagesList}>
-              {stages.map((st) => {
-                const isSelected = selectedStage === st.stage;
-                return (
-                  <TouchableOpacity
-                    key={st.stage}
-                    style={[styles.stageItem, isSelected && styles.stageItemActive]}
-                    onPress={() => setSelectedStage(st.stage)}
-                    activeOpacity={0.7}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                        <AppBadge stage={st.stage} size="sm" label="" />
-                        <AppText weight="bold" style={{ marginLeft: 8 }}>{st.label}</AppText>
-                      </View>
-                      <AppText variant="small" color={colors.text.secondary} style={{ marginTop: 2 }}>
-                        {st.desc}
-                      </AppText>
-                    </View>
-                    {isSelected && (
-                      <View style={styles.checkCircle}>
-                        <Check size={14} color="#FFFFFF" />
-                      </View>
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Remarks Input */}
-            <View style={styles.inputSection}>
-              <AppText variant="small" weight="bold" color={colors.text.secondary} style={styles.inputLabel}>
-                REMARKS / PROGRESS NOTES (OPTIONAL)
-              </AppText>
-              <TextInput
-                placeholder="e.g. Irrigation completed, flowering started..."
-                placeholderTextColor={colors.text.muted}
-                value={remarks}
-                onChangeText={setRemarks}
-                style={styles.remarksInput}
-                multiline
-                numberOfLines={2}
-              />
-            </View>
-          </View>
-
-          {/* Footer CTA */}
-          <View style={styles.footer}>
-            <AppButton
-              title={loading ? 'Updating...' : 'Save Stage Update'}
-              onPress={handleUpdate}
-              loading={loading}
-              fullWidth
-              size="lg"
-            />
-          </View>
+      <ScrollView
+        style={styles.content}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 16 }}
+      >
+        <View style={styles.currentRow}>
+          <AppText variant="caption" color={colors.text.secondary}>
+            Current Stage:
+          </AppText>
+          <AppBadge stage={crop.stage} size="sm" label="" />
         </View>
-      </View>
-    </Modal>
+
+        <View style={styles.stagesList}>
+          {stages.map((st) => {
+            const isSelected = selectedStage === st.stage;
+            return (
+              <TouchableOpacity
+                key={st.stage}
+                style={[
+                  styles.stageItem,
+                  {
+                    borderRadius: radius.lg,
+                    backgroundColor: isSelected
+                      ? colors.semantic.primaryContainer
+                      : colors.background.container,
+                    borderColor: isSelected
+                      ? colors.brand.primary
+                      : colors.border.subtle,
+                  },
+                ]}
+                onPress={() => setStageOverride(st.stage)}
+                activeOpacity={0.75}
+              >
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <AppBadge stage={st.stage} size="xs" label="" />
+                    <AppText weight="bold">{st.label}</AppText>
+                  </View>
+                  <AppText
+                    variant="caption"
+                    color={colors.text.secondary}
+                    style={{ marginTop: 4 }}
+                  >
+                    {st.desc}
+                  </AppText>
+                </View>
+                {isSelected && (
+                  <View
+                    style={[
+                      styles.checkCircle,
+                      { backgroundColor: colors.brand.primary },
+                    ]}
+                  >
+                    <Check size={14} color={colors.text.onPrimary} strokeWidth={3} />
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <View style={styles.inputSection}>
+          <AppText
+            variant="label"
+            weight="bold"
+            color={colors.text.secondary}
+            style={styles.inputLabel}
+          >
+            REMARKS / PROGRESS NOTES (OPTIONAL)
+          </AppText>
+          <TextInput
+            placeholder="e.g. Irrigation completed, flowering started..."
+            placeholderTextColor={colors.text.muted}
+            value={remarks}
+            onChangeText={setRemarks}
+            style={[
+              styles.remarksInput,
+              {
+                backgroundColor: colors.background.main,
+                borderColor: colors.border.subtle,
+                borderRadius: radius.input,
+                color: colors.text.primary,
+              },
+            ]}
+            multiline
+            numberOfLines={3}
+          />
+        </View>
+      </ScrollView>
+    </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    maxHeight: 460,
   },
-  sheetContainer: {
-    backgroundColor: colors.background.surface,
-    borderTopLeftRadius: radii.xxl,
-    borderTopRightRadius: radii.xxl,
-    maxHeight: '90%',
-    paddingBottom: spacing.xl,
-  },
-  header: {
+  currentRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  closeBtn: {
-    padding: spacing.xs,
-    borderRadius: radii.full,
-    backgroundColor: colors.background.elevated,
-  },
-  content: {
-    padding: spacing.xl,
-  },
-  cropTitle: {
-    fontSize: 18,
-    marginBottom: 4,
+    gap: 8,
+    marginBottom: 14,
   },
   stagesList: {
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
+    gap: 10,
+    marginBottom: 16,
   },
   stageItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: spacing.md,
-    borderRadius: radii.xl,
-    backgroundColor: colors.background.elevated,
+    padding: 14,
     borderWidth: 1,
-    borderColor: colors.border.subtle,
-  },
-  stageItemActive: {
-    borderColor: colors.brand.primary,
-    backgroundColor: colors.brand.muted + '40',
   },
   checkCircle: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: colors.brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: spacing.sm,
+    marginLeft: 10,
   },
   inputSection: {
-    marginTop: spacing.xs,
+    marginTop: 4,
   },
   inputLabel: {
-    letterSpacing: 0.5,
-    marginBottom: spacing.xs,
+    letterSpacing: 0.4,
+    marginBottom: 6,
   },
   remarksInput: {
-    backgroundColor: colors.background.main,
     borderWidth: 1,
-    borderColor: colors.border.subtle,
-    borderRadius: radii.lg,
-    padding: spacing.md,
+    padding: 12,
     fontSize: 14,
-    color: colors.text.primary,
-    minHeight: 60,
-  },
-  footer: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
+    minHeight: 72,
+    textAlignVertical: 'top',
   },
 });

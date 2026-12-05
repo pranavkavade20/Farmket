@@ -1,9 +1,15 @@
 import React from 'react';
-import { View, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch } from 'react-native';
-import { AppText, AppButton, AppCard } from '../ui';
-import { colors, spacing, radii } from '../../theme';
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  Switch,
+} from 'react-native';
+import { AppText, AppButton, BottomSheet } from '../ui';
+import { useTheme } from '../../context/ThemeContext';
 import type { Category } from '../../api/products';
-import { X, Check, ArrowDownUp, Filter as FilterIcon, Sparkles } from 'lucide-react-native';
+import { Check, ArrowDownUp, Filter as FilterIcon, Sparkles } from 'lucide-react-native';
 
 interface FilterModalProps {
   visible: boolean;
@@ -13,6 +19,8 @@ interface FilterModalProps {
   onSelectCategory: (slug: string) => void;
   organicOnly: boolean;
   onToggleOrganic: (val: boolean) => void;
+  prebookableOnly?: boolean;
+  onTogglePrebookable?: (val: boolean) => void;
   sortBy: string;
   onSelectSort: (val: string) => void;
   onClearFilters: () => void;
@@ -27,223 +35,289 @@ export const FilterModal: React.FC<FilterModalProps> = ({
   onSelectCategory,
   organicOnly,
   onToggleOrganic,
+  prebookableOnly = false,
+  onTogglePrebookable,
   sortBy,
   onSelectSort,
   onClearFilters,
   activeFilterCount,
 }) => {
+  const { colors, radius } = useTheme();
+
   const sortOptions = [
     { label: 'Newest First', value: '-created_at' },
+    { label: 'Most Popular', value: '-views' },
     { label: 'Price: Low to High', value: 'price' },
     { label: 'Price: High to Low', value: '-price' },
   ];
 
   return (
-    <Modal
+    <BottomSheet
       visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
-    >
-      <View style={styles.overlay}>
-        <View style={styles.sheetContainer}>
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <FilterIcon size={20} color={colors.brand.primary} style={{ marginRight: 8 }} />
-              <AppText variant="subheading" weight="bold">Filter & Sort</AppText>
-              {activeFilterCount > 0 && (
-                <View style={styles.countBadge}>
-                  <AppText variant="small" weight="bold" color={colors.text.inverse}>
-                    {activeFilterCount}
-                  </AppText>
-                </View>
-              )}
-            </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <X size={20} color={colors.text.secondary} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-            {/* Sort Options */}
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <ArrowDownUp size={16} color={colors.text.secondary} style={{ marginRight: 6 }} />
-                <AppText variant="small" weight="bold" color={colors.text.secondary} style={styles.sectionTitle}>
-                  SORT BY
-                </AppText>
-              </View>
-              <View style={styles.sortList}>
-                {sortOptions.map((opt) => {
-                  const isSelected = sortBy === opt.value;
-                  return (
-                    <TouchableOpacity
-                      key={opt.value}
-                      style={[styles.sortItem, isSelected && styles.sortItemActive]}
-                      onPress={() => onSelectSort(opt.value)}
-                      activeOpacity={0.7}
-                    >
-                      <AppText weight={isSelected ? 'bold' : 'normal'} color={isSelected ? colors.brand.primary : colors.text.primary}>
-                        {opt.label}
-                      </AppText>
-                      {isSelected && <Check size={18} color={colors.brand.primary} />}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Quality Filter */}
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Sparkles size={16} color={colors.text.secondary} style={{ marginRight: 6 }} />
-                <AppText variant="small" weight="bold" color={colors.text.secondary} style={styles.sectionTitle}>
-                  QUALITY & STANDARDS
-                </AppText>
-              </View>
-              <View style={styles.switchRow}>
-                <View style={{ flex: 1 }}>
-                  <AppText weight="bold">Organic Only</AppText>
-                  <AppText variant="small" color={colors.text.secondary}>
-                    Show certified chemical-free produce
-                  </AppText>
-                </View>
-                <Switch
-                  value={organicOnly}
-                  onValueChange={onToggleOrganic}
-                  trackColor={{ false: colors.border.strong, true: colors.brand.primary }}
-                  thumbColor="#FFFFFF"
-                />
-              </View>
-            </View>
-
-            {/* Category Filter */}
-            <View style={styles.section}>
-              <AppText variant="small" weight="bold" color={colors.text.secondary} style={styles.sectionTitle}>
-                CATEGORIES
-              </AppText>
-              <View style={styles.categoryWrap}>
-                <TouchableOpacity
-                  style={[styles.catChip, !selectedCategory && styles.catChipActive]}
-                  onPress={() => onSelectCategory('')}
-                  activeOpacity={0.7}
-                >
-                  <AppText weight={!selectedCategory ? 'bold' : 'normal'} color={!selectedCategory ? colors.brand.primary : colors.text.primary}>
-                    All Categories
-                  </AppText>
-                </TouchableOpacity>
-                {categories.map((cat) => {
-                  const isSelected = selectedCategory === cat.slug;
-                  return (
-                    <TouchableOpacity
-                      key={cat.id}
-                      style={[styles.catChip, isSelected && styles.catChipActive]}
-                      onPress={() => onSelectCategory(isSelected ? '' : cat.slug)}
-                      activeOpacity={0.7}
-                    >
-                      <AppText weight={isSelected ? 'bold' : 'normal'} color={isSelected ? colors.brand.primary : colors.text.primary}>
-                        {cat.name}
-                      </AppText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          </ScrollView>
-
-          {/* Footer Actions */}
-          <View style={styles.footer}>
-            {activeFilterCount > 0 && (
-              <AppButton
-                title="Reset"
-                variant="outline"
-                size="md"
-                onPress={onClearFilters}
-                style={{ flex: 1, marginRight: spacing.md }}
-              />
-            )}
+      onClose={onClose}
+      title="Filter & Sort"
+      subtitle={
+        activeFilterCount > 0
+          ? `${activeFilterCount} active filter${activeFilterCount === 1 ? '' : 's'}`
+          : 'Refine marketplace listings'
+      }
+      headerLeft={<FilterIcon size={19} color={colors.brand.primary} />}
+      footer={
+        <View style={styles.footer}>
+          {activeFilterCount > 0 && (
             <AppButton
-              title="Apply Filters"
-              variant="primary"
+              title="Reset"
+              variant="outline"
               size="md"
-              onPress={onClose}
-              style={{ flex: activeFilterCount > 0 ? 2 : 1 }}
+              onPress={onClearFilters}
+              style={{ flex: 1, marginRight: 10 }}
             />
+          )}
+          <AppButton
+            title="Apply Filters"
+            variant="primary"
+            size="md"
+            onPress={onClose}
+            style={{ flex: activeFilterCount > 0 ? 2 : 1 }}
+          />
+        </View>
+      }
+    >
+      <ScrollView
+        style={styles.content}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 16 }}
+      >
+        {/* Sort Options */}
+        <View
+          style={[styles.section, { borderBottomColor: colors.border.subtle }]}
+        >
+          <View style={styles.sectionHeader}>
+            <ArrowDownUp
+              size={15}
+              color={colors.text.secondary}
+              style={{ marginRight: 6 }}
+            />
+            <AppText
+              variant="label"
+              weight="bold"
+              color={colors.text.secondary}
+              style={styles.sectionTitle}
+            >
+              SORT BY
+            </AppText>
+          </View>
+          <View style={styles.sortList}>
+            {sortOptions.map((opt) => {
+              const isSelected = sortBy === opt.value;
+              return (
+                <TouchableOpacity
+                  key={opt.value}
+                  style={[
+                    styles.sortItem,
+                    {
+                      borderRadius: radius.md,
+                      backgroundColor: isSelected
+                        ? colors.semantic.primaryContainer
+                        : colors.background.container,
+                      borderColor: isSelected
+                        ? colors.brand.primary
+                        : colors.border.subtle,
+                    },
+                  ]}
+                  onPress={() => onSelectSort(opt.value)}
+                  activeOpacity={0.75}
+                >
+                  <AppText
+                    weight={isSelected ? 'bold' : 'medium'}
+                    color={
+                      isSelected
+                        ? colors.semantic.onPrimaryContainer
+                        : colors.text.primary
+                    }
+                  >
+                    {opt.label}
+                  </AppText>
+                  {isSelected && (
+                    <Check
+                      size={18}
+                      color={colors.semantic.onPrimaryContainer}
+                    />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
-      </View>
-    </Modal>
+
+        {/* Quality & Availability Filters */}
+        <View
+          style={[styles.section, { borderBottomColor: colors.border.subtle }]}
+        >
+          <View style={styles.sectionHeader}>
+            <Sparkles
+              size={15}
+              color={colors.text.secondary}
+              style={{ marginRight: 6 }}
+            />
+            <AppText
+              variant="label"
+              weight="bold"
+              color={colors.text.secondary}
+              style={styles.sectionTitle}
+            >
+              QUALITY & AVAILABILITY
+            </AppText>
+          </View>
+
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1, marginRight: 12 }}>
+              <AppText weight="bold">Organic Only</AppText>
+              <AppText variant="caption" color={colors.text.secondary}>
+                Show certified chemical-free produce
+              </AppText>
+            </View>
+            <Switch
+              value={organicOnly}
+              onValueChange={onToggleOrganic}
+              trackColor={{
+                false: colors.border.strong,
+                true: colors.brand.primary,
+              }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          {onTogglePrebookable && (
+            <View style={[styles.switchRow, { marginTop: 14 }]}>
+              <View style={{ flex: 1, marginRight: 12 }}>
+                <AppText weight="bold">Pre-Bookable Harvests</AppText>
+                <AppText variant="caption" color={colors.text.secondary}>
+                  Reserve upcoming crops before harvest
+                </AppText>
+              </View>
+              <Switch
+                value={prebookableOnly}
+                onValueChange={onTogglePrebookable}
+                trackColor={{
+                  false: colors.border.strong,
+                  true: colors.brand.primary,
+                }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+          )}
+        </View>
+
+        {/* Category Filter */}
+        <View style={styles.sectionLast}>
+          <AppText
+            variant="label"
+            weight="bold"
+            color={colors.text.secondary}
+            style={styles.sectionTitle}
+          >
+            CATEGORIES
+          </AppText>
+          <View style={styles.categoryWrap}>
+            <TouchableOpacity
+              style={[
+                styles.catChip,
+                {
+                  borderRadius: radius.pill,
+                  backgroundColor: !selectedCategory
+                    ? colors.semantic.primaryContainer
+                    : colors.background.container,
+                  borderColor: !selectedCategory
+                    ? colors.brand.primary
+                    : colors.border.subtle,
+                },
+              ]}
+              onPress={() => onSelectCategory('')}
+              activeOpacity={0.75}
+            >
+              <AppText
+                variant="caption"
+                weight={!selectedCategory ? 'bold' : 'medium'}
+                color={
+                  !selectedCategory
+                    ? colors.semantic.onPrimaryContainer
+                    : colors.text.primary
+                }
+              >
+                All Categories
+              </AppText>
+            </TouchableOpacity>
+            {categories.map((cat) => {
+              const isSelected = selectedCategory === cat.slug;
+              return (
+                <TouchableOpacity
+                  key={cat.id}
+                  style={[
+                    styles.catChip,
+                    {
+                      borderRadius: radius.pill,
+                      backgroundColor: isSelected
+                        ? colors.semantic.primaryContainer
+                        : colors.background.container,
+                      borderColor: isSelected
+                        ? colors.brand.primary
+                        : colors.border.subtle,
+                    },
+                  ]}
+                  onPress={() => onSelectCategory(isSelected ? '' : cat.slug)}
+                  activeOpacity={0.75}
+                >
+                  <AppText
+                    variant="caption"
+                    weight={isSelected ? 'bold' : 'medium'}
+                    color={
+                      isSelected
+                        ? colors.semantic.onPrimaryContainer
+                        : colors.text.primary
+                    }
+                  >
+                    {cat.name}
+                  </AppText>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      </ScrollView>
+    </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  sheetContainer: {
-    backgroundColor: colors.background.surface,
-    borderTopLeftRadius: radii.xxl,
-    borderTopRightRadius: radii.xxl,
-    maxHeight: '85%',
-    paddingBottom: spacing.xl,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  countBadge: {
-    backgroundColor: colors.brand.primary,
-    borderRadius: 10,
-    width: 20,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 8,
-  },
-  closeBtn: {
-    padding: spacing.xs,
-    borderRadius: radii.full,
-    backgroundColor: colors.background.elevated,
-  },
   content: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: 20,
+    maxHeight: 460,
   },
   section: {
-    paddingVertical: spacing.lg,
+    paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
+  },
+  sectionLast: {
+    paddingVertical: 16,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: spacing.md,
+    marginBottom: 12,
   },
   sectionTitle: {
     letterSpacing: 0.5,
   },
   sortList: {
-    gap: spacing.sm,
+    gap: 8,
   },
   sortItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.lg,
-    backgroundColor: colors.background.elevated,
-  },
-  sortItemActive: {
-    backgroundColor: colors.brand.muted,
-    borderColor: colors.brand.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     borderWidth: 1,
   },
   switchRow: {
@@ -254,24 +328,15 @@ const styles = StyleSheet.create({
   categoryWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginTop: spacing.md,
+    gap: 8,
+    marginTop: 10,
   },
   catChip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.full,
-    backgroundColor: colors.background.elevated,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderWidth: 1,
-    borderColor: colors.border.subtle,
-  },
-  catChipActive: {
-    backgroundColor: colors.brand.muted,
-    borderColor: colors.brand.primary,
   },
   footer: {
     flexDirection: 'row',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
   },
 });

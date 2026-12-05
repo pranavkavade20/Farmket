@@ -1,5 +1,7 @@
 import { apiClient } from './client';
 
+export type MobileUserRole = 'farmer' | 'buyer';
+
 export interface User {
   id: number;
   username?: string;
@@ -7,7 +9,7 @@ export interface User {
   first_name: string;
   last_name: string;
   full_name?: string;
-  user_type: 'farmer' | 'buyer' | 'admin' | string;
+  user_type: MobileUserRole;
   gender?: 'male' | 'female' | 'others' | '';
   phone_number?: string;
   address?: string;
@@ -25,7 +27,7 @@ export interface RegisterPayload {
   last_name: string;
   password: string;
   confirm_password: string;
-  user_type: 'farmer' | 'buyer' | string;
+  user_type: MobileUserRole;
   phone_number?: string;
   gender?: string;
 }
@@ -40,6 +42,14 @@ export interface RegisterResponse {
   user: User;
   token: string;
   refresh_token: string;
+}
+
+export interface BuyerProfile {
+  id: number;
+  user: User;
+  company_name?: string;
+  delivery_address?: string;
+  preferences?: string;
 }
 
 export interface DashboardStats {
@@ -66,6 +76,46 @@ export const getCurrentUserApi = async (): Promise<User> => {
 
 export const updateProfileApi = async (data: Partial<User>): Promise<User> => {
   const response = await apiClient.patch<User>('accounts/me/', data);
+  return response.data;
+};
+
+export const uploadProfilePictureApi = async (file: {
+  uri: string;
+  name?: string;
+  type?: string;
+}): Promise<User> => {
+  const formData = new FormData();
+  formData.append('profile_picture', {
+    uri: file.uri,
+    name: file.name || 'avatar.jpg',
+    type: file.type || 'image/jpeg',
+  } as unknown as Blob);
+  const response = await apiClient.patch<User>('accounts/me/', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+};
+
+export const fetchBuyerProfileApi = async (): Promise<BuyerProfile | null> => {
+  const response = await apiClient.get<BuyerProfile[] | { results: BuyerProfile[] }>('accounts/buyers/');
+  const list = Array.isArray(response.data) ? response.data : (response.data?.results || []);
+  return list[0] ?? null;
+};
+
+export const updateBuyerProfileApi = async (
+  id: number,
+  data: { company_name?: string; delivery_address?: string; preferences?: string }
+): Promise<BuyerProfile> => {
+  const response = await apiClient.patch<BuyerProfile>(`accounts/buyers/${id}/`, data);
+  return response.data;
+};
+
+export const createBuyerProfileApi = async (data: {
+  company_name?: string;
+  delivery_address?: string;
+  preferences?: string;
+}): Promise<BuyerProfile> => {
+  const response = await apiClient.post<BuyerProfile>('accounts/buyers/', data);
   return response.data;
 };
 

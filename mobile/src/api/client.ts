@@ -1,10 +1,15 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import {
+  create as axiosCreate,
+  AxiosError,
+  InternalAxiosRequestConfig,
+  isAxiosError,
+} from 'axios';
 import { storage } from '../utils/storage';
 import { getApiBaseUrl, logApiDiagnostic } from './config';
 
 export const API_URL = getApiBaseUrl();
 
-export const apiClient = axios.create({
+export const apiClient = axiosCreate({
   baseURL: API_URL,
   timeout: 15000, // 15s timeout
   headers: {
@@ -101,8 +106,10 @@ apiClient.interceptors.response.use(
       }
 
       return new Promise(function (resolve, reject) {
-        axios
-          .post(`${API_URL}token/refresh/`, { refresh: refreshToken })
+        axiosCreate({ timeout: 15000 })
+          .post<{ access: string; refresh?: string }>(`${API_URL}token/refresh/`, {
+            refresh: refreshToken,
+          })
           .then(async ({ data }) => {
             const newAccessToken = data.access;
             const newRefreshToken = data.refresh || refreshToken;
@@ -142,7 +149,7 @@ apiClient.interceptors.response.use(
  * Normalizes backend error responses into clean, user-friendly strings.
  */
 export const normalizeApiError = (error: unknown, fallbackMessage = 'An unexpected error occurred.'): string => {
-  if (axios.isAxiosError(error)) {
+  if (isAxiosError(error)) {
     if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
       return 'Connection timed out. Please check your internet connection.';
     }

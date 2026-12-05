@@ -30,6 +30,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const token = await storage.getToken();
       if (token) {
         const userData = await getCurrentUserApi();
+        const role = (userData.user_type as string)?.toLowerCase();
+        if (role !== 'buyer' && role !== 'farmer') {
+          await storage.clearTokens();
+          queryClient.clear();
+          setUser(null);
+          setAuthStatus('unauthenticated');
+          throw new Error(
+            'Farmket Mobile supports Buyer and Farmer accounts only. Please use the Farmket web console for Admin access.'
+          );
+        }
         if (userData.profile_picture) {
           userData.profile_picture = resolveMediaUrl(userData.profile_picture) || userData.profile_picture;
         }
@@ -40,6 +50,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAuthStatus('unauthenticated');
       }
     } catch (error: any) {
+      if (error?.message?.includes('Farmket Mobile supports Buyer and Farmer')) {
+        throw error;
+      }
       if (error?.response?.status === 401 || error?.response?.status === 403) {
         await storage.clearTokens();
         setUser(null);
@@ -51,13 +64,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       console.log('[Auth] Load user notice:', error?.message || error);
     }
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     let isCancelled = false;
     Promise.resolve().then(() => {
       if (!isCancelled) {
-        loadUser();
+        loadUser().catch(() => {});
       }
     });
     return () => {

@@ -1,8 +1,14 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, Modal, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  Modal,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+} from 'react-native';
 import { useRouter } from 'expo-router';
-import { AppText, AppButton, AppCard } from '../ui';
-import { colors, spacing, radii } from '../../theme';
+import { AppText, AppButton } from '../ui';
+import { useTheme } from '../../context/ThemeContext';
 import { Lock, LogIn, UserPlus, X } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';
 
@@ -17,9 +23,10 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
   visible,
   onClose,
   title = 'Sign In to Continue',
-  description = 'You need a Farmket account to perform this action and interact directly with farmers.',
+  description = 'You need a Farmket account to perform this action and connect directly with farmers.',
 }) => {
   const router = useRouter();
+  const { colors, radius, shadows } = useTheme();
 
   const handleLogin = () => {
     onClose();
@@ -39,22 +46,50 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
       onRequestClose={onClose}
     >
       <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
+        <View style={[styles.overlay, { backgroundColor: colors.state.scrim }]}>
           <TouchableWithoutFeedback>
-            <AppCard elevated padding="xl" style={styles.modalCard}>
-              <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-                <X size={20} color={colors.text.muted} />
+            <View
+              style={[
+                styles.modalCard,
+                {
+                  backgroundColor: colors.background.surface,
+                  borderColor: colors.border.subtle,
+                  borderRadius: radius.dialog,
+                },
+                shadows.e3,
+              ]}
+            >
+              <TouchableOpacity
+                style={[
+                  styles.closeBtn,
+                  { backgroundColor: colors.background.container },
+                ]}
+                onPress={onClose}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityLabel="Close dialog"
+              >
+                <X size={18} color={colors.text.muted} />
               </TouchableOpacity>
 
-              <View style={styles.iconCircle}>
-                <Lock size={28} color={colors.brand.primary} />
+              <View
+                style={[
+                  styles.iconCircle,
+                  { backgroundColor: colors.semantic.primaryContainer },
+                ]}
+              >
+                <Lock size={26} color={colors.brand.text} />
               </View>
 
-              <AppText variant="heading" weight="bold" style={styles.title}>
+              <AppText variant="h2" weight="bold" align="center" style={styles.title}>
                 {title}
               </AppText>
 
-              <AppText color={colors.text.secondary} style={styles.description}>
+              <AppText
+                variant="body"
+                color={colors.text.secondary}
+                align="center"
+                style={styles.description}
+              >
                 {description}
               </AppText>
 
@@ -62,27 +97,31 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
                 <AppButton
                   title="Sign In"
                   fullWidth
-                  leftIcon={<LogIn size={18} color={colors.text.inverse} />}
+                  leftIcon={<LogIn size={18} color={colors.text.onPrimary} />}
                   onPress={handleLogin}
-                  style={{ marginBottom: spacing.sm }}
+                  style={{ marginBottom: 10 }}
                 />
 
                 <AppButton
                   title="Create an Account"
                   variant="outline"
                   fullWidth
-                  leftIcon={<UserPlus size={18} color={colors.brand.primary} />}
+                  leftIcon={<UserPlus size={18} color={colors.brand.text} />}
                   onPress={handleRegister}
-                  style={{ marginBottom: spacing.sm }}
+                  style={{ marginBottom: 8 }}
                 />
 
-                <TouchableOpacity style={styles.notNowBtn} onPress={onClose}>
-                  <AppText variant="small" weight="medium" color={colors.text.muted}>
+                <TouchableOpacity
+                  style={styles.notNowBtn}
+                  onPress={onClose}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <AppText variant="bodySmall" weight="semibold" color={colors.text.muted}>
                     Not Now
                   </AppText>
                 </TouchableOpacity>
               </View>
-            </AppCard>
+            </View>
           </TouchableWithoutFeedback>
         </View>
       </TouchableWithoutFeedback>
@@ -93,7 +132,10 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
 export const useRequireAuth = () => {
   const { user } = useAuth();
   const [modalVisible, setModalVisible] = useState(false);
-  const [promptConfig, setPromptConfig] = useState<{ title?: string; description?: string }>({});
+  const [promptConfig, setPromptConfig] = useState<{
+    title?: string;
+    description?: string;
+  }>({});
 
   const requireAuth = useCallback(
     (title?: string, description?: string): boolean => {
@@ -127,51 +169,51 @@ export const useRequireAuth = () => {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: spacing.xl,
+    padding: 24,
   },
   modalCard: {
     width: '100%',
     maxWidth: 380,
-    backgroundColor: colors.background.surface,
-    borderRadius: radii.xxl,
+    padding: 24,
+    borderWidth: 1,
     alignItems: 'center',
     position: 'relative',
   },
   closeBtn: {
     position: 'absolute',
-    top: spacing.md,
-    right: spacing.md,
-    padding: spacing.xs,
+    top: 14,
+    right: 14,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
     zIndex: 10,
   },
   iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.brand.muted,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.md,
-    marginTop: spacing.xs,
+    marginBottom: 14,
+    marginTop: 6,
   },
   title: {
-    textAlign: 'center',
-    marginBottom: spacing.xs,
+    marginBottom: 8,
   },
   description: {
-    textAlign: 'center',
     lineHeight: 20,
-    marginBottom: spacing.xl,
-    paddingHorizontal: spacing.sm,
+    marginBottom: 22,
+    paddingHorizontal: 8,
   },
   actionsContainer: {
     width: '100%',
   },
   notNowBtn: {
     alignItems: 'center',
-    paddingVertical: spacing.sm,
+    paddingVertical: 10,
   },
 });

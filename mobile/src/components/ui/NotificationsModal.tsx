@@ -1,34 +1,33 @@
 import React from 'react';
-import { 
-  Modal, 
-  View, 
-  StyleSheet, 
-  TouchableOpacity, 
-  FlatList, 
-  ActivityIndicator 
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity,
+  FlatList,
+  ActivityIndicator,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { colors, spacing, radii, shadows } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
+import { BottomSheet } from './BottomSheet';
 import { AppText } from './AppText';
-import { AppButton } from './AppButton';
 import { AppEmptyState } from './AppEmptyState';
-import { 
-  fetchNotifications, 
-  markAllNotificationsAsRead, 
-  markNotificationAsRead, 
-  type Notification 
+import {
+  fetchNotifications,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+  type Notification,
 } from '../../api/notifications';
 import { formatDate } from '../../utils/format';
-import { 
-  X, 
-  Bell, 
-  Package, 
-  Calendar, 
-  Sprout, 
-  Tag, 
-  CheckCheck 
+import {
+  Bell,
+  Package,
+  Calendar,
+  Sprout,
+  Tag,
+  CheckCheck,
+  MessageSquare,
 } from 'lucide-react-native';
 
 interface NotificationsModalProps {
@@ -36,29 +35,34 @@ interface NotificationsModalProps {
   onClose: () => void;
 }
 
-export function NotificationsModal({ visible, onClose }: NotificationsModalProps) {
-  const insets = useSafeAreaInsets();
+export function NotificationsModal({
+  visible,
+  onClose,
+}: NotificationsModalProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { colors, radius } = useTheme();
+  const { user } = useAuth();
+  const isFarmer = user?.user_type === 'farmer';
 
   const { data: notifications = [], isLoading } = useQuery({
     queryKey: ['notifications'],
     queryFn: fetchNotifications,
-    enabled: visible,
+    enabled: visible && Boolean(user),
   });
 
   const markAllMutation = useMutation({
     mutationFn: markAllNotificationsAsRead,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
-    }
+    },
   });
 
   const markReadMutation = useMutation({
     mutationFn: markNotificationAsRead,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
-    }
+    },
   });
 
   const handleNotificationPress = (item: Notification) => {
@@ -66,191 +70,197 @@ export function NotificationsModal({ visible, onClose }: NotificationsModalProps
       markReadMutation.mutate(item.id);
     }
     onClose();
-    if (item.notification_type === 'ORDER') {
+    const type = item.notification_type?.toLowerCase();
+    if (type === 'chat_message') {
+      router.push('/(tabs)/chat');
+    } else if (type === 'order') {
       router.push('/(tabs)/orders');
-    } else if (item.notification_type === 'STAGE_UPDATE' || item.notification_type === 'RESERVATION') {
-      router.push('/(tabs)/farmer-crops');
+    } else if (type === 'reservation' || item.title?.toLowerCase().includes('pre-book')) {
+      router.push('/prebookings' as any);
+    } else if (type === 'harvest_reminder' || type === 'stage_update' || type === 'buyer_alert') {
+      router.push(isFarmer ? ('/farmer/crops' as any) : '/(tabs)/search');
     }
   };
 
   const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case 'ORDER':
-        return <Package size={18} color={colors.accent.terracotta} />;
-      case 'RESERVATION':
-        return <Calendar size={18} color={colors.brand.primary} />;
-      case 'STAGE_UPDATE':
-        return <Sprout size={18} color={colors.status.success} />;
-      case 'PRICE_ALERT':
-        return <Tag size={18} color={colors.accent.amber} />;
+    switch (type.toLowerCase()) {
+      case 'order':
+        return <Package size={18} color={colors.accent.coral} />;
+      case 'reservation':
+        return <Calendar size={18} color={colors.brand.text} />;
+      case 'stage_update':
+      case 'harvest_reminder':
+        return <Sprout size={18} color={colors.status.successText} />;
+      case 'chat_message':
+        return <MessageSquare size={18} color={colors.status.infoText} />;
+      case 'price_alert':
+        return <Tag size={18} color={colors.status.warningText} />;
       default:
-        return <Bell size={18} color={colors.brand.primary} />;
+        return <Bell size={18} color={colors.brand.text} />;
     }
   };
 
-  const unreadCount = notifications.filter(n => !n.is_read).length;
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
-    <Modal
+    <BottomSheet
       visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
+      onClose={onClose}
+      title="Notifications"
+      subtitle={unreadCount > 0 ? `${unreadCount} unread updates` : 'All caught up'}
+      headerLeft={<Bell size={20} color={colors.brand.primary} />}
+      maxHeight="85%"
     >
-      <View style={styles.modalOverlay}>
-        <View style={[styles.modalSheet, { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.md }]}>
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.titleRow}>
-              <Bell size={20} color={colors.brand.primary} />
-              <AppText variant="h2" weight="bold" style={{ marginLeft: spacing.sm }}>
-                Notifications
-              </AppText>
-              {unreadCount > 0 && (
-                <View style={styles.unreadPill}>
-                  <AppText variant="label" weight="bold" color="#FFFFFF">
-                    {unreadCount} new
-                  </AppText>
-                </View>
-              )}
-            </View>
-
-            <View style={styles.headerActions}>
-              {unreadCount > 0 && (
-                <TouchableOpacity 
-                  onPress={() => markAllMutation.mutate()} 
-                  style={styles.markAllButton}
-                  activeOpacity={0.7}
-                  disabled={markAllMutation.isPending}
-                >
-                  <CheckCheck size={16} color={colors.brand.primary} />
-                  <AppText variant="caption" weight="semibold" color={colors.brand.primary} style={{ marginLeft: 4 }}>
-                    Read all
-                  </AppText>
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity 
-                onPress={onClose} 
-                style={styles.closeButton}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      <View style={styles.sheetBody}>
+        {unreadCount > 0 && (
+          <View
+            style={[
+              styles.toolbarRow,
+              { borderBottomColor: colors.border.subtle },
+            ]}
+          >
+            <TouchableOpacity
+              onPress={() => markAllMutation.mutate()}
+              style={[
+                styles.markAllButton,
+                {
+                  backgroundColor: colors.semantic.primaryContainer,
+                  borderRadius: radius.pill,
+                },
+              ]}
+              activeOpacity={0.75}
+              disabled={markAllMutation.isPending}
+            >
+              <CheckCheck size={15} color={colors.semantic.onPrimaryContainer} />
+              <AppText
+                variant="caption"
+                weight="bold"
+                color={colors.semantic.onPrimaryContainer}
+                style={{ marginLeft: 6 }}
               >
-                <X size={20} color={colors.text.secondary} />
-              </TouchableOpacity>
-            </View>
+                Mark all as read
+              </AppText>
+            </TouchableOpacity>
           </View>
+        )}
 
-          {/* Body */}
-          {isLoading ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={colors.brand.primary} />
-            </View>
-          ) : notifications.length === 0 ? (
-            <AppEmptyState
-              icon={<Bell size={40} color={colors.brand.primary} />}
-              title="All Caught Up"
-              description="You have no notifications at the moment. We'll alert you on order updates and harvests."
-              actionTitle="Back to App"
-              onAction={onClose}
-            />
-          ) : (
-            <FlatList
-              data={notifications}
-              keyExtractor={(item) => String(item.id)}
-              contentContainerStyle={styles.listContent}
-              renderItem={({ item }) => (
-                <TouchableOpacity
+        {!user ? (
+          <AppEmptyState
+            icon={<Bell size={38} color={colors.brand.primary} />}
+            title="Sign in for Alerts"
+            description="Sign in to track real-time order updates, pre-bookings, and harvest progress."
+            actionTitle="Sign In"
+            onAction={() => {
+              onClose();
+              router.push('/(auth)/login');
+            }}
+          />
+        ) : isLoading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={colors.brand.primary} />
+          </View>
+        ) : notifications.length === 0 ? (
+          <AppEmptyState
+            icon={<Bell size={38} color={colors.brand.primary} />}
+            title="All Caught Up"
+            description="You have no notifications yet. We'll alert you on order updates and harvests."
+            actionTitle="Back to App"
+            onAction={onClose}
+          />
+        ) : (
+          <FlatList
+            data={notifications}
+            keyExtractor={(item) => String(item.id)}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                style={[
+                  styles.notificationItem,
+                  {
+                    borderBottomColor: colors.border.subtle,
+                    backgroundColor: !item.is_read
+                      ? colors.background.elevated
+                      : colors.background.surface,
+                  },
+                ]}
+                onPress={() => handleNotificationPress(item)}
+                activeOpacity={0.75}
+              >
+                <View
                   style={[
-                    styles.notificationItem,
-                    !item.is_read && styles.unreadItem
+                    styles.iconWrapper,
+                    {
+                      backgroundColor: !item.is_read
+                        ? colors.semantic.primaryContainer
+                        : colors.background.container,
+                    },
                   ]}
-                  onPress={() => handleNotificationPress(item)}
-                  activeOpacity={0.75}
                 >
-                  <View style={[styles.iconWrapper, { backgroundColor: !item.is_read ? colors.brand.tint : colors.background.elevated }]}>
-                    {getNotificationIcon(item.notification_type)}
-                  </View>
+                  {getNotificationIcon(item.notification_type)}
+                </View>
 
-                  <View style={styles.contentWrapper}>
-                    <View style={styles.itemHeader}>
-                      <AppText variant="h3" weight={!item.is_read ? 'bold' : 'medium'} numberOfLines={1} style={{ flex: 1 }}>
-                        {item.title}
-                      </AppText>
-                      <AppText variant="label" color={colors.text.muted} style={{ marginLeft: spacing.xs }}>
-                        {formatDate(item.created_at)}
-                      </AppText>
-                    </View>
-
-                    <AppText variant="caption" color={colors.text.secondary} numberOfLines={2} style={styles.message}>
-                      {item.message}
+                <View style={styles.contentWrapper}>
+                  <View style={styles.itemHeader}>
+                    <AppText
+                      variant="body"
+                      weight={!item.is_read ? 'bold' : 'medium'}
+                      numberOfLines={1}
+                      style={{ flex: 1 }}
+                    >
+                      {item.title}
+                    </AppText>
+                    <AppText
+                      variant="label"
+                      color={colors.text.muted}
+                      style={{ marginLeft: 8 }}
+                    >
+                      {formatDate(item.created_at)}
                     </AppText>
                   </View>
 
-                  {!item.is_read && (
-                    <View style={styles.unreadDot} />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
-          )}
-        </View>
+                  <AppText
+                    variant="caption"
+                    color={colors.text.secondary}
+                    numberOfLines={2}
+                    style={styles.message}
+                  >
+                    {item.message}
+                  </AppText>
+                </View>
+
+                {!item.is_read && (
+                  <View
+                    style={[
+                      styles.unreadDot,
+                      { backgroundColor: colors.brand.primary },
+                    ]}
+                  />
+                )}
+              </TouchableOpacity>
+            )}
+          />
+        )}
       </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(9, 9, 11, 0.45)',
-    justifyContent: 'flex-end',
+  sheetBody: {
+    height: 460,
   },
-  modalSheet: {
-    backgroundColor: colors.background.surface,
-    borderTopLeftRadius: radii.xxl,
-    borderTopRightRadius: radii.xxl,
-    height: '85%',
-    ...shadows.floating,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
+  toolbarRow: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  unreadPill: {
-    backgroundColor: colors.brand.primary,
-    borderRadius: radii.pill,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginLeft: spacing.sm,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+    alignItems: 'flex-end',
   },
   markAllButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radii.md,
-    backgroundColor: colors.brand.tint,
-  },
-  closeButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.background.elevated,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   loadingContainer: {
     flex: 1,
@@ -258,18 +268,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   listContent: {
-    paddingVertical: spacing.sm,
+    paddingBottom: 20,
   },
   notificationItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  unreadItem: {
-    backgroundColor: 'rgba(240, 253, 250, 0.6)',
   },
   iconWrapper: {
     width: 40,
@@ -280,8 +286,8 @@ const styles = StyleSheet.create({
   },
   contentWrapper: {
     flex: 1,
-    marginLeft: spacing.md,
-    marginRight: spacing.sm,
+    marginLeft: 12,
+    marginRight: 8,
   },
   itemHeader: {
     flexDirection: 'row',
@@ -296,6 +302,5 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.brand.primary,
-  }
+  },
 });

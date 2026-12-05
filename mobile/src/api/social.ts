@@ -33,8 +33,8 @@ export interface Comment {
 export interface Post {
   id: number;
   farmer: PostAuthor;
-  product?: Product;
-  category?: number;
+  product?: Product | null;
+  category?: number | null;
   title?: string;
   description: string;
   location?: string;
@@ -59,6 +59,18 @@ export interface FeedResponse {
   results: Post[];
 }
 
+export interface CreateOrUpdatePostPayload {
+  title?: string;
+  description: string;
+  location?: string;
+  hashtags?: string[];
+  product_id?: number | null;
+  visibility?: 'public' | 'followers' | 'private';
+  status?: 'active' | 'draft' | 'sold' | 'archived';
+  is_pinned?: boolean;
+  image?: { uri: string; name?: string; type?: string } | null;
+}
+
 const normalizePostMedia = (post: Post): Post => {
   if (post.farmer?.profile_picture) {
     post.farmer.profile_picture = resolveMediaUrl(post.farmer.profile_picture) || post.farmer.profile_picture;
@@ -73,13 +85,19 @@ const normalizePostMedia = (post: Post): Post => {
   return post;
 };
 
-export const fetchFeed = async (pageParam: string = 'posts/feed/'): Promise<FeedResponse> => {
+export const fetchFeed = async (
+  pageParam: string = 'posts/feed/',
+  search?: string
+): Promise<FeedResponse> => {
   let url = pageParam;
   if (url.startsWith('http')) {
     const parsed = new URL(url);
     url = (parsed.pathname + parsed.search).replace(/^\/?api\//, '');
   } else if (url.startsWith('/api/')) {
     url = url.replace(/^\/?api\//, '');
+  }
+  if (search && search.trim() && !url.includes('search=')) {
+    url += (url.includes('?') ? '&' : '?') + `search=${encodeURIComponent(search.trim())}`;
   }
   const response = await apiClient.get<FeedResponse | Post[]>(url);
   if (Array.isArray(response.data)) {
@@ -95,14 +113,30 @@ export const fetchFeed = async (pageParam: string = 'posts/feed/'): Promise<Feed
   };
 };
 
+export const fetchMyPosts = async (pageParam: string = 'posts/feed/my_posts/'): Promise<FeedResponse> => {
+  return fetchFeed(pageParam);
+};
+
+export const fetchSavedPosts = async (pageParam: string = 'posts/feed/saved_posts/'): Promise<FeedResponse> => {
+  return fetchFeed(pageParam);
+};
+
 export const likePost = async (postId: number): Promise<{ liked: boolean; is_liked: boolean }> => {
   const response = await apiClient.post(`posts/feed/${postId}/like/`);
   return response.data;
 };
 
+export const unlikePost = async (postId: number): Promise<void> => {
+  await apiClient.delete(`posts/feed/${postId}/like/`);
+};
+
 export const savePost = async (postId: number): Promise<{ saved: boolean; is_saved: boolean }> => {
   const response = await apiClient.post(`posts/feed/${postId}/save_post/`);
   return response.data;
+};
+
+export const unsavePost = async (postId: number): Promise<void> => {
+  await apiClient.delete(`posts/feed/${postId}/save_post/`);
 };
 
 export const sharePost = async (postId: number, platform = 'mobile'): Promise<void> => {
@@ -129,7 +163,56 @@ export const addComment = async (postId: number, content: string, parent?: numbe
   return response.data;
 };
 
-export const createPost = async (payload: { title?: string; description: string; product_id?: number }): Promise<Post> => {
-  const response = await apiClient.post<Post>('posts/feed/', payload);
+export const createPost = async (payload: CreateOrUpdatePostPayload): Promise<Post> => {
+  if (payload.image) {
+    const formData = new FormData();
+    if (payload.title) formData.append('title', payload.title);
+    formData.append('description', payload.description);
+    if (payload.location) formData.append('location', payload.location);
+    if (payload.hashtags && payload.hashtags.length > 0) {
+      formData.append('hashtags', JSON.stringify(payload.hashtags));
+    }
+    if (payload.product_id) formData.append('product_id', String(payload.product_id));
+    if (payload.is_pinned !== undefined) formData.append('is_pinned', String(payload.is_pinned));
+    formData.append('media', {
+      uri: payload.image.uri,
+      name: payload.image.name || 'post.jpg',
+      type: payload.image.type || 'image/jpeg',
+    } as unknown as Blob);
+
+    const response = await apiClient.post<Post>('posts/feed/', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return normalizePostMedia(response.data);
+  }
+
+  const response = await apiClient.post<Post>('posts/feed/', {
+    title: payload.title || undefined,
+    description: payload.description,
+    location: payload.location || undefined,
+    hashtags: payload.hashtags || undefined,
+    product_id: payload.product_id || undefined,
+    is_pinned: payload.is_pinned,
+  });
   return normalizePostMedia(response.data);
+};
+
+export const updatePost = async (
+  postId: number,
+  payload: Partial<CreateOrUpdatePostPayload>
+): Promise<Post> => {
+  const response = await apiClient.patch<Post>(`posts/feed/${postId}/`, {
+    title: payload.title,
+    description: payload.description,
+    location: payload.location,
+    hashtags: payload.hashtags,
+    product_id: payload.product_id,
+    is_pinned: payload.is_pinned,
+    status: payload.status,
+  });
+  return normalizePostMedia(response.data);
+};
+
+export const deletePost = async (postId: number): Promise<void> => {
+  await apiClient.delete(`posts/feed/${postId}/`);
 };

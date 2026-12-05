@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  TextInput, 
-  StyleSheet, 
+import {
+  View,
+  TextInput,
+  StyleSheet,
   TextInputProps,
   TouchableOpacity,
-  ViewStyle
+  ViewStyle,
 } from 'react-native';
-import { colors, spacing, radii, typography } from '../../theme';
+import { typography } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 import { AppText } from './AppText';
 import { Eye, EyeOff, XCircle } from 'lucide-react-native';
 
@@ -36,8 +37,10 @@ export function AppInput({
   value,
   onChangeText,
   editable = true,
+  multiline = false,
   ...props
 }: AppInputProps) {
+  const { colors, spacing, radius } = useTheme();
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(!secureTextEntry);
 
@@ -58,63 +61,74 @@ export function AppInput({
   };
 
   return (
-    <View style={[styles.container, containerStyle]}>
+    <View style={[{ marginBottom: spacing.lg }, containerStyle]}>
       {label && (
-        <AppText 
-          variant="label" 
-          weight="semibold" 
-          color={colors.text.secondary} 
+        <AppText
+          variant="label"
+          weight="semibold"
+          color={error ? colors.status.dangerText : colors.text.secondary}
           style={styles.label}
         >
           {label}
         </AppText>
       )}
-      
-      <View 
+
+      <View
         style={[
-          styles.inputContainer, 
-          { 
+          styles.inputContainer,
+          multiline && styles.inputContainerMultiline,
+          {
+            borderRadius: radius.input,
             borderColor: getBorderColor(),
-            backgroundColor: editable ? colors.background.surface : colors.background.elevated,
+            backgroundColor: error
+              ? colors.status.dangerMuted
+              : editable
+              ? colors.background.surface
+              : colors.background.container,
           },
-          isFocused && styles.inputContainerFocused,
-          Boolean(error) && styles.inputContainerError,
         ]}
       >
         {leftIcon && <View style={styles.leftIcon}>{leftIcon}</View>}
-        
+
         <TextInput
           style={[
             styles.input,
-            { fontFamily: typography.family.sans },
-            !editable && { color: colors.text.muted },
-            style
+            multiline && styles.inputMultiline,
+            {
+              fontFamily: typography.family.sans,
+              color: editable ? colors.text.primary : colors.text.muted,
+            },
+            style,
           ]}
           value={value}
           onChangeText={onChangeText}
           editable={editable}
+          multiline={multiline}
           placeholderTextColor={colors.text.muted}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           secureTextEntry={secureTextEntry && !isPasswordVisible}
+          accessibilityLabel={props.accessibilityLabel || label || props.placeholder}
           {...props}
         />
 
         {clearable && hasValue && editable && (
-          <TouchableOpacity 
-            style={styles.actionIcon} 
+          <TouchableOpacity
+            style={styles.actionIcon}
             onPress={handleClear}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel="Clear input"
           >
             <XCircle size={18} color={colors.text.muted} />
           </TouchableOpacity>
         )}
-        
+
         {secureTextEntry ? (
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.actionIcon}
             onPress={() => setIsPasswordVisible(!isPasswordVisible)}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
           >
             {isPasswordVisible ? (
               <EyeOff size={20} color={colors.text.muted} />
@@ -126,19 +140,19 @@ export function AppInput({
           <View style={styles.actionIcon}>{rightIcon}</View>
         ) : null}
       </View>
-      
+
       {error ? (
-        <AppText 
-          variant="caption" 
-          color={colors.status.danger} 
+        <AppText
+          variant="caption"
+          color={colors.status.dangerText}
           style={styles.helper}
         >
           {error}
         </AppText>
       ) : helperText ? (
-        <AppText 
-          variant="caption" 
-          color={colors.text.muted} 
+        <AppText
+          variant="caption"
+          color={colors.text.muted}
           style={styles.helper}
         >
           {helperText}
@@ -149,45 +163,40 @@ export function AppInput({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    marginBottom: spacing.lg,
-  },
   label: {
-    marginBottom: spacing.xs,
+    marginBottom: 6,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderRadius: radii.lg,
-    backgroundColor: colors.background.surface,
-    height: 50,
+    minHeight: 50,
   },
-  inputContainerFocused: {
-    borderColor: colors.brand.primary,
-    backgroundColor: colors.background.surface,
-  },
-  inputContainerError: {
-    borderColor: colors.status.danger,
-    backgroundColor: '#FEF2F2',
+  inputContainerMultiline: {
+    alignItems: 'flex-start',
+    paddingVertical: 10,
+    minHeight: 96,
   },
   input: {
     flex: 1,
-    height: '100%',
-    paddingHorizontal: spacing.md,
-    color: colors.text.primary,
-    fontSize: typography.size.md,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    fontSize: 15,
+  },
+  inputMultiline: {
+    minHeight: 76,
+    textAlignVertical: 'top',
   },
   leftIcon: {
-    paddingLeft: spacing.md,
+    paddingLeft: 14,
   },
   actionIcon: {
-    paddingHorizontal: spacing.md,
-    height: '100%',
+    paddingHorizontal: 14,
+    minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
   helper: {
-    marginTop: spacing.xxs,
-  }
+    marginTop: 4,
+  },
 });

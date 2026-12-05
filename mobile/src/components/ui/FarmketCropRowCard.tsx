@@ -2,7 +2,8 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity, StyleProp, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { AppText } from './AppText';
-import { colors, spacing, radii, shadows } from '../../theme';
+import { AppBadge } from './AppBadge';
+import { useTheme } from '../../context/ThemeContext';
 import {
   TomatoesIllustration,
   SpinachIllustration,
@@ -16,6 +17,7 @@ export interface FarmketCropRowCardProps {
   stage: 'Growing' | 'Harvest Ready' | 'Planted' | 'Harvested' | string;
   expectedDate?: string;
   imageUrl?: string | null;
+  progress?: number;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }
@@ -25,22 +27,40 @@ export const FarmketCropRowCard: React.FC<FarmketCropRowCardProps> = ({
   stage,
   expectedDate,
   imageUrl,
+  progress,
   onPress,
   style,
 }) => {
+  const { colors, radius, shadows } = useTheme();
   const normalizedName = name.toLowerCase();
-  const isHarvestReady = stage.toLowerCase().includes('harvest') || stage.toLowerCase().includes('ready');
+  const stageUpper = stage.toUpperCase();
+  const mappedStage = stageUpper.includes('HARVEST READY')
+    ? 'NEAR_HARVEST'
+    : stageUpper.includes('PLANTED')
+    ? 'PLANTED'
+    : stageUpper.includes('HARVESTED')
+    ? 'HARVESTED'
+    : 'GROWING';
 
   const renderThumbnail = () => {
     if (imageUrl) {
       return (
-        <Image source={{ uri: imageUrl }} style={styles.thumbnail} contentFit="cover" transition={200} />
+        <Image
+          source={{ uri: imageUrl }}
+          style={styles.thumbnail}
+          contentFit="cover"
+          transition={200}
+        />
       );
     }
     if (normalizedName.includes('tomato')) {
       return <TomatoesIllustration size={44} />;
     }
-    if (normalizedName.includes('spinach') || normalizedName.includes('palak') || normalizedName.includes('green')) {
+    if (
+      normalizedName.includes('spinach') ||
+      normalizedName.includes('palak') ||
+      normalizedName.includes('green')
+    ) {
       return <SpinachIllustration size={44} />;
     }
     if (normalizedName.includes('carrot')) {
@@ -55,39 +75,75 @@ export const FarmketCropRowCard: React.FC<FarmketCropRowCardProps> = ({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.8}
+      activeOpacity={0.82}
       onPress={onPress}
-      style={[styles.card, style]}
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.background.surface,
+          borderColor: colors.border.subtle,
+          borderRadius: radius.lg,
+        },
+        shadows.xs,
+        style,
+      ]}
     >
-      <View style={styles.thumbContainer}>
+      <View
+        style={[
+          styles.thumbContainer,
+          { backgroundColor: colors.background.container },
+        ]}
+      >
         {renderThumbnail()}
       </View>
 
       <View style={styles.infoCol}>
         <View style={styles.titleBadgeRow}>
-          <AppText variant="body" weight="bold" color={colors.text.primary} numberOfLines={1} style={styles.title}>
+          <AppText
+            variant="body"
+            weight="bold"
+            color={colors.text.primary}
+            numberOfLines={1}
+            style={styles.title}
+          >
             {name}
           </AppText>
-          <View
-            style={[
-              styles.badge,
-              {
-                backgroundColor: isHarvestReady ? '#FEF3C7' : '#DCFCE7',
-              },
-            ]}
-          >
+          <AppBadge stage={mappedStage} label={stage} size="xs" />
+        </View>
+
+        {progress !== undefined ? (
+          <View style={styles.progressRow}>
+            <View
+              style={[
+                styles.progressTrack,
+                { backgroundColor: colors.background.containerHigh },
+              ]}
+            >
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    backgroundColor: colors.brand.primary,
+                    width: `${Math.min(100, Math.max(8, progress))}%`,
+                  },
+                ]}
+              />
+            </View>
             <AppText
               variant="label"
               weight="bold"
-              color={isHarvestReady ? '#D97706' : '#15803D'}
+              color={colors.brand.text}
+              tabularNums
             >
-              {stage}
+              {progress}%
             </AppText>
           </View>
-        </View>
-
-        {expectedDate ? (
-          <AppText variant="caption" color={colors.text.muted} style={styles.dateText}>
+        ) : expectedDate ? (
+          <AppText
+            variant="caption"
+            color={colors.text.muted}
+            style={styles.dateText}
+          >
             Expected: {expectedDate}
           </AppText>
         ) : null}
@@ -102,28 +158,23 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: radii.xl,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
+    padding: 12,
+    marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#EAECE7',
-    ...shadows.xs,
   },
   thumbContainer: {
     width: 52,
     height: 52,
-    borderRadius: radii.lg,
-    backgroundColor: '#F8F9F5',
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.md,
+    marginRight: 12,
     overflow: 'hidden',
   },
   thumbnail: {
     width: 52,
     height: 52,
-    borderRadius: radii.lg,
+    borderRadius: 12,
   },
   placeholder: {
     width: 52,
@@ -133,22 +184,34 @@ const styles = StyleSheet.create({
   },
   infoCol: {
     flex: 1,
-    marginRight: spacing.sm,
+    marginRight: 8,
   },
   titleBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    justifyContent: 'space-between',
+    gap: 8,
   },
   title: {
     flexShrink: 1,
   },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: radii.pill,
-  },
   dateText: {
-    marginTop: 3,
+    marginTop: 4,
+  },
+  progressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+  },
+  progressTrack: {
+    flex: 1,
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 3,
   },
 });

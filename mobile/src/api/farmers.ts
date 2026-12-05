@@ -1,8 +1,6 @@
 import { apiClient } from './client';
 import { resolveMediaUrl } from './config';
 import type { User } from './auth';
-import type { Product } from './products';
-import type { CropGrowth } from './crops';
 
 export interface FarmerProfile {
   id: number;
@@ -16,6 +14,14 @@ export interface FarmerProfile {
   description: string;
   rating: string | number;
   total_sales: number;
+}
+
+export interface FarmerProfilePayload {
+  farm_name?: string;
+  farm_size?: string;
+  location?: string;
+  organic_certified?: boolean;
+  description?: string;
 }
 
 export interface FarmerProfileResponse {
@@ -63,4 +69,12 @@ export const fetchFarmers = async (): Promise<FarmerProfile[]> => {
   const res = await apiClient.get<FarmerProfileResponse | FarmerProfile[]>('accounts/farmers/');
   const list = Array.isArray(res.data) ? res.data : (res.data?.results || []);
   return list.map(normalizeFarmerMedia);
+};
+
+export const updateFarmerProfile = async (
+  idOrUserId: number | string,
+  payload: FarmerProfilePayload
+): Promise<FarmerProfile> => {
+  const res = await apiClient.patch<FarmerProfile>(`accounts/farmers/${idOrUserId}/`, payload);
+  return normalizeFarmerMedia(res.data);
 };

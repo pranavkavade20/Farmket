@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { Image, ImageStyle } from 'expo-image';
 import { AppText } from '../ui/AppText';
-import { colors } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 
 interface FarmketLogoProps {
   size?: number;
@@ -12,10 +12,10 @@ interface FarmketLogoProps {
   textColor?: string;
 }
 
-export const FarmketLogoIcon: React.FC<{ size?: number; style?: StyleProp<ImageStyle> }> = ({
-  size = 32,
-  style,
-}) => {
+export const FarmketLogoIcon: React.FC<{
+  size?: number;
+  style?: StyleProp<ImageStyle>;
+}> = ({ size = 32, style }) => {
   return (
     <Image
       source={require('../../../assets/images/logo.png')}
@@ -33,6 +33,8 @@ export const FarmketLogo: React.FC<FarmketLogoProps> = ({
   style,
   textColor,
 }) => {
+  const { colors } = useTheme();
+
   const getFontSize = () => {
     switch (wordmarkSize) {
       case 'sm':
@@ -52,13 +54,15 @@ export const FarmketLogo: React.FC<FarmketLogoProps> = ({
       <FarmketLogoIcon size={size} />
       {showWordmark && (
         <AppText
+          variant="h2"
           weight="bold"
+          color={textColor || colors.text.primary}
           style={[
             styles.wordmark,
             {
               fontSize: getFontSize(),
-              color: textColor || colors.text.primary,
-              marginLeft: size * 0.25,
+              lineHeight: getFontSize() + 6,
+              marginLeft: Math.round(size * 0.28),
             },
           ]}
         >

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, StyleProp, ViewStyle } from 'react-native';
 import { AppText } from './AppText';
-import { colors, spacing, radii, shadows } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 import {
   VegetablesCategorySvg,
   FruitsCategorySvg,
@@ -27,80 +27,107 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
   style,
   active = false,
 }) => {
+  const { colors, isDark, radius, shadows } = useTheme();
   const normalizedKey = (icon || slug || name).toLowerCase();
 
   const getCategoryTheme = () => {
     if (normalizedKey.includes('veg') || normalizedKey.includes('greens')) {
       return {
-        bg: '#F0FDF4',
-        border: '#DCFCE7',
+        bg: isDark ? colors.semantic.primaryContainer : colors.brand.soft,
+        border: isDark ? colors.border.subtle : colors.brand.greenSoft,
         renderIcon: () => <VegetablesCategorySvg size={30} />,
       };
     }
-    if (normalizedKey.includes('fruit') || normalizedKey.includes('citrus') || normalizedKey.includes('berry')) {
+    if (
+      normalizedKey.includes('fruit') ||
+      normalizedKey.includes('citrus') ||
+      normalizedKey.includes('berry')
+    ) {
       return {
-        bg: '#FFFBEB',
-        border: '#FEF3C7',
+        bg: isDark ? colors.status.warningMuted : colors.brand.yellowSoft,
+        border: isDark ? colors.border.subtle : '#FDE68A',
         renderIcon: () => <FruitsCategorySvg size={30} />,
       };
     }
-    if (normalizedKey.includes('grain') || normalizedKey.includes('wheat') || normalizedKey.includes('pulse') || normalizedKey.includes('cereal')) {
+    if (
+      normalizedKey.includes('grain') ||
+      normalizedKey.includes('wheat') ||
+      normalizedKey.includes('pulse') ||
+      normalizedKey.includes('cereal')
+    ) {
       return {
-        bg: '#FEFCE8',
-        border: '#FEF9C3',
+        bg: isDark ? colors.status.warningMuted : '#FEF9C3',
+        border: isDark ? colors.border.subtle : '#FEF08A',
         renderIcon: () => <GrainsCategorySvg size={30} />,
       };
     }
-    if (normalizedKey.includes('dairy') || normalizedKey.includes('milk') || normalizedKey.includes('animal')) {
+    if (
+      normalizedKey.includes('dairy') ||
+      normalizedKey.includes('milk') ||
+      normalizedKey.includes('animal')
+    ) {
       return {
-        bg: '#F0F9FF',
-        border: '#E0F2FE',
+        bg: isDark ? colors.status.infoMuted : '#E0F2FE',
+        border: isDark ? colors.border.subtle : '#BAE6FD',
         renderIcon: () => <DairyCategorySvg size={30} />,
       };
     }
-    if (normalizedKey.includes('flower') || normalizedKey.includes('floral') || normalizedKey.includes('blossom')) {
+    if (
+      normalizedKey.includes('flower') ||
+      normalizedKey.includes('floral') ||
+      normalizedKey.includes('blossom')
+    ) {
       return {
-        bg: '#FFF1F2',
-        border: '#FECDD3',
-        renderIcon: () => <Flower size={26} color="#E11D48" strokeWidth={2.2} />,
+        bg: isDark ? colors.status.dangerMuted : colors.brand.coralSoft,
+        border: isDark ? colors.border.subtle : '#FECACA',
+        renderIcon: () => <Flower size={26} color={colors.brand.coral} strokeWidth={2.2} />,
       };
     }
-    if (normalizedKey.includes('spice') || normalizedKey.includes('cash') || normalizedKey.includes('herb') || normalizedKey.includes('chili')) {
+    if (
+      normalizedKey.includes('spice') ||
+      normalizedKey.includes('cash') ||
+      normalizedKey.includes('herb') ||
+      normalizedKey.includes('chili')
+    ) {
       return {
-        bg: '#FFF7ED',
-        border: '#FFEDD5',
-        renderIcon: () => <Flame size={26} color="#EA580C" strokeWidth={2.2} />,
+        bg: isDark ? colors.status.warningMuted : '#FFEDD5',
+        border: isDark ? colors.border.subtle : '#FED7AA',
+        renderIcon: () => <Flame size={26} color={colors.brand.coral} strokeWidth={2.2} />,
       };
     }
     return {
-      bg: '#F8F9F5',
-      border: '#EAECE7',
+      bg: colors.background.surface,
+      border: colors.border.subtle,
       renderIcon: () => <Tag size={24} color={colors.brand.primary} />,
     };
   };
 
-  const theme = getCategoryTheme();
+  const categoryTheme = getCategoryTheme();
 
   return (
     <TouchableOpacity
       activeOpacity={0.8}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Browse ${name}`}
       style={[
         styles.container,
         {
-          backgroundColor: active ? colors.brand.tint : theme.bg,
-          borderColor: active ? colors.brand.primary : theme.border,
+          borderRadius: radius.lg,
+          backgroundColor: active
+            ? colors.semantic.primaryContainer
+            : categoryTheme.bg,
+          borderColor: active ? colors.brand.primary : categoryTheme.border,
         },
+        shadows.xs,
         style,
       ]}
     >
-      <View style={styles.iconContainer}>
-        {theme.renderIcon()}
-      </View>
+      <View style={styles.iconContainer}>{categoryTheme.renderIcon()}</View>
       <AppText
         variant="caption"
         weight="semibold"
-        color={active ? colors.brand.primary : colors.text.primary}
+        color={active ? colors.brand.text : colors.text.primary}
         numberOfLines={1}
         style={styles.label}
       >
@@ -112,20 +139,18 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    width: 74,
-    height: 84,
-    borderRadius: radii.xxl,
+    width: 82,
+    height: 88,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs,
-    ...shadows.xs,
+    paddingVertical: 6,
+    paddingHorizontal: 6,
   },
   iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   label: {
     textAlign: 'center',

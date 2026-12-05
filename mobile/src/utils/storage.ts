@@ -3,6 +3,9 @@ import { Platform } from 'react-native';
 
 const TOKEN_KEY = 'farmket_access_token';
 const REFRESH_TOKEN_KEY = 'farmket_refresh_token';
+const THEME_MODE_KEY = 'farmket_theme_mode';
+
+export type StoredThemeMode = 'system' | 'light' | 'dark';
 
 const isWeb = Platform.OS === 'web';
 
@@ -78,6 +81,39 @@ export const storage = {
       await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
     } catch (error) {
       console.error('Error clearing tokens from storage:', error);
+    }
+  },
+
+  async getThemeMode(): Promise<StoredThemeMode | null> {
+    try {
+      let value: string | null = null;
+      if (isWeb) {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          value = window.localStorage.getItem(THEME_MODE_KEY);
+        }
+      } else {
+        value = await SecureStore.getItemAsync(THEME_MODE_KEY);
+      }
+      if (value === 'system' || value === 'light' || value === 'dark') {
+        return value;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
+  async setThemeMode(mode: StoredThemeMode): Promise<void> {
+    try {
+      if (isWeb) {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(THEME_MODE_KEY, mode);
+        }
+        return;
+      }
+      await SecureStore.setItemAsync(THEME_MODE_KEY, mode);
+    } catch {
+      // Ignore storage persistence errors
     }
   }
 };

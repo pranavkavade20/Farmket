@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { AppText } from './AppText';
-import { colors, spacing } from '../../theme';
-import { ChevronRight } from 'lucide-react-native';
+import { useTheme } from '../../context/ThemeContext';
+import { ArrowRight } from 'lucide-react-native';
 
 export interface SectionHeaderProps {
   title: string;
@@ -17,32 +17,46 @@ export function SectionHeader({
   subtitle,
   actionTitle,
   onAction,
-  style
+  style,
 }: SectionHeaderProps) {
+  const { colors, spacing } = useTheme();
+
   return (
-    <View style={[styles.container, style]}>
-      <View style={styles.titleGroup}>
-        <AppText variant="h2" weight="bold" color={colors.text.primary}>
+    <View
+      style={[
+        styles.container,
+        { marginBottom: spacing.md, marginTop: spacing.lg },
+        style,
+      ]}
+    >
+      <View style={[styles.titleGroup, { marginRight: spacing.md }]}>
+        <AppText variant="h3" weight="bold" color={colors.text.primary}>
           {title}
         </AppText>
         {subtitle ? (
-          <AppText variant="caption" color={colors.text.muted} style={styles.subtitle}>
+          <AppText
+            variant="caption"
+            color={colors.text.muted}
+            style={styles.subtitle}
+          >
             {subtitle}
           </AppText>
         ) : null}
       </View>
 
       {actionTitle && onAction && (
-        <TouchableOpacity 
-          style={styles.actionButton} 
+        <TouchableOpacity
+          style={styles.actionButton}
           onPress={onAction}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={actionTitle}
         >
-          <AppText variant="caption" weight="semibold" color={colors.brand.primary}>
+          <AppText variant="caption" weight="bold" color={colors.brand.text}>
             {actionTitle}
           </AppText>
-          <ChevronRight size={14} color={colors.brand.primary} strokeWidth={2.2} />
+          <ArrowRight size={14} color={colors.brand.text} strokeWidth={2.3} />
         </TouchableOpacity>
       )}
     </View>
@@ -54,12 +68,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.md,
-    marginTop: spacing.lg,
   },
   titleGroup: {
     flex: 1,
-    marginRight: spacing.md,
   },
   subtitle: {
     marginTop: 2,
@@ -67,6 +78,7 @@ const styles = StyleSheet.create({
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-  }
+    gap: 4,
+    paddingVertical: 4,
+  },
 });

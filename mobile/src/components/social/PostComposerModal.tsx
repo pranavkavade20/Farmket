@@ -1,138 +1,476 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Modal, TouchableOpacity, TextInput, Alert, ActivityIndicator } from 'react-native';
-import { AppText, AppButton, AppCard } from '../ui';
-import { colors, spacing, radii } from '../../theme';
-import { createPost } from '../../api/social';
-import { X, Image as ImageIcon, Send, Sparkles } from 'lucide-react-native';
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  ScrollView,
+  Switch,
+} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { Image } from 'expo-image';
+import { useQuery } from '@tanstack/react-query';
+import { AppText, AppButton, BottomSheet } from '../ui';
+import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
+import { createPost, updatePost, type Post } from '../../api/social';
+import { fetchProducts } from '../../api/products';
+import { normalizeApiError } from '../../api/client';
+import { Image as ImageIcon, Sparkles, MapPin, Hash, X, Pin } from 'lucide-react-native';
 
 interface PostComposerModalProps {
   visible: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  editingPost?: Post | null;
 }
 
-export const PostComposerModal: React.FC<PostComposerModalProps> = ({
+export const PostComposerModal: React.FC<PostComposerModalProps> = (props) => {
+  const key = `${props.editingPost?.id ?? 'new'}-${props.visible ? 'open' : 'closed'}`;
+  return <PostComposerModalInner key={key} {...props} />;
+};
+
+const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
   visible,
   onClose,
   onSuccess,
+  editingPost = null,
 }) => {
-  const [description, setDescription] = useState('');
+  const { colors, radius } = useTheme();
+  const { user } = useAuth();
+  const isEditing = Boolean(editingPost);
+
+  const [title, setTitle] = useState(editingPost?.title || '');
+  const [description, setDescription] = useState(editingPost?.description || '');
+  const [location, setLocation] = useState(editingPost?.location || '');
+  const [hashtagsText, setHashtagsText] = useState(
+    (editingPost?.hashtags || []).join(', ')
+  );
+  const [selectedProductId, setSelectedProductId] = useState<number | null>(
+    editingPost?.product?.id ?? null
+  );
+  const [isPinned, setIsPinned] = useState(Boolean(editingPost?.is_pinned));
+  const [pickedImage, setPickedImage] = useState<{
+    uri: string;
+    name?: string;
+    type?: string;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const { data: myProductsData } = useQuery({
+    queryKey: ['farmer-products-select', user?.id],
+    queryFn: () => fetchProducts({ farmer: user!.id }),
+    enabled: visible && Boolean(user && user.user_type === 'farmer'),
+  });
+
+  const handlePickImage = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        'Permission Needed',
+        'Please allow photo library access to attach farm photos.'
+      );
+      return;
+    }
+
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.85,
+    });
+
+    if (!res.canceled && res.assets?.[0]) {
+      const asset = res.assets[0];
+      setPickedImage({
+        uri: asset.uri,
+        name: asset.fileName || 'farm-update.jpg',
+        type: asset.mimeType || 'image/jpeg',
+      });
+    }
+  };
+
+  const parseHashtags = (): string[] =>
+    hashtagsText
+      .split(/[\s,]+/)
+      .map((tag) => tag.replace(/^#/, '').trim())
+      .filter(Boolean);
 
   const handlePost = async () => {
     if (!description.trim()) {
-      Alert.alert('Required', 'Please enter a description for your update.');
+      Alert.alert('Required', 'Please enter a description for your farm update.');
       return;
     }
 
     setSubmitting(true);
     try {
-      await createPost({
-        description: description.trim(),
-      });
-      setDescription('');
-      Alert.alert('Posted! 🌱', 'Your farm update is now live on the community feed.');
+      const hashtags = parseHashtags();
+      if (isEditing && editingPost) {
+        await updatePost(editingPost.id, {
+          title: title.trim() || undefined,
+          description: description.trim(),
+          location: location.trim() || undefined,
+          hashtags,
+          product_id: selectedProductId,
+          is_pinned: isPinned,
+        });
+        Alert.alert('Updated', 'Your farm story has been updated.');
+      } else {
+        await createPost({
+          title: title.trim() || undefined,
+          description: description.trim(),
+          location: location.trim() || undefined,
+          hashtags,
+          product_id: selectedProductId,
+          is_pinned: isPinned,
+          image: pickedImage,
+        });
+        Alert.alert('Published', 'Your farm update is now live on the community feed.');
+      }
       onSuccess();
       onClose();
-    } catch (err: any) {
-      Alert.alert('Error', err.response?.data?.detail || 'Failed to publish post.');
+    } catch (err: unknown) {
+      Alert.alert('Error', normalizeApiError(err, 'Failed to publish post.'));
     } finally {
       setSubmitting(false);
     }
   };
 
-  return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
-    >
-      <View style={styles.overlay}>
-        <View style={styles.sheetContainer}>
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Sparkles size={18} color={colors.brand.primary} style={{ marginRight: 8 }} />
-              <AppText variant="subheading" weight="bold">Share Farm Update</AppText>
-            </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <X size={20} color={colors.text.secondary} />
-            </TouchableOpacity>
-          </View>
+  const products = myProductsData?.results || [];
 
-          <View style={styles.content}>
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={isEditing ? 'Edit Farm Update' : 'Share Farm Update'}
+      subtitle="Connect with buyers through real field stories"
+      headerLeft={<Sparkles size={19} color={colors.brand.primary} />}
+      footer={
+        <AppButton
+          title={
+            submitting
+              ? 'Saving...'
+              : isEditing
+              ? 'Save Changes'
+              : 'Publish Update'
+          }
+          onPress={handlePost}
+          loading={submitting}
+          fullWidth
+          size="lg"
+        />
+      }
+    >
+      <ScrollView
+        style={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 18 }}
+      >
+        <TextInput
+          placeholder="Headline (optional)"
+          placeholderTextColor={colors.text.muted}
+          value={title}
+          onChangeText={setTitle}
+          style={[
+            styles.inputField,
+            {
+              backgroundColor: colors.background.main,
+              borderColor: colors.border.subtle,
+              borderRadius: radius.input,
+              color: colors.text.primary,
+            },
+          ]}
+        />
+
+        <TextInput
+          placeholder="What's growing on your farm today? Share harvest progress, weather, or freshness tips..."
+          placeholderTextColor={colors.text.muted}
+          value={description}
+          onChangeText={setDescription}
+          style={[
+            styles.textArea,
+            {
+              backgroundColor: colors.background.main,
+              borderColor: colors.border.subtle,
+              borderRadius: radius.input,
+              color: colors.text.primary,
+            },
+          ]}
+          multiline
+        />
+
+        {!isEditing && (
+          <View style={styles.mediaSection}>
+            {pickedImage ? (
+              <View style={styles.previewWrap}>
+                <Image
+                  source={{ uri: pickedImage.uri }}
+                  style={[styles.previewImage, { borderRadius: radius.md }]}
+                  contentFit="cover"
+                />
+                <TouchableOpacity
+                  style={[
+                    styles.removePhotoBtn,
+                    { backgroundColor: colors.background.surface },
+                  ]}
+                  onPress={() => setPickedImage(null)}
+                >
+                  <X size={16} color={colors.text.primary} />
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={[
+                  styles.addPhotoBtn,
+                  {
+                    borderColor: colors.border.subtle,
+                    backgroundColor: colors.background.container,
+                    borderRadius: radius.md,
+                  },
+                ]}
+                onPress={handlePickImage}
+                activeOpacity={0.75}
+              >
+                <ImageIcon size={18} color={colors.brand.text} />
+                <AppText
+                  variant="bodySmall"
+                  weight="semibold"
+                  color={colors.brand.text}
+                  style={{ marginLeft: 8 }}
+                >
+                  Attach Field Photo
+                </AppText>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
+        <View style={styles.rowInputs}>
+          <View
+            style={[
+              styles.iconInput,
+              {
+                backgroundColor: colors.background.main,
+                borderColor: colors.border.subtle,
+                borderRadius: radius.input,
+              },
+            ]}
+          >
+            <MapPin size={16} color={colors.text.muted} />
             <TextInput
-              placeholder="What's growing in your farm today? Share weather, crop growth, or harvest news with buyers..."
+              placeholder="Location"
               placeholderTextColor={colors.text.muted}
-              value={description}
-              onChangeText={setDescription}
-              style={styles.textArea}
-              multiline
-              autoFocus
+              value={location}
+              onChangeText={setLocation}
+              style={[styles.innerInput, { color: colors.text.primary }]}
             />
           </View>
 
-          {/* Footer CTA */}
-          <View style={styles.footer}>
-            <AppButton
-              title={submitting ? 'Publishing...' : 'Publish Update'}
-              onPress={handlePost}
-              loading={submitting}
-              fullWidth
-              size="lg"
+          <View
+            style={[
+              styles.iconInput,
+              {
+                backgroundColor: colors.background.main,
+                borderColor: colors.border.subtle,
+                borderRadius: radius.input,
+              },
+            ]}
+          >
+            <Hash size={16} color={colors.text.muted} />
+            <TextInput
+              placeholder="organic, fresh"
+              placeholderTextColor={colors.text.muted}
+              value={hashtagsText}
+              onChangeText={setHashtagsText}
+              style={[styles.innerInput, { color: colors.text.primary }]}
             />
           </View>
         </View>
-      </View>
-    </Modal>
+
+        {products.length > 0 && (
+          <View style={styles.sectionBlock}>
+            <AppText
+              variant="label"
+              weight="bold"
+              color={colors.text.secondary}
+              style={{ marginBottom: 8 }}
+            >
+              TAG PRODUCE LISTING (OPTIONAL)
+            </AppText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={styles.productChips}>
+                <TouchableOpacity
+                  style={[
+                    styles.prodChip,
+                    {
+                      borderRadius: radius.pill,
+                      backgroundColor:
+                        selectedProductId === null
+                          ? colors.semantic.primaryContainer
+                          : colors.background.container,
+                      borderColor:
+                        selectedProductId === null
+                          ? colors.brand.primary
+                          : colors.border.subtle,
+                    },
+                  ]}
+                  onPress={() => setSelectedProductId(null)}
+                >
+                  <AppText variant="caption" weight="semibold">
+                    None
+                  </AppText>
+                </TouchableOpacity>
+
+                {products.map((p) => {
+                  const selected = selectedProductId === p.id;
+                  return (
+                    <TouchableOpacity
+                      key={p.id}
+                      style={[
+                        styles.prodChip,
+                        {
+                          borderRadius: radius.pill,
+                          backgroundColor: selected
+                            ? colors.semantic.primaryContainer
+                            : colors.background.container,
+                          borderColor: selected
+                            ? colors.brand.primary
+                            : colors.border.subtle,
+                        },
+                      ]}
+                      onPress={() => setSelectedProductId(p.id)}
+                    >
+                      <AppText
+                        variant="caption"
+                        weight="semibold"
+                        color={
+                          selected
+                            ? colors.semantic.onPrimaryContainer
+                            : colors.text.primary
+                        }
+                      >
+                        {p.name}
+                      </AppText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
+          </View>
+        )}
+
+        <View
+          style={[
+            styles.pinRow,
+            { borderTopColor: colors.border.subtle },
+          ]}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+            <Pin size={16} color={colors.text.secondary} />
+            <AppText variant="bodySmall" weight="semibold" style={{ marginLeft: 8 }}>
+              Pin to top of my farm stories
+            </AppText>
+          </View>
+          <Switch
+            value={isPinned}
+            onValueChange={setIsPinned}
+            trackColor={{
+              false: colors.border.strong,
+              true: colors.brand.primary,
+            }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+      </ScrollView>
+    </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    maxHeight: 480,
+  },
+  inputField: {
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    height: 46,
+    fontSize: 14,
+    marginBottom: 10,
+  },
+  textArea: {
+    borderWidth: 1,
+    padding: 14,
+    fontSize: 15,
+    minHeight: 112,
+    textAlignVertical: 'top',
+    marginBottom: 12,
+  },
+  mediaSection: {
+    marginBottom: 12,
+  },
+  addPhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+  previewWrap: {
+    position: 'relative',
+  },
+  previewImage: {
+    width: '100%',
+    height: 150,
+  },
+  removePhotoBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowInputs: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
+  },
+  iconInput: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    height: 44,
   },
-  sheetContainer: {
-    backgroundColor: colors.background.surface,
-    borderTopLeftRadius: radii.xxl,
-    borderTopRightRadius: radii.xxl,
-    minHeight: 320,
-    maxHeight: '85%',
-    paddingBottom: spacing.xl,
+  innerInput: {
+    flex: 1,
+    marginLeft: 6,
+    fontSize: 13,
   },
-  header: {
+  sectionBlock: {
+    marginBottom: 14,
+  },
+  productChips: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  prodChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+  },
+  pinRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  closeBtn: {
-    padding: spacing.xs,
-    borderRadius: radii.full,
-    backgroundColor: colors.background.elevated,
-  },
-  content: {
-    padding: spacing.xl,
-  },
-  textArea: {
-    backgroundColor: colors.background.main,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    fontSize: 15,
-    color: colors.text.primary,
-    minHeight: 140,
-    textAlignVertical: 'top',
-  },
-  footer: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.sm,
+    paddingTop: 12,
+    borderTopWidth: 1,
   },
 });

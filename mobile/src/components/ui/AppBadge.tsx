@@ -1,16 +1,33 @@
 import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
 import { AppText } from './AppText';
-import { colors, spacing, radii } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 import { Leaf } from 'lucide-react-native';
 
 export interface AppBadgeProps {
   label: string;
-  variant?: 'success' | 'warning' | 'danger' | 'info' | 'brand' | 'neutral' | 'cropStage' | 'orderStatus' | 'marketState' | 'organic';
+  variant?:
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | 'brand'
+    | 'neutral'
+    | 'cropStage'
+    | 'orderStatus'
+    | 'marketState'
+    | 'organic';
   stage?: 'PLANTED' | 'GROWING' | 'NEAR_HARVEST' | 'HARVESTED' | string;
   status?: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | string;
-  marketState?: 'AVAILABLE_NOW' | 'READY_FOR_PREBOOKING' | 'READY_TO_HARVEST' | 'LOW_STOCK' | 'SOLD_OUT' | string;
+  marketState?:
+    | 'AVAILABLE_NOW'
+    | 'READY_FOR_PREBOOKING'
+    | 'READY_TO_HARVEST'
+    | 'LOW_STOCK'
+    | 'SOLD_OUT'
+    | string;
   size?: 'xs' | 'sm' | 'md';
+  shape?: 'chip' | 'pill';
   icon?: React.ReactNode;
   showDot?: boolean;
   style?: ViewStyle;
@@ -23,22 +40,28 @@ export const AppBadge: React.FC<AppBadgeProps> = ({
   status,
   marketState,
   size = 'md',
+  shape = 'pill',
   icon,
   showDot = false,
   style,
 }) => {
+  const { colors, radius } = useTheme();
+
   let badgeColor = colors.text.secondary;
-  let badgeBg = colors.background.elevated;
+  let badgeBg = colors.background.variant;
   let borderColor = colors.border.subtle;
   let displayLabel = label;
   let effectiveIcon = icon;
 
   if (variant === 'organic') {
-    badgeColor = colors.brand.primary;
-    badgeBg = colors.brand.tint;
-    borderColor = colors.brand.muted;
-    displayLabel = label || '100% Organic';
-    effectiveIcon = effectiveIcon || <Leaf size={10} color={colors.brand.primary} strokeWidth={2.5} />;
+    badgeColor = colors.status.successText;
+    badgeBg = colors.status.successMuted;
+    borderColor = 'transparent';
+    displayLabel = label || 'Organic';
+    effectiveIcon =
+      effectiveIcon || (
+        <Leaf size={11} color={colors.status.successText} strokeWidth={2.4} />
+      );
   } else if (stage || variant === 'cropStage') {
     const s = (stage || label).toUpperCase();
     if (s === 'PLANTED') {
@@ -79,16 +102,22 @@ export const AppBadge: React.FC<AppBadgeProps> = ({
       badgeBg = colors.orderStatus.shipped.bg;
       borderColor = colors.orderStatus.shipped.border;
       displayLabel = colors.orderStatus.shipped.label;
-    } else if (st === 'delivered') {
+    } else if (st === 'delivered' || st === 'confirmed' || st === 'completed') {
       badgeColor = colors.orderStatus.delivered.color;
       badgeBg = colors.orderStatus.delivered.bg;
       borderColor = colors.orderStatus.delivered.border;
-      displayLabel = colors.orderStatus.delivered.label;
-    } else if (st === 'cancelled') {
+      displayLabel =
+        st === 'confirmed'
+          ? 'Confirmed'
+          : st === 'completed'
+          ? 'Completed'
+          : colors.orderStatus.delivered.label;
+    } else if (st === 'cancelled' || st === 'rejected') {
       badgeColor = colors.orderStatus.cancelled.color;
       badgeBg = colors.orderStatus.cancelled.bg;
       borderColor = colors.orderStatus.cancelled.border;
-      displayLabel = colors.orderStatus.cancelled.label;
+      displayLabel =
+        st === 'rejected' ? 'Declined' : colors.orderStatus.cancelled.label;
     }
   } else if (marketState || variant === 'marketState') {
     const ms = (marketState || label).toUpperCase();
@@ -121,43 +150,43 @@ export const AppBadge: React.FC<AppBadgeProps> = ({
   } else {
     switch (variant) {
       case 'success':
-        badgeColor = colors.status.success;
+        badgeColor = colors.status.successText;
         badgeBg = colors.status.successMuted;
-        borderColor = '#BBF7D0';
+        borderColor = 'transparent';
         break;
       case 'warning':
-        badgeColor = colors.status.warning;
+        badgeColor = colors.status.warningText;
         badgeBg = colors.status.warningMuted;
-        borderColor = '#FDE68A';
+        borderColor = 'transparent';
         break;
       case 'danger':
-        badgeColor = colors.status.danger;
+        badgeColor = colors.status.dangerText;
         badgeBg = colors.status.dangerMuted;
-        borderColor = '#FECACA';
+        borderColor = 'transparent';
         break;
       case 'info':
-        badgeColor = colors.status.info;
+        badgeColor = colors.status.infoText;
         badgeBg = colors.status.infoMuted;
-        borderColor = '#BFDBFE';
+        borderColor = 'transparent';
         break;
       case 'brand':
-        badgeColor = colors.brand.primary;
-        badgeBg = colors.brand.tint;
-        borderColor = colors.brand.muted;
+        badgeColor = colors.semantic.onPrimaryContainer;
+        badgeBg = colors.semantic.primaryContainer;
+        borderColor = 'transparent';
         break;
       case 'neutral':
       default:
         badgeColor = colors.text.secondary;
-        badgeBg = colors.background.elevated;
+        badgeBg = colors.background.variant;
         borderColor = colors.border.subtle;
         break;
     }
   }
 
   const getPadding = () => {
-    if (size === 'xs') return { paddingHorizontal: 6, paddingVertical: 2 };
-    if (size === 'sm') return { paddingHorizontal: 8, paddingVertical: 3 };
-    return { paddingHorizontal: 10, paddingVertical: 4 };
+    if (size === 'xs') return { paddingHorizontal: 8, paddingVertical: 2 };
+    if (size === 'sm') return { paddingHorizontal: 10, paddingVertical: 4 };
+    return { paddingHorizontal: 12, paddingVertical: 5 };
   };
 
   const getFontSize = () => {
@@ -174,7 +203,8 @@ export const AppBadge: React.FC<AppBadgeProps> = ({
         {
           backgroundColor: badgeBg,
           borderColor,
-          borderWidth: 1,
+          borderWidth: borderColor === 'transparent' ? 0 : 1,
+          borderRadius: shape === 'chip' ? radius.chip : radius.pill,
         },
         style,
       ]}
@@ -194,18 +224,19 @@ export const AppBadge: React.FC<AppBadgeProps> = ({
   );
 };
 
+export const StatusBadge = AppBadge;
+
 const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    borderRadius: radii.pill,
   },
   dot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    marginRight: 4,
+    marginRight: 5,
   },
   iconContainer: {
     marginRight: 4,
@@ -213,7 +244,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: {
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.25,
   },
 });

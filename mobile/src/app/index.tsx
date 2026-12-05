@@ -9,11 +9,12 @@ export default function Index() {
     return null;
   }
 
-  // If already signed in, go directly to Home tabs
   if (user) {
+    if (user.user_type === 'farmer') {
+      return <Redirect href="/(tabs)/farmer-dashboard" />;
+    }
     return <Redirect href="/(tabs)" />;
   }
 
-  // Showcase Welcome / Onboarding (Screen 1 in reference design) for new/guest visitors
   return <Redirect href={'/(auth)/welcome' as any} />;
 }

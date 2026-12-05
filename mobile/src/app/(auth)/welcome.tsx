@@ -1,20 +1,52 @@
-import React from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { AppText } from '../../components/ui/AppText';
-import { AppButton } from '../../components/ui/AppButton';
-import { colors, spacing, radii } from '../../theme';
+import { AppText, AppButton } from '../../components/ui';
+import { useTheme } from '../../context/ThemeContext';
 import { FarmketLogo } from '../../components/illustrations/FarmketLogo';
 import { WelcomeIllustration } from '../../components/illustrations/WelcomeIllustration';
-import { ArrowRight } from 'lucide-react-native';
+import { ArrowRight, Sprout, ShieldCheck, Calendar } from 'lucide-react-native';
+
+const HIGHLIGHTS = [
+  {
+    headline: 'Fresh Food.\nFair Trade.\nA Greener Tomorrow.',
+    subtitle:
+      'Connecting local farmers and conscious buyers directly for fresher harvests and fairer prices.',
+    badge: 'Direct Farm Commerce',
+    icon: Sprout,
+  },
+  {
+    headline: 'Track Crops.\nPre-Book\nNext Harvests.',
+    subtitle:
+      'Follow real-time cultivation milestones from planting to harvest and reserve batch quotas early.',
+    badge: 'Live Crop Lifecycle',
+    icon: Calendar,
+  },
+  {
+    headline: 'Verified Growers.\nDirect Chat\n& Orders.',
+    subtitle:
+      'Message verified producers directly, inspect farm storefronts, and track doorstep delivery.',
+    badge: '100% Traceable',
+    icon: ShieldCheck,
+  },
+] as const;
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { colors, radius } = useTheme();
+  const [slideIndex, setSlideIndex] = useState(0);
+
+  const activeSlide = HIGHLIGHTS[slideIndex];
+  const SlideIcon = activeSlide.icon;
 
   const handleGetStarted = () => {
-    // Navigates directly into the Marketplace experience
     router.replace('/(tabs)');
   };
 
@@ -23,62 +55,120 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.md }]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.background.main,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom + 16,
+        },
+      ]}
+    >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        {/* Top Farmket Brand Mark */}
         <View style={styles.header}>
-          <FarmketLogo size={36} wordmarkSize="lg" />
+          <FarmketLogo size={34} wordmarkSize="lg" />
+          <View
+            style={[
+              styles.tagPill,
+              {
+                backgroundColor: colors.semantic.primaryContainer,
+                borderRadius: radius.pill,
+              },
+            ]}
+          >
+            <SlideIcon size={13} color={colors.semantic.onPrimaryContainer} />
+            <AppText
+              variant="label"
+              weight="bold"
+              color={colors.semantic.onPrimaryContainer}
+              style={{ marginLeft: 5 }}
+            >
+              {activeSlide.badge}
+            </AppText>
+          </View>
         </View>
 
-        {/* Headline & Value Proposition */}
         <View style={styles.textSection}>
-          <AppText variant="display" weight="bold" color={colors.text.primary} style={styles.headline}>
-            Fresh Food.{'\n'}Fair Trade.{'\n'}Direct from Farmers.
+          <AppText
+            variant="display"
+            weight="bold"
+            color={colors.text.primary}
+            style={styles.headline}
+          >
+            {activeSlide.headline}
           </AppText>
-          <AppText variant="body" color={colors.text.secondary} style={styles.subtitle}>
-            Connecting farmers and buyers for a healthier tomorrow.
+          <AppText
+            variant="bodyLarge"
+            color={colors.text.secondary}
+            style={styles.subtitle}
+          >
+            {activeSlide.subtitle}
           </AppText>
         </View>
 
-        {/* Large Flat Agricultural Illustration */}
-        <View style={styles.illustrationContainer}>
+        <TouchableOpacity
+          activeOpacity={0.95}
+          onPress={() => setSlideIndex((prev) => (prev + 1) % HIGHLIGHTS.length)}
+          style={styles.illustrationContainer}
+          accessibilityLabel="Next Farmket highlight"
+        >
           <WelcomeIllustration />
-        </View>
+        </TouchableOpacity>
 
-        {/* Onboarding Carousel Dot Indicators */}
         <View style={styles.dotsContainer}>
-          <View style={[styles.dot, styles.activeDot]} />
-          <View style={styles.dot} />
-          <View style={styles.dot} />
-          <View style={styles.dot} />
+          {HIGHLIGHTS.map((item, idx) => {
+            const isActive = idx === slideIndex;
+            return (
+              <TouchableOpacity
+                key={item.badge}
+                onPress={() => setSlideIndex(idx)}
+                hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                accessibilityLabel={`Highlight ${idx + 1}`}
+                style={[
+                  styles.dot,
+                  {
+                    width: isActive ? 24 : 8,
+                    backgroundColor: isActive
+                      ? colors.brand.primary
+                      : colors.border.subtle,
+                  },
+                ]}
+              />
+            );
+          })}
         </View>
 
-        {/* Bottom Actions */}
         <View style={styles.actionsSection}>
           <AppButton
-            title="Get Started"
-            variant="forest"
+            title="Explore Marketplace"
+            variant="primary"
             size="lg"
             shape="pill"
             fullWidth
-            rightIcon={<ArrowRight size={18} color="#FFFFFF" strokeWidth={2.4} />}
+            rightIcon={
+              <ArrowRight
+                size={18}
+                color={colors.text.onPrimary}
+                strokeWidth={2.4}
+              />
+            }
             onPress={handleGetStarted}
-            style={styles.primaryButton}
           />
 
-          <TouchableOpacity
-            style={styles.secondaryButton}
+          <AppButton
+            title="Sign In / Create Account"
+            variant="outline"
+            size="lg"
+            shape="pill"
+            fullWidth
             onPress={handleLoginPress}
-            activeOpacity={0.75}
-          >
-            <AppText variant="bodySmall" weight="semibold" color={colors.text.secondary}>
-              I already have an account
-            </AppText>
-          </TouchableOpacity>
+            style={{ marginTop: 10 }}
+          />
         </View>
       </ScrollView>
     </View>
@@ -88,66 +178,57 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9F5',
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: 22,
     justifyContent: 'space-between',
   },
   header: {
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingTop: 12,
+    paddingBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  tagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   textSection: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.md,
+    marginTop: 8,
+    marginBottom: 10,
   },
   headline: {
     fontSize: 30,
-    lineHeight: 38,
+    lineHeight: 37,
     letterSpacing: -0.8,
   },
   subtitle: {
-    marginTop: spacing.sm,
+    marginTop: 10,
     lineHeight: 22,
     fontSize: 15,
   },
   illustrationContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: spacing.sm,
+    marginVertical: 8,
   },
   dotsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    marginVertical: spacing.md,
+    marginVertical: 14,
   },
   dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: '#D1D5DB',
-  },
-  activeDot: {
-    width: 22,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: colors.brand.primary,
+    height: 8,
+    borderRadius: 4,
   },
   actionsSection: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  primaryButton: {
-    backgroundColor: colors.brand.forest,
-  },
-  secondaryButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.md,
-    marginTop: spacing.xs,
+    marginTop: 6,
+    marginBottom: 8,
   },
 });

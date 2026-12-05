@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, StyleProp, ViewStyle } from 'react-native';
 import { AppText } from './AppText';
-import { colors, spacing, radii } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 import { Minus, Plus } from 'lucide-react-native';
 
 interface FarmketQuantitySelectorProps {
@@ -23,6 +23,8 @@ export const FarmketQuantitySelector: React.FC<FarmketQuantitySelectorProps> = (
   onChange,
   style,
 }) => {
+  const { colors, radius } = useTheme();
+
   const handleDecrement = () => {
     if (quantity > min) {
       onChange(Math.max(min, quantity - step));
@@ -37,36 +39,83 @@ export const FarmketQuantitySelector: React.FC<FarmketQuantitySelectorProps> = (
 
   return (
     <View style={[styles.wrapper, style]}>
-      <AppText variant="bodySmall" weight="bold" color={colors.text.primary} style={styles.title}>
+      <AppText
+        variant="bodySmall"
+        weight="bold"
+        color={colors.text.primary}
+        style={styles.title}
+      >
         Select Quantity
       </AppText>
 
-      <View style={styles.selectorRow}>
+      <View
+        style={[
+          styles.selectorRow,
+          {
+            backgroundColor: colors.background.container,
+            borderRadius: radius.pill,
+            borderColor: colors.border.subtle,
+          },
+        ]}
+      >
         <TouchableOpacity
-          style={[styles.stepBtn, quantity <= min && styles.stepBtnDisabled]}
+          style={[
+            styles.stepBtn,
+            {
+              backgroundColor: colors.background.surface,
+              borderColor: colors.border.subtle,
+            },
+            quantity <= min && styles.stepBtnDisabled,
+          ]}
           onPress={handleDecrement}
           disabled={quantity <= min}
           activeOpacity={0.7}
+          accessibilityLabel="Decrease quantity"
         >
-          <Minus size={18} color={quantity <= min ? colors.text.muted : colors.text.primary} strokeWidth={2.4} />
+          <Minus
+            size={18}
+            color={quantity <= min ? colors.text.muted : colors.text.primary}
+            strokeWidth={2.4}
+          />
         </TouchableOpacity>
 
         <View style={styles.quantityDisplay}>
-          <AppText variant="h2" weight="bold" color={colors.text.primary}>
+          <AppText
+            variant="h2"
+            weight="bold"
+            color={colors.text.primary}
+            tabularNums
+          >
             {quantity}{' '}
-            <AppText variant="body" weight="medium" color={colors.text.secondary}>
+            <AppText
+              variant="body"
+              weight="medium"
+              color={colors.text.secondary}
+            >
               {unit}
             </AppText>
           </AppText>
         </View>
 
         <TouchableOpacity
-          style={[styles.stepBtn, quantity >= max && styles.stepBtnDisabled]}
+          style={[
+            styles.stepBtn,
+            {
+              backgroundColor: colors.background.surface,
+              borderColor: colors.border.subtle,
+            },
+            quantity >= max && styles.stepBtnDisabled,
+          ]}
           onPress={handleIncrement}
           disabled={quantity >= max}
           activeOpacity={0.7}
+          accessibilityLabel="Increase quantity"
         >
-          <Plus size={18} color={quantity >= max ? colors.text.muted : colors.text.primary} strokeWidth={2.4} />
+          <Plus
+            size={18}
+            color={quantity >= max ? colors.text.muted : colors.text.primary}
+            strokeWidth={2.4}
+          />
         </TouchableOpacity>
       </View>
     </View>
@@ -75,39 +124,32 @@ export const FarmketQuantitySelector: React.FC<FarmketQuantitySelectorProps> = (
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginVertical: spacing.md,
+    marginVertical: 12,
   },
   title: {
-    marginBottom: spacing.sm,
+    marginBottom: 8,
   },
   selectorRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F8F9F5',
-    borderRadius: radii.xl,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingHorizontal: 6,
+    paddingVertical: 5,
     borderWidth: 1,
-    borderColor: '#EAECE7',
   },
   stepBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: '#FFFFFF',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#EAECE7',
   },
   stepBtnDisabled: {
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-    opacity: 0.5,
+    opacity: 0.45,
   },
   quantityDisplay: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },

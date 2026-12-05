@@ -1,17 +1,19 @@
 import React from 'react';
-import { Text, TextProps, StyleSheet, TextStyle } from 'react-native';
-import { colors, typography } from '../../theme';
+import { Text, TextProps, TextStyle } from 'react-native';
+import { typography } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 
-export type TextVariant = 
+export type TextVariant =
   | 'display'
   | 'h1'
   | 'h2'
   | 'h3'
+  | 'bodyLarge'
   | 'body'
   | 'bodySmall'
   | 'caption'
   | 'label'
-  // Backward compatibility:
+  // Backward compatibility
   | 'headingLg'
   | 'heading'
   | 'subheading'
@@ -22,19 +24,23 @@ export interface AppTextProps extends TextProps {
   color?: string;
   align?: 'auto' | 'left' | 'right' | 'center' | 'justify';
   weight?: 'normal' | 'medium' | 'semibold' | 'bold';
+  tabularNums?: boolean;
   children?: React.ReactNode;
 }
 
-export function AppText({ 
-  variant = 'body', 
-  color = colors.text.primary, 
+export function AppText({
+  variant = 'body',
+  color,
   align = 'left',
   weight,
-  style, 
-  children, 
-  ...props 
+  tabularNums = false,
+  style,
+  children,
+  ...props
 }: AppTextProps) {
-  
+  const { colors } = useTheme();
+  const resolvedColor = color ?? colors.text.primary;
+
   const getVariantStyle = (): TextStyle => {
     switch (variant) {
       case 'display':
@@ -64,6 +70,12 @@ export function AppText({
           fontSize: typography.presets.h3.fontSize,
           lineHeight: typography.presets.h3.lineHeight,
         };
+      case 'bodyLarge':
+        return {
+          fontFamily: typography.presets.bodyLarge.fontFamily,
+          fontSize: typography.presets.bodyLarge.fontSize,
+          lineHeight: typography.presets.bodyLarge.lineHeight,
+        };
       case 'bodySmall':
         return {
           fontFamily: typography.presets.bodySmall.fontFamily,
@@ -82,7 +94,7 @@ export function AppText({
           fontFamily: typography.presets.label.fontFamily,
           fontSize: typography.presets.label.fontSize,
           lineHeight: typography.presets.label.lineHeight,
-          letterSpacing: 0.4,
+          letterSpacing: 0.35,
         };
       case 'body':
       default:
@@ -94,41 +106,58 @@ export function AppText({
     }
   };
 
-  const isHeadingVariant = ['display', 'h1', 'h2', 'h3', 'headingLg', 'heading', 'subheading'].includes(variant);
+  const isHeadingVariant = [
+    'display',
+    'h1',
+    'h2',
+    'h3',
+    'headingLg',
+    'heading',
+    'subheading',
+  ].includes(variant);
 
   const getFontFamily = (baseFont?: string) => {
     if (!weight) return baseFont;
     if (isHeadingVariant) {
       switch (weight) {
-        case 'medium': return typography.family.displayMedium;
-        case 'semibold': return typography.family.displaySemiBold;
-        case 'bold': return typography.family.displayBold;
-        default: return typography.family.displayMedium;
+        case 'medium':
+          return typography.family.displayMedium;
+        case 'semibold':
+          return typography.family.displaySemiBold;
+        case 'bold':
+          return typography.family.displayBold;
+        default:
+          return typography.family.displayMedium;
       }
-    } else {
-      switch (weight) {
-        case 'normal': return typography.family.sans;
-        case 'medium': return typography.family.sansMedium;
-        case 'semibold': return typography.family.sansSemiBold;
-        case 'bold': return typography.family.sansBold;
-        default: return typography.family.sans;
-      }
+    }
+    switch (weight) {
+      case 'normal':
+        return typography.family.sans;
+      case 'medium':
+        return typography.family.sansMedium;
+      case 'semibold':
+        return typography.family.sansSemiBold;
+      case 'bold':
+        return typography.family.sansBold;
+      default:
+        return typography.family.sans;
     }
   };
 
   const baseStyle = getVariantStyle();
 
   return (
-    <Text 
+    <Text
       style={[
         baseStyle,
-        { 
-          color, 
-          textAlign: align, 
-          fontFamily: getFontFamily(baseStyle.fontFamily) 
+        {
+          color: resolvedColor,
+          textAlign: align,
+          fontFamily: getFontFamily(baseStyle.fontFamily),
+          ...(tabularNums ? { fontVariant: ['tabular-nums'] } : {}),
         },
-        style
-      ]} 
+        style,
+      ]}
       {...props}
     >
       {children}

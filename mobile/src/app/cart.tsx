@@ -1,583 +1,761 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, TextInput, KeyboardAvoidingView, Platform, Alert } from 'react-native';
-import Swipeable from 'react-native-gesture-handler/Swipeable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, AppHeader, AppButton, AppCard, AppEmptyState } from '../components/ui';
-import { colors, spacing, radii, shadows } from '../theme';
-import { useCart } from '../context/CartContext';
-import { ShoppingBag, Plus, Minus, Trash2, Tag, ShieldCheck, Truck, Award, Check } from 'lucide-react-native';
+import React, { useMemo, useState } from 'react';
+import {
+  Image,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
-import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  ArrowRight,
+  CalendarClock,
+  Info,
+  Leaf,
+  Minus,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Trash2,
+} from 'lucide-react-native';
+import { CartItem } from '../api/orders';
+import {
+  AppBadge,
+  AppCard,
+  AppHeader,
+  AppText,
+  ConfirmationDialog,
+  EmptyState,
+  LoadingState,
+  PrimaryButton,
+} from '../components/ui';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { useTheme } from '../context/ThemeContext';
 import { formatCurrency } from '../utils/format';
-import { normalizeApiError } from '../api/client';
+
+type BasketFilter = 'all' | 'ready' | 'prebook';
 
 export default function CartScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { cart, loading, updateQuantity, removeItem } = useCart();
-  const [removingId, setRemovingId] = useState<number | null>(null);
+  const insets = useSafeAreaInsets();
+  const { colors, radius, shadows } = useTheme();
+  const { user } = useAuth();
+  const { cart, loading, itemCount, refreshCart, updateQuantity, removeItem } = useCart();
+
+  const [filter, setFilter] = useState<BasketFilter>('all');
+  const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
-  const [couponCode, setCouponCode] = useState('');
-  const [couponApplied, setCouponApplied] = useState(false);
+  const [confirmRemoveItem, setConfirmRemoveItem] = useState<CartItem | null>(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [clearingAll, setClearingAll] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const handleCheckout = () => {
-    router.push('/checkout');
-  };
+  const items = useMemo(() => cart?.items ?? [], [cart?.items]);
 
-  const handleDeleteItem = async (itemId: number, itemName?: string) => {
-    setRemovingId(itemId);
+  const readyItems = useMemo(
+    () => items.filter((item) => !item.is_prebooking),
+    [items]
+  );
+  const prebookItems = useMemo(
+    () => items.filter((item) => Boolean(item.is_prebooking)),
+    [items]
+  );
+
+  const visibleItems = useMemo(() => {
+    if (filter === 'ready') return readyItems;
+    if (filter === 'prebook') return prebookItems;
+    return items;
+  }, [filter, items, readyItems, prebookItems]);
+
+  const readySubtotal = useMemo(
+    () => readyItems.reduce((sum, item) => sum + Number(item.subtotal || 0), 0),
+    [readyItems]
+  );
+  const prebookSubtotal = useMemo(
+    () => prebookItems.reduce((sum, item) => sum + Number(item.subtotal || 0), 0),
+    [prebookItems]
+  );
+
+  const isMixedBasket = readyItems.length > 0 && prebookItems.length > 0;
+  const totalAmount = Number(cart?.total_price || 0);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    setActionError(null);
     try {
-      await removeItem(itemId);
-    } catch (error) {
-      Alert.alert('Error', 'Could not remove item from cart. Please try again.');
+      await refreshCart();
     } finally {
-      setRemovingId(null);
+      setRefreshing(false);
     }
   };
 
-  const handleUpdateQuantity = async (
-    itemId: number,
-    currentQty: number,
-    change: number,
-    itemName?: string,
-    maxStock?: number
-  ) => {
-    const newQty = currentQty + change;
-    if (newQty <= 0) {
-      Alert.alert(
-        'Remove Item',
-        `Remove "${itemName || 'this produce'}" from your cart?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Remove', style: 'destructive', onPress: () => handleDeleteItem(itemId) },
-        ]
+  const handleQuantityChange = async (item: CartItem, nextQty: number) => {
+    const minOrder = Math.max(1, item.product_details?.minimum_order || 1);
+    const maxAllowed = item.is_prebooking
+      ? Number(item.product_details?.available_quantity || 999)
+      : Number(item.product_details?.stock_quantity || 999);
+
+    if (nextQty < minOrder) {
+      setConfirmRemoveItem(item);
+      return;
+    }
+    if (maxAllowed > 0 && nextQty > maxAllowed) {
+      setActionError(
+        `Maximum available quantity for ${item.product_details?.name || 'this item'} is ${maxAllowed} ${
+          item.product_details?.unit || 'unit'
+        }.`
       );
       return;
     }
 
-    if (change > 0 && maxStock !== undefined && newQty > maxStock) {
-      Alert.alert(
-        'Stock Limit Reached',
-        `Only ${maxStock} units of "${itemName || 'this produce'}" are available in farm inventory.`
-      );
-      return;
-    }
-
-    setUpdatingId(itemId);
+    setActionError(null);
+    setUpdatingId(item.id);
     try {
-      await updateQuantity(itemId, newQty);
-    } catch (error) {
-      const errorMsg = normalizeApiError(error, 'Could not update item quantity.');
-      Alert.alert('Stock Notice', errorMsg);
+      await updateQuantity(item.id, nextQty);
+    } catch {
+      setActionError('Unable to update quantity. Please try again.');
     } finally {
       setUpdatingId(null);
     }
   };
 
-  if (loading && !cart) {
+  const handleConfirmRemove = async () => {
+    if (!confirmRemoveItem) return;
+    setUpdatingId(confirmRemoveItem.id);
+    setActionError(null);
+    try {
+      await removeItem(confirmRemoveItem.id);
+      setConfirmRemoveItem(null);
+    } catch {
+      setActionError('Unable to remove this item right now.');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleConfirmClearAll = async () => {
+    if (items.length === 0) {
+      setConfirmClearAll(false);
+      return;
+    }
+    setClearingAll(true);
+    setActionError(null);
+    try {
+      for (const item of items) {
+        await removeItem(item.id);
+      }
+      setConfirmClearAll(false);
+    } catch {
+      setActionError('Could not remove all items from your basket.');
+    } finally {
+      setClearingAll(false);
+    }
+  };
+
+  if (!user) {
     return (
-      <View style={[styles.container, styles.centered, { paddingTop: insets.top }]}>
-        <AppHeader title="Shopping Cart" showBack />
-        <ActivityIndicator size="large" color={colors.brand.primary} />
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Your Basket" showBack />
+        <EmptyState
+          icon={<ShoppingBag size={36} color={colors.brand.text} />}
+          title="Sign in to view your basket"
+          description="Keep track of ready harvests and upcoming crop pre-bookings directly with farmers."
+          actionTitle="Sign In"
+          onAction={() => router.push('/(auth)/login')}
+        />
       </View>
     );
   }
 
-  if (!cart || !cart.items || cart.items.length === 0) {
+  if (user.user_type !== 'buyer') {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <AppHeader title="Shopping Cart" showBack />
-        <AppEmptyState
-          title="Your Cart is Empty"
-          description="Explore fresh harvests and add direct produce to your basket."
-          icon={<ShoppingBag size={44} color={colors.brand.primary} strokeWidth={1.8} />}
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Basket" showBack />
+        <EmptyState
+          icon={<Leaf size={36} color={colors.brand.text} />}
+          title="Buyer Basket Only"
+          description="As a farmer, manage incoming customer orders and crop pre-bookings from your Farm Workspace."
+          actionTitle="Go to Dashboard"
+          onAction={() => router.replace('/(tabs)/farmer-dashboard')}
+        />
+      </View>
+    );
+  }
+
+  if (loading && !cart) {
+    return (
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Your Basket" showBack />
+        <LoadingState message="Loading your farm basket..." />
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+      <AppHeader
+        title="Your Basket"
+        subtitle={items.length > 0 ? `${itemCount} units across ${items.length} items` : undefined}
+        showBack
+        rightActions={
+          items.length > 0 ? (
+            <TouchableOpacity
+              onPress={() => setConfirmClearAll(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Clear basket"
+              style={styles.clearBtn}
+            >
+              <AppText variant="label" color={colors.status.danger} weight="semibold">
+                Clear
+              </AppText>
+            </TouchableOpacity>
+          ) : undefined
+        }
+      />
+
+      {items.length === 0 ? (
+        <EmptyState
+          icon={<ShoppingBag size={38} color={colors.brand.text} />}
+          title="Your basket is empty"
+          description="Explore fresh harvests and pre-book upcoming farm produce directly from verified growers."
           actionTitle="Explore Marketplace"
           onAction={() => router.push('/(tabs)/search')}
         />
-      </View>
-    );
-  }
-
-  const subtotal = Number(cart.total_price || 0);
-  const freeDeliveryThreshold = 500;
-  const deliveryFee = subtotal >= freeDeliveryThreshold ? 0 : 50;
-  const discount = couponApplied ? Math.round(subtotal * 0.1) : 0;
-  const total = Math.max(0, subtotal + deliveryFee - discount);
-  const itemCount = cart.items.length;
-  const freeDeliveryProgress = Math.min(100, (subtotal / freeDeliveryThreshold) * 100);
-
-  return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <AppHeader title={`Shopping Cart (${itemCount})`} showBack />
-      
-      <KeyboardAvoidingView 
-        style={{ flex: 1 }} 
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <FlatList
-          data={cart.items}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          ListHeaderComponent={
-            /* Free Delivery Progress Strip */
-            <View style={styles.deliveryProgressCard}>
-              <View style={styles.deliveryProgressHeader}>
-                <Truck size={16} color={colors.brand.primary} />
-                <AppText variant="caption" weight="medium" color={colors.text.primary} style={{ flex: 1, marginLeft: 6 }}>
-                  {deliveryFee === 0 ? (
-                    'Unlocked FREE Direct Farm Delivery! 🎉'
-                  ) : (
-                    `Add ${formatCurrency(freeDeliveryThreshold - subtotal)} more for FREE delivery`
-                  )}
-                </AppText>
-              </View>
-              <View style={styles.progressBarTrack}>
-                <View style={[styles.progressBarFill, { width: `${freeDeliveryProgress}%` }]} />
-              </View>
-            </View>
-          }
-          renderItem={({ item }) => {
-            const prod = item.product_details || (item as any).product;
-            const primaryImage = prod?.images?.find((img: any) => img.is_primary)?.image || prod?.images?.[0]?.image;
-            const itemPrice = prod?.price || 0;
-            const itemSubtotal = item.subtotal || (Number(itemPrice) * item.quantity);
-            const isItemRemoving = removingId === item.id;
-            const isItemUpdating = updatingId === item.id;
-
-            const maxStock = item.is_prebooking && prod?.available_quantity
-              ? Number(prod.available_quantity)
-              : Number(prod?.stock_quantity ?? 99);
-            const isAtMaxStock = item.quantity >= maxStock;
-
-            const renderRightActions = () => (
-              <TouchableOpacity 
-                style={styles.deleteAction} 
-                onPress={() => handleDeleteItem(item.id, prod?.name)}
-                disabled={isItemRemoving}
+      ) : (
+        <>
+          <ScrollView
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: Math.max(insets.bottom, 16) + 120 },
+            ]}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={handleRefresh}
+                tintColor={colors.brand.primary}
+              />
+            }
+          >
+            {actionError ? (
+              <View
+                style={[
+                  styles.banner,
+                  {
+                    backgroundColor: colors.status.dangerMuted,
+                    borderColor: colors.status.danger,
+                    borderRadius: radius.md,
+                  },
+                ]}
               >
-                {isItemRemoving ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Trash2 size={20} color="#FFFFFF" />
-                )}
-              </TouchableOpacity>
-            );
-
-            return (
-              <Swipeable renderRightActions={renderRightActions} overshootRight={false}>
-                <AppCard variant="elevated" padding="md" borderRadius={radii.xl} style={styles.card}>
-                  {primaryImage ? (
-                    <Image source={{ uri: primaryImage }} style={styles.image} contentFit="cover" transition={200} />
-                  ) : (
-                    <View style={styles.placeholderImage}>
-                      <ShoppingBag size={24} color={colors.brand.primary} />
-                    </View>
-                  )}
-                  
-                  <View style={styles.info}>
-                    <View style={styles.headerRow}>
-                      <View style={{ flex: 1, paddingRight: spacing.xs }}>
-                        <AppText variant="bodySmall" weight="bold" numberOfLines={1} color={colors.text.primary}>
-                          {prod?.name || 'Farm Produce'}
-                        </AppText>
-                        {prod?.farmer_name ? (
-                          <AppText variant="label" color={colors.text.muted} numberOfLines={1}>
-                            by {prod.farmer_name}
-                          </AppText>
-                        ) : null}
-                      </View>
-
-                      <TouchableOpacity
-                        style={styles.deleteBtn}
-                        onPress={() => handleDeleteItem(item.id, prod?.name)}
-                        disabled={isItemRemoving}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        {isItemRemoving ? (
-                          <ActivityIndicator size="small" color={colors.status.danger} />
-                        ) : (
-                          <Trash2 size={16} color={colors.text.muted} />
-                        )}
-                      </TouchableOpacity>
-                    </View>
-                    
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
-                      <AppText variant="caption" color={colors.text.muted}>
-                        {formatCurrency(itemPrice)} / {prod?.unit || 'kg'}
-                      </AppText>
-                      {maxStock <= 5 && (
-                        <AppText variant="label" color={colors.status.warning} weight="bold">
-                          Only {maxStock} in stock
-                        </AppText>
-                      )}
-                    </View>
-
-                    {/* Price & Stepper Row */}
-                    <View style={styles.actionRow}>
-                      <AppText variant="h3" weight="bold" color={colors.brand.primary}>
-                        {formatCurrency(itemSubtotal)}
-                      </AppText>
-                      
-                      <View style={styles.quantityControl}>
-                        <TouchableOpacity 
-                          style={styles.qBtn} 
-                          onPress={() => handleUpdateQuantity(item.id, item.quantity, -1, prod?.name, maxStock)}
-                          disabled={isItemUpdating || isItemRemoving}
-                          activeOpacity={0.7}
-                        >
-                          <Minus size={13} color={colors.text.primary} strokeWidth={2.4} />
-                        </TouchableOpacity>
-                        
-                        <View style={styles.qTextWrapper}>
-                          {isItemUpdating ? (
-                            <ActivityIndicator size="small" color={colors.brand.primary} />
-                          ) : (
-                            <AppText variant="caption" weight="bold" style={styles.qText}>{item.quantity}</AppText>
-                          )}
-                        </View>
-
-                        <TouchableOpacity 
-                          style={[styles.qBtn, isAtMaxStock && styles.qBtnDisabled]} 
-                          onPress={() => handleUpdateQuantity(item.id, item.quantity, 1, prod?.name, maxStock)}
-                          disabled={isItemUpdating || isItemRemoving || isAtMaxStock}
-                          activeOpacity={0.7}
-                        >
-                          <Plus
-                            size={13}
-                            color={isAtMaxStock ? colors.text.muted : colors.text.primary}
-                            strokeWidth={2.4}
-                          />
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                  </View>
-                </AppCard>
-              </Swipeable>
-            );
-          }}
-          ListFooterComponent={
-            <View style={styles.footer}>
-              {/* Coupon Section */}
-              <View style={styles.couponContainer}>
-                <View style={styles.couponInputWrapper}>
-                  <Tag size={18} color={colors.brand.primary} style={{ marginLeft: spacing.md }} />
-                  <TextInput 
-                    placeholder="Enter Coupon Code (e.g. ORGANIC10)"
-                    value={couponCode}
-                    onChangeText={setCouponCode}
-                    style={styles.couponInput}
-                    placeholderTextColor={colors.text.muted}
-                    autoCapitalize="characters"
-                    editable={!couponApplied}
-                  />
-                  <TouchableOpacity 
-                    style={[styles.applyBtn, couponApplied && styles.appliedBtn]}
-                    onPress={() => {
-                      if (couponApplied) {
-                        setCouponApplied(false);
-                        setCouponCode('');
-                      } else if (couponCode.trim()) {
-                        setCouponApplied(true);
-                      }
-                    }}
-                  >
-                    <AppText variant="caption" weight="bold" color={couponApplied ? colors.status.success : colors.brand.primary}>
-                      {couponApplied ? 'Applied ✓' : 'Apply'}
-                    </AppText>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Bill Details */}
-              <AppCard variant="elevated" padding="lg" borderRadius={radii.xl} style={styles.billCard}>
-                <AppText variant="h3" weight="bold" style={{ marginBottom: spacing.md }}>
-                  Order Breakdown
+                <AppText variant="bodySmall" color={colors.status.dangerText} weight="medium">
+                  {actionError}
                 </AppText>
-                
-                <View style={styles.summaryRow}>
-                  <AppText variant="bodySmall" color={colors.text.secondary}>Produce Subtotal</AppText>
-                  <AppText variant="bodySmall" weight="semibold">{formatCurrency(subtotal)}</AppText>
-                </View>
-                
-                <View style={styles.summaryRow}>
-                  <AppText variant="bodySmall" color={colors.text.secondary}>Direct Farm Delivery</AppText>
-                  {deliveryFee === 0 ? (
-                    <AppText variant="bodySmall" weight="bold" color={colors.status.success}>FREE</AppText>
-                  ) : (
-                    <AppText variant="bodySmall" weight="semibold">{formatCurrency(deliveryFee)}</AppText>
-                  )}
-                </View>
+              </View>
+            ) : null}
 
-                {couponApplied && (
-                  <View style={styles.summaryRow}>
-                    <AppText variant="bodySmall" color={colors.status.success}>Special Discount (10%)</AppText>
-                    <AppText variant="bodySmall" weight="bold" color={colors.status.success}>-{formatCurrency(discount)}</AppText>
-                  </View>
-                )}
-
-                <View style={styles.divider} />
-                
-                <View style={styles.totalRow}>
-                  <AppText variant="h3" weight="bold">Total Amount</AppText>
-                  <AppText variant="display" weight="bold" color={colors.brand.primary} style={{ fontSize: 24 }}>
-                    {formatCurrency(total)}
+            {isMixedBasket ? (
+              <View
+                style={[
+                  styles.banner,
+                  {
+                    backgroundColor: colors.status.infoMuted,
+                    borderColor: colors.status.info,
+                    borderRadius: radius.lg,
+                  },
+                ]}
+              >
+                <Info size={18} color={colors.status.infoText} />
+                <View style={styles.bannerCopy}>
+                  <AppText variant="label" color={colors.status.infoText} weight="bold">
+                    Mixed Harvest & Pre-Booking Basket
+                  </AppText>
+                  <AppText variant="caption" color={colors.status.infoText}>
+                    Ready harvest items dispatch now, while pre-booked yields are held for upcoming harvest dates.
                   </AppText>
                 </View>
-              </AppCard>
-
-              {/* Trust Badges */}
-              <View style={styles.trustBadges}>
-                <View style={styles.badgeItem}>
-                  <View style={styles.badgeIconWrapper}>
-                    <ShieldCheck size={18} color={colors.brand.primary} />
-                  </View>
-                  <AppText variant="label" weight="semibold" style={styles.badgeText}>Direct From Farm</AppText>
-                </View>
-
-                <View style={styles.badgeItem}>
-                  <View style={styles.badgeIconWrapper}>
-                    <Truck size={18} color={colors.status.info} />
-                  </View>
-                  <AppText variant="label" weight="semibold" style={styles.badgeText}>Carefully Dispatched</AppText>
-                </View>
-
-                <View style={styles.badgeItem}>
-                  <View style={styles.badgeIconWrapper}>
-                    <Award size={18} color={colors.accent.amber} />
-                  </View>
-                  <AppText variant="label" weight="semibold" style={styles.badgeText}>100% Guaranteed</AppText>
-                </View>
               </View>
-            </View>
-          }
-        />
-      </KeyboardAvoidingView>
+            ) : null}
 
-      {/* Fixed Bottom Bar */}
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-        <AppButton
-          title={`Proceed to Checkout • ${formatCurrency(total)}`}
-          onPress={handleCheckout}
-          fullWidth
-          size="lg"
-          shape="pill"
-        />
-      </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterRow}
+            >
+              {(
+                [
+                  { id: 'all', label: `All (${items.length})` },
+                  { id: 'ready', label: `Ready Harvest (${readyItems.length})` },
+                  { id: 'prebook', label: `Pre-Bookings (${prebookItems.length})` },
+                ] as { id: BasketFilter; label: string }[]
+              ).map((chip) => {
+                const active = filter === chip.id;
+                return (
+                  <TouchableOpacity
+                    key={chip.id}
+                    onPress={() => setFilter(chip.id)}
+                    style={[
+                      styles.filterChip,
+                      {
+                        borderRadius: radius.full,
+                        backgroundColor: active
+                          ? colors.brand.primary
+                          : colors.background.surface,
+                        borderColor: active ? colors.brand.primary : colors.border.subtle,
+                      },
+                    ]}
+                  >
+                    <AppText
+                      variant="label"
+                      weight="semibold"
+                      color={active ? colors.text.onPrimary : colors.text.secondary}
+                    >
+                      {chip.label}
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.listGap}>
+              {visibleItems.map((item) => {
+                const prod = item.product_details;
+                const primaryImage =
+                  prod?.images?.find((img) => img.is_primary)?.image ||
+                  prod?.images?.[0]?.image;
+                const unitPrice = Number(prod?.price || 0);
+                const isBusy = updatingId === item.id;
+
+                return (
+                  <AppCard
+                    key={item.id}
+                    variant="elevated"
+                    padding="md"
+                    style={styles.itemCard}
+                  >
+                    <View style={styles.itemTopRow}>
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        onPress={() =>
+                          router.push(`/product/${prod?.slug || item.product}`)
+                        }
+                        style={[
+                          styles.thumbWrap,
+                          {
+                            backgroundColor: colors.background.elevated,
+                            borderRadius: radius.lg,
+                            borderColor: colors.border.subtle,
+                          },
+                        ]}
+                      >
+                        {primaryImage ? (
+                          <Image
+                            source={{ uri: primaryImage }}
+                            style={styles.thumbImg}
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <Leaf size={26} color={colors.brand.text} />
+                        )}
+                      </TouchableOpacity>
+
+                      <View style={styles.itemMeta}>
+                        <View style={styles.itemHeaderLine}>
+                          <AppText
+                            variant="bodyLarge"
+                            weight="bold"
+                            numberOfLines={1}
+                            style={styles.flexOne}
+                            onPress={() =>
+                              router.push(`/product/${prod?.slug || item.product}`)
+                            }
+                          >
+                            {prod?.name || 'Farm Produce'}
+                          </AppText>
+
+                          <TouchableOpacity
+                            onPress={() => setConfirmRemoveItem(item)}
+                            disabled={isBusy}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Remove ${prod?.name || 'item'}`}
+                            style={[
+                              styles.trashBtn,
+                              { backgroundColor: colors.background.elevated, borderRadius: radius.full },
+                            ]}
+                          >
+                            <Trash2 size={16} color={colors.status.danger} />
+                          </TouchableOpacity>
+                        </View>
+
+                        <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
+                          By {prod?.farmer_name || 'Verified Farmer'}
+                        </AppText>
+
+                        <View style={styles.badgeLine}>
+                          <AppBadge
+                            label={item.is_prebooking ? 'Pre-Booking' : 'Ready Harvest'}
+                            variant={item.is_prebooking ? 'warning' : 'success'}
+                            size="xs"
+                            icon={
+                              item.is_prebooking ? (
+                                <CalendarClock size={11} color={colors.status.warningText} />
+                              ) : undefined
+                            }
+                          />
+                          <AppText variant="caption" color={colors.text.muted} tabularNums>
+                            {formatCurrency(unitPrice)} / {prod?.unit || 'kg'}
+                          </AppText>
+                        </View>
+                      </View>
+                    </View>
+
+                    <View
+                      style={[
+                        styles.itemBottomRow,
+                        { borderTopColor: colors.border.subtle },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.stepper,
+                          {
+                            backgroundColor: colors.background.container,
+                            borderColor: colors.border.subtle,
+                            borderRadius: radius.full,
+                          },
+                        ]}
+                      >
+                        <TouchableOpacity
+                          onPress={() => handleQuantityChange(item, item.quantity - 1)}
+                          disabled={isBusy}
+                          accessibilityRole="button"
+                          accessibilityLabel="Decrease quantity"
+                          style={styles.stepBtn}
+                        >
+                          <Minus size={16} color={colors.text.primary} />
+                        </TouchableOpacity>
+
+                        <AppText
+                          variant="bodySmall"
+                          weight="bold"
+                          tabularNums
+                          style={styles.stepValue}
+                        >
+                          {item.quantity} {prod?.unit || ''}
+                        </AppText>
+
+                        <TouchableOpacity
+                          onPress={() => handleQuantityChange(item, item.quantity + 1)}
+                          disabled={isBusy}
+                          accessibilityRole="button"
+                          accessibilityLabel="Increase quantity"
+                          style={styles.stepBtn}
+                        >
+                          <Plus size={16} color={colors.brand.text} />
+                        </TouchableOpacity>
+                      </View>
+
+                      <View style={styles.subtotalCol}>
+                        <AppText variant="caption" color={colors.text.muted}>
+                          Item Total
+                        </AppText>
+                        <AppText
+                          variant="h3"
+                          weight="bold"
+                          color={colors.brand.text}
+                          tabularNums
+                        >
+                          {formatCurrency(item.subtotal)}
+                        </AppText>
+                      </View>
+                    </View>
+                  </AppCard>
+                );
+              })}
+            </View>
+
+            <AppCard variant="elevated" padding="lg" style={styles.summaryCard}>
+              <AppText variant="h3" weight="bold" style={styles.summaryHeading}>
+                Farm-Direct Price Breakdown
+              </AppText>
+
+              {readyItems.length > 0 ? (
+                <View style={styles.summaryRow}>
+                  <AppText variant="bodySmall" color={colors.text.secondary}>
+                    Ready Harvest ({readyItems.length})
+                  </AppText>
+                  <AppText variant="bodySmall" weight="semibold" tabularNums>
+                    {formatCurrency(readySubtotal)}
+                  </AppText>
+                </View>
+              ) : null}
+
+              {prebookItems.length > 0 ? (
+                <View style={styles.summaryRow}>
+                  <AppText variant="bodySmall" color={colors.text.secondary}>
+                    Pre-Booked Crops ({prebookItems.length})
+                  </AppText>
+                  <AppText variant="bodySmall" weight="semibold" tabularNums>
+                    {formatCurrency(prebookSubtotal)}
+                  </AppText>
+                </View>
+              ) : null}
+
+              <View style={styles.summaryRow}>
+                <AppText variant="bodySmall" color={colors.text.secondary}>
+                  Middleman Markup & Platform Fee
+                </AppText>
+                <AppText variant="bodySmall" weight="bold" color={colors.brand.text}>
+                  ₹0 (Direct)
+                </AppText>
+              </View>
+
+              <View
+                style={[
+                  styles.totalDivider,
+                  { borderTopColor: colors.border.subtle },
+                ]}
+              >
+                <AppText variant="bodyLarge" weight="bold">
+                  Basket Total
+                </AppText>
+                <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums>
+                  {formatCurrency(totalAmount)}
+                </AppText>
+              </View>
+
+              <View
+                style={[
+                  styles.trustNote,
+                  {
+                    backgroundColor: colors.brand.soft,
+                    borderRadius: radius.md,
+                  },
+                ]}
+              >
+                <ShieldCheck size={16} color={colors.brand.text} />
+                <AppText variant="caption" color={colors.brand.text} style={styles.flexOne}>
+                  100% of produce value connects directly with local farmers. COD and UPI supported at checkout.
+                </AppText>
+              </View>
+            </AppCard>
+          </ScrollView>
+
+          <View
+            style={[
+              styles.bottomBar,
+              shadows.floating,
+              {
+                backgroundColor: colors.background.surface,
+                borderTopColor: colors.border.subtle,
+                paddingBottom: Math.max(insets.bottom, 16),
+              },
+            ]}
+          >
+            <View style={styles.bottomRow}>
+              <View>
+                <AppText variant="caption" color={colors.text.secondary}>
+                  Total ({items.length} {items.length === 1 ? 'item' : 'items'})
+                </AppText>
+                <AppText variant="h2" weight="bold" color={colors.text.primary} tabularNums>
+                  {formatCurrency(totalAmount)}
+                </AppText>
+              </View>
+
+              <PrimaryButton
+                title="Proceed to Checkout"
+                size="lg"
+                rightIcon={<ArrowRight size={18} color={colors.text.onPrimary} />}
+                onPress={() => router.push('/checkout')}
+                style={styles.checkoutBtn}
+              />
+            </View>
+          </View>
+        </>
+      )}
+
+      <ConfirmationDialog
+        visible={Boolean(confirmRemoveItem)}
+        title="Remove from basket?"
+        description={`Remove ${confirmRemoveItem?.product_details?.name || 'this produce'} from your farm basket?`}
+        confirmLabel="Remove"
+        destructive
+        loading={updatingId !== null}
+        onConfirm={handleConfirmRemove}
+        onCancel={() => setConfirmRemoveItem(null)}
+      />
+
+      <ConfirmationDialog
+        visible={confirmClearAll}
+        title="Clear entire basket?"
+        description={`All ${items.length} items will be removed from your basket.`}
+        confirmLabel="Clear Basket"
+        destructive
+        loading={clearingAll}
+        onConfirm={handleConfirmClearAll}
+        onCancel={() => setConfirmClearAll(false)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: colors.background.main,
   },
-  centered: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  listContent: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-    paddingBottom: 120,
-  },
-  deliveryProgressCard: {
-    backgroundColor: colors.brand.tint,
-    borderWidth: 1,
-    borderColor: colors.brand.muted,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  deliveryProgressHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  progressBarTrack: {
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: colors.brand.muted,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: colors.brand.primary,
-    borderRadius: 2.5,
-  },
-  card: {
-    flexDirection: 'row',
-    marginBottom: spacing.sm,
-    padding: spacing.md,
-    backgroundColor: colors.background.surface,
-  },
-  image: {
-    width: 82,
-    height: 82,
-    borderRadius: radii.lg,
-    backgroundColor: colors.background.elevated,
-  },
-  placeholderImage: {
-    width: 82,
-    height: 82,
-    borderRadius: radii.lg,
-    backgroundColor: colors.brand.tint,
+  clearBtn: {
+    minWidth: 48,
+    minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 8,
   },
-  info: {
-    flex: 1,
-    marginLeft: spacing.md,
-    justifyContent: 'space-between',
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 14,
   },
-  headerRow: {
+  banner: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'flex-start',
-  },
-  deleteBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.background.elevated,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: spacing.xs,
-  },
-  quantityControl: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.background.elevated,
-    borderRadius: radii.pill,
-    paddingHorizontal: 4,
-    paddingVertical: 3,
+    gap: 10,
+    padding: 12,
     borderWidth: 1,
-    borderColor: colors.border.subtle,
   },
-  qBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.background.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.xs,
+  bannerCopy: {
+    flex: 1,
+    gap: 2,
   },
-  qBtnDisabled: {
-    opacity: 0.35,
-    backgroundColor: '#F3F4F6',
+  filterRow: {
+    gap: 8,
+    paddingVertical: 2,
   },
-  qTextWrapper: {
-    width: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  qText: {
-    fontSize: 13,
-  },
-  deleteAction: {
-    backgroundColor: colors.status.danger,
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: 68,
-    marginBottom: spacing.sm,
-    borderRadius: radii.xl,
-    marginLeft: spacing.xs,
-  },
-  footer: {
-    marginTop: spacing.sm,
-    paddingBottom: spacing.xxl,
-  },
-  couponContainer: {
-    marginBottom: spacing.md,
-  },
-  couponInputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.background.surface,
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderWidth: 1,
-    borderColor: colors.border.subtle,
-    borderRadius: radii.xl,
-    height: 46,
+    minHeight: 38,
+    justifyContent: 'center',
+  },
+  listGap: {
+    gap: 12,
+  },
+  itemCard: {
+    gap: 12,
+  },
+  itemTopRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  thumbWrap: {
+    width: 78,
+    height: 78,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     overflow: 'hidden',
   },
-  couponInput: {
-    flex: 1,
-    paddingHorizontal: spacing.sm,
-    fontSize: 13,
-    color: colors.text.primary,
-  },
-  applyBtn: {
-    paddingHorizontal: spacing.md,
+  thumbImg: {
+    width: '100%',
     height: '100%',
+  },
+  itemMeta: {
+    flex: 1,
+    gap: 4,
+  },
+  itemHeaderLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  flexOne: {
+    flex: 1,
+  },
+  trashBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
     justifyContent: 'center',
-    borderLeftWidth: 1,
-    borderLeftColor: colors.border.subtle,
   },
-  appliedBtn: {
-    backgroundColor: colors.status.successMuted,
+  badgeLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
   },
-  billCard: {
-    backgroundColor: colors.background.surface,
+  itemBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    height: 40,
+  },
+  stepBtn: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepValue: {
+    paddingHorizontal: 8,
+    minWidth: 54,
+    textAlign: 'center',
+  },
+  subtotalCol: {
+    alignItems: 'flex-end',
+  },
+  summaryCard: {
+    gap: 10,
+  },
+  summaryHeading: {
+    marginBottom: 4,
   },
   summaryRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
   },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border.subtle,
-    marginVertical: spacing.md,
-  },
-  totalRow: {
+  totalDivider: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    paddingTop: 12,
+    marginTop: 4,
+    borderTopWidth: 1,
   },
-  trustBadges: {
+  trustNote: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginTop: spacing.lg,
-    paddingHorizontal: spacing.xs,
-  },
-  badgeItem: {
     alignItems: 'center',
-    flex: 1,
-  },
-  badgeIconWrapper: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.background.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    ...shadows.xs,
-  },
-  badgeText: {
-    color: colors.text.secondary,
-    textAlign: 'center',
+    gap: 8,
+    padding: 10,
+    marginTop: 4,
   },
   bottomBar: {
     position: 'absolute',
-    bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: colors.background.surface,
-    paddingTop: spacing.md,
-    paddingHorizontal: spacing.lg,
+    bottom: 0,
+    paddingHorizontal: 16,
+    paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
-    ...shadows.card,
-  }
+  },
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 14,
+  },
+  checkoutBtn: {
+    flex: 1,
+  },
 });

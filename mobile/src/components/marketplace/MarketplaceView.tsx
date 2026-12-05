@@ -1,0 +1,643 @@
+import React, { useState, useCallback } from 'react';
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  ActivityIndicator,
+  TouchableOpacity,
+  ScrollView,
+  Keyboard,
+  RefreshControl,
+  Alert,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  AppText,
+  AppHeader,
+  AppEmptyState,
+  AppProductCard,
+  ProductCardSkeleton,
+  ErrorState,
+  SearchBar,
+  IconButton,
+} from '../ui';
+import { TopBarActions } from '../navigation/TopBarActions';
+import { FilterModal } from './FilterModal';
+import { useRequireAuth } from '../auth/AuthGateModal';
+import { useTheme } from '../../context/ThemeContext';
+import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
+import { useDebounce } from '../../hooks/useDebounce';
+import { fetchProducts, fetchCategories, Product } from '../../api/products';
+import { normalizeApiError } from '../../api/client';
+import { Leaf, PackageOpen, X, LayoutGrid, List, Calendar } from 'lucide-react-native';
+
+interface MarketplaceViewProps {
+  showBack?: boolean;
+}
+
+export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const params = useLocalSearchParams<{
+    category?: string;
+    search?: string;
+    prebookable?: string;
+  }>();
+  const { colors, radius } = useTheme();
+  const { user } = useAuth();
+  const { addToCart } = useCart();
+  const { requireAuth, AuthGateModalComponent } = useRequireAuth();
+  const isFarmer = user?.user_type === 'farmer';
+
+  const [query, setQuery] = useState(params.search || '');
+  const debouncedQuery = useDebounce(query, 350);
+  const [selectedCategory, setSelectedCategory] = useState(params.category || '');
+  const [organicOnly, setOrganicOnly] = useState(false);
+  const [prebookableOnly, setPrebookableOnly] = useState(params.prebookable === 'true');
+  const [sortBy, setSortBy] = useState('-created_at');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [prevCategoryParam, setPrevCategoryParam] = useState(params.category);
+  const [prevSearchParam, setPrevSearchParam] = useState(params.search);
+  const [prevPrebookParam, setPrevPrebookParam] = useState(params.prebookable);
+
+  if (params.category !== prevCategoryParam) {
+    setPrevCategoryParam(params.category);
+    if (params.category !== undefined) {
+      setSelectedCategory(params.category);
+    }
+  }
+  if (params.search !== prevSearchParam) {
+    setPrevSearchParam(params.search);
+    if (params.search !== undefined) {
+      setQuery(params.search);
+    }
+  }
+  if (params.prebookable !== prevPrebookParam) {
+    setPrevPrebookParam(params.prebookable);
+    if (params.prebookable === 'true') {
+      setPrebookableOnly(true);
+    }
+  }
+
+  const { data: categories = [] } = useQuery({
+    queryKey: ['categories'],
+    queryFn: fetchCategories,
+  });
+
+  const activeFilterCount =
+    (selectedCategory ? 1 : 0) +
+    (organicOnly ? 1 : 0) +
+    (prebookableOnly ? 1 : 0) +
+    (sortBy !== '-created_at' ? 1 : 0);
+
+  const {
+    data: productsData,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+    refetch,
+    isError,
+  } = useInfiniteQuery({
+    queryKey: [
+      'products',
+      'marketplace',
+      debouncedQuery,
+      selectedCategory,
+      organicOnly,
+      prebookableOnly,
+      sortBy,
+    ],
+    queryFn: ({ pageParam }) =>
+      fetchProducts({
+        pageParam: pageParam as string,
+        search: debouncedQuery,
+        category__slug: selectedCategory || undefined,
+        is_organic: organicOnly || undefined,
+        prebookable: prebookableOnly || undefined,
+        ordering: sortBy,
+      }),
+    getNextPageParam: (lastPage) => lastPage.next,
+    initialPageParam: 'products/products/',
+  });
+
+  const products: Product[] =
+    productsData?.pages.flatMap((page) => page.results) || [];
+  const totalCount = productsData?.pages?.[0]?.count ?? products.length;
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }, [refetch]);
+
+  const handleEndReached = () => {
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  };
+
+  const handleQuickAdd = async (product: Product) => {
+    if (isFarmer) return;
+    if (
+      !requireAuth(
+        'Add to Cart',
+        'Sign in to add fresh produce to your cart and place direct farm orders.'
+      )
+    ) {
+      return;
+    }
+    try {
+      await addToCart(product.id, Math.max(1, product.minimum_order || 1));
+      Alert.alert(
+        'Added to Basket',
+        `${product.name} has been added to your cart.`
+      );
+    } catch (err: unknown) {
+      Alert.alert('Cart Notice', normalizeApiError(err, 'Could not add item to cart.'));
+    }
+  };
+
+  const clearAllFilters = () => {
+    setSelectedCategory('');
+    setOrganicOnly(false);
+    setPrebookableOnly(false);
+    setSortBy('-created_at');
+    setQuery('');
+  };
+
+  return (
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.background.main },
+        !showBack && { paddingTop: insets.top },
+      ]}
+    >
+      {showBack ? (
+        <AppHeader
+          title="Marketplace"
+          subtitle="Direct harvest from verified farms"
+          showBack
+          rightActions={<TopBarActions showCart={!isFarmer} showNotifications />}
+        />
+      ) : (
+        <View
+          style={[
+            styles.topBar,
+            {
+              backgroundColor: colors.background.surface,
+              borderBottomColor: colors.border.subtle,
+            },
+          ]}
+        >
+          <View>
+            <AppText variant="h2" weight="bold">
+              Marketplace
+            </AppText>
+            <AppText variant="caption" color={colors.text.muted}>
+              Direct harvest from verified farms
+            </AppText>
+          </View>
+          <TopBarActions showCart={!isFarmer} showNotifications />
+        </View>
+      )}
+
+      {/* Search & Controls */}
+      <View
+        style={[
+          styles.controlsHeader,
+          {
+            backgroundColor: colors.background.surface,
+            borderBottomColor: colors.border.subtle,
+          },
+        ]}
+      >
+        <View style={styles.searchRow}>
+          <View style={{ flex: 1 }}>
+            <SearchBar
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search produce, crops, farmers..."
+              onFilterPress={() => setIsFilterModalOpen(true)}
+              activeFilterCount={activeFilterCount}
+            />
+          </View>
+
+          <IconButton
+            icon={
+              viewMode === 'grid' ? (
+                <List size={18} color={colors.text.primary} />
+              ) : (
+                <LayoutGrid size={18} color={colors.text.primary} />
+              )
+            }
+            variant="container"
+            size={46}
+            onPress={() =>
+              setViewMode((prev) => (prev === 'grid' ? 'list' : 'grid'))
+            }
+            accessibilityLabel={
+              viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'
+            }
+          />
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.categoryPillsScroll}
+        >
+          <TouchableOpacity
+            style={[
+              styles.pill,
+              {
+                borderRadius: radius.pill,
+                backgroundColor:
+                  !selectedCategory && !organicOnly && !prebookableOnly
+                    ? colors.semantic.primaryContainer
+                    : colors.background.container,
+                borderColor:
+                  !selectedCategory && !organicOnly && !prebookableOnly
+                    ? colors.brand.primary
+                    : colors.border.subtle,
+              },
+            ]}
+            onPress={clearAllFilters}
+            activeOpacity={0.75}
+          >
+            <AppText
+              variant="caption"
+              weight={
+                !selectedCategory && !organicOnly && !prebookableOnly
+                  ? 'bold'
+                  : 'medium'
+              }
+              color={
+                !selectedCategory && !organicOnly && !prebookableOnly
+                  ? colors.semantic.onPrimaryContainer
+                  : colors.text.secondary
+              }
+            >
+              All Produce
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.pill,
+              {
+                borderRadius: radius.pill,
+                backgroundColor: organicOnly
+                  ? colors.semantic.primaryContainer
+                  : colors.background.container,
+                borderColor: organicOnly
+                  ? colors.brand.primary
+                  : colors.border.subtle,
+              },
+            ]}
+            onPress={() => setOrganicOnly(!organicOnly)}
+            activeOpacity={0.75}
+          >
+            <Leaf
+              size={12}
+              color={
+                organicOnly
+                  ? colors.semantic.onPrimaryContainer
+                  : colors.status.successText
+              }
+              style={{ marginRight: 5 }}
+            />
+            <AppText
+              variant="caption"
+              weight={organicOnly ? 'bold' : 'medium'}
+              color={
+                organicOnly
+                  ? colors.semantic.onPrimaryContainer
+                  : colors.text.secondary
+              }
+            >
+              Organic
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.pill,
+              {
+                borderRadius: radius.pill,
+                backgroundColor: prebookableOnly
+                  ? colors.status.infoMuted
+                  : colors.background.container,
+                borderColor: prebookableOnly
+                  ? colors.status.info
+                  : colors.border.subtle,
+              },
+            ]}
+            onPress={() => setPrebookableOnly(!prebookableOnly)}
+            activeOpacity={0.75}
+          >
+            <Calendar
+              size={12}
+              color={
+                prebookableOnly ? colors.status.infoText : colors.text.secondary
+              }
+              style={{ marginRight: 5 }}
+            />
+            <AppText
+              variant="caption"
+              weight={prebookableOnly ? 'bold' : 'medium'}
+              color={
+                prebookableOnly ? colors.status.infoText : colors.text.secondary
+              }
+            >
+              Pre-Book
+            </AppText>
+          </TouchableOpacity>
+
+          {categories.map((cat) => {
+            const isSelected = selectedCategory === cat.slug;
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={[
+                  styles.pill,
+                  {
+                    borderRadius: radius.pill,
+                    backgroundColor: isSelected
+                      ? colors.semantic.primaryContainer
+                      : colors.background.container,
+                    borderColor: isSelected
+                      ? colors.brand.primary
+                      : colors.border.subtle,
+                  },
+                ]}
+                onPress={() => setSelectedCategory(isSelected ? '' : cat.slug)}
+                activeOpacity={0.75}
+              >
+                <AppText
+                  variant="caption"
+                  weight={isSelected ? 'bold' : 'medium'}
+                  color={
+                    isSelected
+                      ? colors.semantic.onPrimaryContainer
+                      : colors.text.secondary
+                  }
+                >
+                  {cat.name}
+                </AppText>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {(organicOnly || prebookableOnly || selectedCategory) && (
+          <View style={styles.activeFiltersRow}>
+            {organicOnly && (
+              <TouchableOpacity
+                style={[
+                  styles.activeTag,
+                  {
+                    borderRadius: radius.pill,
+                    backgroundColor: colors.semantic.primaryContainer,
+                  },
+                ]}
+                onPress={() => setOrganicOnly(false)}
+              >
+                <AppText
+                  variant="label"
+                  weight="bold"
+                  color={colors.semantic.onPrimaryContainer}
+                >
+                  Organic Only
+                </AppText>
+                <X
+                  size={12}
+                  color={colors.semantic.onPrimaryContainer}
+                  style={{ marginLeft: 4 }}
+                />
+              </TouchableOpacity>
+            )}
+            {prebookableOnly && (
+              <TouchableOpacity
+                style={[
+                  styles.activeTag,
+                  {
+                    borderRadius: radius.pill,
+                    backgroundColor: colors.status.infoMuted,
+                  },
+                ]}
+                onPress={() => setPrebookableOnly(false)}
+              >
+                <AppText
+                  variant="label"
+                  weight="bold"
+                  color={colors.status.infoText}
+                >
+                  Pre-Bookable
+                </AppText>
+                <X
+                  size={12}
+                  color={colors.status.infoText}
+                  style={{ marginLeft: 4 }}
+                />
+              </TouchableOpacity>
+            )}
+            {selectedCategory && (
+              <TouchableOpacity
+                style={[
+                  styles.activeTag,
+                  {
+                    borderRadius: radius.pill,
+                    backgroundColor: colors.semantic.primaryContainer,
+                  },
+                ]}
+                onPress={() => setSelectedCategory('')}
+              >
+                <AppText
+                  variant="label"
+                  weight="bold"
+                  color={colors.semantic.onPrimaryContainer}
+                >
+                  {categories.find((c) => c.slug === selectedCategory)?.name ||
+                    selectedCategory}
+                </AppText>
+                <X
+                  size={12}
+                  color={colors.semantic.onPrimaryContainer}
+                  style={{ marginLeft: 4 }}
+                />
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+      </View>
+
+      {/* Main Results */}
+      {isLoading ? (
+        <View style={styles.listContainer}>
+          {[1, 2, 3, 4].map((i) => (
+            <ProductCardSkeleton key={i} layout="horizontal" />
+          ))}
+        </View>
+      ) : isError ? (
+        <ErrorState
+          title="Could Not Load Marketplace"
+          description="We couldn't connect to Farmket marketplace right now."
+          onRetry={refetch}
+        />
+      ) : products.length === 0 ? (
+        <AppEmptyState
+          title="No Produce Found"
+          description={
+            query || activeFilterCount > 0
+              ? "We couldn't find items matching your search or filter tags."
+              : 'No marketplace products are available right now.'
+          }
+          icon={<PackageOpen size={42} color={colors.brand.primary} />}
+          actionTitle={activeFilterCount > 0 || query ? 'Clear Filters' : 'Refresh'}
+          onAction={activeFilterCount > 0 || query ? clearAllFilters : onRefresh}
+        />
+      ) : (
+        <FlatList
+          key={viewMode}
+          data={products}
+          numColumns={viewMode === 'grid' ? 2 : 1}
+          keyExtractor={(item) => item.id.toString()}
+          columnWrapperStyle={
+            viewMode === 'grid' ? styles.gridRow : undefined
+          }
+          ListHeaderComponent={
+            <View style={styles.resultsHeader}>
+              <AppText variant="bodySmall" weight="bold">
+                {query ? `Results for "${query}"` : 'Direct Farm Produce'}
+              </AppText>
+              <AppText variant="caption" color={colors.text.muted} tabularNums>
+                {totalCount} {totalCount === 1 ? 'listing' : 'listings'}
+              </AppText>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <AppProductCard
+              product={item}
+              layout={viewMode === 'grid' ? 'grid' : 'horizontal'}
+              onPress={(prod) => router.push(`/product/${prod.id}` as any)}
+              onQuickAdd={!isFarmer ? handleQuickAdd : undefined}
+            />
+          )}
+          contentContainerStyle={styles.listContainer}
+          keyboardShouldPersistTaps="handled"
+          onEndReached={handleEndReached}
+          onEndReachedThreshold={0.45}
+          onScrollBeginDrag={Keyboard.dismiss}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[colors.brand.primary]}
+              tintColor={colors.brand.primary}
+            />
+          }
+          ListFooterComponent={
+            isFetchingNextPage ? (
+              <ActivityIndicator
+                size="small"
+                color={colors.brand.primary}
+                style={{ padding: 16 }}
+              />
+            ) : null
+          }
+        />
+      )}
+
+      <FilterModal
+        visible={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        categories={categories}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+        organicOnly={organicOnly}
+        onToggleOrganic={setOrganicOnly}
+        prebookableOnly={prebookableOnly}
+        onTogglePrebookable={setPrebookableOnly}
+        sortBy={sortBy}
+        onSelectSort={setSortBy}
+        onClearFilters={clearAllFilters}
+        activeFilterCount={activeFilterCount}
+      />
+
+      {AuthGateModalComponent}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
+  controlsHeader: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  categoryPillsScroll: {
+    paddingVertical: 4,
+    gap: 8,
+  },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderWidth: 1,
+  },
+  activeFiltersRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    paddingTop: 6,
+  },
+  activeTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  resultsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: 12,
+  },
+  listContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 40,
+    flexGrow: 1,
+  },
+  gridRow: {
+    gap: 10,
+    marginBottom: 10,
+  },
+});

@@ -1,9 +1,16 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Alert,
+} from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppInput, AppButton, AppCard, AppHeader } from '../../components/ui';
-import { colors, spacing, radii } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 import { Lock, KeyRound, CheckCircle2 } from 'lucide-react-native';
 import { resetPasswordApi } from '../../api/auth';
 import { normalizeApiError } from '../../api/client';
@@ -11,6 +18,7 @@ import { normalizeApiError } from '../../api/client';
 export default function ResetPasswordScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors, radius } = useTheme();
   const params = useLocalSearchParams<{ token?: string }>();
 
   const [token, setToken] = useState(params.token || '');
@@ -21,11 +29,17 @@ export default function ResetPasswordScreen() {
 
   const handleReset = async () => {
     if (!token.trim()) {
-      Alert.alert('Required', 'Please paste the reset code or token from your email.');
+      Alert.alert(
+        'Required',
+        'Please paste the reset code or token from your email.'
+      );
       return;
     }
     if (newPassword.length < 8) {
-      Alert.alert('Password Too Short', 'Your new password must be at least 8 characters long.');
+      Alert.alert(
+        'Password Too Short',
+        'Your new password must be at least 8 characters long.'
+      );
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -42,7 +56,10 @@ export default function ResetPasswordScreen() {
       });
       setSuccess(true);
     } catch (error) {
-      const msg = normalizeApiError(error, 'Failed to reset password. The link or code may have expired.');
+      const msg = normalizeApiError(
+        error,
+        'Failed to reset password. The link or code may have expired.'
+      );
       Alert.alert('Reset Failed', msg);
     } finally {
       setLoading(false);
@@ -51,15 +68,15 @@ export default function ResetPasswordScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background.main }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <AppHeader title="New Password" showBack />
 
       <ScrollView
         contentContainerStyle={[
-          styles.scrollContent, 
-          { paddingBottom: insets.bottom + spacing.xxl }
+          styles.scrollContent,
+          { paddingBottom: insets.bottom + 24 },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -68,30 +85,45 @@ export default function ResetPasswordScreen() {
           <AppText variant="h1" weight="bold" style={styles.title}>
             {success ? 'All Done!' : 'Create New Password'}
           </AppText>
-          <AppText variant="body" color={colors.text.secondary} style={styles.subtitle}>
+          <AppText
+            variant="body"
+            color={colors.text.secondary}
+            style={styles.subtitle}
+          >
             {success
               ? 'Your password has been changed. You can now sign in with your updated credentials.'
               : 'Enter the reset code sent to your email and your desired new password.'}
           </AppText>
         </View>
 
-        <AppCard variant="elevated" padding="xl" borderRadius={radii.xxl} style={styles.card}>
+        <AppCard variant="elevated" padding="xl" borderRadius={radius.xxl}>
           {success ? (
             <View style={styles.successContainer}>
-              <View style={styles.successIconWrapper}>
-                <CheckCircle2 size={36} color={colors.status.success} />
+              <View
+                style={[
+                  styles.successIconWrapper,
+                  { backgroundColor: colors.status.successMuted },
+                ]}
+              >
+                <CheckCircle2 size={34} color={colors.status.successText} />
               </View>
-              <AppText variant="h2" weight="bold" color={colors.text.primary} style={styles.successTitle}>
+              <AppText variant="h2" weight="bold" style={styles.successTitle}>
                 Password Reset Successfully
               </AppText>
-              <AppText variant="bodySmall" color={colors.text.secondary} align="center" style={styles.successSubtitle}>
+              <AppText
+                variant="bodySmall"
+                color={colors.text.secondary}
+                align="center"
+                style={styles.successSubtitle}
+              >
                 All other active sessions have been safely terminated.
               </AppText>
               <AppButton
                 title="Sign In with New Password"
                 onPress={() => router.replace('/(auth)/login')}
                 fullWidth
-                shape="rounded"
+                size="lg"
+                shape="pill"
               />
             </View>
           ) : (
@@ -128,7 +160,8 @@ export default function ResetPasswordScreen() {
                 onPress={handleReset}
                 loading={loading}
                 fullWidth
-                shape="rounded"
+                size="lg"
+                shape="pill"
                 style={styles.submitButton}
               />
             </>
@@ -142,46 +175,41 @@ export default function ResetPasswordScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background.main,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
+    paddingHorizontal: 18,
+    paddingTop: 20,
   },
   header: {
-    marginBottom: spacing.xl,
+    marginBottom: 20,
   },
   title: {
-    marginBottom: spacing.xxs,
+    marginBottom: 4,
   },
   subtitle: {
     lineHeight: 20,
   },
-  card: {
-    backgroundColor: colors.background.surface,
-  },
   submitButton: {
-    marginTop: spacing.xs,
+    marginTop: 6,
   },
   successContainer: {
     alignItems: 'center',
-    paddingVertical: spacing.md,
+    paddingVertical: 10,
   },
   successIconWrapper: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: colors.status.successMuted,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.md,
+    marginBottom: 14,
   },
   successTitle: {
-    marginBottom: spacing.xs,
+    marginBottom: 6,
   },
   successSubtitle: {
-    marginBottom: spacing.xl,
+    marginBottom: 22,
     lineHeight: 20,
   },
 });

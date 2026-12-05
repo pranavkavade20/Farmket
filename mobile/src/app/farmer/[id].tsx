@@ -1,703 +1,555 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  View,
-  StyleSheet,
+  RefreshControl,
   ScrollView,
-  TouchableOpacity,
-  Dimensions,
-  Alert,
-  AlertButton,
   Share,
-  ActivityIndicator,
+  StyleSheet,
+  View,
 } from 'react-native';
-import { Image } from 'expo-image';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import {
-  AppText,
-  AppButton,
-  FarmketCropRowCard,
-  AppProductCard,
-  AppCard,
-  AppBadge,
-} from '../../components/ui';
-import { colors, spacing, radii, shadows } from '../../theme';
-import { FarmBannerSvg } from '../../components/illustrations/FarmBannerSvg';
-import { FarmerAvatarSvg } from '../../components/illustrations/FarmerAvatarSvg';
-import { useAuth } from '../../context/AuthContext';
-import { useRequireAuth } from '../../components/auth/AuthGateModal';
-import { fetchFarmerProfile } from '../../api/farmers';
-import { fetchCrops } from '../../api/crops';
-import { fetchProducts } from '../../api/products';
-import { getOrCreateConversation } from '../../api/chat';
-import { formatDate } from '../../utils/format';
-import {
-  ArrowLeft,
-  MoreHorizontal,
+  Leaf,
   MapPin,
-  CheckCircle2,
-  ArrowRight,
-  MessageSquare,
-  Sprout,
-  Store,
-  Settings,
-  LogOut,
+  MessageCircle,
+  Package,
+  Share2,
   ShieldCheck,
-  Plus,
+  Sprout,
+  Star,
 } from 'lucide-react-native';
+import { getOrCreateConversation } from '../../api/chat';
+import { fetchCrops } from '../../api/crops';
+import { fetchFarmerProfile } from '../../api/farmers';
+import { fetchProducts, Product } from '../../api/products';
+import { AuthGateModal } from '../../components/auth/AuthGateModal';
+import { ReservationModal } from '../../components/crops/ReservationModal';
+import {
+  AppBadge,
+  AppCard,
+  AppCropCard,
+  AppHeader,
+  AppProductCard,
+  AppText,
+  Avatar,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  LoadingState,
+  PrimaryButton,
+  SecondaryButton,
+  SegmentedControl,
+} from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
+import { useTheme } from '../../context/ThemeContext';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+type FarmTab = 'produce' | 'crops' | 'about';
 
 export default function FarmerProfileScreen() {
-  const { id } = useLocalSearchParams();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { user, logout } = useAuth();
-  const { requireAuth, AuthGateModalComponent } = useRequireAuth();
+  const { colors, radius } = useTheme();
+  const { user } = useAuth();
+  const { addToCart } = useCart();
 
-  const [isFollowing, setIsFollowing] = useState(false);
-  const [followersCount, setFollowersCount] = useState(2400);
+  const [activeTab, setActiveTab] = useState<FarmTab>('produce');
+  const [messaging, setMessaging] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [reserveProduct, setReserveProduct] = useState<Product | null>(null);
+  const [bannerMsg, setBannerMsg] = useState<string | null>(null);
 
-  // Target farmer ID (fallback to current user if not provided)
-  const targetId = id || user?.id || 1;
-
-  // 1. Fetch live Farmer Profile from backend
-  const { data: farmerProfile, isLoading: loadingProfile } = useQuery({
-    queryKey: ['farmer-profile', targetId],
-    queryFn: async () => {
-      try {
-        return await fetchFarmerProfile(targetId as string | number);
-      } catch {
-        // Fallback for demo ID or offline
-        return {
-          id: Number(targetId) || 21,
-          user: {
-            id: Number(targetId) || 2,
-            username: 'ramesh_farmer',
-            first_name: 'Ramesh',
-            last_name: 'Patil',
-            email: 'ramesh.patil@gmail.com',
-            user_type: 'farmer',
-            profile_picture: null,
-            is_verified: true,
-          },
-          farm_name: 'Patil Organic Farms',
-          farm_size: '12.50',
-          location: 'Kolhapur, Maharashtra',
-          organic_certified: true,
-          description:
-            'Organic sugarcane and seasonal vegetables farm. Dedicated to 100% natural, chemical-free sustainable farming for our local community.',
-          rating: 4.8,
-          total_sales: 120,
-        };
-      }
-    },
-    enabled: !!targetId,
+  const {
+    data: farmer,
+    isLoading: loadingFarmer,
+    isError: farmerError,
+    refetch: refetchFarmer,
+    isRefetching,
+  } = useQuery({
+    queryKey: ['farmer-profile', id],
+    queryFn: () => fetchFarmerProfile(id!),
+    enabled: Boolean(id),
   });
 
-  const farmerUserId = farmerProfile?.user?.id || (Number(targetId) || 2);
+  const farmerUserId = farmer?.user?.id || (id ? Number(id) : undefined);
 
-  // 2. Fetch live crops for this farmer
-  const { data: cropsData, isLoading: loadingCrops } = useQuery({
-    queryKey: ['farmer-crops', farmerUserId],
-    queryFn: () => fetchCrops({ pageParam: `crops/?farmer=${farmerUserId}` }),
-    enabled: !!farmerUserId,
+  const { data: productsRes, refetch: refetchProducts } = useQuery({
+    queryKey: ['farmer-store-products', farmerUserId],
+    queryFn: () => fetchProducts({ farmer: farmerUserId, limit: 40 }),
+    enabled: Boolean(farmerUserId),
   });
 
-  // 3. Fetch live products for this farmer
-  const { data: productsData, isLoading: loadingProducts } = useQuery({
-    queryKey: ['farmer-products', farmerUserId],
-    queryFn: () => fetchProducts({ farmer: farmerUserId }),
-    enabled: !!farmerUserId,
+  const { data: cropsRes, refetch: refetchCrops } = useQuery({
+    queryKey: ['farmer-store-crops', farmerUserId],
+    queryFn: () => fetchCrops({ farmer: farmerUserId }),
+    enabled: Boolean(farmerUserId),
   });
 
-  // RBAC checks
-  const isFarmer = user?.user_type === 'farmer';
-  const isOwnProfile = Boolean(
-    user && farmerProfile && (user.id === farmerProfile.user?.id || (isFarmer && !id))
-  );
+  const products = useMemo(() => productsRes?.results ?? [], [productsRes]);
+  const crops = useMemo(() => cropsRes?.results ?? [], [cropsRes]);
 
-  const farmerName = farmerProfile?.farm_name || farmerProfile?.user?.first_name 
-    ? `${farmerProfile.user.first_name}'s Farm` 
-    : 'Patil Organic Farms';
+  const handleRefresh = async () => {
+    await Promise.all([refetchFarmer(), refetchProducts(), refetchCrops()]);
+  };
 
-  const farmerOwnerName = farmerProfile?.user?.first_name 
-    ? `${farmerProfile.user.first_name} ${farmerProfile.user.last_name || ''}`.trim()
-    : 'Ramesh Patil';
+  if (loadingFarmer) {
+    return (
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Farm Storefront" showBack />
+        <LoadingState message="Loading farm profile..." />
+      </View>
+    );
+  }
 
-  const subtitle = farmerProfile?.organic_certified
-    ? 'Certified Organic • Sustainable • Local'
-    : 'Local Sustainable Agriculture';
+  if (farmerError || !farmer) {
+    return (
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Farm Storefront" showBack />
+        <ErrorState
+          title="Farmer profile unavailable"
+          description="We couldn't load this farm right now. Please try again."
+          onRetry={() => refetchFarmer()}
+          retrying={isRefetching}
+        />
+      </View>
+    );
+  }
 
-  const location = farmerProfile?.location || 'Kolhapur, Maharashtra';
-  const aboutText =
-    farmerProfile?.description ||
-    'We are a family-owned farm growing fresh, organic produce using sustainable farming practices. Our goal is to bring healthy food directly from our farm to your table.';
+  const fullName = farmer.user?.first_name
+    ? `${farmer.user.first_name} ${farmer.user.last_name || ''}`.trim()
+    : farmer.user?.username || 'Farm Grower';
+  const farmTitle = farmer.farm_name || `${fullName}'s Farm`;
+  const ratingNumber = Number(farmer.rating || 0);
+  const isSelfFarmer = user?.id === farmer.user?.id;
 
-  const rating = farmerProfile?.rating ? Number(farmerProfile.rating).toFixed(1) : '4.8';
-  const productsCount = productsData?.count || productsData?.results?.length || (farmerProfile ? 6 : 12);
-  const formattedFollowers = (followersCount / 1000).toFixed(1) + 'k';
-
-  const handleFollowToggle = () => {
-    if (!requireAuth('Follow Farmer', 'Sign in to follow farmers and get early harvest alerts.')) {
+  const handleMessage = async () => {
+    if (!user) {
+      setAuthModalOpen(true);
       return;
     }
-    if (isFollowing) {
-      setIsFollowing(false);
-      setFollowersCount((prev) => prev - 1);
-    } else {
-      setIsFollowing(true);
-      setFollowersCount((prev) => prev + 1);
+    setMessaging(true);
+    try {
+      const conv = await getOrCreateConversation(farmer.user.id);
+      router.push(`/chat/${conv.id}`);
+    } catch {
+      setBannerMsg('Unable to start chat conversation right now.');
+    } finally {
+      setMessaging(false);
     }
   };
 
-  const handleMessage = async () => {
-    if (!requireAuth('Chat with Farmer', 'Sign in to message this farmer directly.')) {
+  const handleShareFarm = async () => {
+    try {
+      await Share.share({
+        message: `Check out ${farmTitle} (${farmer.location || 'Local Farm'}) on Farmket!`,
+      });
+    } catch {
+      // Dismissed
+    }
+  };
+
+  const handleQuickAdd = async (prod: Product) => {
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
+    if (prod.is_prebookable || prod.market_state === 'READY_FOR_PREBOOKING') {
+      setReserveProduct(prod);
       return;
     }
     try {
-      const conv = await getOrCreateConversation(farmerUserId);
-      router.push(`/chat/${conv.id}` as any);
+      await addToCart(prod.id, Math.max(1, prod.minimum_order || 1), false);
+      setBannerMsg(`Added ${prod.name} to your basket.`);
     } catch {
-      router.push('/(tabs)/chat');
+      setBannerMsg('Could not add item to your basket.');
     }
   };
-
-  const handleLogout = () => {
-    Alert.alert('Log Out', 'Are you sure you want to log out of Farmket?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log Out',
-        style: 'destructive',
-        onPress: async () => {
-          await logout();
-          router.replace('/(auth)/login');
-        },
-      },
-    ]);
-  };
-
-  const handleMoreOptions = () => {
-    const options: AlertButton[] = [
-      {
-        text: 'Share Profile',
-        onPress: async () => {
-          try {
-            await Share.share({
-              message: `Discover fresh organic produce from ${farmerName} on Farmket!`,
-            });
-          } catch {
-            // Dismissed
-          }
-        },
-      },
-    ];
-
-    if (!isOwnProfile) {
-      options.unshift({
-        text: 'Message Producer',
-        onPress: () => {
-          handleMessage();
-        },
-      });
-    } else {
-      options.push({
-        text: 'Account Settings',
-        onPress: () => {
-          router.push('/(tabs)/profile');
-        },
-      });
-      options.push({
-        text: 'Log Out',
-        onPress: () => {
-          handleLogout();
-        },
-      });
-    }
-
-    options.push({
-      text: 'Cancel',
-      style: 'cancel',
-    });
-
-    Alert.alert(farmerName, 'Select an action', options);
-  };
-
-  // Convert API crop growth stage to display text
-  const formatCropStage = (stage: string): 'Growing' | 'Harvest Ready' | 'Planted' => {
-    if (stage === 'NEAR_HARVEST' || stage === 'HARVESTED') return 'Harvest Ready';
-    if (stage === 'PLANTED') return 'Planted';
-    return 'Growing';
-  };
-
-  const crops = cropsData?.results || [];
-  const products = productsData?.results || [];
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+      <AppHeader
+        title={farmTitle}
+        subtitle={farmer.location || fullName}
+        showBack
+        rightActions={
+          <IconButton
+            icon={<Share2 size={18} color={colors.text.primary} />}
+            accessibilityLabel="Share farm"
+            onPress={handleShareFarm}
+          />
+        }
+      />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
-      >
-        {/* 1. SCENIC FARM LANDSCAPE BANNER */}
-        <View style={styles.bannerContainer}>
-          <FarmBannerSvg
-            width={SCREEN_WIDTH}
-            height={190}
-            variant="profileHeader"
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 32 },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={handleRefresh}
+            tintColor={colors.brand.primary}
           />
-
-          {/* Floating Top Nav Buttons */}
-          <View style={[styles.floatingNav, { top: insets.top + spacing.xs }]}>
-            <TouchableOpacity
-              style={styles.navCircleBtn}
-              onPress={() => router.back()}
-              activeOpacity={0.8}
-              accessibilityLabel="Go back"
-            >
-              <ArrowLeft size={20} color={colors.text.primary} strokeWidth={2.4} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.navCircleBtn}
-              onPress={handleMoreOptions}
-              activeOpacity={0.8}
-              accessibilityLabel="More options"
-            >
-              <MoreHorizontal size={20} color={colors.text.primary} strokeWidth={2.4} />
-            </TouchableOpacity>
+        }
+      >
+        {bannerMsg ? (
+          <View
+            style={[
+              styles.banner,
+              {
+                backgroundColor: colors.brand.soft,
+                borderColor: colors.brand.primary,
+                borderRadius: radius.md,
+              },
+            ]}
+          >
+            <AppText variant="bodySmall" color={colors.brand.text} weight="semibold">
+              {bannerMsg}
+            </AppText>
           </View>
-        </View>
+        ) : null}
 
-        {/* 2. OVERLAPPING FARMER AVATAR & IDENTITY */}
-        <View style={styles.profileHeaderSection}>
-          <View style={styles.avatarWrapper}>
-            {farmerProfile?.user?.profile_picture ? (
-              <Image
-                source={{ uri: farmerProfile.user.profile_picture }}
-                style={styles.avatarImage}
-                contentFit="cover"
+        {/* Hero Farm Card */}
+        <AppCard variant="elevated" padding="lg" style={styles.heroCard}>
+          <View style={styles.profileRow}>
+            <Avatar
+              src={farmer.user?.profile_picture}
+              name={fullName}
+              size={68}
+            />
+            <View style={styles.profileInfo}>
+              <View style={styles.nameRow}>
+                <AppText variant="h2" weight="bold" numberOfLines={1} style={styles.flexOne}>
+                  {farmTitle}
+                </AppText>
+                <ShieldCheck size={18} color={colors.brand.primary} />
+              </View>
+
+              <AppText variant="bodySmall" color={colors.text.secondary}>
+                Managed by {fullName}
+              </AppText>
+
+              <View style={styles.metaBadges}>
+                {farmer.location ? (
+                  <View style={styles.locLine}>
+                    <MapPin size={13} color={colors.text.muted} />
+                    <AppText variant="caption" color={colors.text.secondary}>
+                      {farmer.location}
+                    </AppText>
+                  </View>
+                ) : null}
+
+                {farmer.organic_certified ? (
+                  <AppBadge
+                    label="Organic Certified"
+                    variant="organic"
+                    size="xs"
+                    icon={<Leaf size={11} color={colors.brand.text} />}
+                  />
+                ) : null}
+              </View>
+            </View>
+          </View>
+
+          {farmer.description ? (
+            <AppText variant="bodySmall" color={colors.text.secondary}>
+              {farmer.description}
+            </AppText>
+          ) : null}
+
+          {/* Metrics Strip */}
+          <View
+            style={[
+              styles.statsGrid,
+              {
+                backgroundColor: colors.background.container,
+                borderColor: colors.border.subtle,
+                borderRadius: radius.lg,
+              },
+            ]}
+          >
+            <View style={styles.statCell}>
+              <View style={styles.statValRow}>
+                <Star
+                  size={14}
+                  color={colors.brand.yellow}
+                  fill={ratingNumber > 0 ? colors.brand.yellow : 'transparent'}
+                />
+                <AppText variant="bodyLarge" weight="bold" tabularNums>
+                  {ratingNumber > 0 ? ratingNumber.toFixed(1) : 'New'}
+                </AppText>
+              </View>
+              <AppText variant="caption" color={colors.text.muted}>
+                Rating
+              </AppText>
+            </View>
+
+            <View style={[styles.statDivider, { backgroundColor: colors.border.subtle }]} />
+
+            <View style={styles.statCell}>
+              <AppText variant="bodyLarge" weight="bold" tabularNums>
+                {products.length}
+              </AppText>
+              <AppText variant="caption" color={colors.text.muted}>
+                Produce
+              </AppText>
+            </View>
+
+            <View style={[styles.statDivider, { backgroundColor: colors.border.subtle }]} />
+
+            <View style={styles.statCell}>
+              <AppText variant="bodyLarge" weight="bold" tabularNums>
+                {farmer.total_sales || 0}
+              </AppText>
+              <AppText variant="caption" color={colors.text.muted}>
+                Sales
+              </AppText>
+            </View>
+
+            <View style={[styles.statDivider, { backgroundColor: colors.border.subtle }]} />
+
+            <View style={styles.statCell}>
+              <AppText variant="bodyLarge" weight="bold" numberOfLines={1}>
+                {farmer.farm_size || '—'}
+              </AppText>
+              <AppText variant="caption" color={colors.text.muted}>
+                Farm Size
+              </AppText>
+            </View>
+          </View>
+
+          <View style={styles.ctaRow}>
+            {isSelfFarmer ? (
+              <PrimaryButton
+                title="Edit Farm Profile"
+                fullWidth
+                onPress={() => router.push('/edit-profile')}
               />
             ) : (
-              <FarmerAvatarSvg size={84} />
+              <>
+                <PrimaryButton
+                  title="Message Farmer"
+                  loading={messaging}
+                  leftIcon={<MessageCircle size={17} color={colors.text.onPrimary} />}
+                  onPress={handleMessage}
+                  style={styles.flexOne}
+                />
+                <SecondaryButton
+                  title="Share Farm"
+                  leftIcon={<Share2 size={17} color={colors.brand.text} />}
+                  onPress={handleShareFarm}
+                  style={styles.flexOne}
+                />
+              </>
             )}
           </View>
+        </AppCard>
 
-          {/* Farm Name with Verified Badge */}
-          <View style={styles.nameRow}>
-            <AppText variant="h1" weight="bold" color={colors.text.primary} style={styles.name}>
-              {farmerName}
-            </AppText>
-            {farmerProfile?.user?.is_verified && (
-              <View style={styles.verifiedIconWrap}>
-                <CheckCircle2 size={18} color="#15803D" fill="#DCFCE7" />
-              </View>
-            )}
-          </View>
+        {/* Tab Selector */}
+        <SegmentedControl
+          tabs={[
+            { key: 'produce', label: 'Produce', count: products.length },
+            { key: 'crops', label: 'Live Crops', count: crops.length },
+            { key: 'about', label: 'About Farm' },
+          ]}
+          activeTab={activeTab}
+          onTabChange={(key) => setActiveTab(key as FarmTab)}
+        />
 
-          {/* Farmer Owner Subtitle */}
-          <AppText variant="caption" weight="medium" color={colors.text.muted} style={{ marginTop: 2 }}>
-            Operated by {farmerOwnerName}
-          </AppText>
-
-          {/* Subtitle / Farm Certification */}
-          <AppText variant="bodySmall" color={colors.brand.primary} weight="semibold" style={styles.subtitle}>
-            {subtitle}
-          </AppText>
-
-          {/* Location */}
-          <View style={styles.locationRow}>
-            <MapPin size={14} color={colors.brand.primary} />
-            <AppText variant="caption" color={colors.text.muted} style={{ marginLeft: 4 }}>
-              {location}
-              {farmerProfile?.farm_size ? ` • ${farmerProfile.farm_size} acres` : ''}
-            </AppText>
-          </View>
-
-          {/* RBAC Action Button Row */}
-          {isOwnProfile ? (
-            <View style={styles.ownActionsRow}>
-              <AppButton
-                title="Manage Crops Hub"
-                variant="forest"
-                size="md"
-                shape="pill"
-                leftIcon={<Sprout size={16} color="#FFFFFF" strokeWidth={2.4} />}
-                onPress={() => router.push('/farmer-crops' as any)}
-                style={styles.manageBtn}
-              />
-              <TouchableOpacity
-                style={styles.settingsIconBtn}
-                onPress={() => router.push('/(tabs)/profile')}
-                activeOpacity={0.8}
-              >
-                <Settings size={18} color={colors.text.primary} strokeWidth={2.2} />
-              </TouchableOpacity>
-            </View>
+        {activeTab === 'produce' ? (
+          products.length === 0 ? (
+            <EmptyState
+              icon={<Package size={32} color={colors.brand.text} />}
+              title="No produce listed yet"
+              description="This farmer has not published harvest listings yet."
+            />
           ) : (
-            <View style={styles.buyerActionRow}>
-              <AppButton
-                title={isFollowing ? 'Following' : 'Follow'}
-                variant={isFollowing ? 'outline' : 'forest'}
-                size="md"
-                shape="pill"
-                onPress={handleFollowToggle}
-                style={styles.followBtn}
-              />
-              <AppButton
-                title="Message"
-                variant="outline"
-                size="md"
-                shape="pill"
-                leftIcon={<MessageSquare size={16} color={colors.brand.primary} strokeWidth={2.2} />}
-                onPress={handleMessage}
-                style={styles.messageBtn}
-              />
+            <View style={styles.listGap}>
+              {products.map((item) => (
+                <AppProductCard
+                  key={item.id}
+                  product={item}
+                  layout="horizontal"
+                  onPress={(prod) => router.push(`/product/${prod.slug || prod.id}`)}
+                  onQuickAdd={user?.user_type !== 'farmer' ? handleQuickAdd : undefined}
+                />
+              ))}
             </View>
-          )}
-        </View>
-
-        {/* 3. STATISTICS ROW - Live Data */}
-        <View style={styles.statsContainer}>
-          <View style={styles.statItem}>
-            <AppText variant="h2" weight="bold" color={colors.text.primary}>
-              {productsCount}
-            </AppText>
-            <AppText variant="caption" color={colors.text.muted} style={styles.statLabel}>
-              Products
-            </AppText>
-          </View>
-
-          <View style={styles.statDivider} />
-
-          <View style={styles.statItem}>
-            <AppText variant="h2" weight="bold" color={colors.text.primary}>
-              {rating}
-            </AppText>
-            <AppText variant="caption" color={colors.text.muted} style={styles.statLabel}>
-              Rating
-            </AppText>
-          </View>
-
-          <View style={styles.statDivider} />
-
-          <View style={styles.statItem}>
-            <AppText variant="h2" weight="bold" color={colors.text.primary}>
-              {farmerProfile?.total_sales ? `${farmerProfile.total_sales}+` : formattedFollowers}
-            </AppText>
-            <AppText variant="caption" color={colors.text.muted} style={styles.statLabel}>
-              {farmerProfile?.total_sales ? 'Sales' : 'Followers'}
-            </AppText>
-          </View>
-        </View>
-
-        {/* 4. ABOUT SECTION */}
-        <View style={styles.contentSection}>
-          <AppText variant="h3" weight="bold" color={colors.text.primary} style={styles.sectionTitle}>
-            About the Farm
-          </AppText>
-          <AppText variant="body" color={colors.text.secondary} style={styles.aboutText}>
-            {aboutText}
-          </AppText>
-        </View>
-
-        {/* 5. CURRENT CROPS SECTION - Live from backend */}
-        <View style={styles.contentSection}>
-          <View style={styles.cropsHeaderRow}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <AppText variant="h3" weight="bold" color={colors.text.primary}>
-                Current Crops
-              </AppText>
-              {crops.length > 0 && (
-                <AppBadge label={`${crops.length}`} variant="brand" size="xs" />
-              )}
-            </View>
-
-            <TouchableOpacity
-              style={styles.viewAllBtn}
-              onPress={() => (isOwnProfile ? router.push('/farmer-crops' as any) : router.push('/(tabs)/search'))}
-              activeOpacity={0.7}
-            >
-              <AppText variant="caption" weight="bold" color={colors.brand.primary}>
-                {isOwnProfile ? 'Manage Hub' : 'View All'}
-              </AppText>
-              <ArrowRight size={13} color={colors.brand.primary} strokeWidth={2.4} style={{ marginLeft: 3 }} />
-            </TouchableOpacity>
-          </View>
-
-          {/* List of crop cards */}
-          {loadingCrops ? (
-            <ActivityIndicator size="small" color={colors.brand.primary} style={{ marginVertical: spacing.md }} />
-          ) : crops.length > 0 ? (
-            <View style={styles.cropsList}>
+          )
+        ) : activeTab === 'crops' ? (
+          crops.length === 0 ? (
+            <EmptyState
+              icon={<Sprout size={32} color={colors.brand.text} />}
+              title="No active crops tracked"
+              description="Live crop lifecycle batches will appear here once planted."
+            />
+          ) : (
+            <View style={styles.listGap}>
               {crops.map((crop) => (
-                <FarmketCropRowCard
+                <AppCropCard
                   key={crop.id}
-                  id={crop.id}
-                  name={crop.crop_name || crop.product_details?.name || 'Seasonal Crop'}
-                  stage={formatCropStage(crop.stage)}
-                  expectedDate={formatDate(crop.expected_harvest_date)}
+                  crop={crop}
                   onPress={() => {
-                    if (crop.product) {
-                      router.push(`/product/${crop.product}` as any);
-                    } else if (isOwnProfile) {
-                      router.push('/farmer-crops' as any);
+                    if (crop.product_details?.slug) {
+                      router.push(`/product/${crop.product_details.slug}`);
+                    } else if (crop.product) {
+                      router.push(`/product/${crop.product}`);
                     }
                   }}
                 />
               ))}
             </View>
-          ) : (
-            <AppCard variant="default" padding="md" style={styles.emptyCard}>
-              <Sprout size={24} color={colors.brand.primary} style={{ marginBottom: 4 }} />
-              <AppText variant="caption" color={colors.text.muted} align="center">
-                {isOwnProfile ? 'No crops currently planted. Add tracking from Crops Hub!' : 'No crops currently planted by this producer.'}
-              </AppText>
-            </AppCard>
-          )}
-        </View>
-
-        {/* 6. FARM PRODUCE SECTION - Live from backend */}
-        {products.length > 0 && (
-          <View style={styles.contentSection}>
-            <View style={styles.cropsHeaderRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <AppText variant="h3" weight="bold" color={colors.text.primary}>
-                  Farm Produce
-                </AppText>
-                <AppBadge label={`${products.length}`} variant="neutral" size="xs" />
-              </View>
-
-              <TouchableOpacity
-                style={styles.viewAllBtn}
-                onPress={() => router.push('/(tabs)/search')}
-                activeOpacity={0.7}
-              >
-                <AppText variant="caption" weight="bold" color={colors.brand.primary}>
-                  Marketplace
-                </AppText>
-                <ArrowRight size={13} color={colors.brand.primary} strokeWidth={2.4} style={{ marginLeft: 3 }} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: spacing.xs }}>
-              {products.map((prod) => (
-                <View key={prod.id} style={{ marginRight: spacing.md, width: 170 }}>
-                  <AppProductCard
-                    product={prod}
-                    layout="vertical"
-                    onPress={() => router.push(`/product/${prod.id}` as any)}
-                  />
-                </View>
-              ))}
-            </ScrollView>
-          </View>
-        )}
-
-        {/* 7. IF OWN PROFILE: ACCOUNT & LOGOUT ACTIONS */}
-        {isOwnProfile && (
-          <View style={styles.contentSection}>
-            <AppText variant="h3" weight="bold" color={colors.text.primary} style={styles.sectionTitle}>
-              Farmer Account Actions
+          )
+        ) : (
+          <AppCard variant="elevated" padding="lg" style={styles.aboutCard}>
+            <AppText variant="h3" weight="bold">
+              Farm Details & Verification
             </AppText>
-            <View style={styles.accountActionBtns}>
-              <AppButton
-                title="Manage Account Settings"
-                variant="outline"
-                shape="pill"
-                fullWidth
-                leftIcon={<Settings size={16} color={colors.text.primary} />}
-                onPress={() => router.push('/(tabs)/profile')}
-                style={{ marginBottom: spacing.sm }}
-              />
-              <AppButton
-                title="Log Out"
-                variant="danger"
-                shape="pill"
-                fullWidth
-                leftIcon={<LogOut size={16} color="#FFFFFF" />}
-                onPress={handleLogout}
+
+            <View style={styles.detailRow}>
+              <AppText variant="bodySmall" color={colors.text.muted}>
+                Grower
+              </AppText>
+              <AppText variant="bodySmall" weight="semibold">
+                {fullName}
+              </AppText>
+            </View>
+
+            <View style={styles.detailRow}>
+              <AppText variant="bodySmall" color={colors.text.muted}>
+                Location
+              </AppText>
+              <AppText variant="bodySmall" weight="semibold">
+                {farmer.location || 'Verified Regional Farm'}
+              </AppText>
+            </View>
+
+            <View style={styles.detailRow}>
+              <AppText variant="bodySmall" color={colors.text.muted}>
+                Farm Area
+              </AppText>
+              <AppText variant="bodySmall" weight="semibold">
+                {farmer.farm_size || 'Family-owned parcel'}
+              </AppText>
+            </View>
+
+            <View style={styles.detailRow}>
+              <AppText variant="bodySmall" color={colors.text.muted}>
+                Certification
+              </AppText>
+              <AppBadge
+                label={farmer.organic_certified ? 'Certified Organic' : 'Verified Grower'}
+                variant={farmer.organic_certified ? 'organic' : 'brand'}
+                size="xs"
               />
             </View>
-          </View>
+          </AppCard>
         )}
       </ScrollView>
 
-      {/* Authentication Gate Modal */}
-      {AuthGateModalComponent}
+      <AuthGateModal
+        visible={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        description="Sign in to message this farmer or add fresh produce to your basket."
+      />
+
+      {reserveProduct ? (
+        <ReservationModal
+          visible={Boolean(reserveProduct)}
+          onClose={() => setReserveProduct(null)}
+          product={reserveProduct}
+          onSuccess={() => {
+            setBannerMsg('Pre-booking confirmed! Track it under My Pre-Bookings.');
+          }}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
-  bannerContainer: {
-    width: '100%',
-    height: 190,
-    position: 'relative',
-    backgroundColor: '#BAE6FD',
+  scrollContent: {
+    padding: 16,
+    gap: 14,
   },
-  floatingNav: {
-    position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
+  banner: {
+    padding: 12,
+    borderWidth: 1,
+  },
+  heroCard: {
+    gap: 14,
+  },
+  profileRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    zIndex: 10,
+    gap: 14,
   },
-  navCircleBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.xs,
-  },
-  // Overlapping Profile Header
-  profileHeaderSection: {
-    alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-    marginTop: -44,
-  },
-  avatarWrapper: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    borderWidth: 3,
-    borderColor: '#FFFFFF',
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    ...shadows.sm,
-  },
-  avatarImage: {
-    width: '100%',
-    height: '100%',
+  profileInfo: {
+    flex: 1,
+    gap: 4,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: spacing.sm,
     gap: 6,
   },
-  name: {
-    fontSize: 22,
-    lineHeight: 28,
+  flexOne: {
+    flex: 1,
   },
-  verifiedIconWrap: {
-    marginLeft: 2,
-  },
-  subtitle: {
-    marginTop: 3,
-    fontSize: 13,
-  },
-  locationRow: {
+  metaBadges: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    gap: 8,
     marginTop: 4,
-    marginBottom: spacing.md,
   },
-  ownActionsRow: {
+  locLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: '100%',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
+    gap: 4,
   },
-  manageBtn: {
-    flex: 1,
-    backgroundColor: colors.brand.forest,
-  },
-  settingsIconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#F8F9F5',
+  statsGrid: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
     borderWidth: 1,
-    borderColor: '#EAECE7',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  buyerActionRow: {
+  statCell: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 4,
+  },
+  statValRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: '100%',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  followBtn: {
-    flex: 1,
-    backgroundColor: colors.brand.forest,
-  },
-  messageBtn: {
-    flex: 1,
-  },
-  // Statistics Row
-  statsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    marginHorizontal: spacing.lg,
-    marginVertical: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: '#F8F9F5',
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    borderColor: '#EAECE7',
-  },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  statLabel: {
-    marginTop: 2,
+    gap: 4,
   },
   statDivider: {
     width: 1,
     height: 28,
-    backgroundColor: '#EAECE7',
   },
-  // Content Sections
-  contentSection: {
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.lg,
+  ctaRow: {
+    flexDirection: 'row',
+    gap: 10,
   },
-  sectionTitle: {
-    marginBottom: spacing.xs,
+  listGap: {
+    gap: 12,
   },
-  aboutText: {
-    lineHeight: 22,
-    fontSize: 14,
+  aboutCard: {
+    gap: 12,
   },
-  cropsHeaderRow: {
+  detailRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.sm,
-  },
-  viewAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  cropsList: {
-    marginTop: spacing.xs,
-    gap: spacing.sm,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.lg,
-    backgroundColor: '#F8F9F5',
-    borderColor: '#EAECE7',
-  },
-  accountActionBtns: {
-    marginTop: spacing.xs,
+    paddingVertical: 6,
   },
 });

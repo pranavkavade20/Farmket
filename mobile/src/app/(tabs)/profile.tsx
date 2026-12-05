@@ -1,908 +1,775 @@
 import React, { useState } from 'react';
 import {
-  View,
-  StyleSheet,
+  RefreshControl,
   ScrollView,
-  ActivityIndicator,
+  StyleSheet,
   TouchableOpacity,
-  Alert,
-  Modal,
-  Dimensions,
+  View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import {
-  AppText,
-  AppCard,
-  AppButton,
-  AppBadge,
-  AppInput,
-  FarmketCropRowCard,
-} from '../../components/ui';
-import { TopBarActions } from '../../components/navigation/TopBarActions';
-import { colors, spacing, radii, shadows } from '../../theme';
-import { FarmBannerSvg } from '../../components/illustrations/FarmBannerSvg';
-import { FarmerAvatarSvg } from '../../components/illustrations/FarmerAvatarSvg';
-import { useAuth } from '../../context/AuthContext';
-import { fetchOrders, Order } from '../../api/orders';
-import { fetchCrops } from '../../api/crops';
-import { fetchProducts } from '../../api/products';
-import { fetchFarmerProfile } from '../../api/farmers';
-import { getDashboardStatsApi, resendVerificationApi, changePasswordApi } from '../../api/auth';
-import { formatCurrency, formatDate } from '../../utils/format';
-import { normalizeApiError } from '../../api/client';
-import {
-  Package,
-  LogOut,
-  Settings,
-  ChevronRight,
-  Sprout,
-  ShoppingBag,
-  ShieldCheck,
-  CheckCircle2,
   AlertTriangle,
-  Lock,
-  MapPin,
+  BarChart3,
+  CalendarClock,
+  ChevronRight,
+  Edit3,
+  KeyRound,
+  LogOut,
+  MailCheck,
+  Monitor,
+  Moon,
+  Newspaper,
+  ShoppingBag,
+  Sprout,
   Store,
-  ArrowRight,
-  User,
-  MessageSquare,
-  Leaf,
-  Layers,
+  Sun,
+  User as UserIcon,
 } from 'lucide-react-native';
+import { changePasswordApi, getDashboardStatsApi } from '../../api/auth';
+import { TopBarActions } from '../../components/navigation/TopBarActions';
+import {
+  AppBadge,
+  AppCard,
+  AppHeader,
+  AppInput,
+  AppText,
+  Avatar,
+  BottomSheet,
+  ConfirmationDialog,
+  EmptyState,
+  PrimaryButton,
+  SecondaryButton,
+} from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import { formatCurrency } from '../../utils/format';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+interface MenuShortcut {
+  id: string;
+  label: string;
+  subtitle: string;
+  route: string;
+  icon: React.ReactNode;
+}
 
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { user, logout, logoutAll } = useAuth();
-  const isFarmer = user?.user_type === 'farmer';
+  const { colors, radius, mode, setMode } = useTheme();
+  const { user, logout, logoutAll, refreshProfile } = useAuth();
 
-  // Password Modal State
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const [passwordSheetOpen, setPasswordSheetOpen] = useState(false);
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [changingPass, setChangingPass] = useState(false);
+  const [pwdError, setPwdError] = useState<string | null>(null);
+  const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
+  const [savingPwd, setSavingPwd] = useState(false);
 
-  // 1. Dashboard Stats (Orders count, revenue / spent)
-  const { data: statsData } = useQuery({
+  const isFarmer = user?.user_type === 'farmer';
+
+  const { data: stats, refetch: refetchStats } = useQuery({
     queryKey: ['dashboard-stats', user?.id],
     queryFn: getDashboardStatsApi,
-    enabled: !!user,
+    enabled: Boolean(user),
   });
 
-  // 2. Live Farmer Profile (if farmer)
-  const { data: farmerProfile } = useQuery({
-    queryKey: ['farmer-profile-me', user?.id],
-    queryFn: () => fetchFarmerProfile(user!.id),
-    enabled: Boolean(user && isFarmer),
-  });
-
-  // 3. Live Crops (if farmer)
-  const { data: cropsData, isLoading: loadingCrops } = useQuery({
-    queryKey: ['farmer-crops-me', user?.id],
-    queryFn: () => fetchCrops({ pageParam: `crops/?farmer=${user!.id}` }),
-    enabled: Boolean(user && isFarmer),
-  });
-
-  // 4. Live Products (if farmer)
-  const { data: productsData } = useQuery({
-    queryKey: ['farmer-products-me', user?.id],
-    queryFn: () => fetchProducts({ farmer: user!.id }),
-    enabled: Boolean(user && isFarmer),
-  });
-
-  // 5. Live Orders (if buyer or farmer)
-  const { data: ordersData = [], isLoading: loadingOrders } = useQuery({
-    queryKey: ['orders-profile', user?.id],
-    queryFn: fetchOrders,
-    enabled: !!user,
-  });
-
-  const recentOrders = ordersData.slice(0, 3);
-  const crops = cropsData?.results || [];
-  const productsCount = productsData?.count ?? productsData?.results?.length ?? (isFarmer ? 6 : 0);
-
-  const handleLogout = () => {
-    Alert.alert('Log Out', 'Are you sure you want to log out of Farmket?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log Out',
-        style: 'destructive',
-        onPress: async () => {
-          await logout();
-          router.replace('/(auth)/login');
-        },
-      },
-    ]);
-  };
-
-  const handleLogoutAll = () => {
-    Alert.alert(
-      'Log Out All Devices',
-      'This will invalidate your sessions on all devices. Continue?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Log Out All',
-          style: 'destructive',
-          onPress: async () => {
-            await logoutAll();
-            router.replace('/(auth)/login');
-          },
-        },
-      ]
-    );
-  };
-
-  const handleResendVerification = async () => {
-    if (!user?.email) return;
+  const handleRefresh = async () => {
+    setRefreshing(true);
     try {
-      const res = await resendVerificationApi(user.email);
-      Alert.alert('Verification Sent', res.detail || 'Check your inbox for the verification email.');
-    } catch (error) {
-      Alert.alert('Error', normalizeApiError(error, 'Failed to send verification email.'));
+      await Promise.all([refreshProfile(), refetchStats()]);
+    } finally {
+      setRefreshing(false);
     }
   };
 
-  const handleChangePasswordSubmit = async () => {
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+      setConfirmLogout(false);
+      router.replace('/(auth)/welcome');
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
+  const handleLogoutAll = async () => {
+    setLoggingOut(true);
+    try {
+      await logoutAll();
+      setConfirmLogoutAll(false);
+      router.replace('/(auth)/welcome');
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
+  const handlePasswordSubmit = async () => {
     if (!oldPassword || !newPassword || !confirmPassword) {
-      Alert.alert('Required', 'Please fill in all password fields.');
+      setPwdError('All password fields are required.');
       return;
     }
     if (newPassword.length < 8) {
-      Alert.alert('Password Too Short', 'Password must be at least 8 characters.');
+      setPwdError('New password must be at least 8 characters long.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      Alert.alert('Mismatch', 'New passwords do not match.');
+      setPwdError('New password and confirmation do not match.');
       return;
     }
 
-    setChangingPass(true);
+    setPwdError(null);
+    setSavingPwd(true);
     try {
       await changePasswordApi(oldPassword, newPassword, confirmPassword);
-      Alert.alert(
-        'Success',
-        'Your password has been changed successfully. Other sessions have been signed out.'
-      );
-      setShowPasswordModal(false);
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    } catch (error) {
-      Alert.alert('Password Error', normalizeApiError(error, 'Failed to change password.'));
+      setPasswordSheetOpen(false);
+      setPwdSuccess('Password updated cleanly.');
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
+      setPwdError(
+        apiErr?.response?.data?.detail ||
+          apiErr?.response?.data?.error ||
+          'Current password was incorrect or could not be updated.'
+      );
     } finally {
-      setChangingPass(false);
+      setSavingPwd(false);
     }
   };
 
-  const handleSecurityMenuPress = () => {
-    if (!user) {
-      router.push('/(auth)/login');
-      return;
-    }
+  const renderThemeSelector = () => (
+    <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
+      <AppText variant="h3" weight="bold">
+        Appearance
+      </AppText>
+      <AppText variant="caption" color={colors.text.secondary}>
+        Sync seamlessly with Farmket web Light & Dark palettes
+      </AppText>
 
-    const options: { text: string; onPress?: () => void; style?: 'default' | 'cancel' | 'destructive' }[] = [
-      { text: 'Change Password', onPress: () => setShowPasswordModal(true) },
-    ];
+      <View style={styles.themeRow}>
+        {(
+          [
+            { id: 'system', label: 'System', icon: <Monitor size={16} color={mode === 'system' ? colors.text.onPrimary : colors.text.secondary} /> },
+            { id: 'light', label: 'Light', icon: <Sun size={16} color={mode === 'light' ? colors.text.onPrimary : colors.text.secondary} /> },
+            { id: 'dark', label: 'Dark', icon: <Moon size={16} color={mode === 'dark' ? colors.text.onPrimary : colors.text.secondary} /> },
+          ] as const
+        ).map((item) => {
+          const active = mode === item.id;
+          return (
+            <TouchableOpacity
+              key={item.id}
+              onPress={() => setMode(item.id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={[
+                styles.themeChip,
+                {
+                  borderRadius: radius.lg,
+                  backgroundColor: active
+                    ? colors.brand.primary
+                    : colors.background.container,
+                  borderColor: active
+                    ? colors.brand.primary
+                    : colors.border.subtle,
+                },
+              ]}
+            >
+              {item.icon}
+              <AppText
+                variant="label"
+                weight="bold"
+                color={active ? colors.text.onPrimary : colors.text.secondary}
+              >
+                {item.label}
+              </AppText>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </AppCard>
+  );
 
-    if (!user.is_verified) {
-      options.push({ text: 'Resend Verification Email', onPress: handleResendVerification });
-    }
+  if (!user) {
+    return (
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Profile" includeSafeTop rightActions={<TopBarActions showCart={false} />} />
+        <ScrollView contentContainerStyle={styles.guestContent}>
+          <EmptyState
+            icon={<UserIcon size={36} color={colors.brand.text} />}
+            title="Join the Farmket Community"
+            description="Sign in as a Buyer or Farmer to manage orders, track live crops, and chat directly."
+            actionTitle="Sign In"
+            onAction={() => router.push('/(auth)/login')}
+            secondaryActionTitle="Create Account"
+            onSecondaryAction={() => router.push('/(auth)/register')}
+          />
+          {renderThemeSelector()}
+        </ScrollView>
+      </View>
+    );
+  }
 
-    options.push({ text: 'Log Out All Devices', onPress: handleLogoutAll, style: 'destructive' });
-    options.push({ text: 'Cancel', style: 'cancel' });
+  const displayName =
+    user.full_name ||
+    `${user.first_name || ''} ${user.last_name || ''}`.trim() ||
+    user.username ||
+    'Farmket Member';
 
-    Alert.alert('Security & Sessions', 'Manage your account security', options);
-  };
+  const farmerShortcuts: MenuShortcut[] = [
+    {
+      id: 'crops',
+      label: 'Crop Lifecycle Tracker',
+      subtitle: 'Update sowing stages & approve crop reservations',
+      route: '/farmer/crops',
+      icon: <Sprout size={19} color={colors.brand.text} />,
+    },
+    {
+      id: 'prebookings',
+      label: 'Harvest Pre-Bookings',
+      subtitle: 'Manage buyer pre-booking requests',
+      route: '/prebookings',
+      icon: <CalendarClock size={19} color={colors.brand.text} />,
+    },
+    {
+      id: 'analytics',
+      label: 'Sales & Revenue Analytics',
+      subtitle: 'Monthly revenue trends & top-viewed produce',
+      route: '/farmer/analytics',
+      icon: <BarChart3 size={19} color={colors.brand.text} />,
+    },
+    {
+      id: 'posts',
+      label: 'My Farm Posts Studio',
+      subtitle: 'Share field updates, drafts & stories',
+      route: '/farmer/posts',
+      icon: <Newspaper size={19} color={colors.brand.text} />,
+    },
+    {
+      id: 'feed',
+      label: 'Farm Community Feed',
+      subtitle: 'Explore posts across verified growers',
+      route: '/feed',
+      icon: <Store size={19} color={colors.brand.text} />,
+    },
+    {
+      id: 'storefront',
+      label: 'Public Farm Storefront',
+      subtitle: 'Preview how buyers see your farm profile',
+      route: `/farmer/${user.id}`,
+      icon: <UserIcon size={19} color={colors.brand.text} />,
+    },
+  ];
 
-  const displayName = user?.first_name
-    ? `${user.first_name} ${user.last_name || ''}`.trim()
-    : user?.username || 'Guest User';
+  const buyerShortcuts: MenuShortcut[] = [
+    {
+      id: 'cart',
+      label: 'My Farm Basket',
+      subtitle: 'Review ready harvests and checkout',
+      route: '/cart',
+      icon: <ShoppingBag size={19} color={colors.brand.text} />,
+    },
+    {
+      id: 'prebookings',
+      label: 'My Crop Pre-Bookings',
+      subtitle: 'Track reserved upcoming harvests',
+      route: '/prebookings',
+      icon: <CalendarClock size={19} color={colors.brand.text} />,
+    },
+    {
+      id: 'feed',
+      label: 'Farm Community Feed',
+      subtitle: 'Follow harvest updates from local growers',
+      route: '/feed',
+      icon: <Newspaper size={19} color={colors.brand.text} />,
+    },
+    {
+      id: 'marketplace',
+      label: 'Browse Marketplace',
+      subtitle: 'Filter organic produce & harvest deals',
+      route: '/marketplace',
+      icon: <Store size={19} color={colors.brand.text} />,
+    },
+  ];
 
-  const farmTitle = farmerProfile?.farm_name || user?.farm_name || `${displayName}'s Farm`;
-  const locationText = farmerProfile?.location || user?.address || 'Kolhapur, Maharashtra';
-
-  const formatCropStage = (stage: string): 'Growing' | 'Harvest Ready' | 'Planted' => {
-    if (stage === 'NEAR_HARVEST' || stage === 'HARVESTED') return 'Harvest Ready';
-    if (stage === 'PLANTED') return 'Planted';
-    return 'Growing';
-  };
+  const shortcuts = isFarmer ? farmerShortcuts : buyerShortcuts;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+      <AppHeader
+        title="Profile"
+        subtitle={isFarmer ? 'Farmer Account' : 'Buyer Account'}
+        includeSafeTop
+        rightActions={<TopBarActions showCart={!isFarmer} showNotifications />}
+      />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 90 },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.brand.primary}
+          />
+        }
       >
-        {/* 1. SCENIC FARM LANDSCAPE BANNER */}
-        <View style={styles.bannerContainer}>
-          <FarmBannerSvg width={SCREEN_WIDTH} height={180} variant="profileHeader" />
+        {pwdSuccess ? (
+          <View
+            style={[
+              styles.noticeBanner,
+              {
+                backgroundColor: colors.brand.soft,
+                borderColor: colors.brand.primary,
+                borderRadius: radius.md,
+              },
+            ]}
+          >
+            <AppText variant="bodySmall" color={colors.brand.text} weight="semibold">
+              {pwdSuccess}
+            </AppText>
+          </View>
+        ) : null}
 
-          {/* Floating Top Nav Actions */}
-          <View style={[styles.floatingNav, { top: insets.top + spacing.xs }]}>
-            <View style={styles.headerTagWrap}>
-              <AppText variant="caption" weight="bold" color={colors.brand.forest}>
-                {isFarmer ? '🌾 Farmer Account' : user ? '🛒 Buyer Account' : '👋 Welcome'}
+        {user.is_verified === false ? (
+          <TouchableOpacity
+            onPress={() =>
+              router.push(`/(auth)/verify-email?email=${encodeURIComponent(user.email)}`)
+            }
+            activeOpacity={0.85}
+            style={[
+              styles.verifyBanner,
+              {
+                backgroundColor: colors.status.warningMuted,
+                borderColor: colors.status.warning,
+                borderRadius: radius.lg,
+              },
+            ]}
+          >
+            <AlertTriangle size={20} color={colors.status.warningText} />
+            <View style={styles.flexOne}>
+              <AppText variant="bodySmall" weight="bold" color={colors.status.warningText}>
+                Verify your email address
+              </AppText>
+              <AppText variant="caption" color={colors.status.warningText}>
+                Tap here to verify {user.email} and unlock full Farmket alerts.
               </AppText>
             </View>
+            <ChevronRight size={18} color={colors.status.warningText} />
+          </TouchableOpacity>
+        ) : null}
 
-            <TopBarActions showCart={!isFarmer} showNotifications={true} />
-          </View>
-        </View>
-
-        {/* 2. OVERLAPPING AVATAR & IDENTITY */}
-        <View style={styles.profileHeaderSection}>
-          <View style={styles.avatarWrapper}>
-            {user?.profile_picture ? (
-              <Image source={{ uri: user.profile_picture }} style={styles.avatarImage} contentFit="cover" />
-            ) : isFarmer ? (
-              <FarmerAvatarSvg size={84} />
-            ) : (
-              <View style={styles.avatarInitialWrap}>
-                <AppText variant="display" weight="bold" color="#FFFFFF" style={{ fontSize: 32 }}>
-                  {user ? displayName.charAt(0).toUpperCase() : '?'}
-                </AppText>
-              </View>
-            )}
-
-            {user && (
-              <View style={styles.avatarBadgeWrap}>
+        {/* Identity Hero Card */}
+        <AppCard variant="elevated" padding="lg" style={styles.heroCard}>
+          <View style={styles.identityRow}>
+            <Avatar src={user.profile_picture} name={displayName} size={66} />
+            <View style={styles.identityMeta}>
+              <AppText variant="h2" weight="bold" numberOfLines={1}>
+                {displayName}
+              </AppText>
+              <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
+                {user.email}
+              </AppText>
+              <View style={styles.badgesLine}>
                 <AppBadge
-                  label={isFarmer ? 'Farmer' : 'Buyer'}
-                  variant={isFarmer ? 'warning' : 'brand'}
+                  label={isFarmer ? 'Farmer Grower' : 'Buyer'}
+                  variant={isFarmer ? 'brand' : 'info'}
+                  size="xs"
+                />
+                <AppBadge
+                  label={user.is_verified !== false ? 'Verified' : 'Unverified'}
+                  variant={user.is_verified !== false ? 'success' : 'warning'}
                   size="xs"
                 />
               </View>
-            )}
+            </View>
           </View>
 
-          {/* User / Farm Name */}
-          <View style={styles.nameRow}>
-            <AppText variant="h1" weight="bold" color={colors.text.primary} style={styles.name}>
-              {isFarmer ? farmTitle : displayName}
-            </AppText>
-            {user?.is_verified && (
-              <View style={styles.verifiedIconWrap}>
-                <CheckCircle2 size={18} color="#15803D" fill="#DCFCE7" />
+          {stats ? (
+            <View
+              style={[
+                styles.statsRow,
+                {
+                  backgroundColor: colors.background.container,
+                  borderColor: colors.border.subtle,
+                  borderRadius: radius.lg,
+                },
+              ]}
+            >
+              <View style={styles.statCell}>
+                <AppText variant="h3" weight="bold" color={colors.brand.text} tabularNums>
+                  {stats.total_orders ?? 0}
+                </AppText>
+                <AppText variant="caption" color={colors.text.muted}>
+                  Orders
+                </AppText>
               </View>
-            )}
-          </View>
+              <View style={[styles.statSep, { backgroundColor: colors.border.subtle }]} />
+              <View style={styles.statCell}>
+                <AppText variant="h3" weight="bold" color={colors.status.warningText} tabularNums>
+                  {stats.pending_orders ?? 0}
+                </AppText>
+                <AppText variant="caption" color={colors.text.muted}>
+                  Pending
+                </AppText>
+              </View>
+              {isFarmer ? (
+                <>
+                  <View style={[styles.statSep, { backgroundColor: colors.border.subtle }]} />
+                  <View style={styles.statCell}>
+                    <AppText variant="h3" weight="bold" tabularNums numberOfLines={1}>
+                      {stats.total_revenue !== undefined
+                        ? formatCurrency(stats.total_revenue)
+                        : stats.total_products ?? 0}
+                    </AppText>
+                    <AppText variant="caption" color={colors.text.muted}>
+                      {stats.total_revenue !== undefined ? 'Revenue' : 'Products'}
+                    </AppText>
+                  </View>
+                </>
+              ) : null}
+            </View>
+          ) : null}
 
-          {/* Secondary Title / Email */}
-          <AppText variant="bodySmall" color={colors.text.secondary} style={styles.email}>
-            {user ? user.email : 'Sign in to access your farm orders & produce'}
+          <PrimaryButton
+            title={isFarmer ? 'Edit Profile & Farm Details' : 'Edit Profile & Delivery Info'}
+            leftIcon={<Edit3 size={16} color={colors.text.onPrimary} />}
+            onPress={() => router.push('/edit-profile')}
+            fullWidth
+          />
+        </AppCard>
+
+        {/* Role Workspace Shortcuts */}
+        <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
+          <AppText variant="h3" weight="bold">
+            {isFarmer ? 'Farmer Tools & Community' : 'Shopping & Community'}
           </AppText>
 
-          {/* Location / Producer Chip */}
-          {user && (
-            <View style={styles.locationRow}>
-              <MapPin size={13} color={colors.brand.primary} />
-              <AppText variant="caption" color={colors.text.muted} style={{ marginLeft: 4 }}>
-                {locationText}
-              </AppText>
-            </View>
-          )}
+          <View style={styles.menuList}>
+            {shortcuts.map((item, idx) => (
+              <TouchableOpacity
+                key={item.id}
+                onPress={() => router.push(item.route as never)}
+                style={[
+                  styles.menuRow,
+                  idx < shortcuts.length - 1 && {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: colors.border.subtle,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.menuIconBox,
+                    { backgroundColor: colors.brand.soft, borderRadius: radius.md },
+                  ]}
+                >
+                  {item.icon}
+                </View>
+                <View style={styles.flexOne}>
+                  <AppText variant="body" weight="semibold">
+                    {item.label}
+                  </AppText>
+                  <AppText variant="caption" color={colors.text.secondary}>
+                    {item.subtitle}
+                  </AppText>
+                </View>
+                <ChevronRight size={18} color={colors.text.muted} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </AppCard>
 
-          {/* Verification Warning Chip if unverified */}
-          {user && !user.is_verified && (
-            <TouchableOpacity
-              style={styles.unverifiedChip}
-              onPress={handleResendVerification}
-              activeOpacity={0.7}
+        {renderThemeSelector()}
+
+        {/* Account & Security */}
+        <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
+          <AppText variant="h3" weight="bold">
+            Account & Security
+          </AppText>
+
+          <TouchableOpacity
+            onPress={() => {
+              setPwdError(null);
+              setPasswordSheetOpen(true);
+            }}
+            style={[
+              styles.menuRow,
+              {
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: colors.border.subtle,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.menuIconBox,
+                { backgroundColor: colors.background.container, borderRadius: radius.md },
+              ]}
             >
-              <AlertTriangle size={13} color={colors.status.warning} style={{ marginRight: 4 }} />
-              <AppText variant="label" color={colors.status.warning} weight="bold">
-                Unverified • Tap to resend email
-              </AppText>
-            </TouchableOpacity>
-          )}
-
-          {/* Sign In button for guests */}
-          {!user && (
-            <AppButton
-              title="Sign In / Register"
-              fullWidth
-              shape="pill"
-              onPress={() => router.push('/(auth)/login')}
-              style={styles.loginBtn}
-            />
-          )}
-        </View>
-
-        {/* 3. LIVE STATISTICS ROW (RBAC Tailored) */}
-        {user && (
-          <View style={styles.statsContainer}>
-            {isFarmer ? (
-              <>
-                <View style={styles.statItem}>
-                  <AppText variant="h2" weight="bold" color={colors.text.primary}>
-                    {productsCount}
-                  </AppText>
-                  <AppText variant="caption" color={colors.text.muted} style={styles.statLabel}>
-                    Products
-                  </AppText>
-                </View>
-
-                <View style={styles.statDivider} />
-
-                <View style={styles.statItem}>
-                  <AppText variant="h2" weight="bold" color={colors.text.primary}>
-                    {crops.length}
-                  </AppText>
-                  <AppText variant="caption" color={colors.text.muted} style={styles.statLabel}>
-                    Active Crops
-                  </AppText>
-                </View>
-
-                <View style={styles.statDivider} />
-
-                <View style={styles.statItem}>
-                  <AppText variant="h2" weight="bold" color={colors.text.primary}>
-                    {statsData?.total_orders ?? farmerProfile?.total_sales ?? 0}
-                  </AppText>
-                  <AppText variant="caption" color={colors.text.muted} style={styles.statLabel}>
-                    Total Orders
-                  </AppText>
-                </View>
-              </>
-            ) : (
-              <>
-                <View style={styles.statItem}>
-                  <AppText variant="h2" weight="bold" color={colors.text.primary}>
-                    {statsData?.total_orders ?? ordersData.length}
-                  </AppText>
-                  <AppText variant="caption" color={colors.text.muted} style={styles.statLabel}>
-                    Total Orders
-                  </AppText>
-                </View>
-
-                <View style={styles.statDivider} />
-
-                <View style={styles.statItem}>
-                  <AppText variant="h2" weight="bold" color={colors.brand.primary}>
-                    {statsData?.pending_orders ?? 0}
-                  </AppText>
-                  <AppText variant="caption" color={colors.text.muted} style={styles.statLabel}>
-                    Active Orders
-                  </AppText>
-                </View>
-
-                <View style={styles.statDivider} />
-
-                <View style={styles.statItem}>
-                  <AppText variant="h2" weight="bold" color={colors.text.primary}>
-                    {formatCurrency(statsData?.total_revenue ?? 0)}
-                  </AppText>
-                  <AppText variant="caption" color={colors.text.muted} style={styles.statLabel}>
-                    Total Spent
-                  </AppText>
-                </View>
-              </>
-            )}
-          </View>
-        )}
-
-        {/* 4. FARMER: LIVE ACTIVE CROPS SECTION */}
-        {isFarmer && (
-          <View style={styles.contentSection}>
-            <View style={styles.sectionHeaderRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <AppText variant="h3" weight="bold" color={colors.text.primary}>
-                  My Crops in Soil
-                </AppText>
-                {crops.length > 0 && <AppBadge label={`${crops.length}`} variant="brand" size="xs" />}
-              </View>
-
-              <TouchableOpacity
-                style={styles.viewAllBtn}
-                onPress={() => router.push('/farmer-crops' as any)}
-                activeOpacity={0.7}
-              >
-                <AppText variant="caption" weight="bold" color={colors.brand.primary}>
-                  Crops Hub
-                </AppText>
-                <ArrowRight size={13} color={colors.brand.primary} strokeWidth={2.4} style={{ marginLeft: 3 }} />
-              </TouchableOpacity>
+              <KeyRound size={18} color={colors.brand.text} />
             </View>
-
-            {loadingCrops ? (
-              <ActivityIndicator size="small" color={colors.brand.primary} style={{ marginVertical: spacing.md }} />
-            ) : crops.length > 0 ? (
-              <View style={styles.cropsList}>
-                {crops.slice(0, 3).map((crop) => (
-                  <FarmketCropRowCard
-                    key={crop.id}
-                    id={crop.id}
-                    name={crop.crop_name || crop.product_details?.name || 'Seasonal Produce'}
-                    stage={formatCropStage(crop.stage)}
-                    expectedDate={formatDate(crop.expected_harvest_date)}
-                    onPress={() => router.push('/farmer-crops' as any)}
-                  />
-                ))}
-              </View>
-            ) : (
-              <AppCard variant="default" padding="md" style={styles.emptyCard}>
-                <Sprout size={24} color={colors.brand.primary} style={{ marginBottom: 4 }} />
-                <AppText variant="caption" color={colors.text.muted} align="center">
-                  No crops currently tracked. Start tracking your harvests in Crops Hub!
-                </AppText>
-              </AppCard>
-            )}
-          </View>
-        )}
-
-        {/* 5. FARMER: DIRECT PUBLIC STOREFRONT BANNER */}
-        {isFarmer && user && (
-          <View style={styles.contentSection}>
-            <TouchableOpacity
-              style={styles.storefrontBanner}
-              onPress={() => router.push(`/farmer/${user.id}` as any)}
-              activeOpacity={0.85}
-            >
-              <View style={styles.storefrontLeft}>
-                <View style={styles.storefrontIconWrap}>
-                  <Store size={22} color="#FFFFFF" />
-                </View>
-                <View style={{ marginLeft: 12 }}>
-                  <AppText variant="bodySmall" weight="bold" color="#FFFFFF">
-                    View Public Farm Storefront
-                  </AppText>
-                  <AppText variant="caption" color="rgba(255,255,255,0.82)">
-                    See how buyers view {farmTitle}
-                  </AppText>
-                </View>
-              </View>
-              <ChevronRight size={20} color="#FFFFFF" strokeWidth={2.4} />
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* 6. BUYER: RECENT ORDERS SECTION */}
-        {!isFarmer && user && (
-          <View style={styles.contentSection}>
-            <View style={styles.sectionHeaderRow}>
-              <AppText variant="h3" weight="bold" color={colors.text.primary}>
-                Recent Orders
-              </AppText>
-              <TouchableOpacity
-                style={styles.viewAllBtn}
-                onPress={() => router.push('/(tabs)/orders')}
-                activeOpacity={0.7}
-              >
-                <AppText variant="caption" weight="bold" color={colors.brand.primary}>
-                  View All Orders
-                </AppText>
-                <ArrowRight size={13} color={colors.brand.primary} strokeWidth={2.4} style={{ marginLeft: 3 }} />
-              </TouchableOpacity>
-            </View>
-
-            {loadingOrders ? (
-              <ActivityIndicator size="small" color={colors.brand.primary} style={{ marginVertical: spacing.md }} />
-            ) : recentOrders.length > 0 ? (
-              recentOrders.map((order) => (
-                <AppCard key={order.id} variant="default" padding="md" style={styles.orderCard}>
-                  <View style={styles.orderCardHeader}>
-                    <View style={styles.orderCardLeft}>
-                      <Package size={16} color={colors.brand.primary} />
-                      <AppText variant="caption" weight="bold" style={{ marginLeft: 6 }}>
-                        Order #{order.id}
-                      </AppText>
-                    </View>
-                    <AppBadge
-                      label={order.status.toUpperCase()}
-                      variant={
-                        order.status === 'delivered'
-                          ? 'success'
-                          : order.status === 'cancelled'
-                          ? 'danger'
-                          : 'warning'
-                      }
-                      size="xs"
-                    />
-                  </View>
-
-                  <View style={styles.orderCardBody}>
-                    <AppText variant="label" color={colors.text.muted}>
-                      {formatDate(order.created_at)} • {order.items?.length || 1} items
-                    </AppText>
-                    <AppText variant="caption" weight="bold" color={colors.brand.primary}>
-                      {formatCurrency(order.total_amount)}
-                    </AppText>
-                  </View>
-                </AppCard>
-              ))
-            ) : (
-              <AppCard variant="default" padding="md" style={styles.emptyCard}>
-                <ShoppingBag size={24} color={colors.brand.primary} style={{ marginBottom: 4 }} />
-                <AppText variant="caption" color={colors.text.muted} align="center">
-                  No orders placed yet. Explore fresh produce from local farms!
-                </AppText>
-              </AppCard>
-            )}
-          </View>
-        )}
-
-        {/* 7. ACCOUNT MANAGEMENT & SECURITY SHORTCUTS */}
-        {user && (
-          <View style={styles.contentSection}>
-            <AppText variant="h3" weight="bold" color={colors.text.primary} style={styles.sectionTitle}>
-              Account & Security
-            </AppText>
-
-            <AppCard variant="default" padding={0} borderRadius={radii.xl} style={styles.menuCard}>
-              <TouchableOpacity
-                style={styles.menuItem}
-                onPress={() => setShowPasswordModal(true)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.menuItemLeft}>
-                  <View style={[styles.menuIconBox, { backgroundColor: '#F0F9FF' }]}>
-                    <Lock size={17} color="#0284C7" />
-                  </View>
-                  <AppText variant="bodySmall" weight="semibold">
-                    Change Password
-                  </AppText>
-                </View>
-                <ChevronRight size={18} color={colors.text.muted} />
-              </TouchableOpacity>
-
-              <View style={styles.menuDivider} />
-
-              <TouchableOpacity
-                style={styles.menuItem}
-                onPress={handleSecurityMenuPress}
-                activeOpacity={0.7}
-              >
-                <View style={styles.menuItemLeft}>
-                  <View style={[styles.menuIconBox, { backgroundColor: '#F0FDF4' }]}>
-                    <ShieldCheck size={17} color="#15803D" />
-                  </View>
-                  <AppText variant="bodySmall" weight="semibold">
-                    Security & Active Sessions
-                  </AppText>
-                </View>
-                <ChevronRight size={18} color={colors.text.muted} />
-              </TouchableOpacity>
-
-              <View style={styles.menuDivider} />
-
-              <TouchableOpacity
-                style={styles.menuItem}
-                onPress={handleLogoutAll}
-                activeOpacity={0.7}
-              >
-                <View style={styles.menuItemLeft}>
-                  <View style={[styles.menuIconBox, { backgroundColor: '#FFFBEB' }]}>
-                    <LogOut size={17} color="#D97706" />
-                  </View>
-                  <AppText variant="bodySmall" weight="semibold">
-                    Log Out of All Devices
-                  </AppText>
-                </View>
-                <ChevronRight size={18} color={colors.text.muted} />
-              </TouchableOpacity>
-            </AppCard>
-
-            {/* Main Log Out Button */}
-            <AppButton
-              title="Log Out"
-              variant="danger"
-              shape="pill"
-              fullWidth
-              leftIcon={<LogOut size={16} color="#FFFFFF" />}
-              onPress={handleLogout}
-              style={{ marginTop: spacing.md }}
-            />
-          </View>
-        )}
-      </ScrollView>
-
-      {/* CHANGE PASSWORD MODAL */}
-      <Modal
-        visible={showPasswordModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowPasswordModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <AppText variant="h2" weight="bold">
+            <View style={styles.flexOne}>
+              <AppText variant="body" weight="semibold">
                 Change Password
               </AppText>
-              <TouchableOpacity onPress={() => setShowPasswordModal(false)}>
-                <AppText variant="caption" color={colors.text.muted} weight="bold">
-                  Cancel
-                </AppText>
-              </TouchableOpacity>
+              <AppText variant="caption" color={colors.text.secondary}>
+                Update your account credentials
+              </AppText>
             </View>
+            <ChevronRight size={18} color={colors.text.muted} />
+          </TouchableOpacity>
 
-            <AppInput
-              label="Current Password"
-              placeholder="••••••••"
-              secureTextEntry
-              value={oldPassword}
-              onChangeText={setOldPassword}
-              style={{ marginBottom: spacing.md }}
-            />
+          {user.is_verified === false ? (
+            <TouchableOpacity
+              onPress={() =>
+                router.push(`/(auth)/verify-email?email=${encodeURIComponent(user.email)}`)
+              }
+              style={[
+                styles.menuRow,
+                {
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  borderBottomColor: colors.border.subtle,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.menuIconBox,
+                  { backgroundColor: colors.status.warningMuted, borderRadius: radius.md },
+                ]}
+              >
+                <MailCheck size={18} color={colors.status.warningText} />
+              </View>
+              <View style={styles.flexOne}>
+                <AppText variant="body" weight="semibold">
+                  Verify Email
+                </AppText>
+                <AppText variant="caption" color={colors.text.secondary}>
+                  Resend verification email
+                </AppText>
+              </View>
+              <ChevronRight size={18} color={colors.text.muted} />
+            </TouchableOpacity>
+          ) : null}
 
-            <AppInput
-              label="New Password (min 8 chars)"
-              placeholder="••••••••"
-              secureTextEntry
-              value={newPassword}
-              onChangeText={setNewPassword}
-              style={{ marginBottom: spacing.md }}
-            />
-
-            <AppInput
-              label="Confirm New Password"
-              placeholder="••••••••"
-              secureTextEntry
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              style={{ marginBottom: spacing.lg }}
-            />
-
-            <AppButton
-              title="Update Password"
-              variant="primary"
+          <View style={styles.logoutActions}>
+            <SecondaryButton
+              title="Sign Out"
+              leftIcon={<LogOut size={16} color={colors.brand.text} />}
+              onPress={() => setConfirmLogout(true)}
               fullWidth
-              shape="pill"
-              loading={changingPass}
-              onPress={handleChangePasswordSubmit}
             />
+
+            <TouchableOpacity
+              onPress={() => setConfirmLogoutAll(true)}
+              style={styles.logoutAllBtn}
+              accessibilityRole="button"
+            >
+              <AppText variant="label" color={colors.status.danger} weight="semibold">
+                Sign out from all devices
+              </AppText>
+            </TouchableOpacity>
           </View>
+        </AppCard>
+      </ScrollView>
+
+      {/* Change Password Sheet */}
+      <BottomSheet
+        visible={passwordSheetOpen}
+        onClose={() => setPasswordSheetOpen(false)}
+        title="Change Password"
+        subtitle="Use at least 8 characters with letters and numbers"
+      >
+        <View style={styles.sheetForm}>
+          {pwdError ? (
+            <View
+              style={[
+                styles.noticeBanner,
+                {
+                  backgroundColor: colors.status.dangerMuted,
+                  borderColor: colors.status.danger,
+                  borderRadius: radius.md,
+                },
+              ]}
+            >
+              <AppText variant="bodySmall" color={colors.status.dangerText}>
+                {pwdError}
+              </AppText>
+            </View>
+          ) : null}
+
+          <AppInput
+            label="Current Password"
+            value={oldPassword}
+            onChangeText={setOldPassword}
+            secureTextEntry
+            placeholder="Enter current password"
+          />
+          <AppInput
+            label="New Password"
+            value={newPassword}
+            onChangeText={setNewPassword}
+            secureTextEntry
+            placeholder="Enter new password"
+          />
+          <AppInput
+            label="Confirm New Password"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secureTextEntry
+            placeholder="Repeat new password"
+          />
+          <PrimaryButton
+            title="Update Password"
+            loading={savingPwd}
+            onPress={handlePasswordSubmit}
+            fullWidth
+          />
         </View>
-      </Modal>
+      </BottomSheet>
+
+      <ConfirmationDialog
+        visible={confirmLogout}
+        title="Sign out of Farmket?"
+        description="You can sign back in anytime using your Farmket account."
+        confirmLabel="Sign Out"
+        loading={loggingOut}
+        onConfirm={handleLogout}
+        onCancel={() => setConfirmLogout(false)}
+      />
+
+      <ConfirmationDialog
+        visible={confirmLogoutAll}
+        title="Sign out everywhere?"
+        description="All active Farmket sessions across phones and web browsers will be signed out."
+        confirmLabel="Sign Out All"
+        destructive
+        loading={loggingOut}
+        onConfirm={handleLogoutAll}
+        onCancel={() => setConfirmLogoutAll(false)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
-  bannerContainer: {
-    width: '100%',
-    height: 180,
-    position: 'relative',
-    backgroundColor: '#BAE6FD',
+  guestContent: {
+    padding: 16,
+    gap: 16,
   },
-  floatingNav: {
-    position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    zIndex: 10,
+  scrollContent: {
+    padding: 16,
+    gap: 14,
   },
-  headerTagWrap: {
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    paddingHorizontal: spacing.md,
-    paddingVertical: 5,
-    borderRadius: radii.pill,
-    ...shadows.xs,
+  noticeBanner: {
+    padding: 12,
+    borderWidth: 1,
   },
-  profileHeaderSection: {
-    alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-    marginTop: -42,
-  },
-  avatarWrapper: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    borderWidth: 3.5,
-    borderColor: '#FFFFFF',
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    ...shadows.sm,
-  },
-  avatarImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 44,
-  },
-  avatarInitialWrap: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 44,
-    backgroundColor: colors.brand.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarBadgeWrap: {
-    position: 'absolute',
-    bottom: -4,
-  },
-  nameRow: {
+  verifyBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: spacing.md,
+    gap: 12,
+    padding: 12,
+    borderWidth: 1,
+  },
+  heroCard: {
+    gap: 14,
+  },
+  identityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  identityMeta: {
+    flex: 1,
+    gap: 3,
+  },
+  badgesLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
-  },
-  name: {
-    fontSize: 22,
-    lineHeight: 28,
-  },
-  verifiedIconWrap: {
-    marginLeft: 2,
-  },
-  email: {
-    marginTop: 2,
-    fontSize: 13,
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     marginTop: 4,
   },
-  unverifiedChip: {
+  statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFBEB',
-    borderColor: '#FEF3C7',
+    paddingVertical: 12,
     borderWidth: 1,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radii.pill,
-    marginTop: spacing.xs,
   },
-  loginBtn: {
-    marginTop: spacing.md,
-    width: '100%',
-  },
-  // Statistics Row
-  statsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
-    marginBottom: spacing.md,
-    paddingVertical: spacing.md,
-    backgroundColor: '#F8F9F5',
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    borderColor: '#EAECE7',
-  },
-  statItem: {
+  statCell: {
     flex: 1,
     alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 4,
   },
-  statLabel: {
-    marginTop: 2,
-  },
-  statDivider: {
+  statSep: {
     width: 1,
-    height: 28,
-    backgroundColor: '#EAECE7',
+    height: 26,
   },
-  // Sections
-  contentSection: {
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.lg,
+  sectionCard: {
+    gap: 10,
   },
-  sectionHeaderRow: {
+  themeRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm,
+    gap: 8,
+    marginTop: 4,
   },
-  sectionTitle: {
-    marginBottom: spacing.xs,
-  },
-  viewAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  cropsList: {
-    gap: spacing.sm,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.lg,
-    backgroundColor: '#F8F9F5',
-    borderColor: '#EAECE7',
-  },
-  storefrontBanner: {
-    backgroundColor: colors.brand.forest,
-    borderRadius: radii.xl,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    ...shadows.sm,
-  },
-  storefrontLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  themeChip: {
     flex: 1,
-  },
-  storefrontIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderWidth: 1,
+    minHeight: 44,
   },
-  // Order Card
-  orderCard: {
-    marginBottom: spacing.sm,
+  menuList: {
+    gap: 2,
   },
-  orderCardHeader: {
+  menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  orderCardLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  orderCardBody: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  // Menu List
-  menuCard: {
-    overflow: 'hidden',
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  menuItemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    minHeight: 56,
   },
   menuIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: radii.md,
+    width: 38,
+    height: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.md,
   },
-  menuDivider: {
-    height: 1,
-    backgroundColor: '#F1F3EE',
-    marginLeft: 56,
-  },
-  // Modal
-  modalOverlay: {
+  flexOne: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
   },
-  modalContent: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: radii.xxl,
-    borderTopRightRadius: radii.xxl,
-    padding: spacing.xl,
+  logoutActions: {
+    gap: 10,
+    marginTop: 6,
   },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  logoutAllBtn: {
+    minHeight: 44,
     alignItems: 'center',
-    marginBottom: spacing.lg,
+    justifyContent: 'center',
+  },
+  sheetForm: {
+    gap: 12,
+    paddingBottom: 18,
   },
 });

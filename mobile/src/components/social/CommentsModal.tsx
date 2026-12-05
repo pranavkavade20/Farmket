@@ -1,11 +1,21 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Modal, TouchableOpacity, FlatList, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
-import { AppText, AppButton, AppCard } from '../ui';
-import { colors, spacing, radii } from '../../theme';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchComments, addComment, Comment } from '../../api/social';
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity,
+  FlatList,
+  TextInput,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { AppText, Avatar, BottomSheet } from '../ui';
+import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchComments, addComment } from '../../api/social';
+import { normalizeApiError } from '../../api/client';
 import { formatDate } from '../../utils/format';
-import { X, Send, MessageSquare } from 'lucide-react-native';
+import { Send, MessageSquare } from 'lucide-react-native';
 
 interface CommentsModalProps {
   visible: boolean;
@@ -18,6 +28,8 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
   onClose,
   postId,
 }) => {
+  const { colors, radius } = useTheme();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -25,10 +37,14 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
   const { data: comments = [], isLoading, refetch } = useQuery({
     queryKey: ['comments', postId],
     queryFn: () => fetchComments(postId),
-    enabled: visible && !!postId,
+    enabled: visible && Boolean(postId),
   });
 
   const handleSend = async () => {
+    if (!user) {
+      Alert.alert('Sign In Required', 'Please sign in to post a comment.');
+      return;
+    }
     if (!content.trim()) return;
     setSubmitting(true);
     try {
@@ -36,194 +52,177 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
       setContent('');
       refetch();
       queryClient.invalidateQueries({ queryKey: ['feed'] });
+      queryClient.invalidateQueries({ queryKey: ['my-posts'] });
+    } catch (err: unknown) {
+      Alert.alert('Comment Failed', normalizeApiError(err, 'Could not post comment.'));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <Modal
+    <BottomSheet
       visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
+      onClose={onClose}
+      title={`Comments (${comments.length})`}
+      headerLeft={<MessageSquare size={18} color={colors.brand.primary} />}
+      footer={
+        <View style={styles.inputBar}>
+          <TextInput
+            placeholder={user ? 'Add a comment...' : 'Sign in to comment...'}
+            placeholderTextColor={colors.text.muted}
+            value={content}
+            onChangeText={setContent}
+            editable={Boolean(user)}
+            style={[
+              styles.textInput,
+              {
+                backgroundColor: colors.background.main,
+                borderColor: colors.border.subtle,
+                borderRadius: radius.pill,
+                color: colors.text.primary,
+              },
+            ]}
+            multiline
+          />
+          <TouchableOpacity
+            onPress={handleSend}
+            disabled={!content.trim() || submitting || !user}
+            style={[
+              styles.sendBtn,
+              {
+                backgroundColor:
+                  !content.trim() || submitting || !user
+                    ? colors.border.subtle
+                    : colors.brand.primary,
+              },
+            ]}
+            accessibilityLabel="Send comment"
+          >
+            {submitting ? (
+              <ActivityIndicator size="small" color={colors.text.onPrimary} />
+            ) : (
+              <Send
+                size={18}
+                color={
+                  !content.trim() || !user
+                    ? colors.text.muted
+                    : colors.text.onPrimary
+                }
+              />
+            )}
+          </TouchableOpacity>
+        </View>
+      }
     >
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <View style={styles.sheetContainer}>
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <MessageSquare size={18} color={colors.brand.primary} style={{ marginRight: 8 }} />
-              <AppText variant="subheading" weight="bold">
-                Comments ({comments.length})
-              </AppText>
-            </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <X size={20} color={colors.text.secondary} />
-            </TouchableOpacity>
+      <View style={styles.listWrap}>
+        {isLoading ? (
+          <View style={styles.centerContent}>
+            <ActivityIndicator size="large" color={colors.brand.primary} />
           </View>
-
-          {/* Comments List */}
-          {isLoading ? (
-            <View style={styles.centerContent}>
-              <ActivityIndicator size="large" color={colors.brand.primary} />
-            </View>
-          ) : comments.length === 0 ? (
-            <View style={styles.centerContent}>
-              <AppText color={colors.text.muted}>No comments yet. Start the conversation!</AppText>
-            </View>
-          ) : (
-            <FlatList
-              data={comments}
-              keyExtractor={(item) => item.id.toString()}
-              contentContainerStyle={styles.listContent}
-              renderItem={({ item }) => (
+        ) : comments.length === 0 ? (
+          <View style={styles.centerContent}>
+            <AppText color={colors.text.muted}>
+              No comments yet. Start the conversation!
+            </AppText>
+          </View>
+        ) : (
+          <FlatList
+            data={comments}
+            keyExtractor={(item) => item.id.toString()}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => {
+              const authorName = item.user.first_name
+                ? `${item.user.first_name} ${item.user.last_name || ''}`.trim()
+                : item.user.username;
+              return (
                 <View style={styles.commentItem}>
-                  <View style={styles.avatar}>
-                    <AppText weight="bold" color={colors.brand.primary}>
-                      {(item.user.first_name?.[0] || item.user.username?.[0] || 'U').toUpperCase()}
-                    </AppText>
-                  </View>
-                  <View style={styles.commentBody}>
+                  <Avatar
+                    src={item.user.profile_picture}
+                    name={authorName}
+                    size={36}
+                    style={{ marginRight: 10 }}
+                  />
+                  <View
+                    style={[
+                      styles.commentBody,
+                      {
+                        backgroundColor: colors.background.container,
+                        borderRadius: radius.lg,
+                      },
+                    ]}
+                  >
                     <View style={styles.commentHeader}>
-                      <AppText weight="bold" style={{ fontSize: 13 }}>
-                        {item.user.first_name ? `${item.user.first_name} ${item.user.last_name || ''}` : item.user.username}
+                      <AppText variant="caption" weight="bold">
+                        {authorName}
                       </AppText>
-                      <AppText variant="small" color={colors.text.muted} style={{ fontSize: 11 }}>
+                      <AppText variant="label" color={colors.text.muted}>
                         {formatDate(item.created_at)}
                       </AppText>
                     </View>
-                    <AppText variant="small" color={colors.text.primary} style={{ marginTop: 2 }}>
+                    <AppText
+                      variant="bodySmall"
+                      color={colors.text.primary}
+                      style={{ marginTop: 3, lineHeight: 18 }}
+                    >
                       {item.content}
                     </AppText>
                   </View>
                 </View>
-              )}
-            />
-          )}
-
-          {/* Input Bar */}
-          <View style={styles.inputBar}>
-            <TextInput
-              placeholder="Add a comment..."
-              placeholderTextColor={colors.text.muted}
-              value={content}
-              onChangeText={setContent}
-              style={styles.textInput}
-              multiline
-            />
-            <TouchableOpacity
-              onPress={handleSend}
-              disabled={!content.trim() || submitting}
-              style={[styles.sendBtn, (!content.trim() || submitting) && styles.sendBtnDisabled]}
-            >
-              {submitting ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <Send size={18} color="#FFFFFF" />
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+              );
+            }}
+          />
+        )}
+      </View>
+    </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  sheetContainer: {
-    backgroundColor: colors.background.surface,
-    borderTopLeftRadius: radii.xxl,
-    borderTopRightRadius: radii.xxl,
-    height: '75%',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  closeBtn: {
-    padding: spacing.xs,
-    borderRadius: radii.full,
-    backgroundColor: colors.background.elevated,
+  listWrap: {
+    height: 360,
   },
   centerContent: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: 20,
   },
   listContent: {
-    padding: spacing.xl,
-    gap: spacing.md,
+    padding: 20,
+    gap: 12,
   },
   commentItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
   },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.brand.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
   commentBody: {
     flex: 1,
-    backgroundColor: colors.background.elevated,
-    padding: spacing.md,
-    borderRadius: radii.lg,
+    padding: 12,
   },
   commentHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 2,
   },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
-    backgroundColor: colors.background.surface,
   },
   textInput: {
     flex: 1,
-    backgroundColor: colors.background.main,
     borderWidth: 1,
-    borderColor: colors.border.subtle,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     fontSize: 14,
-    color: colors.text.primary,
-    maxHeight: 80,
+    maxHeight: 84,
   },
   sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.brand.primary,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: spacing.sm,
-  },
-  sendBtnDisabled: {
-    backgroundColor: colors.border.strong,
+    marginLeft: 10,
   },
 });

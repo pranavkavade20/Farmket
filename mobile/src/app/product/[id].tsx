@@ -1,582 +1,1169 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  View,
-  StyleSheet,
+  Dimensions,
+  Image,
+  RefreshControl,
   ScrollView,
-  ActivityIndicator,
-  TouchableOpacity,
-  Alert,
   Share,
+  StyleSheet,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import {
-  AppText,
-  AppButton,
-  AppEmptyState,
-  FarmketTrustBadges,
-  FarmketQuantitySelector,
-} from '../../components/ui';
-import { colors, spacing, radii, shadows } from '../../theme';
-import { useQuery } from '@tanstack/react-query';
-import {
-  fetchProductDetail,
-  followProduct,
-  unfollowProduct,
-  Product,
-} from '../../api/products';
-import { useCart } from '../../context/CartContext';
-import { useAuth } from '../../context/AuthContext';
-import { formatCurrency } from '../../utils/format';
-import { ReservationModal } from '../../components/crops/ReservationModal';
-import { useRequireAuth } from '../../components/auth/AuthGateModal';
-import { FarmerAvatarSvg } from '../../components/illustrations/FarmerAvatarSvg';
-import {
-  TomatoesIllustration,
-  SpinachIllustration,
-  CarrotsIllustration,
-} from '../../components/illustrations/ProduceIllustrations';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  Bell,
+  CalendarClock,
+  CheckCircle2,
   Heart,
-  Share2,
-  Star,
   Leaf,
-  ShoppingCart,
+  MapPin,
+  MessageCircle,
+  Share2,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Sprout,
+  Star,
 } from 'lucide-react-native';
-import { Image } from 'expo-image';
+import { getOrCreateConversation } from '../../api/chat';
+import { fetchFarmerProfile } from '../../api/farmers';
+import {
+  createProductReview,
+  fetchProductDetail,
+  followProduct,
+  getProductRatingSummary,
+  unfollowProduct,
+  waitlistProduct,
+} from '../../api/products';
+import { AuthGateModal } from '../../components/auth/AuthGateModal';
+import { ReservationModal } from '../../components/crops/ReservationModal';
+import {
+  AppBadge,
+  AppCard,
+  AppHeader,
+  AppInput,
+  AppText,
+  Avatar,
+  ErrorState,
+  FarmketQuantitySelector,
+  FarmketTrustBadges,
+  LoadingState,
+  PrimaryButton,
+  SecondaryButton,
+} from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
+import { useTheme } from '../../context/ThemeContext';
+import { formatCurrency, formatDate } from '../../utils/format';
 
-// Fallback sample product for offline / direct demo testing
-const SAMPLE_TOMATOES: Product = {
-  id: 1,
-  name: 'Organic Tomatoes',
-  slug: 'organic-tomatoes',
-  farmer: 1,
-  farmer_name: 'Ramesh Farm',
-  category: 1,
-  description:
-    'Fresh, juicy and organically grown tomatoes straight from our farm. No chemicals, no shortcuts. Just pure goodness.',
-  price: 40,
-  unit: 'kg',
-  stock_quantity: 120,
-  is_organic: true,
-  is_available: true,
-  in_stock: true,
-  market_state: 'AVAILABLE_NOW',
-  images: [],
-  reviews: [],
-  average_rating: 4.8,
-  reviews_count: 124,
-};
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export default function ProductDetailScreen() {
-  const { id } = useLocalSearchParams();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const { colors, radius, shadows } = useTheme();
   const { user } = useAuth();
   const { addToCart } = useCart();
-  const { requireAuth, AuthGateModalComponent } = useRequireAuth();
-  const isFarmer = user?.user_type === 'farmer';
 
-  const [quantity, setQuantity] = useState(1);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [quantity, setQuantity] = useState<number | null>(null);
   const [addingToCart, setAddingToCart] = useState(false);
-  const [isReservationOpen, setIsReservationOpen] = useState(false);
-  const [isFollowing, setIsFollowing] = useState(false);
+  const [addedBanner, setAddedBanner] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [waitlistSubmitting, setWaitlistSubmitting] = useState(false);
+  const [waitlistDone, setWaitlistDone] = useState(false);
+  const [messagingFarmer, setMessagingFarmer] = useState(false);
 
-  const { data: rawProduct, isLoading, isError } = useQuery({
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authReason, setAuthReason] = useState<string | undefined>(undefined);
+  const [reserveModalOpen, setReserveModalOpen] = useState(false);
+
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+
+  const {
+    data: product,
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+  } = useQuery({
     queryKey: ['product', id],
-    queryFn: async () => {
-      try {
-        const data = await fetchProductDetail(id as string);
-        setIsFollowing(!!data.is_following);
-        return data;
-      } catch (err) {
-        // Fallback for demo ID or offline mode
-        if (id === '1' || id === 'organic-tomatoes') {
-          return SAMPLE_TOMATOES;
-        }
-        throw err;
-      }
-    },
-    enabled: !!id,
+    queryFn: () => fetchProductDetail(id!),
+    enabled: Boolean(id),
   });
 
-  const product = rawProduct || (id === '1' || id === 'organic-tomatoes' ? SAMPLE_TOMATOES : null);
+  const farmerUserId = useMemo(() => {
+    if (!product) return null;
+    if (typeof product.farmer === 'object' && product.farmer !== null) {
+      return product.farmer.id;
+    }
+    return Number(product.farmer);
+  }, [product]);
 
-  const handleAddToCart = async () => {
-    if (!product) return;
-    if (isFarmer) {
-      Alert.alert('Role Restricted', 'Produce purchasing is reserved for Buyer accounts.');
+  const { data: farmerProfile } = useQuery({
+    queryKey: ['farmer-profile', farmerUserId],
+    queryFn: () => fetchFarmerProfile(farmerUserId!),
+    enabled: Boolean(farmerUserId),
+  });
+
+  const isBuyer = user?.user_type === 'buyer';
+  const isFarmerOwner =
+    user?.user_type === 'farmer' && farmerUserId !== null && user.id === farmerUserId;
+
+  const minOrder = Math.max(1, product?.minimum_order || 1);
+  const selectedQty = quantity ?? minOrder;
+
+  const ratingSummary = useMemo(
+    () => (product ? getProductRatingSummary(product) : { rating: null, count: 0 }),
+    [product]
+  );
+
+  const isPrebookable = useMemo(() => {
+    if (!product) return false;
+    return (
+      Boolean(product.is_prebookable) ||
+      product.market_state === 'READY_FOR_PREBOOKING' ||
+      (product.market_state === 'GROWING' && Number(product.available_quantity || 0) > 0)
+    );
+  }, [product]);
+
+  const isSoldOut = useMemo(() => {
+    if (!product) return false;
+    if (isPrebookable) return false;
+    return (
+      product.market_state === 'SOLD_OUT' ||
+      (!product.in_stock && Number(product.stock_quantity || 0) <= 0)
+    );
+  }, [product, isPrebookable]);
+
+  const maxBuyQty = useMemo(() => {
+    if (!product) return 99;
+    const stock = Number(product.stock_quantity || 0);
+    return stock > 0 ? stock : 99;
+  }, [product]);
+
+  const requireAuth = (reason: string, action: () => void) => {
+    if (!user) {
+      setAuthReason(reason);
+      setAuthModalOpen(true);
       return;
     }
-    if (!requireAuth('Add to Cart', 'Sign in to add fresh produce to your cart and complete your order.')) {
-      return;
-    }
-    setAddingToCart(true);
-    try {
-      await addToCart(product.id, quantity);
-      Alert.alert(
-        'Added to Cart! 🛒',
-        `${quantity} ${product.unit} of ${product.name} added to your cart.`,
-        [
-          { text: 'Continue Shopping', style: 'cancel' },
-          { text: 'View Cart', onPress: () => router.push('/cart') },
-        ]
-      );
-    } finally {
-      setAddingToCart(false);
-    }
+    action();
   };
 
-  const handleFollowToggle = async () => {
+  const handleToggleFollow = () => {
     if (!product) return;
-    if (!requireAuth('Follow Producer', 'Sign in to follow farmers and get real-time harvest updates.')) {
-      return;
-    }
-
-    try {
-      if (isFollowing) {
-        await unfollowProduct(product.slug);
-        setIsFollowing(false);
-      } else {
-        await followProduct(product.slug);
-        setIsFollowing(true);
+    requireAuth('Sign in to follow crop harvest updates and restocks.', async () => {
+      try {
+        if (product.is_following) {
+          await unfollowProduct(product.slug);
+        } else {
+          await followProduct(product.slug);
+        }
+        await queryClient.invalidateQueries({ queryKey: ['product', id] });
+      } catch {
+        setActionError('Unable to update follow status right now.');
       }
-    } catch {
-      // Toggle locally
-      setIsFollowing(!isFollowing);
-    }
+    });
   };
 
   const handleShare = async () => {
     if (!product) return;
     try {
       await Share.share({
-        message: `Check out fresh ${product.name} directly from ${farmerName} on Farmket!`,
+        message: `${product.name} (${formatCurrency(product.price)}/${product.unit}) direct from ${
+          product.farmer_name
+        } on Farmket!`,
       });
     } catch {
-      // User cancelled
+      // User dismissed share sheet
     }
   };
 
-  const handleNavigateToFarmer = () => {
-    const farmerId =
-      typeof product?.farmer === 'number'
-        ? product.farmer
-        : (product?.farmer as { id: number })?.id || 1;
-    router.push(`/farmer/${farmerId}` as any);
+  const handleMessageFarmer = () => {
+    if (!farmerUserId) return;
+    requireAuth('Sign in to chat directly with this farmer.', async () => {
+      setMessagingFarmer(true);
+      try {
+        const conv = await getOrCreateConversation(farmerUserId);
+        router.push(`/chat/${conv.id}`);
+      } catch {
+        setActionError('Unable to start chat conversation.');
+      } finally {
+        setMessagingFarmer(false);
+      }
+    });
+  };
+
+  const handleAddToCart = () => {
+    if (!product) return;
+    requireAuth('Sign in as a buyer to add fresh farm produce to your basket.', async () => {
+      setActionError(null);
+      setAddedBanner(null);
+      setAddingToCart(true);
+      try {
+        await addToCart(product.id, selectedQty, isPrebookable);
+        setAddedBanner(
+          `Added ${selectedQty} ${product.unit} of ${product.name} to your basket.`
+        );
+      } catch {
+        setActionError('Could not add item to basket. Please verify stock quantity.');
+      } finally {
+        setAddingToCart(false);
+      }
+    });
+  };
+
+  const handleJoinWaitlist = () => {
+    if (!product) return;
+    requireAuth('Sign in to receive harvest & restock alerts.', async () => {
+      setActionError(null);
+      setWaitlistSubmitting(true);
+      try {
+        await waitlistProduct(product.slug, selectedQty);
+        setWaitlistDone(true);
+      } catch {
+        setActionError('Unable to join restock waitlist right now.');
+      } finally {
+        setWaitlistSubmitting(false);
+      }
+    });
+  };
+
+  const handleSubmitReview = async () => {
+    if (!product) return;
+    if (!reviewComment.trim()) {
+      setReviewError('Please add a brief note about your experience with this produce.');
+      return;
+    }
+    setReviewError(null);
+    setSubmittingReview(true);
+    try {
+      await createProductReview(product.slug, {
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      });
+      setReviewComment('');
+      setReviewRating(5);
+      setShowReviewForm(false);
+      await queryClient.invalidateQueries({ queryKey: ['product', id] });
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
+      setReviewError(
+        apiErr?.response?.data?.detail ||
+          apiErr?.response?.data?.error ||
+          'Unable to submit your review right now.'
+      );
+    } finally {
+      setSubmittingReview(false);
+    }
   };
 
   if (isLoading) {
     return (
-      <View style={[styles.centerContainer, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color={colors.brand.primary} />
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Produce Details" showBack />
+        <LoadingState message="Loading farm produce details..." />
       </View>
     );
   }
 
-  if (isError && !product) {
+  if (isError || !product) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <AppEmptyState
-          title="Product Not Found"
-          description="We couldn't load this produce details."
-          actionTitle="Back to Marketplace"
-          onAction={() => router.back()}
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Produce Details" showBack />
+        <ErrorState
+          title="Produce not found"
+          description="This listing may have ended or is temporarily unavailable."
+          onRetry={() => refetch()}
+          retrying={isRefetching}
         />
       </View>
     );
   }
 
-  if (!product) return null;
+  const images = product.images ?? [];
+  const marketLabel =
+    product.market_state === 'AVAILABLE_NOW'
+      ? 'Ready Now'
+      : product.market_state === 'READY_FOR_PREBOOKING'
+      ? 'Pre-Book Open'
+      : product.market_state === 'READY_TO_HARVEST'
+      ? 'Harvest Ready'
+      : product.market_state === 'LOW_STOCK'
+      ? 'Low Stock'
+      : product.market_state === 'SOLD_OUT'
+      ? 'Sold Out'
+      : product.market_state || (product.in_stock ? 'In Stock' : 'Seasonal');
 
-  const images = product.images && product.images.length > 0 ? product.images.map((i) => i.image) : [];
-  const primaryImage = images[0] || null;
-
-  const farmerObj =
-    typeof product.farmer === 'object' && product.farmer
-      ? (product.farmer as { first_name?: string; last_name?: string; farm_name?: string })
-      : null;
-  const farmerName =
-    product.farmer_name ||
-    farmerObj?.farm_name ||
-    (farmerObj ? `${farmerObj.first_name || ''} ${farmerObj.last_name || ''}`.trim() : 'Ramesh Farm');
-
-  const normalizedName = (product.name || '').toLowerCase();
-
-  const renderProduceVisual = () => {
-    if (primaryImage) {
-      return (
-        <Image
-          source={{ uri: primaryImage }}
-          style={styles.heroImage}
-          contentFit="contain"
-          transition={200}
-        />
-      );
-    }
-    if (normalizedName.includes('tomato')) {
-      return <TomatoesIllustration size={200} />;
-    }
-    if (normalizedName.includes('spinach') || normalizedName.includes('palak') || normalizedName.includes('leaf')) {
-      return <SpinachIllustration size={200} />;
-    }
-    if (normalizedName.includes('carrot')) {
-      return <CarrotsIllustration size={200} />;
-    }
-    return (
-      <View style={styles.placeholderVisual}>
-        <Leaf size={64} color={colors.brand.primary} />
-        <AppText color={colors.text.muted} style={{ marginTop: 8 }}>
-          Fresh Farm Produce
-        </AppText>
-      </View>
-    );
-  };
+  const farmerDisplayName = farmerProfile?.user?.first_name
+    ? `${farmerProfile.user.first_name} ${farmerProfile.user.last_name || ''}`.trim()
+    : product.farmer_name;
+  const farmTitle = farmerProfile?.farm_name || `${farmerDisplayName}'s Farm`;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* 1. TOP NAVIGATION - Exact match for Screen 3 */}
-      <View style={styles.topNav}>
-        <TouchableOpacity
-          style={styles.navBtn}
-          onPress={() => router.back()}
-          activeOpacity={0.75}
-        >
-          <ArrowLeft size={20} color={colors.text.primary} strokeWidth={2.4} />
-        </TouchableOpacity>
-
-        <View style={styles.topNavRight}>
-          <TouchableOpacity
-            style={styles.navBtn}
-            onPress={handleFollowToggle}
-            activeOpacity={0.75}
-          >
-            <Heart
-              size={20}
-              color={isFollowing ? '#EF4444' : colors.text.primary}
-              fill={isFollowing ? '#EF4444' : 'none'}
-              strokeWidth={2}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.navBtn}
-            onPress={handleShare}
-            activeOpacity={0.75}
-          >
-            <Share2 size={20} color={colors.text.primary} strokeWidth={2} />
-          </TouchableOpacity>
-        </View>
-      </View>
-
+    <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: 110 + insets.bottom }]}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 120 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={refetch}
+            tintColor={colors.brand.primary}
+          />
+        }
       >
-        {/* 2. LARGE PRODUCT VISUAL - Exact match for Screen 3 */}
-        <View style={styles.heroVisualCard}>
-          {renderProduceVisual()}
+        {/* Multi-Image Media Gallery */}
+        <View
+          style={[
+            styles.galleryBox,
+            { backgroundColor: colors.background.elevated },
+          ]}
+        >
+          {images.length > 0 ? (
+            <ScrollView
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={(e) => {
+                const index = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+                setActiveImageIndex(index);
+              }}
+            >
+              {images.map((img) => (
+                <Image
+                  key={img.id}
+                  source={{ uri: img.image }}
+                  style={styles.heroImage}
+                  resizeMode="cover"
+                />
+              ))}
+            </ScrollView>
+          ) : (
+            <View style={[styles.emptyHero, { backgroundColor: colors.brand.soft }]}>
+              <Leaf size={64} color={colors.brand.text} />
+              <AppText variant="bodySmall" color={colors.brand.text} weight="semibold">
+                {product.category_name || 'Fresh Farm Produce'}
+              </AppText>
+            </View>
+          )}
+
+          {/* Top Floating Actions */}
+          <View
+            style={[
+              styles.floatingHeader,
+              { top: Math.max(insets.top, 12) + 4 },
+            ]}
+          >
+            <TouchableOpacity
+              onPress={() => router.back()}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              style={[
+                styles.circleBtn,
+                shadows.floating,
+                { backgroundColor: colors.background.surface },
+              ]}
+            >
+              <ArrowLeft size={20} color={colors.text.primary} />
+            </TouchableOpacity>
+
+            <View style={styles.rightCircleRow}>
+              <TouchableOpacity
+                onPress={handleToggleFollow}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  product.is_following ? 'Unfollow product' : 'Follow product'
+                }
+                style={[
+                  styles.circleBtn,
+                  shadows.floating,
+                  { backgroundColor: colors.background.surface },
+                ]}
+              >
+                <Heart
+                  size={20}
+                  color={product.is_following ? colors.status.danger : colors.text.primary}
+                  fill={product.is_following ? colors.status.danger : 'transparent'}
+                />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleShare}
+                accessibilityRole="button"
+                accessibilityLabel="Share produce"
+                style={[
+                  styles.circleBtn,
+                  shadows.floating,
+                  { backgroundColor: colors.background.surface },
+                ]}
+              >
+                <Share2 size={20} color={colors.text.primary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {images.length > 1 ? (
+            <View style={styles.paginationDots}>
+              {images.map((img, idx) => (
+                <View
+                  key={img.id}
+                  style={[
+                    styles.dot,
+                    {
+                      width: idx === activeImageIndex ? 20 : 7,
+                      backgroundColor:
+                        idx === activeImageIndex
+                          ? colors.brand.primary
+                          : 'rgba(255,255,255,0.65)',
+                    },
+                  ]}
+                />
+              ))}
+            </View>
+          ) : null}
         </View>
 
-        {/* 3. PRODUCT INFO SECTION */}
-        <View style={styles.infoSection}>
-          {/* Title and Organic Badge */}
-          <View style={styles.titleRow}>
-            <AppText variant="h1" weight="bold" color={colors.text.primary} style={styles.title}>
-              {product.name}
-            </AppText>
-
-            {product.is_organic && (
-              <View style={styles.organicPill}>
-                <Leaf size={12} color="#15803D" strokeWidth={2.4} />
-                <AppText variant="label" weight="bold" color="#15803D" style={{ marginLeft: 4 }}>
-                  Organic
-                </AppText>
-              </View>
-            )}
-          </View>
-
-          {/* Farmer Card Row (Clicking navigates to Screen 4) */}
-          <TouchableOpacity
-            style={styles.farmerRow}
-            activeOpacity={0.8}
-            onPress={handleNavigateToFarmer}
-          >
-            <View style={styles.farmerAvatarWrap}>
-              <FarmerAvatarSvg size={44} />
-            </View>
-
-            <View style={styles.farmerTextCol}>
-              <AppText variant="body" weight="bold" color={colors.text.primary}>
-                {farmerName}
-              </AppText>
-              <AppText variant="caption" color={colors.text.muted}>
-                Pune, Maharashtra
-              </AppText>
-            </View>
-
-            <TouchableOpacity
-              style={[styles.followOutlineBtn, isFollowing && styles.followingBtn]}
-              onPress={handleFollowToggle}
-              activeOpacity={0.8}
+        <View style={styles.contentWrap}>
+          {actionError ? (
+            <View
+              style={[
+                styles.banner,
+                {
+                  backgroundColor: colors.status.dangerMuted,
+                  borderColor: colors.status.danger,
+                  borderRadius: radius.md,
+                },
+              ]}
             >
-              <AppText
-                variant="caption"
-                weight="bold"
-                color={isFollowing ? '#FFFFFF' : colors.brand.primary}
-              >
-                {isFollowing ? 'Following' : 'Follow'}
+              <AppText variant="bodySmall" color={colors.status.dangerText} weight="medium">
+                {actionError}
               </AppText>
-            </TouchableOpacity>
-          </TouchableOpacity>
+            </View>
+          ) : null}
 
-          {/* Rating */}
-          <View style={styles.ratingRow}>
-            <Star size={14} color="#EAB308" fill="#EAB308" />
-            <AppText variant="bodySmall" weight="bold" color={colors.text.primary} style={{ marginLeft: 4 }}>
-              {product.average_rating ? Number(product.average_rating).toFixed(1) : '4.8'}
-            </AppText>
-            <AppText variant="caption" color={colors.text.muted} style={{ marginLeft: 4 }}>
-              ({product.reviews_count || product.reviews?.length || 124} reviews)
-            </AppText>
+          {addedBanner ? (
+            <View
+              style={[
+                styles.bannerRow,
+                {
+                  backgroundColor: colors.status.successMuted,
+                  borderColor: colors.brand.primary,
+                  borderRadius: radius.lg,
+                },
+              ]}
+            >
+              <CheckCircle2 size={18} color={colors.brand.text} />
+              <AppText
+                variant="bodySmall"
+                color={colors.brand.text}
+                weight="semibold"
+                style={styles.flexOne}
+              >
+                {addedBanner}
+              </AppText>
+              <TouchableOpacity onPress={() => router.push('/cart')}>
+                <AppText variant="label" color={colors.brand.text} weight="bold">
+                  View Basket
+                </AppText>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
+          {/* Badges + Title + Price */}
+          <View style={styles.badgesRow}>
+            {product.category_name ? (
+              <AppBadge label={product.category_name} variant="brand" size="xs" />
+            ) : null}
+            {product.is_organic ? (
+              <AppBadge
+                label="Organic Certified"
+                variant="organic"
+                size="xs"
+                icon={<Leaf size={11} color={colors.brand.text} />}
+              />
+            ) : null}
+            <AppBadge
+              label={marketLabel}
+              variant={product.market_state ? 'marketState' : 'success'}
+              marketState={product.market_state}
+              size="xs"
+            />
           </View>
 
-          {/* Price Header */}
-          <View style={styles.priceRow}>
-            <AppText variant="display" weight="bold" color={colors.text.primary} style={styles.priceText}>
-              {formatCurrency(product.price)}
-            </AppText>
-            <AppText variant="h3" color={colors.text.muted} style={styles.unitText}>
-              /{product.unit || 'kg'}
-            </AppText>
-          </View>
-
-          {/* Description */}
-          <AppText variant="body" color={colors.text.secondary} style={styles.description}>
-            {product.description ||
-              'Fresh, juicy and organically grown straight from our farm. No chemicals, no shortcuts. Just pure goodness.'}
+          <AppText variant="h1" weight="bold">
+            {product.name}
           </AppText>
 
-          {/* 4. TRUST BADGES ROW (100% Organic, Farm Fresh, Traceable) */}
-          <FarmketTrustBadges isOrganic={product.is_organic} style={styles.trustBadges} />
+          <View style={styles.priceRatingRow}>
+            <View style={styles.priceGroup}>
+              <AppText
+                variant="h1"
+                weight="bold"
+                color={colors.brand.text}
+                tabularNums
+              >
+                {formatCurrency(product.price)}
+              </AppText>
+              <AppText variant="body" color={colors.text.secondary}>
+                / {product.unit}
+              </AppText>
+            </View>
 
-          {/* 5. SELECT QUANTITY (Buyers Only) */}
-          {!isFarmer && (
-            <FarmketQuantitySelector
-              quantity={quantity}
-              unit={product.unit || 'kg'}
-              min={1}
-              max={Math.min(99, product.stock_quantity || 99)}
-              onChange={setQuantity}
-            />
-          )}
+            <View
+              style={[
+                styles.ratingPill,
+                {
+                  backgroundColor: colors.background.container,
+                  borderColor: colors.border.subtle,
+                  borderRadius: radius.full,
+                },
+              ]}
+            >
+              <Star
+                size={14}
+                color={colors.brand.yellow}
+                fill={ratingSummary.rating ? colors.brand.yellow : 'transparent'}
+              />
+              <AppText variant="label" weight="bold" tabularNums>
+                {ratingSummary.rating !== null
+                  ? `${ratingSummary.rating} (${ratingSummary.count})`
+                  : 'New Harvest'}
+              </AppText>
+            </View>
+          </View>
+
+          <View style={styles.stockMetaRow}>
+            <AppText variant="caption" color={colors.text.secondary}>
+              {isPrebookable
+                ? `Pre-bookable yield: ${Number(product.available_quantity || 0)} ${product.unit}`
+                : `Available stock: ${Number(product.stock_quantity || 0)} ${product.unit}`}
+            </AppText>
+            {minOrder > 1 ? (
+              <AppText variant="caption" color={colors.text.muted}>
+                • Min order: {minOrder} {product.unit}
+              </AppText>
+            ) : null}
+          </View>
+
+          {/* Farmer Attribution Card */}
+          <AppCard
+            variant="elevated"
+            padding="md"
+            onPress={
+              farmerUserId
+                ? () => router.push(`/farmer/${farmerUserId}`)
+                : undefined
+            }
+          >
+            <View style={styles.farmerRow}>
+              <Avatar
+                src={farmerProfile?.user?.profile_picture}
+                name={farmerDisplayName}
+                size={48}
+              />
+
+              <View style={styles.farmerInfo}>
+                <View style={styles.farmerTitleRow}>
+                  <AppText variant="body" weight="bold" numberOfLines={1}>
+                    {farmTitle}
+                  </AppText>
+                  <ShieldCheck size={15} color={colors.brand.primary} />
+                </View>
+
+                <View style={styles.locationRow}>
+                  <MapPin size={13} color={colors.text.muted} />
+                  <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
+                    {farmerProfile?.location || `By ${farmerDisplayName}`}
+                  </AppText>
+                </View>
+              </View>
+
+              {!isFarmerOwner && farmerUserId ? (
+                <TouchableOpacity
+                  onPress={handleMessageFarmer}
+                  disabled={messagingFarmer}
+                  accessibilityRole="button"
+                  accessibilityLabel="Message farmer"
+                  style={[
+                    styles.chatIconBtn,
+                    {
+                      backgroundColor: colors.brand.soft,
+                      borderColor: colors.border.subtle,
+                      borderRadius: radius.full,
+                    },
+                  ]}
+                >
+                  <MessageCircle size={18} color={colors.brand.text} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </AppCard>
+
+          {/* Live Crop Progress & Harvest Card */}
+          {product.crop_stage ||
+          product.harvest_date ||
+          product.harvest_countdown !== undefined ? (
+            <AppCard variant="tinted" padding="md" style={styles.cropCard}>
+              <View style={styles.cropHeaderRow}>
+                <View style={styles.cropTitleLeft}>
+                  <Sprout size={18} color={colors.brand.text} />
+                  <AppText variant="body" weight="bold">
+                    Live Crop Growth Status
+                  </AppText>
+                </View>
+                {product.crop_stage ? (
+                  <AppBadge
+                    label={product.crop_stage.replace('_', ' ')}
+                    variant="cropStage"
+                    stage={product.crop_stage}
+                    size="xs"
+                  />
+                ) : null}
+              </View>
+
+              {typeof product.progress_percentage === 'number' ? (
+                <View style={styles.progressSection}>
+                  <View style={styles.progressLabels}>
+                    <AppText variant="caption" color={colors.text.secondary}>
+                      Maturity Progress
+                    </AppText>
+                    <AppText variant="caption" weight="bold" color={colors.brand.text} tabularNums>
+                      {Math.round(product.progress_percentage)}%
+                    </AppText>
+                  </View>
+                  <View
+                    style={[
+                      styles.progressTrack,
+                      {
+                        backgroundColor: colors.background.surface,
+                        borderRadius: radius.full,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.progressFill,
+                        {
+                          width: `${Math.min(100, Math.max(4, product.progress_percentage))}%`,
+                          backgroundColor: colors.brand.primary,
+                          borderRadius: radius.full,
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+              ) : null}
+
+              <View style={styles.cropMetaFooter}>
+                {product.harvest_date ? (
+                  <View style={styles.metaChip}>
+                    <CalendarClock size={14} color={colors.brand.text} />
+                    <AppText variant="caption" color={colors.text.secondary}>
+                      Expected: {formatDate(product.harvest_date)}
+                    </AppText>
+                  </View>
+                ) : null}
+
+                {typeof product.harvest_countdown === 'number' ? (
+                  <AppBadge
+                    label={
+                      product.harvest_countdown > 0
+                        ? `${product.harvest_countdown} days to harvest`
+                        : 'Harvest window open'
+                    }
+                    variant="info"
+                    size="xs"
+                  />
+                ) : null}
+              </View>
+            </AppCard>
+          ) : null}
+
+          {/* Description */}
+          <AppCard variant="default" padding="lg" style={styles.descCard}>
+            <AppText variant="h3" weight="bold">
+              About This Harvest
+            </AppText>
+            <AppText variant="body" color={colors.text.secondary}>
+              {product.description ||
+                'Freshly cultivated farm produce directly listed by the grower on Farmket.'}
+            </AppText>
+
+            <FarmketTrustBadges isOrganic={product.is_organic} style={styles.trustBadges} />
+          </AppCard>
+
+          {/* Reviews & Ratings */}
+          <AppCard variant="default" padding="lg" style={styles.reviewsCard}>
+            <View style={styles.reviewsHeader}>
+              <View>
+                <AppText variant="h3" weight="bold">
+                  Buyer Reviews ({ratingSummary.count})
+                </AppText>
+                <AppText variant="caption" color={colors.text.secondary}>
+                  Verified buyer feedback on freshness and quality
+                </AppText>
+              </View>
+
+              {isBuyer ? (
+                <SecondaryButton
+                  title={showReviewForm ? 'Close' : 'Write Review'}
+                  size="sm"
+                  onPress={() => setShowReviewForm((prev) => !prev)}
+                />
+              ) : null}
+            </View>
+
+            {showReviewForm && isBuyer ? (
+              <View
+                style={[
+                  styles.reviewForm,
+                  {
+                    backgroundColor: colors.background.container,
+                    borderColor: colors.border.subtle,
+                    borderRadius: radius.lg,
+                  },
+                ]}
+              >
+                <AppText variant="label" weight="bold">
+                  Your Rating
+                </AppText>
+                <View style={styles.starsInputRow}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <TouchableOpacity
+                      key={star}
+                      onPress={() => setReviewRating(star)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Rate ${star} stars`}
+                      style={styles.starBtn}
+                    >
+                      <Star
+                        size={26}
+                        color={colors.brand.yellow}
+                        fill={star <= reviewRating ? colors.brand.yellow : 'transparent'}
+                      />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <AppInput
+                  label="Review Comment"
+                  placeholder="Share produce quality, packaging, and delivery freshness..."
+                  value={reviewComment}
+                  onChangeText={(txt) => {
+                    setReviewComment(txt);
+                    if (reviewError) setReviewError(null);
+                  }}
+                  multiline
+                  numberOfLines={3}
+                  error={reviewError || undefined}
+                />
+
+                <PrimaryButton
+                  title="Submit Review"
+                  loading={submittingReview}
+                  onPress={handleSubmitReview}
+                />
+              </View>
+            ) : null}
+
+            {(product.reviews ?? []).length === 0 ? (
+              <AppText variant="bodySmall" color={colors.text.muted}>
+                No buyer reviews yet. Be the first buyer to review this harvest.
+              </AppText>
+            ) : (
+              <View style={styles.reviewsList}>
+                {product.reviews.map((rev) => (
+                  <View
+                    key={rev.id}
+                    style={[
+                      styles.reviewItem,
+                      { borderTopColor: colors.border.subtle },
+                    ]}
+                  >
+                    <View style={styles.reviewTop}>
+                      <AppText variant="bodySmall" weight="bold">
+                        {rev.buyer_name || 'Verified Buyer'}
+                      </AppText>
+                      <View style={styles.reviewStars}>
+                        <Star
+                          size={13}
+                          color={colors.brand.yellow}
+                          fill={colors.brand.yellow}
+                        />
+                        <AppText variant="caption" weight="bold" tabularNums>
+                          {rev.rating}.0
+                        </AppText>
+                        <AppText variant="caption" color={colors.text.muted}>
+                          • {formatDate(rev.created_at)}
+                        </AppText>
+                      </View>
+                    </View>
+                    <AppText variant="bodySmall" color={colors.text.secondary}>
+                      {rev.comment}
+                    </AppText>
+                  </View>
+                ))}
+              </View>
+            )}
+          </AppCard>
         </View>
       </ScrollView>
 
-      {/* 6. STICKY BOTTOM ACTION CTA */}
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-        {isFarmer ? (
-          <View style={styles.farmerNoticeBox}>
-            <AppText variant="caption" weight="bold" color={colors.brand.forest} align="center">
-              🌾 Farmer Account: Purchasing is reserved for Buyer accounts.
-            </AppText>
-            <AppText variant="label" color={colors.text.muted} align="center" style={{ marginTop: 2 }}>
-              Manage your own inventory in Crops Hub
-            </AppText>
+      {/* Bottom Sticky Action Bar */}
+      <View
+        style={[
+          styles.bottomBar,
+          shadows.floating,
+          {
+            backgroundColor: colors.background.surface,
+            borderTopColor: colors.border.subtle,
+            paddingBottom: Math.max(insets.bottom, 16),
+          },
+        ]}
+      >
+        {isFarmerOwner ? (
+          <View style={styles.bottomRow}>
+            <SecondaryButton
+              title="Manage Crops"
+              size="lg"
+              style={styles.flexOne}
+              onPress={() => router.push('/farmer/crops')}
+            />
+            <PrimaryButton
+              title="Edit Listing"
+              size="lg"
+              style={styles.flexOne}
+              onPress={() => router.push(`/farmer/product-form?slug=${product.slug}`)}
+            />
+          </View>
+        ) : user?.user_type === 'farmer' ? (
+          <AppText variant="bodySmall" color={colors.text.secondary} align="center">
+            Signed in as a Farmer. Switch to a Buyer account to order or reserve produce.
+          </AppText>
+        ) : isSoldOut ? (
+          <View style={styles.bottomRow}>
+            <View style={styles.flexOne}>
+              <AppText variant="bodySmall" weight="bold">
+                Currently Sold Out
+              </AppText>
+              <AppText variant="caption" color={colors.text.secondary}>
+                {waitlistDone
+                  ? 'You are on the restock alert list!'
+                  : 'Get notified as soon as the farmer harvests more'}
+              </AppText>
+            </View>
+            <PrimaryButton
+              title={waitlistDone ? 'On Waitlist' : 'Notify Me'}
+              size="lg"
+              disabled={waitlistDone}
+              loading={waitlistSubmitting}
+              leftIcon={<Bell size={18} color={colors.text.onPrimary} />}
+              onPress={handleJoinWaitlist}
+            />
+          </View>
+        ) : isPrebookable ? (
+          <View style={styles.bottomRow}>
+            <View style={styles.flexOne}>
+              <AppText variant="caption" color={colors.text.secondary}>
+                Pre-Booking Price
+              </AppText>
+              <AppText variant="h3" weight="bold" color={colors.brand.text} tabularNums>
+                {formatCurrency(product.price)} / {product.unit}
+              </AppText>
+            </View>
+            <PrimaryButton
+              title="Pre-Book Yield"
+              size="lg"
+              leftIcon={<Sparkles size={18} color={colors.text.onPrimary} />}
+              onPress={() =>
+                requireAuth('Sign in to pre-book this upcoming harvest.', () =>
+                  setReserveModalOpen(true)
+                )
+              }
+              style={styles.actionCta}
+            />
           </View>
         ) : (
-          <AppButton
-            title={`Add to Cart • ${formatCurrency(Number(product.price) * quantity)}`}
-            variant="forest"
-            size="lg"
-            shape="pill"
-            fullWidth
-            leftIcon={<ShoppingCart size={18} color="#FFFFFF" strokeWidth={2.4} />}
-            onPress={handleAddToCart}
-            loading={addingToCart}
-            style={styles.addToCartBtn}
-          />
+          <View style={styles.bottomRow}>
+            <FarmketQuantitySelector
+              quantity={selectedQty}
+              min={minOrder}
+              max={maxBuyQty}
+              unit={product.unit}
+              onChange={(next) => setQuantity(next)}
+            />
+            <PrimaryButton
+              title="Add to Basket"
+              size="lg"
+              loading={addingToCart}
+              leftIcon={<ShoppingBag size={18} color={colors.text.onPrimary} />}
+              onPress={handleAddToCart}
+              style={styles.actionCta}
+            />
+          </View>
         )}
       </View>
 
-      {/* Reservation Modal if applicable */}
-      {isReservationOpen && product && (
-        <ReservationModal
-          visible={isReservationOpen}
-          onClose={() => setIsReservationOpen(false)}
-          product={product}
-        />
-      )}
+      <AuthGateModal
+        visible={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        description={authReason}
+      />
 
-      {/* Authentication Gate Modal */}
-      {AuthGateModalComponent}
+      {product ? (
+        <ReservationModal
+          visible={reserveModalOpen}
+          onClose={() => setReserveModalOpen(false)}
+          product={product}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['product', id] });
+            setAddedBanner('Pre-booking confirmed! Track it under My Pre-Bookings.');
+          }}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
-  centerContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F8F9F5',
-  },
-  topNav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    backgroundColor: '#FFFFFF',
-  },
-  topNavRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  navBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#F8F9F5',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#EAECE7',
-    ...shadows.xs,
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.lg,
-  },
-  // Large Product Visual
-  heroVisualCard: {
+  galleryBox: {
     width: '100%',
-    height: 240,
-    backgroundColor: '#F8F9F5',
-    borderRadius: radii.xxxl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.xs,
-    marginBottom: spacing.lg,
-    borderWidth: 1,
-    borderColor: '#EAECE7',
-    overflow: 'hidden',
+    height: 310,
+    position: 'relative',
   },
   heroImage: {
-    width: '85%',
-    height: '85%',
+    width: SCREEN_WIDTH,
+    height: 310,
   },
-  placeholderVisual: {
+  emptyHero: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 10,
   },
-  // Product Info
-  infoSection: {
-    paddingBottom: spacing.md,
-  },
-  titleRow: {
+  floatingHeader: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.sm,
   },
-  title: {
-    fontSize: 24,
-    lineHeight: 30,
-    flex: 1,
-    marginRight: spacing.sm,
+  rightCircleRow: {
+    flexDirection: 'row',
+    gap: 10,
   },
-  organicPill: {
+  circleBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paginationDots: {
+    position: 'absolute',
+    bottom: 14,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dot: {
+    height: 7,
+    borderRadius: 4,
+  },
+  contentWrap: {
+    padding: 16,
+    gap: 14,
+  },
+  banner: {
+    padding: 12,
+    borderWidth: 1,
+  },
+  bannerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radii.pill,
+    gap: 10,
+    padding: 12,
+    borderWidth: 1,
   },
-  // Farmer Row
+  flexOne: {
+    flex: 1,
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  priceRatingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  priceGroup: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 6,
+  },
+  ratingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+  },
+  stockMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   farmerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8F9F5',
-    borderRadius: radii.xl,
-    padding: spacing.md,
-    marginVertical: spacing.sm,
-    borderWidth: 1,
-    borderColor: '#EAECE7',
+    gap: 12,
   },
-  farmerAvatarWrap: {
-    marginRight: spacing.md,
-  },
-  farmerTextCol: {
+  farmerInfo: {
     flex: 1,
+    gap: 2,
   },
-  followOutlineBtn: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    borderWidth: 1.5,
-    borderColor: colors.brand.primary,
-    backgroundColor: '#FFFFFF',
-  },
-  followingBtn: {
-    backgroundColor: colors.brand.primary,
-  },
-  ratingRow: {
+  farmerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: spacing.xs,
-    marginBottom: spacing.xs,
+    gap: 6,
   },
-  priceRow: {
+  locationRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    marginVertical: spacing.xs,
+    alignItems: 'center',
+    gap: 4,
   },
-  priceText: {
-    fontSize: 32,
-    lineHeight: 38,
-  },
-  unitText: {
-    fontSize: 16,
-    marginLeft: 4,
-  },
-  description: {
-    lineHeight: 22,
-    marginVertical: spacing.sm,
-  },
-  trustBadges: {
-    marginVertical: spacing.md,
-  },
-  // Sticky Bottom CTA
-  bottomBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: '#EAECE7',
-    ...shadows.lg,
-  },
-  addToCartBtn: {
-    backgroundColor: colors.brand.forest,
-  },
-  farmerNoticeBox: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#DCFCE7',
-    borderWidth: 1,
-    borderRadius: radii.xl,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+  chatIconBtn: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+  },
+  cropCard: {
+    gap: 10,
+  },
+  cropHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  cropTitleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  progressSection: {
+    gap: 6,
+  },
+  progressLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  progressTrack: {
+    height: 8,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+  },
+  cropMetaFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  metaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  descCard: {
+    gap: 10,
+  },
+  trustBadges: {
+    marginTop: 6,
+  },
+  reviewsCard: {
+    gap: 12,
+  },
+  reviewsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  reviewForm: {
+    padding: 14,
+    borderWidth: 1,
+    gap: 10,
+  },
+  starsInputRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  starBtn: {
+    minWidth: 40,
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewsList: {
+    gap: 12,
+  },
+  reviewItem: {
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 4,
+  },
+  reviewTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  reviewStars: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  bottomBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  actionCta: {
+    flex: 1,
   },
 });

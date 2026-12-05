@@ -1,336 +1,774 @@
-import React from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useState } from 'react';
+import {
+  Image,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AppHeader, AppText, AppCard, AppEmptyState, AppButton, AppBadge } from '../../components/ui';
-import { colors, spacing, radii, shadows } from '../../theme';
-import { useQuery } from '@tanstack/react-query';
-import { fetchOrderDetail, Order, OrderItem } from '../../api/orders';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  CheckCircle2,
+  CreditCard,
+  Leaf,
+  MapPin,
+  MessageCircle,
+  Package,
+  StickyNote,
+  Truck,
+  XCircle,
+} from 'lucide-react-native';
+import { getOrCreateConversation } from '../../api/chat';
+import {
+  cancelOrder,
+  fetchOrderDetail,
+  OrderItem,
+  updateOrderItemStatus,
+} from '../../api/orders';
+import {
+  AppBadge,
+  AppCard,
+  AppHeader,
+  AppText,
+  Avatar,
+  ConfirmationDialog,
+  ErrorState,
+  LoadingState,
+  PrimaryButton,
+  SecondaryButton,
+} from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { formatCurrency, formatDate, formatTime } from '../../utils/format';
-import { CheckCircle2, Truck, Package, Clock, MapPin, Info, ShoppingBag, MessageSquare } from 'lucide-react-native';
+
+const TRACK_STEPS = ['pending', 'processing', 'shipped', 'delivered'] as const;
 
 export default function OrderDetailScreen() {
-  const { id } = useLocalSearchParams();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const { colors, radius } = useTheme();
+  const { user } = useAuth();
 
-  const { data: order, isLoading, isError } = useQuery({
+  const [busyItemId, setBusyItemId] = useState<number | null>(null);
+  const [confirmCancelOrder, setConfirmCancelOrder] = useState(false);
+  const [cancellingOrder, setCancellingOrder] = useState(false);
+  const [confirmItemAction, setConfirmItemAction] = useState<{
+    item: OrderItem;
+    nextStatus: 'processing' | 'shipped' | 'delivered' | 'cancelled';
+    title: string;
+    description: string;
+    destructive?: boolean;
+  } | null>(null);
+  const [messaging, setMessaging] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+
+  const isFarmer = user?.user_type === 'farmer';
+
+  const {
+    data: order,
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+  } = useQuery({
     queryKey: ['order', id],
     queryFn: () => fetchOrderDetail(Number(id)),
-    enabled: !!id,
+    enabled: Boolean(id),
   });
+
+  const refreshOrderState = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['order', id] });
+    await queryClient.invalidateQueries({ queryKey: ['orders'] });
+  };
+
+  const handleTransitionItem = async (
+    itemId: number,
+    nextStatus: 'processing' | 'shipped' | 'delivered' | 'cancelled'
+  ) => {
+    setActionError(null);
+    setActionNotice(null);
+    setBusyItemId(itemId);
+    try {
+      await updateOrderItemStatus(itemId, nextStatus);
+      await refreshOrderState();
+      setConfirmItemAction(null);
+      setActionNotice(`Order item updated to ${nextStatus}.`);
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
+      setActionError(
+        apiErr?.response?.data?.detail ||
+          apiErr?.response?.data?.error ||
+          'Unable to update item status right now.'
+      );
+    } finally {
+      setBusyItemId(null);
+    }
+  };
+
+  const handleCancelOrder = async () => {
+    if (!order) return;
+    setActionError(null);
+    setCancellingOrder(true);
+    try {
+      await cancelOrder(order.id);
+      await refreshOrderState();
+      setConfirmCancelOrder(false);
+      setActionNotice('Order cancelled successfully.');
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
+      setActionError(
+        apiErr?.response?.data?.detail ||
+          apiErr?.response?.data?.error ||
+          'Unable to cancel this order.'
+      );
+    } finally {
+      setCancellingOrder(false);
+    }
+  };
+
+  const handleMessageUser = async (participantId?: number | null) => {
+    if (!participantId) return;
+    setMessaging(true);
+    setActionError(null);
+    try {
+      const conv = await getOrCreateConversation(participantId);
+      router.push(`/chat/${conv.id}`);
+    } catch {
+      setActionError('Unable to open chat conversation.');
+    } finally {
+      setMessaging(false);
+    }
+  };
 
   if (isLoading) {
     return (
-      <View style={[styles.container, styles.centered, { paddingTop: insets.top }]}>
-        <AppHeader title={`Order #${id}`} showBack />
-        <ActivityIndicator size="large" color={colors.brand.primary} />
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Order Details" showBack />
+        <LoadingState message="Loading order details..." />
       </View>
     );
   }
 
   if (isError || !order) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <AppHeader title={`Order #${id}`} showBack />
-        <AppEmptyState 
-          title="Order Not Found"
-          description="We couldn't retrieve the details for this order."
-          actionTitle="Back to Orders"
-          onAction={() => router.back()}
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Order Details" showBack />
+        <ErrorState
+          title="Order not found"
+          description="We could not retrieve details for this order."
+          onRetry={() => refetch()}
+          retrying={isRefetching}
         />
       </View>
     );
   }
 
-  const getStatusConfig = (status: string) => {
-    const s = status.toLowerCase();
-    switch (s) {
-      case 'delivered':
-        return { color: colors.status.success, icon: CheckCircle2, label: 'Delivered', msg: 'Produce safely received.' };
-      case 'shipped':
-        return { color: colors.status.info, icon: Truck, label: 'Out for Delivery', msg: 'Your fresh harvest is en route.' };
-      case 'processing':
-        return { color: colors.accent.amber, icon: Package, label: 'Preparing Harvest', msg: 'The farmer is packing your produce.' };
-      case 'pending':
-        return { color: colors.status.warning, icon: Clock, label: 'Order Confirmed', msg: 'Direct order registered with farmer.' };
-      case 'cancelled':
-        return { color: colors.status.danger, icon: Package, label: 'Cancelled', msg: 'This order was cancelled.' };
-      default:
-        return { color: colors.text.secondary, icon: Package, label: status, msg: 'Status updated.' };
-    }
-  };
-
-  const statusConfig = getStatusConfig(order.status);
-  const StatusIcon = statusConfig.icon;
-  const totalAmount = Number(order.total_amount || order.total_price || 0);
-
-  // Status timeline steps
-  const steps = [
-    { key: 'placed', label: 'Placed', isDone: true },
-    { key: 'confirmed', label: 'Confirmed', isDone: ['pending', 'processing', 'shipped', 'delivered'].includes(order.status.toLowerCase()) },
-    { key: 'shipped', label: 'Dispatched', isDone: ['shipped', 'delivered'].includes(order.status.toLowerCase()) },
-    { key: 'delivered', label: 'Delivered', isDone: order.status.toLowerCase() === 'delivered' },
-  ];
+  const orderStatus = (order.status || 'pending').toLowerCase();
+  const activeStepIdx = TRACK_STEPS.indexOf(
+    orderStatus as (typeof TRACK_STEPS)[number]
+  );
+  const items = order.items ?? [];
+  const totalAmount = order.total_amount ?? order.total_price ?? 0;
+  const deliveryAddr = order.delivery_address || order.shipping_address || 'Address not provided';
+  const buyerName =
+    order.buyer_details?.full_name || order.buyer_details?.username || 'Farmket Buyer';
+  const statusHistory = items[0]?.status_history ?? [];
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <AppHeader title={`Order #${order.order_number || order.id}`} showBack />
-      
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Status Card with Timeline */}
-        <AppCard variant="elevated" padding="lg" borderRadius={radii.xl} style={styles.section}>
-          <View style={styles.statusHeaderRow}>
-            <View>
-              <AppText variant="h3" weight="bold">
-                Order #{order.order_number || `ORD-${order.id}`}
-              </AppText>
-              <AppText variant="caption" color={colors.text.muted} style={{ marginTop: 2 }}>
-                {formatDate(order.created_at)} at {formatTime(order.created_at)}
-              </AppText>
-            </View>
-            <AppBadge status={order.status} size="sm" label={statusConfig.label} />
-          </View>
-          
-          <View style={styles.statusMessageRow}>
-            <Info size={15} color={colors.brand.primary} />
-            <AppText variant="caption" color={colors.text.secondary} style={{ marginLeft: spacing.xs, flex: 1 }}>
-              {statusConfig.msg}
+    <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+      <AppHeader
+        title={order.order_number || `Order #${order.id}`}
+        subtitle={`Placed ${formatDate(order.created_at)}`}
+        showBack
+      />
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 32 },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={refetch}
+            tintColor={colors.brand.primary}
+          />
+        }
+      >
+        {actionError ? (
+          <View
+            style={[
+              styles.banner,
+              {
+                backgroundColor: colors.status.dangerMuted,
+                borderColor: colors.status.danger,
+                borderRadius: radius.md,
+              },
+            ]}
+          >
+            <AppText variant="bodySmall" color={colors.status.dangerText} weight="medium">
+              {actionError}
             </AppText>
           </View>
+        ) : null}
 
-          {/* Timeline Bar */}
-          <View style={styles.timelineWrapper}>
-            {steps.map((step, idx) => (
-              <React.Fragment key={step.key}>
-                <View style={styles.stepNode}>
-                  <View style={[styles.stepDot, step.isDone && styles.stepDotDone]}>
-                    {step.isDone && <CheckCircle2 size={10} color="#FFFFFF" strokeWidth={3} />}
+        {actionNotice ? (
+          <View
+            style={[
+              styles.banner,
+              {
+                backgroundColor: colors.brand.soft,
+                borderColor: colors.brand.primary,
+                borderRadius: radius.md,
+              },
+            ]}
+          >
+            <AppText variant="bodySmall" color={colors.brand.text} weight="semibold">
+              {actionNotice}
+            </AppText>
+          </View>
+        ) : null}
+
+        {/* Status & Stepper Card */}
+        <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
+          <View style={styles.topStatusRow}>
+            <View>
+              <AppText variant="caption" color={colors.text.muted}>
+                Order Status
+              </AppText>
+              <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums>
+                {formatCurrency(totalAmount)}
+              </AppText>
+            </View>
+            <AppBadge
+              label={orderStatus.toUpperCase()}
+              variant="orderStatus"
+              status={orderStatus}
+            />
+          </View>
+
+          {orderStatus !== 'cancelled' ? (
+            <View style={styles.stepperRow}>
+              {TRACK_STEPS.map((step, idx) => {
+                const done = activeStepIdx >= idx;
+                return (
+                  <View key={step} style={styles.stepCol}>
+                    <View style={styles.stepTrackRow}>
+                      <View
+                        style={[
+                          styles.stepDot,
+                          {
+                            backgroundColor: done
+                              ? colors.brand.primary
+                              : colors.background.containerHigh,
+                            borderColor: done
+                              ? colors.brand.primary
+                              : colors.border.strong,
+                          },
+                        ]}
+                      >
+                        {done ? (
+                          <CheckCircle2 size={12} color={colors.text.onPrimary} />
+                        ) : null}
+                      </View>
+                      {idx < TRACK_STEPS.length - 1 ? (
+                        <View
+                          style={[
+                            styles.stepLine,
+                            {
+                              backgroundColor:
+                                activeStepIdx > idx
+                                  ? colors.brand.primary
+                                  : colors.border.subtle,
+                            },
+                          ]}
+                        />
+                      ) : null}
+                    </View>
+                    <AppText
+                      variant="caption"
+                      weight={done ? 'bold' : 'normal'}
+                      color={done ? colors.text.primary : colors.text.muted}
+                      numberOfLines={1}
+                    >
+                      {step.charAt(0).toUpperCase() + step.slice(1)}
+                    </AppText>
                   </View>
-                  <AppText 
-                    variant="label" 
-                    weight={step.isDone ? 'bold' : 'normal'} 
-                    color={step.isDone ? colors.text.primary : colors.text.muted}
-                    style={styles.stepLabel}
-                  >
-                    {step.label}
+                );
+              })}
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.cancelledPill,
+                {
+                  backgroundColor: colors.status.dangerMuted,
+                  borderRadius: radius.md,
+                },
+              ]}
+            >
+              <XCircle size={16} color={colors.status.dangerText} />
+              <AppText variant="bodySmall" color={colors.status.dangerText} weight="semibold">
+                This order was cancelled.
+              </AppText>
+            </View>
+          )}
+        </AppCard>
+
+        {/* Farmer -> Buyer Contact Card */}
+        {isFarmer && order.buyer_details ? (
+          <AppCard variant="elevated" padding="md" style={styles.buyerCard}>
+            <View style={styles.buyerRow}>
+              <Avatar
+                src={order.buyer_details.profile_picture}
+                name={buyerName}
+                size={46}
+              />
+              <View style={styles.flexOne}>
+                <AppText variant="label" color={colors.text.muted}>
+                  Customer
+                </AppText>
+                <AppText variant="body" weight="bold">
+                  {buyerName}
+                </AppText>
+                {order.buyer_details.phone_number ? (
+                  <AppText variant="caption" color={colors.text.secondary}>
+                    {order.buyer_details.phone_number}
                   </AppText>
+                ) : null}
+              </View>
+              <SecondaryButton
+                title="Message"
+                size="sm"
+                loading={messaging}
+                leftIcon={<MessageCircle size={15} color={colors.brand.text} />}
+                onPress={() => handleMessageUser(order.buyer_details?.id)}
+              />
+            </View>
+          </AppCard>
+        ) : null}
+
+        {/* Delivery & Payment Info */}
+        <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
+          <AppText variant="h3" weight="bold">
+            Delivery & Payment
+          </AppText>
+
+          <View style={styles.infoLine}>
+            <MapPin size={17} color={colors.brand.text} />
+            <View style={styles.flexOne}>
+              <AppText variant="caption" color={colors.text.muted}>
+                Delivery Address
+              </AppText>
+              <AppText variant="bodySmall" weight="medium">
+                {deliveryAddr}
+              </AppText>
+            </View>
+          </View>
+
+          <View style={styles.infoLine}>
+            <CreditCard size={17} color={colors.brand.text} />
+            <View style={styles.flexOne}>
+              <AppText variant="caption" color={colors.text.muted}>
+                Payment Method
+              </AppText>
+              <AppText variant="bodySmall" weight="medium">
+                {(order.payment_method || 'cod').toUpperCase()}
+              </AppText>
+            </View>
+          </View>
+
+          {order.notes ? (
+            <View style={styles.infoLine}>
+              <StickyNote size={17} color={colors.brand.text} />
+              <View style={styles.flexOne}>
+                <AppText variant="caption" color={colors.text.muted}>
+                  Buyer Notes
+                </AppText>
+                <AppText variant="bodySmall">{order.notes}</AppText>
+              </View>
+            </View>
+          ) : null}
+        </AppCard>
+
+        {/* Order Items & Role Actions */}
+        <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
+          <AppText variant="h3" weight="bold">
+            Order Items ({items.length})
+          </AppText>
+
+          <View style={styles.itemsStack}>
+            {items.map((item) => {
+              const prod = item.product_details;
+              const imgUrl =
+                prod?.images?.find((img) => img.is_primary)?.image ||
+                prod?.images?.[0]?.image;
+              const itemSt = (item.status || orderStatus).toLowerCase();
+              const isBusy = busyItemId === item.id;
+              const itemFarmerId =
+                item.farmer ||
+                (typeof prod?.farmer === 'object' ? prod.farmer?.id : prod?.farmer);
+
+              return (
+                <View
+                  key={item.id}
+                  style={[
+                    styles.itemBox,
+                    {
+                      backgroundColor: colors.background.container,
+                      borderColor: colors.border.subtle,
+                      borderRadius: radius.lg,
+                    },
+                  ]}
+                >
+                  <View style={styles.itemRow}>
+                    <View
+                      style={[
+                        styles.thumb,
+                        {
+                          backgroundColor: colors.background.elevated,
+                          borderRadius: radius.md,
+                        },
+                      ]}
+                    >
+                      {imgUrl ? (
+                        <Image
+                          source={{ uri: imgUrl }}
+                          style={styles.thumbImg}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <Leaf size={22} color={colors.brand.text} />
+                      )}
+                    </View>
+
+                    <View style={styles.flexOne}>
+                      <View style={styles.itemHead}>
+                        <AppText
+                          variant="body"
+                          weight="bold"
+                          numberOfLines={1}
+                          style={styles.flexOne}
+                        >
+                          {item.product_name || prod?.name || 'Farm Produce'}
+                        </AppText>
+                        <AppBadge
+                          label={itemSt.toUpperCase()}
+                          variant="orderStatus"
+                          status={itemSt}
+                          size="xs"
+                        />
+                      </View>
+
+                      <AppText variant="caption" color={colors.text.secondary} tabularNums>
+                        Qty: {item.quantity} {prod?.unit || 'unit'} •{' '}
+                        {formatCurrency(item.price_at_purchase ?? item.price ?? 0)} each
+                      </AppText>
+
+                      <View style={styles.itemPriceRow}>
+                        {item.is_prebooking ? (
+                          <AppBadge label="Pre-Booked" variant="warning" size="xs" />
+                        ) : (
+                          <AppBadge label="Ready Stock" variant="brand" size="xs" />
+                        )}
+                        <AppText
+                          variant="body"
+                          weight="bold"
+                          color={colors.brand.text}
+                          tabularNums
+                        >
+                          {formatCurrency(item.subtotal)}
+                        </AppText>
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* Farmer Per-Item Fulfillment Actions */}
+                  {isFarmer && (itemSt === 'pending' || itemSt === 'processing') ? (
+                    <View
+                      style={[
+                        styles.itemActionsRow,
+                        { borderTopColor: colors.border.subtle },
+                      ]}
+                    >
+                      {itemSt === 'pending' ? (
+                        <>
+                          <SecondaryButton
+                            title="Cancel"
+                            size="sm"
+                            disabled={isBusy}
+                            onPress={() =>
+                              setConfirmItemAction({
+                                item,
+                                nextStatus: 'cancelled',
+                                title: 'Cancel order item?',
+                                description: `Cancel ${item.product_name || 'this item'} for ${buyerName}? Stock will be restored automatically.`,
+                                destructive: true,
+                              })
+                            }
+                          />
+                          <PrimaryButton
+                            title="Accept Order"
+                            size="sm"
+                            loading={isBusy}
+                            leftIcon={<Package size={15} color={colors.text.onPrimary} />}
+                            onPress={() => handleTransitionItem(item.id, 'processing')}
+                            style={styles.flexOne}
+                          />
+                        </>
+                      ) : null}
+
+                      {itemSt === 'processing' ? (
+                        <PrimaryButton
+                          title="Mark as Shipped"
+                          size="sm"
+                          loading={isBusy}
+                          leftIcon={<Truck size={15} color={colors.text.onPrimary} />}
+                          onPress={() => handleTransitionItem(item.id, 'shipped')}
+                          fullWidth
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
+
+                  {/* Buyer Per-Item Actions */}
+                  {!isFarmer ? (
+                    <View
+                      style={[
+                        styles.itemActionsRow,
+                        { borderTopColor: colors.border.subtle },
+                      ]}
+                    >
+                      {itemFarmerId ? (
+                        <SecondaryButton
+                          title="Chat Farmer"
+                          size="sm"
+                          loading={messaging}
+                          leftIcon={<MessageCircle size={15} color={colors.brand.text} />}
+                          onPress={() => handleMessageUser(itemFarmerId)}
+                        />
+                      ) : null}
+
+                      {itemSt === 'shipped' ? (
+                        <PrimaryButton
+                          title="Confirm Received"
+                          size="sm"
+                          loading={isBusy}
+                          leftIcon={<CheckCircle2 size={15} color={colors.text.onPrimary} />}
+                          onPress={() =>
+                            setConfirmItemAction({
+                              item,
+                              nextStatus: 'delivered',
+                              title: 'Confirm delivery received?',
+                              description: `Mark ${item.product_name || 'this produce'} as delivered?`,
+                            })
+                          }
+                          style={styles.flexOne}
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
-                {idx < steps.length - 1 && (
-                  <View style={[styles.stepLine, steps[idx + 1].isDone && styles.stepLineDone]} />
-                )}
-              </React.Fragment>
-            ))}
+              );
+            })}
           </View>
         </AppCard>
 
-        {/* Real Order Items */}
-        {order.items && order.items.length > 0 && (
-          <AppCard variant="elevated" padding="lg" borderRadius={radii.xl} style={styles.section}>
-            <AppText variant="bodySmall" weight="bold" style={styles.sectionTitle}>
-              Produce Items ({order.items.length})
+        {statusHistory.length > 0 ? (
+          <AppCard variant="default" padding="lg" style={styles.sectionCard}>
+            <AppText variant="h3" weight="bold">
+              Activity History
             </AppText>
-            
-            <View style={styles.itemsList}>
-              {order.items.map((item: OrderItem) => (
-                <View key={item.id} style={styles.itemRow}>
-                  <View style={styles.itemIconBg}>
-                    <ShoppingBag size={18} color={colors.brand.primary} />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: spacing.md }}>
-                    <AppText variant="bodySmall" weight="bold">{item.product_name || `Product #${item.product}`}</AppText>
-                    <AppText variant="caption" color={colors.text.muted} style={{ marginTop: 2 }}>
-                      Qty: {item.quantity} × {formatCurrency(item.price_at_purchase || item.price || 0)}
+            <View style={styles.historyList}>
+              {statusHistory.map((entry) => (
+                <View key={entry.id} style={styles.historyRow}>
+                  <View
+                    style={[
+                      styles.historyDot,
+                      { backgroundColor: colors.brand.primary },
+                    ]}
+                  />
+                  <View style={styles.flexOne}>
+                    <AppText variant="bodySmall" weight="semibold">
+                      {entry.new_status.toUpperCase()}
+                      {entry.changed_by_name ? ` • by ${entry.changed_by_name}` : ''}
                     </AppText>
-                  </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <AppText variant="bodySmall" weight="bold" color={colors.brand.primary}>
-                      {formatCurrency(item.subtotal || (Number(item.price || 0) * item.quantity))}
+                    <AppText variant="caption" color={colors.text.muted}>
+                      {formatDate(entry.timestamp)} at {formatTime(entry.timestamp)}
                     </AppText>
-                    {item.status && (
-                      <View style={{ marginTop: 4 }}>
-                        <AppBadge status={item.status} size="xs" label={item.status} />
-                      </View>
-                    )}
                   </View>
                 </View>
               ))}
             </View>
           </AppCard>
-        )}
+        ) : null}
 
-        {/* Delivery Address */}
-        {(order.delivery_address || order.shipping_address) && (
-          <AppCard variant="elevated" padding="lg" borderRadius={radii.xl} style={styles.section}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xs }}>
-              <MapPin size={16} color={colors.brand.primary} />
-              <AppText variant="bodySmall" weight="bold" style={{ marginLeft: spacing.xs }}>
-                Delivery Destination
-              </AppText>
-            </View>
-            <AppText variant="caption" color={colors.text.secondary} style={{ marginTop: 4, lineHeight: 18 }}>
-              {order.delivery_address || order.shipping_address}
-            </AppText>
-            {order.payment_method && (
-              <AppText variant="label" color={colors.text.muted} style={{ marginTop: spacing.sm }}>
-                Payment Method: <AppText variant="label" weight="bold" color={colors.text.primary}>{order.payment_method.toUpperCase()}</AppText>
-              </AppText>
-            )}
-          </AppCard>
-        )}
-
-        {/* Order Summary */}
-        <AppCard variant="elevated" padding="lg" borderRadius={radii.xl} style={styles.section}>
-          <AppText variant="bodySmall" weight="bold" style={styles.sectionTitle}>
-            Payment Breakdown
-          </AppText>
-          
-          <View style={styles.summaryRow}>
-            <AppText variant="bodySmall" color={colors.text.secondary}>Subtotal</AppText>
-            <AppText variant="bodySmall" weight="medium">{formatCurrency(totalAmount)}</AppText>
-          </View>
-          <View style={styles.summaryRow}>
-            <AppText variant="bodySmall" color={colors.text.secondary}>Direct Delivery</AppText>
-            <AppText variant="bodySmall" weight="bold" color={colors.status.success}>FREE</AppText>
-          </View>
-          
-          <View style={styles.divider} />
-
-          <View style={styles.totalRow}>
-            <AppText variant="h3" weight="bold">Total Amount</AppText>
-            <AppText variant="display" weight="bold" color={colors.brand.primary} style={{ fontSize: 22 }}>
-              {formatCurrency(totalAmount)}
-            </AppText>
-          </View>
-        </AppCard>
+        {!isFarmer && orderStatus === 'pending' ? (
+          <SecondaryButton
+            title="Cancel Entire Order"
+            size="lg"
+            onPress={() => setConfirmCancelOrder(true)}
+          />
+        ) : null}
       </ScrollView>
 
-      {/* Footer Action */}
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-        <AppButton 
-          title="Direct Support / Questions" 
-          variant="outline" 
-          shape="pill"
-          fullWidth 
-          size="lg"
-          leftIcon={<MessageSquare size={16} color={colors.brand.primary} />}
-          onPress={() => router.push('/(tabs)/chat')}
-        />
-      </View>
+      <ConfirmationDialog
+        visible={confirmCancelOrder}
+        title="Cancel this order?"
+        description="Are you sure you want to cancel this pending order? Reserved quantities will be released."
+        confirmLabel="Cancel Order"
+        destructive
+        loading={cancellingOrder}
+        onConfirm={handleCancelOrder}
+        onCancel={() => setConfirmCancelOrder(false)}
+      />
+
+      <ConfirmationDialog
+        visible={Boolean(confirmItemAction)}
+        title={confirmItemAction?.title || 'Update item status?'}
+        description={confirmItemAction?.description || ''}
+        confirmLabel="Confirm"
+        destructive={confirmItemAction?.destructive}
+        loading={busyItemId !== null}
+        onConfirm={() => {
+          if (confirmItemAction) {
+            handleTransitionItem(confirmItemAction.item.id, confirmItemAction.nextStatus);
+          }
+        }}
+        onCancel={() => setConfirmItemAction(null)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: colors.background.main,
   },
-  centered: {
-    justifyContent: 'center',
-    alignItems: 'center',
+  scrollContent: {
+    padding: 16,
+    gap: 14,
   },
-  content: {
-    padding: spacing.lg,
-    paddingBottom: 120,
-    gap: spacing.md,
+  banner: {
+    padding: 12,
+    borderWidth: 1,
   },
-  section: {
-    backgroundColor: colors.background.surface,
+  sectionCard: {
+    gap: 12,
   },
-  sectionTitle: {
-    marginBottom: spacing.md,
-  },
-  statusHeaderRow: {
+  topStatusRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  stepperRow: {
+    flexDirection: 'row',
     alignItems: 'flex-start',
+    paddingTop: 6,
   },
-  statusMessageRow: {
+  stepCol: {
+    flex: 1,
+    gap: 6,
+  },
+  stepTrackRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.brand.tint,
-    padding: spacing.sm,
-    borderRadius: radii.md,
-    marginTop: spacing.md,
-  },
-  timelineWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.lg,
-    paddingHorizontal: spacing.xs,
-  },
-  stepNode: {
-    alignItems: 'center',
-    width: 54,
   },
   stepDot: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.border.subtle,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  stepDotDone: {
-    backgroundColor: colors.brand.primary,
-  },
-  stepLabel: {
-    marginTop: 4,
-    textAlign: 'center',
-    fontSize: 10,
   },
   stepLine: {
     flex: 1,
     height: 2,
-    backgroundColor: colors.border.subtle,
-    marginBottom: 16,
+    marginHorizontal: 4,
   },
-  stepLineDone: {
-    backgroundColor: colors.brand.primary,
+  cancelledPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
   },
-  itemsList: {
-    gap: spacing.sm,
+  buyerCard: {
+    gap: 8,
+  },
+  buyerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  flexOne: {
+    flex: 1,
+  },
+  infoLine: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  itemsStack: {
+    gap: 12,
+  },
+  itemBox: {
+    padding: 12,
+    borderWidth: 1,
+    gap: 10,
   },
   itemRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
+    gap: 12,
   },
-  itemIconBg: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.brand.tint,
+  thumb: {
+    width: 60,
+    height: 60,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border.subtle,
-    marginVertical: spacing.sm,
+  thumbImg: {
+    width: '100%',
+    height: '100%',
   },
-  summaryRow: {
+  itemHead: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: spacing.xs,
-  },
-  totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  footer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: spacing.md,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.background.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
-    ...shadows.card,
-  }
+  itemPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+  },
+  itemActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  historyList: {
+    gap: 10,
+  },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  historyDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginTop: 6,
+  },
 });

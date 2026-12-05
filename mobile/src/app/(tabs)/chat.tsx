@@ -1,321 +1,508 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { View, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, TextInput } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppHeader, AppEmptyState, AppText, AppButton, AppCard } from '../../components/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { MessageSquarePlus, MessagesSquare, User as UserIcon } from 'lucide-react-native';
+import {
+  ChatUser,
+  Conversation,
+  fetchConversations,
+  getOrCreateConversation,
+  searchChatUsers,
+} from '../../api/chat';
 import { TopBarActions } from '../../components/navigation/TopBarActions';
-import { colors, spacing, radii, shadows } from '../../theme';
-import { MessageSquare, Search, ChevronRight, X } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
-import { fetchConversations, Conversation } from '../../api/chat';
+import {
+  AppBadge,
+  AppCard,
+  AppHeader,
+  AppText,
+  Avatar,
+  BottomSheet,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  LoadingState,
+  SearchBar,
+  SegmentedControl,
+} from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import { useChatWebSocket } from '../../hooks/useChatWebSocket';
+import { useDebounce } from '../../hooks/useDebounce';
+import { formatTime } from '../../utils/format';
 
-export default function ChatScreen() {
-  const insets = useSafeAreaInsets();
+export default function ChatInboxScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const { colors, radius } = useTheme();
   const { user } = useAuth();
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
 
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      const data = await fetchConversations();
-      setConversations(data);
-    } catch (error) {
-      console.error('Failed to refresh conversations', error);
-    } finally {
-      setRefreshing(false);
-    }
-  }, []);
+  const [search, setSearch] = useState('');
+  const [tab, setTab] = useState<'all' | 'unread'>('all');
+  const [onlineOverrides, setOnlineOverrides] = useState<Record<number, boolean>>({});
+  const [newChatVisible, setNewChatVisible] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
+  const [startingUserId, setStartingUserId] = useState<number | null>(null);
+  const debouncedUserSearch = useDebounce(userSearch, 300);
 
-  useEffect(() => {
-    if (!user) return;
-    let isCancelled = false;
-
-    fetchConversations()
-      .then((data) => {
-        if (!isCancelled) {
-          setConversations(data);
-        }
-      })
-      .catch((error) => {
-        console.error('Failed to load conversations', error);
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setLoading(false);
-          setRefreshing(false);
-        }
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [user]);
-
-  const filteredConversations = conversations.filter((item) => {
-    if (!searchQuery.trim()) return true;
-    const other = item.participants_details?.find((p) => p.id !== user?.id);
-    const name = item.is_group ? item.group_name : (other?.full_name || other?.username || '');
-    return name.toLowerCase().includes(searchQuery.toLowerCase());
+  const {
+    data: conversations = [],
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+  } = useQuery({
+    queryKey: ['conversations'],
+    queryFn: fetchConversations,
+    enabled: Boolean(user),
   });
 
-  const renderItem = ({ item }: { item: Conversation }) => {
-    const other = item.participants_details?.find((p) => p.id !== user?.id);
-    const name = item.is_group ? item.group_name : (other?.full_name || other?.username || 'Producer / Customer');
-    const lastMessage = item.last_message?.content || 'Started conversation';
-    const isUnread = item.unread_count > 0;
-    
-    // Formatting timestamp
-    const dateObj = item.last_message ? new Date(item.last_message.created_at) : new Date();
-    const timeString = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const { data: searchedUsers = [], isFetching: searchingUsers } = useQuery({
+    queryKey: ['chat-user-search', debouncedUserSearch],
+    queryFn: () => searchChatUsers(debouncedUserSearch),
+    enabled: Boolean(user && newChatVisible),
+  });
 
-    return (
-      <TouchableOpacity 
-        style={styles.convItem} 
-        activeOpacity={0.75}
-        onPress={() => router.push(`/chat/${item.id}` as any)}
-      >
-        <View style={styles.avatarWrapper}>
-          <View style={styles.avatar}>
-            <AppText variant="body" weight="bold" color={colors.brand.primary}>
-              {name.charAt(0).toUpperCase()}
-            </AppText>
-          </View>
-          <View style={styles.onlineDot} />
-        </View>
+  useFocusEffect(
+    useCallback(() => {
+      if (user) {
+        queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      }
+    }, [user, queryClient])
+  );
 
-        <View style={styles.convInfo}>
-          <View style={styles.convHeader}>
-            <AppText variant="bodySmall" weight={isUnread ? 'bold' : 'semibold'} style={{ flex: 1 }} numberOfLines={1}>
-              {name}
-            </AppText>
-            <AppText variant="label" color={isUnread ? colors.brand.primary : colors.text.muted}>
-              {timeString}
-            </AppText>
-          </View>
+  useChatWebSocket({
+    enabled: Boolean(user),
+    onEvent: useCallback(
+      (evt) => {
+        if (evt.type === 'user_status') {
+          setOnlineOverrides((prev) => ({
+            ...prev,
+            [evt.user_id]: evt.status === 'online',
+          }));
+        } else if (
+          evt.type === 'chat_message' ||
+          evt.type === 'message_read' ||
+          evt.type === 'message_deleted' ||
+          evt.type === 'message_edited'
+        ) {
+          queryClient.invalidateQueries({ queryKey: ['conversations'] });
+        }
+      },
+      [queryClient]
+    ),
+  });
 
-          <View style={styles.convPreviewRow}>
-            <AppText 
-              variant="caption" 
-              color={isUnread ? colors.text.primary : colors.text.muted} 
-              weight={isUnread ? 'bold' : 'normal'}
-              numberOfLines={1} 
-              style={{ flex: 1, marginRight: spacing.sm }}
-            >
-              {lastMessage}
-            </AppText>
-            {isUnread && (
-              <View style={styles.badge}>
-                <AppText variant="label" weight="bold" color={colors.text.inverse} style={styles.badgeText}>
-                  {item.unread_count}
-                </AppText>
-              </View>
-            )}
-          </View>
-        </View>
-      </TouchableOpacity>
-    );
+  const getPeer = useCallback(
+    (conv: Conversation): ChatUser | undefined =>
+      conv.participants_details?.find((p) => p.id !== user?.id) ||
+      conv.participants_details?.[0],
+    [user?.id]
+  );
+
+  const unreadTotal = useMemo(
+    () => conversations.filter((c) => (c.unread_count || 0) > 0).length,
+    [conversations]
+  );
+
+  const filteredConversations = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return conversations.filter((conv) => {
+      if (tab === 'unread' && (conv.unread_count || 0) <= 0) return false;
+      if (!q) return true;
+      const peer = getPeer(conv);
+      const name = (
+        conv.is_group
+          ? conv.group_name
+          : peer?.full_name || peer?.username || ''
+      ).toLowerCase();
+      const preview = (conv.last_message?.content || '').toLowerCase();
+      return name.includes(q) || preview.includes(q);
+    });
+  }, [conversations, tab, search, getPeer]);
+
+  const handleStartConversation = async (peer: ChatUser) => {
+    setStartingUserId(peer.id);
+    try {
+      const conv = await getOrCreateConversation(peer.id);
+      setNewChatVisible(false);
+      setUserSearch('');
+      await queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      router.push(`/chat/${conv.id}`);
+    } finally {
+      setStartingUserId(null);
+    }
   };
 
   if (!user) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <AppHeader title="Direct Messages" />
-        <View style={styles.centerContent}>
-          <AppCard variant="tinted" padding="xl" borderRadius={radii.xxl} style={{ alignItems: 'center', maxWidth: 340, width: '100%' }}>
-            <View style={styles.guestIconBg}>
-              <MessageSquare size={36} color={colors.brand.primary} />
-            </View>
-            <AppText variant="h2" weight="bold" align="center" style={{ marginTop: spacing.md }}>
-              Farmer & Buyer Chat
-            </AppText>
-            <AppText variant="bodySmall" color={colors.text.secondary} align="center" style={{ lineHeight: 20, marginTop: spacing.xs, marginBottom: spacing.xl }}>
-              Sign in to chat directly with farmers, discuss custom harvest batch requests, and ask produce questions.
-            </AppText>
-            <View style={{ width: '100%' }}>
-              <AppButton
-                title="Sign In"
-                shape="pill"
-                onPress={() => router.push('/(auth)/login')}
-                fullWidth
-                style={{ marginBottom: spacing.sm }}
-              />
-              <AppButton
-                title="Create Account"
-                shape="pill"
-                variant="outline"
-                onPress={() => router.push('/(auth)/register')}
-                fullWidth
-              />
-            </View>
-          </AppCard>
-        </View>
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader
+          title="Messages"
+          includeSafeTop
+          rightActions={<TopBarActions showCart={false} />}
+        />
+        <EmptyState
+          icon={<MessagesSquare size={36} color={colors.brand.text} />}
+          title="Sign in to message farmers"
+          description="Ask about harvest dates, organic practices, bulk pre-bookings, and delivery windows."
+          actionTitle="Sign In"
+          onAction={() => router.push('/(auth)/login')}
+        />
       </View>
     );
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <AppHeader 
-        title="Direct Messages" 
-        rightActions={<TopBarActions showCart={true} showNotifications={true} />}
+    <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+      <AppHeader
+        title="Messages"
+        subtitle={
+          user.user_type === 'farmer'
+            ? 'Direct buyer inquiries & harvest chats'
+            : 'Direct chat with farm growers'
+        }
+        includeSafeTop
+        rightActions={
+          <View style={styles.headerActionsRow}>
+            <IconButton
+              icon={<MessageSquarePlus size={19} color={colors.brand.text} />}
+              variant="tinted"
+              accessibilityLabel="Start new conversation"
+              onPress={() => setNewChatVisible(true)}
+            />
+            <TopBarActions showCart={false} showNotifications />
+          </View>
+        }
       />
-      
-      {/* Search Bar */}
-      <View style={styles.searchContainer}>
-        <View style={styles.searchBarWrapper}>
-          <Search size={18} color={colors.text.muted} />
-          <TextInput
-            placeholder="Search conversations..."
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            style={styles.searchInput}
-            placeholderTextColor={colors.text.muted}
-          />
-          {searchQuery ? (
-            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <X size={16} color={colors.text.muted} />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-      </View>
 
-      {loading && !refreshing ? (
-        <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.brand.primary} />
-        </View>
-      ) : filteredConversations.length === 0 ? (
-        <View style={styles.centerContent}>
-          <AppEmptyState 
-            title={searchQuery ? "No Matches Found" : "No Conversations Yet"} 
-            description={searchQuery ? "No conversations match your query." : "When you reach out to producers or customers, chats will appear here."}
-            icon={<MessageSquare size={44} color={colors.brand.muted} strokeWidth={1.5} />}
-            actionTitle={searchQuery ? "Clear Search" : "Explore Marketplace"}
-            onAction={searchQuery ? () => setSearchQuery('') : () => router.push('/(tabs)/search')}
-          />
-        </View>
+      {isLoading && conversations.length === 0 ? (
+        <LoadingState message="Loading your conversations..." />
       ) : (
-        <FlatList
+        <FlatList<Conversation>
           data={filteredConversations}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={renderItem}
-          contentContainerStyle={styles.list}
+          keyExtractor={(item) => String(item.id)}
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: Math.max(insets.bottom, 16) + 90 },
+          ]}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.brand.primary]} />
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={refetch}
+              tintColor={colors.brand.primary}
+            />
+          }
+          ListHeaderComponent={
+            <View style={styles.headerControls}>
+              <SearchBar
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Search farmers, buyers, or messages..."
+              />
+              <SegmentedControl
+                tabs={[
+                  { key: 'all', label: 'All Chats', count: conversations.length },
+                  { key: 'unread', label: 'Unread', count: unreadTotal },
+                ]}
+                activeTab={tab}
+                onTabChange={(k) => setTab(k as 'all' | 'unread')}
+              />
+            </View>
+          }
+          renderItem={({ item }) => {
+            const peer = getPeer(item);
+            const title = item.is_group
+              ? item.group_name || 'Group Chat'
+              : peer?.full_name || peer?.username || 'Farmket User';
+            const avatarSrc = item.is_group
+              ? item.group_icon_url
+              : peer?.profile_picture;
+            const isOnline =
+              !item.is_group && peer
+                ? onlineOverrides[peer.id] ?? Boolean(peer.is_online)
+                : false;
+            const hasUnread = (item.unread_count || 0) > 0;
+            const lastMsg = item.last_message;
+            const previewText = lastMsg
+              ? lastMsg.is_deleted
+                ? 'Message was deleted'
+                : lastMsg.content || `[${lastMsg.message_type}]`
+              : 'Tap to start chatting';
+            const timeLabel = formatTime(lastMsg?.created_at || item.updated_at);
+
+            return (
+              <AppCard
+                variant={hasUnread ? 'tinted' : 'elevated'}
+                padding="md"
+                onPress={() => router.push(`/chat/${item.id}`)}
+              >
+                <View style={styles.convRow}>
+                  <Avatar
+                    src={avatarSrc}
+                    name={title}
+                    size={52}
+                    isOnline={isOnline}
+                  />
+
+                  <View style={styles.convBody}>
+                    <View style={styles.convTopLine}>
+                      <View style={styles.nameGroup}>
+                        <AppText
+                          variant="body"
+                          weight={hasUnread ? 'bold' : 'semibold'}
+                          numberOfLines={1}
+                        >
+                          {title}
+                        </AppText>
+                        {peer?.user_type ? (
+                          <AppBadge
+                            label={peer.user_type === 'farmer' ? 'Farmer' : 'Buyer'}
+                            variant={peer.user_type === 'farmer' ? 'brand' : 'info'}
+                            size="xs"
+                          />
+                        ) : null}
+                      </View>
+                      <AppText
+                        variant="caption"
+                        color={hasUnread ? colors.brand.text : colors.text.muted}
+                        weight={hasUnread ? 'bold' : 'normal'}
+                      >
+                        {timeLabel}
+                      </AppText>
+                    </View>
+
+                    <View style={styles.convBottomLine}>
+                      <AppText
+                        variant="bodySmall"
+                        color={hasUnread ? colors.text.primary : colors.text.secondary}
+                        weight={hasUnread ? 'semibold' : 'normal'}
+                        numberOfLines={1}
+                        style={styles.flexOne}
+                      >
+                        {previewText}
+                      </AppText>
+
+                      {hasUnread ? (
+                        <View
+                          style={[
+                            styles.unreadPill,
+                            {
+                              backgroundColor: colors.brand.primary,
+                              borderRadius: radius.full,
+                            },
+                          ]}
+                        >
+                          <AppText
+                            variant="caption"
+                            weight="bold"
+                            color={colors.text.onPrimary}
+                            tabularNums
+                          >
+                            {item.unread_count > 99 ? '99+' : item.unread_count}
+                          </AppText>
+                        </View>
+                      ) : null}
+                    </View>
+                  </View>
+                </View>
+              </AppCard>
+            );
+          }}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          ListEmptyComponent={
+            isError ? (
+              <ErrorState
+                title="Unable to load messages"
+                description="Please check your connection and try again."
+                onRetry={() => refetch()}
+                retrying={isRefetching}
+              />
+            ) : (
+              <EmptyState
+                icon={<MessagesSquare size={36} color={colors.brand.text} />}
+                title={search || tab === 'unread' ? 'No matching chats' : 'No conversations yet'}
+                description={
+                  search || tab === 'unread'
+                    ? 'Try clearing your filter or search query.'
+                    : 'Tap New Chat above to reach out directly to a farmer or buyer.'
+                }
+                actionTitle={
+                  search || tab === 'unread' ? 'Show All Chats' : 'Start New Chat'
+                }
+                onAction={() => {
+                  if (search || tab === 'unread') {
+                    setSearch('');
+                    setTab('all');
+                  } else {
+                    setNewChatVisible(true);
+                  }
+                }}
+              />
+            )
           }
         />
       )}
+
+      <BottomSheet
+        visible={newChatVisible}
+        onClose={() => {
+          setNewChatVisible(false);
+          setUserSearch('');
+        }}
+        title="Start New Conversation"
+        subtitle={
+          user.user_type === 'farmer'
+            ? 'Find a buyer or grower on Farmket'
+            : 'Search verified farmers to ask about crops'
+        }
+      >
+        <View style={styles.sheetBody}>
+          <SearchBar
+            value={userSearch}
+            onChangeText={setUserSearch}
+            placeholder="Search by name or username..."
+          />
+
+          {searchingUsers ? (
+            <LoadingState size="small" message="Searching Farmket directory..." />
+          ) : searchedUsers.length === 0 ? (
+            <EmptyState
+              icon={<UserIcon size={28} color={colors.brand.text} />}
+              title={
+                debouncedUserSearch.trim()
+                  ? 'No users found'
+                  : 'Discover people to message'
+              }
+              description={
+                debouncedUserSearch.trim()
+                  ? 'Try searching a different name or username.'
+                  : 'Recent suggested contacts or search results will appear here.'
+              }
+            />
+          ) : (
+            <View style={styles.userList}>
+              {searchedUsers.map((candidate) => (
+                <TouchableOpacity
+                  key={candidate.id}
+                  disabled={startingUserId === candidate.id}
+                  onPress={() => handleStartConversation(candidate)}
+                  style={[
+                    styles.userRow,
+                    {
+                      backgroundColor: colors.background.container,
+                      borderColor: colors.border.subtle,
+                      borderRadius: radius.lg,
+                    },
+                  ]}
+                >
+                  <Avatar
+                    src={candidate.profile_picture}
+                    name={candidate.full_name || candidate.username}
+                    size={42}
+                    isOnline={Boolean(candidate.is_online)}
+                  />
+                  <View style={styles.flexOne}>
+                    <AppText variant="body" weight="bold">
+                      {candidate.full_name || candidate.username}
+                    </AppText>
+                    <AppText variant="caption" color={colors.text.secondary}>
+                      @{candidate.username}
+                      {candidate.user_type ? ` • ${candidate.user_type}` : ''}
+                    </AppText>
+                  </View>
+                  <AppText variant="label" weight="bold" color={colors.brand.text}>
+                    {startingUserId === candidate.id ? 'Opening...' : 'Chat →'}
+                  </AppText>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </View>
+      </BottomSheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: colors.background.main,
   },
-  searchContainer: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.background.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  searchBarWrapper: {
+  headerActionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.background.elevated,
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.md,
-    height: 42,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
+    gap: 8,
   },
-  searchInput: {
-    flex: 1,
-    marginLeft: spacing.sm,
-    fontSize: 13,
-    color: colors.text.primary,
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
   },
-  centerContent: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.xl,
+  headerControls: {
+    gap: 12,
+    marginBottom: 14,
   },
-  guestIconBg: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: colors.brand.tint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  list: {
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.huge,
-  },
-  convItem: {
+  convRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.background.surface,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
+    gap: 12,
   },
-  avatarWrapper: {
-    position: 'relative',
-    marginRight: spacing.md,
+  convBody: {
+    flex: 1,
+    gap: 4,
   },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.brand.tint,
-    justifyContent: 'center',
+  convTopLine: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  onlineDot: {
-    position: 'absolute',
-    bottom: 2,
-    right: 2,
-    width: 10,
+  nameGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  convBottomLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  flexOne: {
+    flex: 1,
+  },
+  unreadPill: {
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  separator: {
     height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.status.success,
-    borderWidth: 1.5,
-    borderColor: colors.background.surface,
   },
-  convInfo: {
-    flex: 1,
-    justifyContent: 'center',
+  sheetBody: {
+    gap: 12,
+    paddingBottom: 16,
   },
-  convHeader: {
+  userList: {
+    gap: 8,
+  },
+  userRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    gap: 12,
+    padding: 12,
+    borderWidth: 1,
+    minHeight: 62,
   },
-  convPreviewRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  badge: {
-    backgroundColor: colors.brand.primary,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 5,
-  },
-  badgeText: {
-    fontSize: 10,
-  }
 });

@@ -1,261 +1,365 @@
-import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, FlatList, ActivityIndicator, TouchableOpacity, RefreshControl } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppHeader, AppEmptyState, AppText, AppCard, AppButton, AppBadge, SegmentedControl } from '../../components/ui';
-import { TopBarActions } from '../../components/navigation/TopBarActions';
-import { colors, spacing, radii, shadows } from '../../theme';
-import { ClipboardList, Package, Truck, CheckCircle2, Clock, LogIn, UserPlus, ChevronRight } from 'lucide-react-native';
-import { useQuery } from '@tanstack/react-query';
-import { fetchOrders, Order } from '../../api/orders';
+import React, { useMemo, useState } from 'react';
+import {
+  FlatList,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQuery } from '@tanstack/react-query';
+import { CalendarClock, ClipboardList } from 'lucide-react-native';
+import { fetchOrders, Order } from '../../api/orders';
+import { TopBarActions } from '../../components/navigation/TopBarActions';
+import {
+  AppCard,
+  AppHeader,
+  AppText,
+  EmptyState,
+  ErrorState,
+  OrderCard,
+  OrderCardSkeleton,
+  SearchBar,
+} from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
-import { formatCurrency, formatDate } from '../../utils/format';
+import { useTheme } from '../../context/ThemeContext';
+
+const STATUS_TABS = [
+  { key: 'all', label: 'All' },
+  { key: 'pending', label: 'Pending' },
+  { key: 'processing', label: 'Processing' },
+  { key: 'shipped', label: 'Shipped' },
+  { key: 'delivered', label: 'Delivered' },
+  { key: 'cancelled', label: 'Cancelled' },
+] as const;
+
+type StatusFilter = (typeof STATUS_TABS)[number]['key'];
 
 export default function OrdersScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { colors, radius } = useTheme();
   const { user } = useAuth();
+
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+
   const isFarmer = user?.user_type === 'farmer';
 
-  const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<'all' | 'processing' | 'delivered'>('all');
-
-  const { data: orders = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ['orders'],
+  const {
+    data: orders = [],
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+  } = useQuery({
+    queryKey: ['orders', user?.id, user?.user_type],
     queryFn: fetchOrders,
-    enabled: !!user,
+    enabled: Boolean(user),
   });
 
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await refetch();
-    setRefreshing(false);
-  }, [refetch]);
+  const statusCounts = useMemo(() => {
+    const map: Record<string, number> = { all: orders.length };
+    for (const o of orders) {
+      const st = (o.status || '').toLowerCase();
+      map[st] = (map[st] || 0) + 1;
+    }
+    return map;
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((ord) => {
+      const st = (ord.status || '').toLowerCase();
+      if (statusFilter !== 'all' && st !== statusFilter) return false;
+      if (!q) return true;
+      const numMatch = (ord.order_number || `#${ord.id}`).toLowerCase().includes(q);
+      const buyerMatch = (ord.buyer_details?.full_name || ord.buyer_details?.username || '')
+        .toLowerCase()
+        .includes(q);
+      const addrMatch = (ord.delivery_address || ord.shipping_address || '')
+        .toLowerCase()
+        .includes(q);
+      const itemMatch = (ord.items || []).some((it) =>
+        (it.product_name || it.product_details?.name || '').toLowerCase().includes(q)
+      );
+      return numMatch || buyerMatch || addrMatch || itemMatch;
+    });
+  }, [orders, search, statusFilter]);
 
   if (!user) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <AppHeader title="Orders" />
-        <View style={styles.centerContent}>
-          <AppCard variant="tinted" padding="xl" borderRadius={radii.xxl} style={styles.guestContainer}>
-            <View style={styles.guestIconBg}>
-              <ClipboardList size={36} color={colors.brand.primary} />
-            </View>
-            <AppText variant="h2" weight="bold" align="center" style={{ marginTop: spacing.md }}>
-              Track Farm Deliveries
-            </AppText>
-            <AppText variant="bodySmall" color={colors.text.secondary} align="center" style={styles.guestSubtitle}>
-              Sign in to view real-time harvest fulfillment, order statuses, and shipment receipts.
-            </AppText>
-            <View style={styles.guestBtnGroup}>
-              <AppButton
-                title="Sign In"
-                onPress={() => router.push('/(auth)/login')}
-                fullWidth
-                shape="pill"
-                style={{ marginBottom: spacing.sm }}
-              />
-              <AppButton
-                title="Create Free Account"
-                variant="outline"
-                onPress={() => router.push('/(auth)/register')}
-                fullWidth
-                shape="pill"
-              />
-            </View>
-          </AppCard>
-        </View>
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Orders" includeSafeTop rightActions={<TopBarActions showCart={false} />} />
+        <EmptyState
+          icon={<ClipboardList size={36} color={colors.brand.text} />}
+          title="Sign in to track your orders"
+          description="Follow fresh harvest dispatches, order receipts, and direct farmer fulfillment updates."
+          actionTitle="Sign In"
+          onAction={() => router.push('/(auth)/login')}
+        />
       </View>
     );
   }
 
-  const filteredOrders = orders.filter(order => {
-    if (activeTab === 'all') return true;
-    if (activeTab === 'processing') return ['pending', 'processing', 'shipped'].includes(order.status.toLowerCase());
-    if (activeTab === 'delivered') return order.status.toLowerCase() === 'delivered';
-    return true;
-  });
-
-  const renderOrder = ({ item }: { item: Order }) => {
-    const totalAmount = Number(item.total_amount || item.total_price || 0);
-
-    return (
-      <TouchableOpacity 
-        activeOpacity={0.8} 
-        onPress={() => router.push(`/order/${item.id}` as any)}
-      >
-        <AppCard variant="elevated" padding="lg" borderRadius={radii.xl} style={styles.orderCard}>
-          <View style={styles.orderHeader}>
-            <View>
-              <AppText variant="label" color={colors.text.muted}>
-                ORDER #{item.order_number || item.id}
-              </AppText>
-              <AppText variant="bodySmall" weight="bold" style={{ marginTop: 2 }}>
-                {formatDate(item.created_at)}
-              </AppText>
-            </View>
-            <AppBadge status={item.status} size="sm" label={item.status} />
-          </View>
-          
-          <View style={styles.orderDivider} />
-          
-          <View style={styles.orderFooter}>
-            <View style={styles.itemPreview}>
-              <View style={styles.iconCircle}>
-                <Package size={16} color={colors.brand.primary} />
-              </View>
-              <AppText variant="caption" color={colors.text.secondary} style={{ marginLeft: spacing.xs }}>
-                {item.items?.length ? `${item.items.length} produce ${item.items.length === 1 ? 'item' : 'items'}` : 'View details'}
-              </AppText>
-            </View>
-            
-            <View style={styles.priceContainer}>
-              <AppText variant="h3" weight="bold" color={colors.brand.primary}>
-                {formatCurrency(totalAmount)}
-              </AppText>
-              <ChevronRight size={16} color={colors.text.muted} style={{ marginLeft: 4 }} />
-            </View>
-          </View>
-        </AppCard>
-      </TouchableOpacity>
-    );
-  };
-
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <AppHeader 
-        title={isFarmer ? "Farm Store Orders" : "My Orders"} 
-        rightActions={<TopBarActions showCart={true} showNotifications={true} />}
+    <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+      <AppHeader
+        title={isFarmer ? 'Farm Orders' : 'My Orders'}
+        subtitle={
+          isFarmer
+            ? 'Manage incoming produce & dispatches'
+            : 'Track fresh harvests on the way'
+        }
+        includeSafeTop
+        rightActions={
+          <TopBarActions showCart={!isFarmer} showNotifications />
+        }
       />
-      
-      {/* Tab Segmented Control */}
-      <View style={styles.tabsContainer}>
-        <SegmentedControl
-          tabs={[
-            { id: 'all', label: 'All Orders' },
-            { id: 'processing', label: 'In Progress' },
-            { id: 'delivered', label: 'Delivered' },
-          ]}
-          activeTab={activeTab}
-          onTabChange={(id) => setActiveTab(id as any)}
-        />
-      </View>
 
-      {isLoading ? (
-        <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.brand.primary} />
-        </View>
-      ) : isError ? (
-        <View style={styles.centerContent}>
-          <AppEmptyState 
-            title="Failed to Load Orders" 
-            description="We couldn't connect to retrieve your order history."
-            actionTitle="Retry"
-            onAction={refetch}
+      <FlatList<Order>
+        data={isLoading ? [] : filteredOrders}
+        keyExtractor={(item) => String(item.id)}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 90 },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={refetch}
+            tintColor={colors.brand.primary}
           />
-        </View>
-      ) : filteredOrders.length === 0 ? (
-        <View style={styles.centerContent}>
-          <AppEmptyState 
-            title="No Orders Found" 
-            description={activeTab === 'all' ? "You haven't placed any harvest orders yet." : `No ${activeTab} orders at this moment.`}
-            icon={<ClipboardList size={44} color={colors.brand.muted} />}
-            actionTitle={activeTab === 'all' && !isFarmer ? "Explore Produce" : undefined}
-            onAction={activeTab === 'all' && !isFarmer ? () => router.push('/(tabs)/search') : undefined}
+        }
+        ListHeaderComponent={
+          <View style={styles.headerBlock}>
+            {isFarmer ? (
+              <View style={styles.farmerSummaryRow}>
+                <AppCard variant="elevated" padding="sm" style={styles.statTile}>
+                  <AppText variant="h3" weight="bold" color={colors.status.warningText} tabularNums>
+                    {statusCounts.pending || 0}
+                  </AppText>
+                  <AppText variant="caption" color={colors.text.secondary}>
+                    Pending
+                  </AppText>
+                </AppCard>
+                <AppCard variant="elevated" padding="sm" style={styles.statTile}>
+                  <AppText variant="h3" weight="bold" color={colors.status.infoText} tabularNums>
+                    {(statusCounts.processing || 0) + (statusCounts.shipped || 0)}
+                  </AppText>
+                  <AppText variant="caption" color={colors.text.secondary}>
+                    In Transit
+                  </AppText>
+                </AppCard>
+                <AppCard variant="elevated" padding="sm" style={styles.statTile}>
+                  <AppText variant="h3" weight="bold" color={colors.brand.text} tabularNums>
+                    {statusCounts.delivered || 0}
+                  </AppText>
+                  <AppText variant="caption" color={colors.text.secondary}>
+                    Delivered
+                  </AppText>
+                </AppCard>
+              </View>
+            ) : null}
+
+            <TouchableOpacity
+              onPress={() => router.push('/prebookings')}
+              activeOpacity={0.85}
+              style={[
+                styles.prebookLinkCard,
+                {
+                  backgroundColor: colors.brand.soft,
+                  borderColor: colors.border.subtle,
+                  borderRadius: radius.lg,
+                },
+              ]}
+            >
+              <View style={styles.prebookLeft}>
+                <CalendarClock size={18} color={colors.brand.text} />
+                <View>
+                  <AppText variant="bodySmall" weight="bold" color={colors.brand.text}>
+                    {isFarmer ? 'Harvest Pre-Booking Requests' : 'My Crop Pre-Bookings'}
+                  </AppText>
+                  <AppText variant="caption" color={colors.text.secondary}>
+                    {isFarmer
+                      ? 'Review and approve reserved future harvest quantities'
+                      : 'View upcoming crop reservations tied to live growth stages'}
+                  </AppText>
+                </View>
+              </View>
+              <AppText variant="label" weight="bold" color={colors.brand.text}>
+                Open →
+              </AppText>
+            </TouchableOpacity>
+
+            <SearchBar
+              value={search}
+              onChangeText={setSearch}
+              placeholder={
+                isFarmer
+                  ? 'Search order #, buyer, crop name...'
+                  : 'Search order #, produce, delivery address...'
+              }
+            />
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsRow}
+            >
+              {STATUS_TABS.map((tab) => {
+                const active = statusFilter === tab.key;
+                const count = statusCounts[tab.key] || 0;
+                return (
+                  <TouchableOpacity
+                    key={tab.key}
+                    onPress={() => setStatusFilter(tab.key)}
+                    style={[
+                      styles.chip,
+                      {
+                        borderRadius: radius.full,
+                        backgroundColor: active
+                          ? colors.brand.primary
+                          : colors.background.surface,
+                        borderColor: active
+                          ? colors.brand.primary
+                          : colors.border.subtle,
+                      },
+                    ]}
+                  >
+                    <AppText
+                      variant="label"
+                      weight="semibold"
+                      color={active ? colors.text.onPrimary : colors.text.secondary}
+                    >
+                      {tab.label} ({count})
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            {isLoading ? (
+              <View style={styles.skeletonStack}>
+                <OrderCardSkeleton />
+                <OrderCardSkeleton />
+                <OrderCardSkeleton />
+              </View>
+            ) : null}
+          </View>
+        }
+        renderItem={({ item }) => (
+          <OrderCard
+            order={item}
+            isFarmerView={isFarmer}
+            onPress={(ord) => router.push(`/order/${ord.id}`)}
           />
-        </View>
-      ) : (
-        <FlatList
-          data={filteredOrders}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={renderOrder}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.brand.primary]} />
-          }
-        />
-      )}
+        )}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListEmptyComponent={
+          isLoading ? null : isError ? (
+            <ErrorState
+              title="Could not load orders"
+              description="Please check your connection and try refreshing your orders."
+              onRetry={() => refetch()}
+              retrying={isRefetching}
+            />
+          ) : (
+            <EmptyState
+              icon={<ClipboardList size={34} color={colors.brand.text} />}
+              title={
+                search || statusFilter !== 'all'
+                  ? 'No matching orders'
+                  : isFarmer
+                  ? 'No incoming farm orders yet'
+                  : 'No orders placed yet'
+              }
+              description={
+                search || statusFilter !== 'all'
+                  ? 'Try clearing your search text or status filter.'
+                  : isFarmer
+                  ? 'Incoming buyer orders will appear here in real time.'
+                  : 'Explore fresh produce harvested by trusted local farmers.'
+              }
+              actionTitle={
+                search || statusFilter !== 'all'
+                  ? 'Clear Filters'
+                  : isFarmer
+                  ? 'View My Products'
+                  : 'Explore Marketplace'
+              }
+              onAction={() => {
+                if (search || statusFilter !== 'all') {
+                  setSearch('');
+                  setStatusFilter('all');
+                } else if (isFarmer) {
+                  router.push('/(tabs)/farmer-products');
+                } else {
+                  router.push('/(tabs)/search');
+                }
+              }}
+            />
+          )
+        }
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: colors.background.main,
-  },
-  tabsContainer: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.background.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  centerContent: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-  },
-  guestContainer: {
-    alignItems: 'center',
-    width: '100%',
-    maxWidth: 340,
-  },
-  guestIconBg: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: colors.brand.tint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  guestSubtitle: {
-    lineHeight: 20,
-    marginTop: spacing.xs,
-    marginBottom: spacing.lg,
-  },
-  guestBtnGroup: {
-    width: '100%',
   },
   listContent: {
-    padding: spacing.lg,
-    paddingBottom: spacing.huge,
-    gap: spacing.sm,
+    paddingHorizontal: 16,
+    paddingTop: 12,
   },
-  orderCard: {
-    backgroundColor: colors.background.surface,
+  headerBlock: {
+    gap: 12,
+    marginBottom: 14,
   },
-  orderHeader: {
+  farmerSummaryRow: {
     flexDirection: 'row',
+    gap: 10,
+  },
+  statTile: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  prebookLinkCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    gap: 10,
+    padding: 12,
+    borderWidth: 1,
   },
-  orderDivider: {
-    height: 1,
-    backgroundColor: colors.border.subtle,
-    marginVertical: spacing.md,
-  },
-  orderFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  itemPreview: {
+  prebookLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
+    flex: 1,
   },
-  iconCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.brand.tint,
-    alignItems: 'center',
+  chipsRow: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1,
+    minHeight: 38,
     justifyContent: 'center',
   },
-  priceContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  }
+  skeletonStack: {
+    gap: 12,
+    marginTop: 4,
+  },
+  separator: {
+    height: 12,
+  },
 });

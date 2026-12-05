@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { AppText } from './AppText';
-import { colors, radii, shadows } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 
 export interface SegmentTab {
   key?: string;
@@ -21,19 +21,38 @@ export function SegmentedControl({
   tabs,
   activeTab,
   onTabChange,
-  style
+  style,
 }: SegmentedControlProps) {
+  const { colors, radius, shadows } = useTheme();
+
   return (
-    <View style={[styles.track, style]}>
+    <View
+      style={[
+        styles.track,
+        {
+          backgroundColor: colors.background.container,
+          borderRadius: radius.pill,
+          borderColor: colors.border.subtle,
+        },
+        style,
+      ]}
+    >
       {tabs.map((tab) => {
         const tabKey = tab.key || tab.id || tab.label;
         const isActive = tabKey === activeTab;
+
         return (
           <TouchableOpacity
             key={tabKey}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
             style={[
               styles.tab,
-              isActive && styles.activeTab,
+              { borderRadius: radius.pill },
+              isActive && {
+                backgroundColor: colors.background.surface,
+                ...shadows.xs,
+              },
             ]}
             onPress={() => onTabChange(tabKey)}
             activeOpacity={0.8}
@@ -41,21 +60,31 @@ export function SegmentedControl({
             <AppText
               variant="caption"
               weight={isActive ? 'bold' : 'medium'}
-              color={isActive ? colors.text.primary : colors.text.muted}
+              color={isActive ? colors.text.primary : colors.text.secondary}
+              numberOfLines={1}
             >
               {tab.label}
             </AppText>
             {tab.count !== undefined && tab.count > 0 && (
-              <View 
+              <View
                 style={[
-                  styles.countBadge, 
-                  { backgroundColor: isActive ? colors.brand.tint : colors.background.elevated }
+                  styles.countBadge,
+                  {
+                    borderRadius: radius.pill,
+                    backgroundColor: isActive
+                      ? colors.semantic.primaryContainer
+                      : colors.background.variant,
+                  },
                 ]}
               >
-                <AppText 
-                  variant="label" 
-                  weight="bold" 
-                  color={isActive ? colors.brand.primary : colors.text.muted}
+                <AppText
+                  variant="label"
+                  weight="bold"
+                  color={
+                    isActive
+                      ? colors.semantic.onPrimaryContainer
+                      : colors.text.muted
+                  }
                   style={styles.countText}
                 >
                   {tab.count}
@@ -72,31 +101,24 @@ export function SegmentedControl({
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
-    backgroundColor: colors.background.elevated,
-    borderRadius: radii.pill,
-    padding: 3,
+    padding: 4,
     borderWidth: 1,
-    borderColor: colors.border.subtle,
   },
   tab: {
     flex: 1,
+    minHeight: 38,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: radii.pill,
+    paddingVertical: 7,
+    paddingHorizontal: 8,
     gap: 6,
-  },
-  activeTab: {
-    backgroundColor: colors.background.surface,
-    ...shadows.xs,
   },
   countBadge: {
     paddingHorizontal: 6,
     paddingVertical: 1,
-    borderRadius: radii.pill,
   },
   countText: {
     fontSize: 10,
-  }
+  },
 });

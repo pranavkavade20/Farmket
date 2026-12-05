@@ -31,34 +31,35 @@ export const FarmBannerSvg: React.FC<FarmBannerSvgProps> = ({
         <Svg width={width} height={height} viewBox="0 0 340 160" fill="none">
           <Defs>
             <LinearGradient id="heroSky" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0%" stopColor="#1B663E" />
-              <Stop offset="100%" stopColor="#14532D" />
+              <Stop offset="0%" stopColor="#0E9F5F" />
+              <Stop offset="100%" stopColor="#075E45" />
             </LinearGradient>
           </Defs>
 
           {/* Background card fill */}
-          <Rect width="340" height="160" fill="url(#heroSky)" rx="24" />
+          <Rect width="340" height="160" fill="url(#heroSky)" rx="20" />
 
           {/* Glowing Sun */}
-          <Circle cx="265" cy="50" r="16" fill="#FDE047" />
-          <Circle cx="265" cy="50" r="24" fill="#FDE047" opacity="0.25" />
+          <Circle cx="265" cy="50" r="16" fill="#FFC857" />
+          <Circle cx="265" cy="50" r="24" fill="#FFC857" opacity="0.25" />
 
           {/* Distant Hills */}
           <Path
             d="M140 160 Q200 90 280 105 T350 95 V160 Z"
-            fill="#1E7A4A"
+            fill="#0E9F5F"
           />
 
           {/* Midground Hills */}
           <Path
             d="M170 160 Q230 110 300 120 T350 115 V160 Z"
-            fill="#27965B"
+            fill="#16C85A"
+            opacity="0.7"
           />
 
           {/* Foreground Hill with Field Curves */}
           <Path
             d="M190 160 Q250 125 340 135 V160 Z"
-            fill="#34A86A"
+            fill="#16C85A"
           />
           <Path
             d="M205 160 Q265 135 340 145"

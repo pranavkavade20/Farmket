@@ -1,17 +1,27 @@
 import React from 'react';
-import { 
-  TouchableOpacity, 
-  StyleSheet, 
-  ActivityIndicator, 
+import {
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
   TouchableOpacityProps,
-  View
+  View,
+  StyleProp,
+  ViewStyle,
 } from 'react-native';
-import { colors, spacing, radii, shadows } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 import { AppText } from './AppText';
 
 export interface AppButtonProps extends TouchableOpacityProps {
   title: string;
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'accent' | 'forest';
+  variant?:
+    | 'primary'
+    | 'secondary'
+    | 'tonal'
+    | 'outline'
+    | 'ghost'
+    | 'danger'
+    | 'accent'
+    | 'forest';
   size?: 'xs' | 'sm' | 'md' | 'lg';
   shape?: 'rounded' | 'pill';
   loading?: boolean;
@@ -24,39 +34,48 @@ export function AppButton({
   title,
   variant = 'primary',
   size = 'md',
-  shape = 'rounded',
+  shape = 'pill',
   loading = false,
   leftIcon,
   rightIcon,
   fullWidth = false,
   style,
   disabled,
+  accessibilityLabel,
   ...props
 }: AppButtonProps) {
-  
-  const isDisabled = disabled || loading;
+  const { colors, shadows, spacing, radius } = useTheme();
+  const isDisabled = Boolean(disabled || loading);
 
   const getBackgroundColor = () => {
     if (isDisabled) {
       if (variant === 'ghost' || variant === 'outline') return 'transparent';
-      return colors.background.elevated;
+      return colors.background.variant;
     }
     switch (variant) {
-      case 'forest': return colors.brand.forest;
-      case 'primary': return colors.brand.primary;
-      case 'secondary': return colors.background.elevated;
-      case 'accent': return colors.accent.amber;
-      case 'danger': return colors.status.danger;
+      case 'forest':
+        return colors.brand.deep;
+      case 'primary':
+        return colors.brand.primary;
+      case 'secondary':
+      case 'tonal':
+        return colors.semantic.secondaryContainer;
+      case 'accent':
+        return colors.brand.yellow;
+      case 'danger':
+        return colors.status.danger;
       case 'outline':
       case 'ghost':
-      default: return 'transparent';
+      default:
+        return 'transparent';
     }
   };
 
   const getBorderColor = () => {
-    if (isDisabled) return variant === 'outline' ? colors.border.subtle : 'transparent';
-    if (variant === 'outline') return colors.border.strong;
-    if (variant === 'secondary') return colors.border.subtle;
+    if (isDisabled) {
+      return variant === 'outline' ? colors.border.subtle : 'transparent';
+    }
+    if (variant === 'outline') return colors.border.outline;
     return 'transparent';
   };
 
@@ -64,60 +83,68 @@ export function AppButton({
     if (isDisabled) return colors.text.muted;
     switch (variant) {
       case 'forest':
+        return '#FFFFFF';
       case 'primary':
+        return colors.text.onPrimary;
       case 'accent':
+        return '#0F172A';
       case 'danger':
-        return colors.text.inverse;
-      case 'ghost':
-        return colors.brand.primary;
+        return '#FFFFFF';
       case 'secondary':
+      case 'tonal':
+        return colors.semantic.onSecondaryContainer;
+      case 'ghost':
       case 'outline':
+        return colors.brand.text;
       default:
         return colors.text.primary;
     }
   };
 
   const getHeight = () => {
-    if (size === 'xs') return 30;
-    if (size === 'sm') return 38;
-    if (size === 'lg') return 54;
-    return 46; // md
+    if (size === 'xs') return 34;
+    if (size === 'sm') return 40;
+    if (size === 'lg') return 52;
+    return 46;
   };
 
   const getPaddingHorizontal = () => {
-    if (size === 'xs') return spacing.sm;
-    if (size === 'sm') return spacing.md;
+    if (size === 'xs') return spacing.md;
+    if (size === 'sm') return spacing.lg;
     if (size === 'lg') return spacing.xxl;
-    return spacing.lg;
+    return spacing.xl;
   };
 
   const getBorderRadius = () => {
-    if (shape === 'pill') return radii.full;
-    if (size === 'xs') return radii.sm;
-    if (size === 'sm') return radii.md;
-    if (size === 'lg') return radii.xl;
-    return radii.lg;
+    if (shape === 'pill') return radius.button;
+    if (size === 'xs') return radius.sm;
+    if (size === 'sm') return radius.md;
+    return radius.lg;
   };
 
-  const isElevated = variant === 'primary' && !isDisabled;
+  const isElevated = (variant === 'primary' || variant === 'forest') && !isDisabled;
 
   return (
     <TouchableOpacity
       activeOpacity={0.82}
       disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || title}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      hitSlop={size === 'xs' || size === 'sm' ? { top: 6, bottom: 6, left: 4, right: 4 } : undefined}
       style={[
         styles.button,
         isElevated && shadows.xs,
         {
           backgroundColor: getBackgroundColor(),
           borderColor: getBorderColor(),
-          borderWidth: variant === 'outline' || variant === 'secondary' ? 1 : 0,
-          height: getHeight(),
+          borderWidth: variant === 'outline' ? 1 : 0,
+          minHeight: getHeight(),
           paddingHorizontal: getPaddingHorizontal(),
           borderRadius: getBorderRadius(),
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
         },
-        style
+        style,
       ]}
       {...props}
     >
@@ -126,9 +153,9 @@ export function AppButton({
       ) : (
         <View style={styles.contentRow}>
           {leftIcon && <View style={styles.leftIconWrapper}>{leftIcon}</View>}
-          <AppText 
-            weight={variant === 'ghost' ? 'semibold' : 'bold'} 
-            color={getTextColor()} 
+          <AppText
+            weight="bold"
+            color={getTextColor()}
             style={[
               styles.text,
               size === 'xs' && styles.textXs,
@@ -139,6 +166,92 @@ export function AppButton({
             {title}
           </AppText>
           {rightIcon && <View style={styles.rightIconWrapper}>{rightIcon}</View>}
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+}
+
+export function PrimaryButton(props: Omit<AppButtonProps, 'variant'>) {
+  return <AppButton variant="primary" {...props} />;
+}
+
+export function SecondaryButton(props: Omit<AppButtonProps, 'variant'>) {
+  return <AppButton variant="secondary" {...props} />;
+}
+
+export interface IconButtonProps extends TouchableOpacityProps {
+  icon: React.ReactNode;
+  variant?: 'surface' | 'container' | 'tinted' | 'ghost' | 'primary';
+  size?: number;
+  badgeCount?: number;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function IconButton({
+  icon,
+  variant = 'container',
+  size = 44,
+  badgeCount,
+  style,
+  accessibilityLabel,
+  ...props
+}: IconButtonProps) {
+  const { colors, shadows } = useTheme();
+
+  const getColors = () => {
+    switch (variant) {
+      case 'surface':
+        return { bg: colors.background.surface, border: colors.border.subtle };
+      case 'tinted':
+        return { bg: colors.semantic.primaryContainer, border: colors.brand.greenSoft };
+      case 'primary':
+        return { bg: colors.brand.primary, border: 'transparent' };
+      case 'ghost':
+        return { bg: 'transparent', border: 'transparent' };
+      case 'container':
+      default:
+        return { bg: colors.background.container, border: colors.border.subtle };
+    }
+  };
+
+  const palette = getColors();
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.75}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+      style={[
+        styles.iconButton,
+        variant === 'surface' && shadows.xs,
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: palette.bg,
+          borderColor: palette.border,
+          borderWidth: variant === 'ghost' || variant === 'primary' ? 0 : 1,
+        },
+        style,
+      ]}
+      {...props}
+    >
+      {icon}
+      {badgeCount !== undefined && badgeCount > 0 && (
+        <View
+          style={[
+            styles.iconBadge,
+            {
+              backgroundColor: colors.status.danger,
+              borderColor: colors.background.surface,
+            },
+          ]}
+        >
+          <AppText variant="label" weight="bold" color="#FFFFFF" style={styles.iconBadgeText}>
+            {badgeCount > 99 ? '99+' : badgeCount}
+          </AppText>
         </View>
       )}
     </TouchableOpacity>
@@ -157,22 +270,43 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   leftIconWrapper: {
-    marginRight: spacing.xs,
+    marginRight: 8,
   },
   rightIconWrapper: {
-    marginLeft: spacing.xs,
+    marginLeft: 8,
   },
   text: {
     textAlign: 'center',
     fontSize: 14,
   },
   textXs: {
-    fontSize: 11,
-  },
-  textSmall: {
     fontSize: 12,
   },
+  textSmall: {
+    fontSize: 13,
+  },
   textLarge: {
-    fontSize: 16,
-  }
+    fontSize: 15,
+  },
+  iconButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  iconBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+  },
+  iconBadgeText: {
+    fontSize: 9,
+    lineHeight: 11,
+  },
 });

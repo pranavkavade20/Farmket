@@ -1,26 +1,32 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 import { AppText } from './AppText';
 import { AppCard } from './AppCard';
-import { colors, spacing, radii, shadows } from '../../theme';
+import { AppBadge } from './AppBadge';
 import { formatCurrency } from '../../utils/format';
-import type { Product } from '../../api/products';
+import {
+  followProduct,
+  unfollowProduct,
+  getProductRatingSummary,
+  type Product,
+} from '../../api/products';
 import {
   TomatoesIllustration,
   SpinachIllustration,
   CarrotsIllustration,
 } from '../illustrations/ProduceIllustrations';
-import { Star, Heart, ShoppingCart, Leaf } from 'lucide-react-native';
-import { useAuth } from '../../context/AuthContext';
+import { Star, Heart, Plus, Leaf } from 'lucide-react-native';
 
-interface AppProductCardProps {
+export interface AppProductCardProps {
   product: Product;
   onPress?: (product: Product) => void;
   onQuickAdd?: (product: Product) => void;
-  onToggleFavorite?: (product: Product) => void;
+  onToggleFavorite?: (product: Product, nextState: boolean) => void;
   action?: React.ReactNode;
-  layout?: 'horizontal' | 'vertical';
+  layout?: 'horizontal' | 'vertical' | 'grid';
   style?: ViewStyle;
 }
 
@@ -34,20 +40,56 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
   style,
 }) => {
   const { user } = useAuth();
-  const isFarmerOrAdmin = user?.user_type === 'farmer' || user?.user_type === 'admin';
-  const [isFavorited, setIsFavorited] = useState(!!product.is_following);
-  const primaryImage = product.images?.find((img) => img.is_primary)?.image || product.images?.[0]?.image;
-  const isVertical = layout === 'vertical';
+  const { colors, radius, shadows } = useTheme();
+  const isFarmer = user?.user_type === 'farmer';
 
-  const farmerObj = typeof product.farmer === 'object' && product.farmer ? (product.farmer as { first_name?: string; last_name?: string; farm_name?: string }) : null;
-  const farmerName = product.farmer_name || farmerObj?.farm_name || (farmerObj ? `${farmerObj.first_name || ''} ${farmerObj.last_name || ''}`.trim() : 'Ramesh Farm');
+  const [isFavorited, setIsFavorited] = useState(Boolean(product.is_following));
+  const primaryImage =
+    product.images?.find((img) => img.is_primary)?.image ||
+    product.images?.[0]?.image;
+
+  const isVerticalOrGrid = layout === 'vertical' || layout === 'grid';
+  const isGrid = layout === 'grid';
+
+  const farmerObj =
+    typeof product.farmer === 'object' && product.farmer
+      ? (product.farmer as {
+          first_name?: string;
+          last_name?: string;
+          farm_name?: string;
+        })
+      : null;
+
+  const farmerName =
+    product.farmer_name ||
+    farmerObj?.farm_name ||
+    (farmerObj
+      ? `${farmerObj.first_name || ''} ${farmerObj.last_name || ''}`.trim()
+      : 'Farmket Grower');
 
   const normalizedName = (product.name || '').toLowerCase();
+  const ratingSummary = getProductRatingSummary(product);
+  const isPrebookable =
+    product.is_prebookable || product.market_state === 'READY_FOR_PREBOOKING';
+  const isAvailable = product.is_available && product.in_stock;
 
-  const handleFavoritePress = () => {
-    setIsFavorited(!isFavorited);
+  const handleFavoritePress = async () => {
+    const nextState = !isFavorited;
+    setIsFavorited(nextState);
     if (onToggleFavorite) {
-      onToggleFavorite(product);
+      onToggleFavorite(product, nextState);
+      return;
+    }
+    if (user?.user_type === 'buyer' && product.slug && product.active_crop_growth_id) {
+      try {
+        if (nextState) {
+          await followProduct(product.slug);
+        } else {
+          await unfollowProduct(product.slug);
+        }
+      } catch {
+        setIsFavorited(!nextState);
+      }
     }
   };
 
@@ -56,8 +98,8 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
       return (
         <Image
           source={{ uri: primaryImage }}
-          style={[isVertical ? styles.verticalImage : styles.horizontalImage, { width: '100%', height: '100%' }]}
-          contentFit="contain"
+          style={styles.fullMedia}
+          contentFit="cover"
           transition={200}
         />
       );
@@ -66,7 +108,11 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
     if (normalizedName.includes('tomato')) {
       return <TomatoesIllustration size={size} />;
     }
-    if (normalizedName.includes('spinach') || normalizedName.includes('palak') || normalizedName.includes('leaf')) {
+    if (
+      normalizedName.includes('spinach') ||
+      normalizedName.includes('palak') ||
+      normalizedName.includes('leaf')
+    ) {
       return <SpinachIllustration size={size} />;
     }
     if (normalizedName.includes('carrot')) {
@@ -74,47 +120,112 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
     }
     return (
       <View style={styles.placeholderGraphic}>
-        <Leaf size={size * 0.4} color={colors.brand.primary} />
+        <Leaf size={size * 0.42} color={colors.brand.primary} />
       </View>
     );
   };
 
-  // Card Content
-  const content = (
+  const cardInner = (
     <AppCard
       variant="default"
       padding={0}
-      borderRadius={radii.xxl}
+      borderRadius={radius.lg}
       style={[
-        styles.cardBase,
-        isVertical ? styles.verticalCard : styles.horizontalCard,
+        {
+          backgroundColor: colors.background.surface,
+          borderColor: colors.border.subtle,
+        },
+        shadows.xs,
+        layout === 'vertical'
+          ? styles.verticalCard
+          : isGrid
+          ? styles.gridCard
+          : styles.horizontalCard,
         style,
       ]}
     >
-      {/* Visual Image Container */}
-      <View style={isVertical ? styles.verticalImageContainer : styles.horizontalImageContainer}>
-        {renderProductGraphic(isVertical ? 90 : 70)}
+      <View
+        style={[
+          isVerticalOrGrid
+            ? styles.verticalImageContainer
+            : styles.horizontalImageContainer,
+          { backgroundColor: colors.background.container },
+        ]}
+      >
+        {renderProductGraphic(isVerticalOrGrid ? 88 : 68)}
+
+        {/* Priority Badge */}
+        {product.is_organic && (
+          <View style={styles.topLeftBadge}>
+            <AppBadge label="Organic" variant="organic" size="xs" />
+          </View>
+        )}
 
         {/* Favorite Heart Button */}
-        <TouchableOpacity
-          style={styles.favoriteButton}
-          onPress={handleFavoritePress}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          activeOpacity={0.75}
-        >
-          <Heart
-            size={16}
-            color={isFavorited ? '#EF4444' : colors.text.muted}
-            fill={isFavorited ? '#EF4444' : 'none'}
-            strokeWidth={1.8}
-          />
-        </TouchableOpacity>
+        {!isFarmer && (
+          <TouchableOpacity
+            style={[
+              styles.favoriteButton,
+              {
+                backgroundColor: colors.background.surface,
+                borderColor: colors.border.subtle,
+              },
+              shadows.xs,
+            ]}
+            onPress={handleFavoritePress}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            activeOpacity={0.75}
+            accessibilityLabel={
+              isFavorited ? `Unfollow ${product.name}` : `Follow ${product.name}`
+            }
+          >
+            <Heart
+              size={14}
+              color={isFavorited ? colors.status.danger : colors.text.muted}
+              fill={isFavorited ? colors.status.danger : 'none'}
+              strokeWidth={2}
+            />
+          </TouchableOpacity>
+        )}
       </View>
 
-      {/* Info Body */}
-      <View style={isVertical ? styles.verticalBody : styles.horizontalBody}>
+      <View style={isVerticalOrGrid ? styles.verticalBody : styles.horizontalBody}>
+        <View style={styles.topMetaRow}>
+          <AppText
+            variant="label"
+            color={colors.text.muted}
+            numberOfLines={1}
+            style={styles.categoryLabel}
+          >
+            {product.category_name || 'Fresh Harvest'}
+          </AppText>
+
+          {ratingSummary.rating !== null ? (
+            <View style={styles.ratingRow}>
+              <Star
+                size={11}
+                color={colors.brand.yellow}
+                fill={colors.brand.yellow}
+              />
+              <AppText
+                variant="label"
+                weight="bold"
+                color={colors.text.primary}
+                style={{ marginLeft: 3 }}
+                tabularNums
+              >
+                {ratingSummary.rating.toFixed(1)}
+              </AppText>
+            </View>
+          ) : isPrebookable ? (
+            <AppText variant="label" weight="bold" color={colors.status.infoText}>
+              Pre-book
+            </AppText>
+          ) : null}
+        </View>
+
         <AppText
-          variant="bodySmall"
+          variant="body"
           weight="bold"
           numberOfLines={1}
           color={colors.text.primary}
@@ -125,52 +236,55 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
 
         <AppText
           variant="caption"
-          color={colors.text.muted}
+          color={colors.text.secondary}
           numberOfLines={1}
           style={styles.farmer}
         >
           {farmerName}
         </AppText>
 
-        {/* Bottom Price & Action Row */}
         <View style={styles.bottomRow}>
           <View style={styles.priceCol}>
             <View style={styles.priceUnitRow}>
-              <AppText variant="body" weight="bold" color={colors.text.primary}>
+              <AppText
+                variant="h3"
+                weight="bold"
+                color={colors.text.primary}
+                tabularNums
+              >
                 {formatCurrency(product.price)}
               </AppText>
-              <AppText variant="caption" color={colors.text.muted} style={{ marginLeft: 1 }}>
-                /{product.unit || 'kg'}
-              </AppText>
-            </View>
-
-            {/* Rating badge */}
-            <View style={styles.ratingRow}>
-              <Star size={11} color="#EAB308" fill="#EAB308" />
-              <AppText variant="label" weight="bold" color={colors.text.primary} style={{ marginLeft: 3 }}>
-                {product.average_rating ? Number(product.average_rating).toFixed(1) : '4.8'}
-              </AppText>
-              <AppText variant="label" color={colors.text.muted} style={{ marginLeft: 2 }}>
-                ({product.reviews_count || product.reviews?.length || 124})
+              <AppText
+                variant="caption"
+                color={colors.text.muted}
+                style={{ marginLeft: 2 }}
+              >
+                / {product.unit || 'kg'}
               </AppText>
             </View>
           </View>
 
-          {/* Cart Action Button (Only for buyers/non-farmers with purchase permissions) */}
-          {!isFarmerOrAdmin && (
-            action ? (
+          {!isFarmer &&
+            (action ? (
               <View style={styles.actionSlot}>{action}</View>
-            ) : onQuickAdd ? (
+            ) : onQuickAdd && isAvailable ? (
               <TouchableOpacity
-                style={styles.cartButton}
+                style={[
+                  styles.addCircleButton,
+                  { backgroundColor: colors.brand.primary },
+                  shadows.xs,
+                ]}
                 onPress={() => onQuickAdd(product)}
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                activeOpacity={0.8}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                activeOpacity={0.82}
+                accessibilityLabel={`Add ${product.name} to cart`}
+                accessibilityRole="button"
               >
-                <ShoppingCart size={15} color="#FFFFFF" strokeWidth={2.4} />
+                <Plus size={18} color={colors.text.onPrimary} strokeWidth={2.5} />
               </TouchableOpacity>
-            ) : null
-          )}
+            ) : !isAvailable && !isPrebookable ? (
+              <AppBadge label="Sold Out" variant="danger" size="xs" />
+            ) : null)}
         </View>
       </View>
     </AppCard>
@@ -178,73 +292,78 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
 
   if (onPress) {
     return (
-      <TouchableOpacity onPress={() => onPress(product)} activeOpacity={0.85}>
-        {content}
+      <TouchableOpacity
+        onPress={() => onPress(product)}
+        activeOpacity={0.86}
+        accessibilityRole="button"
+        accessibilityLabel={`${product.name}, ${formatCurrency(product.price)} per ${product.unit || 'kg'}`}
+        style={isGrid ? styles.gridTouchable : undefined}
+      >
+        {cardInner}
       </TouchableOpacity>
     );
   }
 
-  return content;
+  return cardInner;
 };
 
+export const ProductCard = AppProductCard;
+
 const styles = StyleSheet.create({
-  cardBase: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECE7',
-    ...shadows.xs,
-  },
-  // Vertical (Reference Featured Products horizontal scroll)
   verticalCard: {
-    width: 164,
-    borderRadius: radii.xxl,
+    width: 172,
+    overflow: 'hidden',
+  },
+  gridTouchable: {
+    flex: 1,
+  },
+  gridCard: {
+    width: '100%',
     overflow: 'hidden',
   },
   verticalImageContainer: {
     width: '100%',
-    height: 116,
-    backgroundColor: '#F8F9F5',
+    height: 120,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    padding: spacing.xs,
-  },
-  verticalImage: {
-    width: '100%',
-    height: '100%',
+    overflow: 'hidden',
   },
   verticalBody: {
-    padding: spacing.md,
+    padding: 12,
   },
-  // Horizontal (List view for search/category)
   horizontalCard: {
     flexDirection: 'row',
-    borderRadius: radii.xl,
     overflow: 'hidden',
-    marginBottom: spacing.sm,
+    marginBottom: 10,
   },
   horizontalImageContainer: {
-    width: 100,
-    height: 100,
-    backgroundColor: '#F8F9F5',
+    width: 108,
+    height: 112,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-  },
-  horizontalImage: {
-    width: '100%',
-    height: '100%',
+    overflow: 'hidden',
   },
   horizontalBody: {
     flex: 1,
-    padding: spacing.md,
-    justifyContent: 'center',
+    padding: 12,
+    justifyContent: 'space-between',
+  },
+  fullMedia: {
+    width: '100%',
+    height: '100%',
   },
   placeholderGraphic: {
     width: '100%',
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  topLeftBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
   },
   favoriteButton: {
     position: 'absolute',
@@ -253,25 +372,39 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadows.xs,
+  },
+  topMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 2,
+    gap: 6,
+  },
+  categoryLabel: {
+    flex: 1,
+    fontSize: 10,
+    textTransform: 'uppercase',
+  },
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   name: {
     fontSize: 14,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   farmer: {
     fontSize: 12,
     marginTop: 2,
-    marginBottom: spacing.xs,
+    marginBottom: 8,
   },
   bottomRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 2,
   },
   priceCol: {
     flex: 1,
@@ -280,21 +413,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'baseline',
   },
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 3,
-  },
-  cartButton: {
-    width: 32,
-    height: 32,
-    borderRadius: radii.md,
-    backgroundColor: colors.brand.forest,
+  addCircleButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: spacing.xs,
+    marginLeft: 8,
   },
   actionSlot: {
-    marginLeft: spacing.xs,
+    marginLeft: 8,
   },
 });

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { AppText } from './AppText';
-import { colors, spacing, radii } from '../../theme';
+import { useTheme } from '../../context/ThemeContext';
 import { Leaf, Sprout, ShieldCheck } from 'lucide-react-native';
 
 interface FarmketTrustBadgesProps {
@@ -13,30 +13,54 @@ export const FarmketTrustBadges: React.FC<FarmketTrustBadgesProps> = ({
   style,
   isOrganic = true,
 }) => {
+  const { colors, radius } = useTheme();
+
   const badges = [
     {
       id: 'organic',
       label: isOrganic ? '100% Organic' : 'Pesticide Safe',
-      icon: <Leaf size={16} color={colors.brand.primary} strokeWidth={2.2} />,
+      icon: <Leaf size={16} color={colors.brand.text} strokeWidth={2.2} />,
     },
     {
       id: 'fresh',
       label: 'Farm Fresh',
-      icon: <Sprout size={16} color={colors.brand.primary} strokeWidth={2.2} />,
+      icon: <Sprout size={16} color={colors.brand.text} strokeWidth={2.2} />,
     },
     {
       id: 'traceable',
       label: 'Traceable',
-      icon: <ShieldCheck size={16} color={colors.brand.primary} strokeWidth={2.2} />,
+      icon: <ShieldCheck size={16} color={colors.brand.text} strokeWidth={2.2} />,
     },
   ];
 
   return (
     <View style={[styles.container, style]}>
       {badges.map((badge) => (
-        <View key={badge.id} style={styles.badgeItem}>
-          <View style={styles.iconCircle}>{badge.icon}</View>
-          <AppText variant="caption" weight="medium" color={colors.text.primary} style={styles.label}>
+        <View
+          key={badge.id}
+          style={[
+            styles.badgeItem,
+            {
+              backgroundColor: colors.background.container,
+              borderColor: colors.border.subtle,
+              borderRadius: radius.lg,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.iconCircle,
+              { backgroundColor: colors.semantic.primaryContainer },
+            ]}
+          >
+            {badge.icon}
+          </View>
+          <AppText
+            variant="caption"
+            weight="semibold"
+            color={colors.text.primary}
+            style={styles.label}
+          >
             {badge.label}
           </AppText>
         </View>
@@ -50,24 +74,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: 8,
   },
   badgeItem: {
     flex: 1,
-    backgroundColor: '#F8F9F5',
-    borderRadius: radii.xl,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#EAECE7',
   },
   iconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#DCFCE7',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
