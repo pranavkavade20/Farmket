@@ -8,8 +8,8 @@ import {
   Dimensions,
   Alert,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Redirect, useRouter } from 'expo-router';
+import { useSafeTopInset } from '../../hooks/useSafeTopInset';
+import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   AppText,
@@ -23,7 +23,9 @@ import {
   Avatar,
   SectionHeader,
   ErrorState,
+  LoadingState,
 } from '../../components/ui';
+import FarmerDashboardScreen from './farmer-dashboard';
 import { TopBarActions } from '../../components/navigation/TopBarActions';
 import { useTheme } from '../../context/ThemeContext';
 import {
@@ -52,8 +54,22 @@ import {
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-export default function BuyerHomeScreen() {
-  const insets = useSafeAreaInsets();
+export default function RoleHomeScreen() {
+  const { user, authStatus } = useAuth();
+
+  if (authStatus === 'initializing') {
+    return <LoadingState message="Loading Farmket..." />;
+  }
+
+  if (user?.user_type === 'farmer') {
+    return <FarmerDashboardScreen />;
+  }
+
+  return <BuyerHomeContent />;
+}
+
+function BuyerHomeContent() {
+  const safeTopInset = useSafeTopInset();
   const router = useRouter();
   const { user } = useAuth();
   const { addToCart } = useCart();
@@ -62,8 +78,6 @@ export default function BuyerHomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
 
-  const isFarmer = user?.user_type === 'farmer';
-
   const {
     data: categories = [],
     isLoading: loadingCategories,
@@ -71,7 +85,6 @@ export default function BuyerHomeScreen() {
   } = useQuery({
     queryKey: ['categories'],
     queryFn: fetchCategories,
-    enabled: !isFarmer,
   });
 
   const {
@@ -87,7 +100,6 @@ export default function BuyerHomeScreen() {
       const fallbackList = await fetchProducts({ limit: 8 });
       return fallbackList.results || [];
     },
-    enabled: !isFarmer,
   });
 
   const {
@@ -96,7 +108,6 @@ export default function BuyerHomeScreen() {
   } = useQuery({
     queryKey: ['upcoming-harvests'],
     queryFn: fetchUpcomingHarvests,
-    enabled: !isFarmer,
   });
 
   const onRefresh = useCallback(async () => {
@@ -108,10 +119,6 @@ export default function BuyerHomeScreen() {
     ]);
     setRefreshing(false);
   }, [refetchCategories, refetchFeatured, refetchHarvests]);
-
-  if (isFarmer) {
-    return <Redirect href="/(tabs)/farmer-dashboard" />;
-  }
 
   const displayName = user?.first_name || user?.username || '';
   const getGreeting = () => {
@@ -161,7 +168,7 @@ export default function BuyerHomeScreen() {
     <View
       style={[
         styles.container,
-        { backgroundColor: colors.background.main, paddingTop: insets.top },
+        { backgroundColor: colors.background.main, paddingTop: safeTopInset },
       ]}
     >
       {/* Top Bar */}

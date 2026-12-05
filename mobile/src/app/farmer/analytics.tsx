@@ -134,61 +134,65 @@ export default function FarmerAnalyticsScreen() {
             />
           }
         >
-          {/* 6 KPI Cards */}
+          {/* 6 KPI Cards (Symmetric 2-col Rows) */}
           <View style={styles.kpiGrid}>
-            <AppCard variant="elevated" padding="md" style={styles.kpiCard}>
-              <View style={styles.kpiHead}>
-                <IndianRupee size={15} color={colors.brand.text} />
-                <AppText variant="caption" color={colors.text.secondary}>
-                  Total Revenue
+            <View style={styles.kpiRow}>
+              <AppCard variant="elevated" padding="md" style={styles.kpiCard}>
+                <View style={styles.kpiHead}>
+                  <IndianRupee size={15} color={colors.brand.text} />
+                  <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
+                    Total Revenue
+                  </AppText>
+                </View>
+                <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums numberOfLines={1}>
+                  {formatCurrency(analytics.kpis.total_revenue)}
                 </AppText>
-              </View>
-              <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums>
-                {formatCurrency(analytics.kpis.total_revenue)}
-              </AppText>
-            </AppCard>
+              </AppCard>
 
-            <AppCard variant="elevated" padding="md" style={styles.kpiCard}>
-              <View style={styles.kpiHead}>
-                <ShoppingBag size={15} color={colors.status.infoText} />
-                <AppText variant="caption" color={colors.text.secondary}>
-                  Total Orders
+              <AppCard variant="elevated" padding="md" style={styles.kpiCard}>
+                <View style={styles.kpiHead}>
+                  <ShoppingBag size={15} color={colors.status.infoText} />
+                  <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
+                    Total Orders
+                  </AppText>
+                </View>
+                <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
+                  {analytics.kpis.total_orders}
                 </AppText>
-              </View>
-              <AppText variant="h2" weight="bold" tabularNums>
-                {analytics.kpis.total_orders}
-              </AppText>
-              <AppText variant="caption" color={colors.status.warningText}>
-                {analytics.kpis.pending_orders} pending
-              </AppText>
-            </AppCard>
+                <AppText variant="caption" color={colors.status.warningText} numberOfLines={1}>
+                  {analytics.kpis.pending_orders} pending
+                </AppText>
+              </AppCard>
+            </View>
 
-            <AppCard variant="elevated" padding="md" style={styles.kpiCard}>
-              <View style={styles.kpiHead}>
-                <Package size={15} color={colors.brand.text} />
-                <AppText variant="caption" color={colors.text.secondary}>
-                  Active Listings
+            <View style={styles.kpiRow}>
+              <AppCard variant="elevated" padding="md" style={styles.kpiCard}>
+                <View style={styles.kpiHead}>
+                  <Package size={15} color={colors.brand.text} />
+                  <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
+                    Active Listings
+                  </AppText>
+                </View>
+                <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
+                  {analytics.kpis.active_products}
+                  <AppText variant="bodySmall" color={colors.text.muted}>
+                    /{analytics.kpis.total_products}
+                  </AppText>
                 </AppText>
-              </View>
-              <AppText variant="h2" weight="bold" tabularNums>
-                {analytics.kpis.active_products}
-                <AppText variant="bodySmall" color={colors.text.muted}>
-                  /{analytics.kpis.total_products}
-                </AppText>
-              </AppText>
-            </AppCard>
+              </AppCard>
 
-            <AppCard variant="elevated" padding="md" style={styles.kpiCard}>
-              <View style={styles.kpiHead}>
-                <Eye size={15} color={colors.text.secondary} />
-                <AppText variant="caption" color={colors.text.secondary}>
-                  Store Views
+              <AppCard variant="elevated" padding="md" style={styles.kpiCard}>
+                <View style={styles.kpiHead}>
+                  <Eye size={15} color={colors.text.secondary} />
+                  <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
+                    Store Views
+                  </AppText>
+                </View>
+                <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
+                  {analytics.kpis.total_views}
                 </AppText>
-              </View>
-              <AppText variant="h2" weight="bold" tabularNums>
-                {analytics.kpis.total_views}
-              </AppText>
-            </AppCard>
+              </AppCard>
+            </View>
 
             <AppCard variant="elevated" padding="md" style={styles.kpiWide}>
               <View style={styles.ratingWide}>
@@ -469,14 +473,15 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   kpiGrid: {
+    gap: 12,
+  },
+  kpiRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+    gap: 12,
   },
   kpiCard: {
-    width: '48%',
-    flexGrow: 1,
-    gap: 4,
+    flex: 1,
+    gap: 6,
   },
   kpiWide: {
     width: '100%',

@@ -15,7 +15,7 @@ import { getDashboardStatsApi } from '../../api/auth';
 import { AppText } from '../ui/AppText';
 import {
   Home,
-  Compass,
+  Store,
   Package,
   ClipboardList,
   MessageSquare,
@@ -29,7 +29,7 @@ type BottomTabBarProps = Parameters<
 
 const BUYER_TABS = new Set(['index', 'search', 'orders', 'chat', 'profile']);
 const FARMER_TABS = new Set([
-  'farmer-dashboard',
+  'index',
   'farmer-products',
   'orders',
   'chat',
@@ -89,7 +89,7 @@ export function BottomTabBar({
           />
         );
       case 'search':
-        return <Compass size={size} color={iconColor} strokeWidth={strokeWidth} />;
+        return <Store size={size} color={iconColor} strokeWidth={strokeWidth} />;
       case 'farmer-products':
         return <Package size={size} color={iconColor} strokeWidth={strokeWidth} />;
       case 'orders':
@@ -121,7 +121,7 @@ export function BottomTabBar({
       case 'farmer-dashboard':
         return 'Dashboard';
       case 'search':
-        return 'Explore';
+        return 'Marketplace';
       case 'farmer-products':
         return 'Products';
       case 'orders':
@@ -199,6 +199,7 @@ export function BottomTabBar({
             <View
               style={[
                 styles.pill,
+                { borderRadius: 12 },
                 isFocused && {
                   backgroundColor: colors.semantic.secondaryContainer,
                 },
@@ -231,6 +232,8 @@ export function BottomTabBar({
               weight={isFocused ? 'bold' : 'medium'}
               color={iconColor}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
               style={styles.label}
             >
               {label}
@@ -256,13 +259,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pill: {
-    minWidth: 52,
-    height: 30,
-    borderRadius: 999,
+    minWidth: 56,
+    height: 32,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
   },
   badge: {
     position: 'absolute',

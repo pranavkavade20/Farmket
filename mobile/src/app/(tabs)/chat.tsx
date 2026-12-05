@@ -2,14 +2,24 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   RefreshControl,
+  ScrollView,
   StyleSheet,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageSquarePlus, MessagesSquare, User as UserIcon } from 'lucide-react-native';
+import {
+  Check,
+  CheckCheck,
+  MessageSquarePlus,
+  MessagesSquare,
+  Search,
+  User as UserIcon,
+  X,
+} from 'lucide-react-native';
 import {
   ChatUser,
   Conversation,
@@ -19,34 +29,51 @@ import {
 } from '../../api/chat';
 import { TopBarActions } from '../../components/navigation/TopBarActions';
 import {
-  AppBadge,
-  AppCard,
   AppHeader,
   AppText,
   Avatar,
   BottomSheet,
   EmptyState,
   ErrorState,
-  IconButton,
   LoadingState,
   SearchBar,
-  SegmentedControl,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useChatWebSocket } from '../../hooks/useChatWebSocket';
 import { useDebounce } from '../../hooks/useDebounce';
-import { formatTime } from '../../utils/format';
+import { useSafeTopInset } from '../../hooks/useSafeTopInset';
+import { formatDate, formatTime } from '../../utils/format';
+
+type InboxFilter = 'all' | 'unread' | 'farmers' | 'buyers';
+
+function formatInboxTimestamp(iso?: string): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const msgDayStart = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  ).getTime();
+  const diffDays = Math.round((todayStart - msgDayStart) / 86400000);
+  if (diffDays === 0) return formatTime(iso);
+  if (diffDays === 1) return 'Yesterday';
+  return formatDate(iso);
+}
 
 export default function ChatInboxScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const safeTopInset = useSafeTopInset();
   const queryClient = useQueryClient();
-  const { colors, radius } = useTheme();
+  const { colors, isDark, radius, shadows } = useTheme();
   const { user } = useAuth();
 
   const [search, setSearch] = useState('');
-  const [tab, setTab] = useState<'all' | 'unread'>('all');
+  const [filter, setFilter] = useState<InboxFilter>('all');
   const [onlineOverrides, setOnlineOverrides] = useState<Record<number, boolean>>({});
   const [newChatVisible, setNewChatVisible] = useState(false);
   const [userSearch, setUserSearch] = useState('');
@@ -116,9 +143,12 @@ export default function ChatInboxScreen() {
   const filteredConversations = useMemo(() => {
     const q = search.trim().toLowerCase();
     return conversations.filter((conv) => {
-      if (tab === 'unread' && (conv.unread_count || 0) <= 0) return false;
-      if (!q) return true;
       const peer = getPeer(conv);
+      const peerType = (peer?.user_type || '').toLowerCase();
+      if (filter === 'unread' && (conv.unread_count || 0) <= 0) return false;
+      if (filter === 'farmers' && peerType !== 'farmer') return false;
+      if (filter === 'buyers' && peerType !== 'buyer') return false;
+      if (!q) return true;
       const name = (
         conv.is_group
           ? conv.group_name
@@ -127,7 +157,7 @@ export default function ChatInboxScreen() {
       const preview = (conv.last_message?.content || '').toLowerCase();
       return name.includes(q) || preview.includes(q);
     });
-  }, [conversations, tab, search, getPeer]);
+  }, [conversations, filter, search, getPeer]);
 
   const handleStartConversation = async (peer: ChatUser) => {
     setStartingUserId(peer.id);
@@ -146,7 +176,7 @@ export default function ChatInboxScreen() {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
         <AppHeader
-          title="Messages"
+          title="Chats"
           includeSafeTop
           rightActions={<TopBarActions showCart={false} />}
         />
@@ -161,31 +191,47 @@ export default function ChatInboxScreen() {
     );
   }
 
+  const filterChips: { key: InboxFilter; label: string }[] = [
+    { key: 'all', label: 'All' },
+    {
+      key: 'unread',
+      label: unreadTotal > 0 ? `Unread ${unreadTotal}` : 'Unread',
+    },
+    ...(user.user_type === 'farmer'
+      ? ([{ key: 'buyers', label: 'Buyers' }] as const)
+      : ([{ key: 'farmers', label: 'Farmers' }] as const)),
+  ];
+
+  const headerBg = isDark ? colors.background.main : colors.background.surface;
+
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-      <AppHeader
-        title="Messages"
-        subtitle={
-          user.user_type === 'farmer'
-            ? 'Direct buyer inquiries & harvest chats'
-            : 'Direct chat with farm growers'
-        }
-        includeSafeTop
-        rightActions={
-          <View style={styles.headerActionsRow}>
-            <IconButton
-              icon={<MessageSquarePlus size={19} color={colors.brand.text} />}
-              variant="tinted"
-              accessibilityLabel="Start new conversation"
-              onPress={() => setNewChatVisible(true)}
-            />
-            <TopBarActions showCart={false} showNotifications />
-          </View>
-        }
-      />
+    <View style={[styles.screen, { backgroundColor: headerBg }]}>
+      {/* Latest WhatsApp-Style Top Header */}
+      <View
+        style={[
+          styles.topBar,
+          {
+            paddingTop: safeTopInset + 8,
+            backgroundColor: headerBg,
+          },
+        ]}
+      >
+        <AppText
+          variant="h1"
+          weight="bold"
+          color={isDark ? colors.text.primary : colors.brand.text}
+          style={styles.brandHeaderTitle}
+        >
+          Chats
+        </AppText>
+
+        <View style={styles.topActions}>
+          <TopBarActions showCart={false} showNotifications />
+        </View>
+      </View>
 
       {isLoading && conversations.length === 0 ? (
-        <LoadingState message="Loading your conversations..." />
+        <LoadingState message="Loading conversations..." />
       ) : (
         <FlatList<Conversation>
           data={filteredConversations}
@@ -193,7 +239,7 @@ export default function ChatInboxScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.listContent,
-            { paddingBottom: Math.max(insets.bottom, 16) + 90 },
+            { paddingBottom: Math.max(insets.bottom, 16) + 148 },
           ]}
           refreshControl={
             <RefreshControl
@@ -203,20 +249,75 @@ export default function ChatInboxScreen() {
             />
           }
           ListHeaderComponent={
-            <View style={styles.headerControls}>
-              <SearchBar
-                value={search}
-                onChangeText={setSearch}
-                placeholder="Search farmers, buyers, or messages..."
-              />
-              <SegmentedControl
-                tabs={[
-                  { key: 'all', label: 'All Chats', count: conversations.length },
-                  { key: 'unread', label: 'Unread', count: unreadTotal },
+            <View style={[styles.controlsBlock, { backgroundColor: headerBg }]}>
+              {/* Rounded Pill Search Input */}
+              <View
+                style={[
+                  styles.searchPill,
+                  {
+                    backgroundColor: colors.background.container,
+                    borderRadius: radius.full,
+                  },
                 ]}
-                activeTab={tab}
-                onTabChange={(k) => setTab(k as 'all' | 'unread')}
-              />
+              >
+                <Search size={18} color={colors.text.muted} strokeWidth={2} />
+                <TextInput
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder="Search chats..."
+                  placeholderTextColor={colors.text.muted}
+                  returnKeyType="search"
+                  style={[styles.searchInput, { color: colors.text.primary }]}
+                />
+                {search.length > 0 ? (
+                  <TouchableOpacity
+                    onPress={() => setSearch('')}
+                    accessibilityLabel="Clear chat search"
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <X size={16} color={colors.text.muted} />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+
+              {/* Pill Filter Chips (All / Unread / Role) */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chipsScroll}
+              >
+                {filterChips.map((chip) => {
+                  const active = filter === chip.key;
+                  return (
+                    <TouchableOpacity
+                      key={chip.key}
+                      onPress={() => setFilter(chip.key)}
+                      activeOpacity={0.8}
+                      style={[
+                        styles.filterChip,
+                        {
+                          borderRadius: radius.full,
+                          backgroundColor: active
+                            ? colors.semantic.primaryContainer
+                            : colors.background.container,
+                        },
+                      ]}
+                    >
+                      <AppText
+                        variant="label"
+                        weight="semibold"
+                        color={
+                          active
+                            ? colors.semantic.onPrimaryContainer
+                            : colors.text.secondary
+                        }
+                      >
+                        {chip.label}
+                      </AppText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
             </View>
           }
           renderItem={({ item }) => {
@@ -233,55 +334,96 @@ export default function ChatInboxScreen() {
                 : false;
             const hasUnread = (item.unread_count || 0) > 0;
             const lastMsg = item.last_message;
+            const sentByMe = Boolean(lastMsg && lastMsg.sender === user.id);
             const previewText = lastMsg
               ? lastMsg.is_deleted
-                ? 'Message was deleted'
+                ? 'This message was deleted'
                 : lastMsg.content || `[${lastMsg.message_type}]`
               : 'Tap to start chatting';
-            const timeLabel = formatTime(lastMsg?.created_at || item.updated_at);
+            const timeLabel = formatInboxTimestamp(
+              lastMsg?.created_at || item.updated_at
+            );
 
             return (
-              <AppCard
-                variant={hasUnread ? 'tinted' : 'elevated'}
-                padding="md"
+              <TouchableOpacity
+                activeOpacity={0.75}
                 onPress={() => router.push(`/chat/${item.id}`)}
+                style={[styles.chatRow, { backgroundColor: headerBg }]}
               >
-                <View style={styles.convRow}>
-                  <Avatar
-                    src={avatarSrc}
-                    name={title}
-                    size={52}
-                    isOnline={isOnline}
-                  />
+                <Avatar
+                  src={avatarSrc}
+                  name={title}
+                  size={54}
+                  isOnline={isOnline}
+                />
 
-                  <View style={styles.convBody}>
-                    <View style={styles.convTopLine}>
-                      <View style={styles.nameGroup}>
-                        <AppText
-                          variant="body"
-                          weight={hasUnread ? 'bold' : 'semibold'}
-                          numberOfLines={1}
-                        >
-                          {title}
-                        </AppText>
-                        {peer?.user_type ? (
-                          <AppBadge
-                            label={peer.user_type === 'farmer' ? 'Farmer' : 'Buyer'}
-                            variant={peer.user_type === 'farmer' ? 'brand' : 'info'}
-                            size="xs"
-                          />
-                        ) : null}
-                      </View>
+                <View style={styles.rowCenter}>
+                  <View style={styles.rowTopLine}>
+                    <View style={styles.nameCluster}>
                       <AppText
-                        variant="caption"
-                        color={hasUnread ? colors.brand.text : colors.text.muted}
-                        weight={hasUnread ? 'bold' : 'normal'}
+                        variant="bodyLarge"
+                        weight="bold"
+                        numberOfLines={1}
+                        style={styles.peerName}
                       >
-                        {timeLabel}
+                        {title}
                       </AppText>
+                      {peer?.user_type ? (
+                        <View
+                          style={[
+                            styles.rolePill,
+                            {
+                              backgroundColor:
+                                peer.user_type === 'farmer'
+                                  ? colors.brand.soft
+                                  : colors.status.infoMuted,
+                              borderRadius: radius.sm,
+                            },
+                          ]}
+                        >
+                          <AppText
+                            variant="label"
+                            weight="semibold"
+                            color={
+                              peer.user_type === 'farmer'
+                                ? colors.brand.text
+                                : colors.status.infoText
+                            }
+                            style={styles.roleText}
+                          >
+                            {peer.user_type === 'farmer' ? 'Farmer' : 'Buyer'}
+                          </AppText>
+                        </View>
+                      ) : null}
                     </View>
 
-                    <View style={styles.convBottomLine}>
+                    <AppText
+                      variant="caption"
+                      color={hasUnread ? colors.brand.primary : colors.text.muted}
+                      weight={hasUnread ? 'bold' : 'normal'}
+                      tabularNums
+                    >
+                      {timeLabel}
+                    </AppText>
+                  </View>
+
+                  <View style={styles.rowBottomLine}>
+                    <View style={styles.previewCluster}>
+                      {sentByMe && lastMsg && !lastMsg.is_deleted ? (
+                        lastMsg.is_read ? (
+                          <CheckCheck
+                            size={15}
+                            color={colors.brand.sky}
+                            strokeWidth={2.3}
+                          />
+                        ) : (
+                          <Check
+                            size={15}
+                            color={colors.text.muted}
+                            strokeWidth={2.2}
+                          />
+                        )
+                      ) : null}
                       <AppText
                         variant="bodySmall"
                         color={hasUnread ? colors.text.primary : colors.text.secondary}
@@ -291,38 +433,35 @@ export default function ChatInboxScreen() {
                       >
                         {previewText}
                       </AppText>
-
-                      {hasUnread ? (
-                        <View
-                          style={[
-                            styles.unreadPill,
-                            {
-                              backgroundColor: colors.brand.primary,
-                              borderRadius: radius.full,
-                            },
-                          ]}
-                        >
-                          <AppText
-                            variant="caption"
-                            weight="bold"
-                            color={colors.text.onPrimary}
-                            tabularNums
-                          >
-                            {item.unread_count > 99 ? '99+' : item.unread_count}
-                          </AppText>
-                        </View>
-                      ) : null}
                     </View>
+
+                    {hasUnread ? (
+                      <View
+                        style={[
+                          styles.unreadBadge,
+                          { backgroundColor: colors.brand.primary },
+                        ]}
+                      >
+                        <AppText
+                          variant="label"
+                          weight="bold"
+                          color={colors.text.onPrimary}
+                          style={styles.unreadCountText}
+                          tabularNums
+                        >
+                          {item.unread_count > 99 ? '99+' : item.unread_count}
+                        </AppText>
+                      </View>
+                    ) : null}
                   </View>
                 </View>
-              </AppCard>
+              </TouchableOpacity>
             );
           }}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
           ListEmptyComponent={
             isError ? (
               <ErrorState
-                title="Unable to load messages"
+                title="Unable to load chats"
                 description="Please check your connection and try again."
                 onRetry={() => refetch()}
                 retrying={isRefetching}
@@ -330,19 +469,23 @@ export default function ChatInboxScreen() {
             ) : (
               <EmptyState
                 icon={<MessagesSquare size={36} color={colors.brand.text} />}
-                title={search || tab === 'unread' ? 'No matching chats' : 'No conversations yet'}
+                title={
+                  search || filter !== 'all'
+                    ? 'No matching chats'
+                    : 'No conversations yet'
+                }
                 description={
-                  search || tab === 'unread'
+                  search || filter !== 'all'
                     ? 'Try clearing your filter or search query.'
-                    : 'Tap New Chat above to reach out directly to a farmer or buyer.'
+                    : 'Tap the new chat button at bottom-right to message a farmer or buyer directly.'
                 }
                 actionTitle={
-                  search || tab === 'unread' ? 'Show All Chats' : 'Start New Chat'
+                  search || filter !== 'all' ? 'Show All Chats' : 'Start New Chat'
                 }
                 onAction={() => {
-                  if (search || tab === 'unread') {
+                  if (search || filter !== 'all') {
                     setSearch('');
-                    setTab('all');
+                    setFilter('all');
                   } else {
                     setNewChatVisible(true);
                   }
@@ -353,17 +496,36 @@ export default function ChatInboxScreen() {
         />
       )}
 
+      {/* WhatsApp-Style Floating New Chat Button (Rounded Square) */}
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => setNewChatVisible(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Start new chat"
+        style={[
+          styles.fab,
+          shadows.floating,
+          {
+            backgroundColor: colors.brand.primary,
+            borderRadius: radius.lg,
+            bottom: Math.max(insets.bottom, 16) + 76,
+          },
+        ]}
+      >
+        <MessageSquarePlus size={24} color={colors.text.onPrimary} strokeWidth={2.2} />
+      </TouchableOpacity>
+
       <BottomSheet
         visible={newChatVisible}
         onClose={() => {
           setNewChatVisible(false);
           setUserSearch('');
         }}
-        title="Start New Conversation"
+        title="New Chat"
         subtitle={
           user.user_type === 'farmer'
             ? 'Find a buyer or grower on Farmket'
-            : 'Search verified farmers to ask about crops'
+            : 'Search verified farmers on Farmket'
         }
       >
         <View style={styles.sheetBody}>
@@ -380,13 +542,13 @@ export default function ChatInboxScreen() {
               icon={<UserIcon size={28} color={colors.brand.text} />}
               title={
                 debouncedUserSearch.trim()
-                  ? 'No users found'
-                  : 'Discover people to message'
+                  ? 'No contacts found'
+                  : 'Find people to chat with'
               }
               description={
                 debouncedUserSearch.trim()
                   ? 'Try searching a different name or username.'
-                  : 'Recent suggested contacts or search results will appear here.'
+                  : 'Contacts from Farmket appear here as you type.'
               }
             />
           ) : (
@@ -408,7 +570,7 @@ export default function ChatInboxScreen() {
                   <Avatar
                     src={candidate.profile_picture}
                     name={candidate.full_name || candidate.username}
-                    size={42}
+                    size={44}
                     isOnline={Boolean(candidate.is_online)}
                   />
                   <View style={styles.flexOne}>
@@ -421,7 +583,7 @@ export default function ChatInboxScreen() {
                     </AppText>
                   </View>
                   <AppText variant="label" weight="bold" color={colors.brand.text}>
-                    {startingUserId === candidate.id ? 'Opening...' : 'Chat →'}
+                    {startingUserId === candidate.id ? 'Opening...' : 'Message'}
                   </AppText>
                 </TouchableOpacity>
               ))}
@@ -437,58 +599,121 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  headerActionsRow: {
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingBottom: 8,
+  },
+  brandHeaderTitle: {
+    fontSize: 25,
+    lineHeight: 30,
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   listContent: {
+    flexGrow: 1,
+  },
+  controlsBlock: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingBottom: 10,
+    gap: 10,
   },
-  headerControls: {
-    gap: 12,
-    marginBottom: 14,
-  },
-  convRow: {
+  searchPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    height: 44,
+    paddingHorizontal: 16,
+    gap: 10,
   },
-  convBody: {
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    paddingVertical: 0,
+  },
+  chipsScroll: {
+    gap: 8,
+    paddingTop: 2,
+  },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    minHeight: 32,
+    justifyContent: 'center',
+  },
+  chatRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    gap: 13,
+    minHeight: 76,
+  },
+  rowCenter: {
     flex: 1,
     gap: 4,
   },
-  convTopLine: {
+  rowTopLine: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
-  nameGroup: {
+  nameCluster: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     flex: 1,
   },
-  convBottomLine: {
+  peerName: {
+    flexShrink: 1,
+  },
+  rolePill: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  roleText: {
+    fontSize: 10,
+    letterSpacing: 0,
+  },
+  rowBottomLine: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
+  previewCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flex: 1,
+  },
   flexOne: {
     flex: 1,
   },
-  unreadPill: {
+  unreadBadge: {
     minWidth: 22,
     height: 22,
+    borderRadius: 11,
     paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  separator: {
-    height: 10,
+  unreadCountText: {
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 0,
+  },
+  fab: {
+    position: 'absolute',
+    right: 18,
+    width: 56,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sheetBody: {
     gap: 12,

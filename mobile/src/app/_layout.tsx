@@ -1,10 +1,10 @@
-import React, { useEffect } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, ActivityIndicator, Platform, StatusBar } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { Stack } from 'expo-router';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
@@ -26,14 +26,39 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 const queryClient = new QueryClient();
 
 function RootNavigator() {
-  const { authStatus } = useAuth();
+  const { authStatus, user } = useAuth();
   const { colors, isDark } = useTheme();
+  const router = useRouter();
+  const segments = useSegments();
+  const didInitialRouteRef = useRef(false);
 
   useEffect(() => {
     if (authStatus !== 'initializing') {
       SplashScreen.hideAsync().catch(() => {});
     }
   }, [authStatus]);
+
+  useEffect(() => {
+    StatusBar.setBarStyle(isDark ? 'light-content' : 'dark-content', true);
+    if (Platform.OS === 'android') {
+      StatusBar.setTranslucent(true);
+      StatusBar.setBackgroundColor('transparent', true);
+    }
+  }, [isDark]);
+
+  useEffect(() => {
+    if (authStatus === 'initializing') return;
+    if (!didInitialRouteRef.current) {
+      didInitialRouteRef.current = true;
+      const inAuthGroup = segments[0] === '(auth)';
+      const atRootHome =
+        (segments as string[]).length === 0 ||
+        (segments[0] === '(tabs)' && segments.length === 1);
+      if (!user && !inAuthGroup && atRootHome) {
+        router.replace('/(auth)/welcome');
+      }
+    }
+  }, [authStatus, user, segments, router]);
 
   if (authStatus === 'initializing') {
     return (
@@ -45,7 +70,12 @@ function RootNavigator() {
           alignItems: 'center',
         }}
       >
-        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <StatusBar
+          animated
+          barStyle={isDark ? 'light-content' : 'dark-content'}
+          backgroundColor="transparent"
+          translucent
+        />
         <ActivityIndicator size="large" color={colors.brand.primary} />
       </View>
     );
@@ -53,8 +83,14 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <StatusBar
+        animated
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor="transparent"
+        translucent
+      />
       <Stack
+        initialRouteName="(tabs)"
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background.main },
@@ -98,16 +134,18 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <AuthProvider>
-            <CartProvider>
-              <RootNavigator />
-            </CartProvider>
-          </AuthProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    </GestureHandlerRootView>
+    <SafeAreaProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <AuthProvider>
+              <CartProvider>
+                <RootNavigator />
+              </CartProvider>
+            </AuthProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </GestureHandlerRootView>
+    </SafeAreaProvider>
   );
 }

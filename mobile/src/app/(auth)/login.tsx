@@ -11,6 +11,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { useRouter, Link } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeTopInset } from '../../hooks/useSafeTopInset';
 import { AppText, AppInput, AppButton, AppCard } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
 import { Mail, Lock, ArrowRight } from 'lucide-react-native';
@@ -22,6 +23,7 @@ import { FarmketLogo } from '../../components/illustrations/FarmketLogo';
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const safeTopInset = useSafeTopInset();
   const { colors, radius } = useTheme();
 
   const [loading, setLoading] = useState(false);
@@ -54,12 +56,8 @@ export default function LoginScreen() {
           return;
         }
 
-        await login(data.access, data.refresh);
-        if (returnedRole === 'farmer') {
-          router.replace('/(tabs)/farmer-dashboard');
-        } else {
-          router.replace('/(tabs)');
-        }
+        await login(data.access, data.refresh, data.user);
+        router.replace('/(tabs)');
       } catch (err: unknown) {
         setError(
           normalizeApiError(err, 'Invalid credentials or server unreachable.')
@@ -79,7 +77,7 @@ export default function LoginScreen() {
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingTop: insets.top + 24,
+            paddingTop: safeTopInset + 24,
             paddingBottom: insets.bottom + 24,
           },
         ]}

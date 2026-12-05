@@ -85,12 +85,8 @@ export default function RegisterScreen() {
         };
 
         const data = await registerApi(payload);
-        await login(data.token, data.refresh_token);
-        if (userType === 'farmer') {
-          router.replace('/(tabs)/farmer-dashboard');
-        } else {
-          router.replace('/(tabs)');
-        }
+        await login(data.token, data.refresh_token, data.user);
+        router.replace('/(tabs)');
       } catch (err: unknown) {
         setError(
           normalizeApiError(err, 'Registration failed. Please check your details.')

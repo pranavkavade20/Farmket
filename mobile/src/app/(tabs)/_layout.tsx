@@ -9,38 +9,31 @@ export default function TabLayout() {
 
   return (
     <Tabs
-      key={isFarmer ? 'farmer-tabs' : 'buyer-tabs'}
-      initialRouteName={isFarmer ? 'farmer-dashboard' : 'index'}
+      initialRouteName="index"
       tabBar={(props) => <BottomTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,
       }}
     >
-      {/* Buyer Primary Tabs */}
+      {/* Shared RBAC Home Tab (Buyer Home or Farmer Workspace Home) */}
       <Tabs.Screen
         name="index"
         options={{
           title: 'Home',
-          href: isFarmer ? null : undefined,
         }}
       />
+
+      {/* Buyer Primary Tab #2 */}
       <Tabs.Screen
         name="search"
         options={{
-          title: 'Explore',
+          title: 'Marketplace',
           href: isFarmer ? null : undefined,
         }}
       />
 
-      {/* Farmer Primary Tabs */}
-      <Tabs.Screen
-        name="farmer-dashboard"
-        options={{
-          title: 'Dashboard',
-          href: isFarmer ? undefined : null,
-        }}
-      />
+      {/* Farmer Primary Tab #2 */}
       <Tabs.Screen
         name="farmer-products"
         options={{
@@ -70,6 +63,13 @@ export default function TabLayout() {
       />
 
       {/* Legacy hidden routes preserved for backwards route safety */}
+      <Tabs.Screen
+        name="farmer-dashboard"
+        options={{
+          title: 'Dashboard',
+          href: null,
+        }}
+      />
       <Tabs.Screen
         name="farmer-crops"
         options={{

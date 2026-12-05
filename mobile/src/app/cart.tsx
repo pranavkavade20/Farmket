@@ -178,8 +178,8 @@ export default function CartScreen() {
           icon={<Leaf size={36} color={colors.brand.text} />}
           title="Buyer Basket Only"
           description="As a farmer, manage incoming customer orders and crop pre-bookings from your Farm Workspace."
-          actionTitle="Go to Dashboard"
-          onAction={() => router.replace('/(tabs)/farmer-dashboard')}
+          actionTitle="Go to Home"
+          onAction={() => router.replace('/(tabs)')}
         />
       </View>
     );

@@ -274,90 +274,152 @@ export default function FarmerDashboardScreen() {
             </View>
           </View>
 
-          {/* 4 KPI Cards (2x2) */}
+          {/* 4 KPI Cards (Symmetric 2x2 Grid) */}
           <View style={styles.kpiGrid}>
-            <AppCard
-              variant="elevated"
-              padding="md"
-              style={styles.kpiCard}
-              onPress={() => router.push('/farmer/analytics')}
-            >
-              <View style={styles.kpiHead}>
-                <IndianRupee size={16} color={colors.brand.text} />
-                <AppText variant="caption" color={colors.text.secondary}>
-                  Revenue
+            <View style={styles.kpiRow}>
+              <AppCard
+                variant="elevated"
+                padding="md"
+                style={styles.kpiCard}
+                onPress={() => router.push('/farmer/analytics')}
+              >
+                <View style={styles.kpiHead}>
+                  <View
+                    style={[
+                      styles.kpiIconBadge,
+                      { backgroundColor: colors.brand.soft, borderRadius: radius.md },
+                    ]}
+                  >
+                    <IndianRupee size={16} color={colors.brand.text} />
+                  </View>
+                  <AppText
+                    variant="caption"
+                    weight="semibold"
+                    color={colors.text.secondary}
+                    numberOfLines={1}
+                    style={styles.flexOne}
+                  >
+                    Revenue
+                  </AppText>
+                </View>
+                <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums numberOfLines={1}>
+                  {formatCurrency(totalRevenue)}
                 </AppText>
-              </View>
-              <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums>
-                {formatCurrency(totalRevenue)}
-              </AppText>
-              <AppText variant="caption" color={colors.text.muted}>
-                View full analytics →
-              </AppText>
-            </AppCard>
+                <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
+                  View analytics →
+                </AppText>
+              </AppCard>
 
-            <AppCard
-              variant="elevated"
-              padding="md"
-              style={styles.kpiCard}
-              onPress={() => router.push('/(tabs)/orders')}
-            >
-              <View style={styles.kpiHead}>
-                <ClipboardList size={16} color={colors.status.warningText} />
-                <AppText variant="caption" color={colors.text.secondary}>
-                  Pending Orders
+              <AppCard
+                variant="elevated"
+                padding="md"
+                style={styles.kpiCard}
+                onPress={() => router.push('/(tabs)/orders')}
+              >
+                <View style={styles.kpiHead}>
+                  <View
+                    style={[
+                      styles.kpiIconBadge,
+                      { backgroundColor: colors.status.warningMuted, borderRadius: radius.md },
+                    ]}
+                  >
+                    <ClipboardList size={16} color={colors.status.warningText} />
+                  </View>
+                  <AppText
+                    variant="caption"
+                    weight="semibold"
+                    color={colors.text.secondary}
+                    numberOfLines={1}
+                    style={styles.flexOne}
+                  >
+                    Pending Orders
+                  </AppText>
+                </View>
+                <AppText
+                  variant="h2"
+                  weight="bold"
+                  color={colors.status.warningText}
+                  tabularNums
+                  numberOfLines={1}
+                >
+                  {pendingOrdersCount}
                 </AppText>
-              </View>
-              <AppText variant="h2" weight="bold" color={colors.status.warningText} tabularNums>
-                {pendingOrdersCount}
-              </AppText>
-              <AppText variant="caption" color={colors.text.muted}>
-                {orders.length} total orders
-              </AppText>
-            </AppCard>
+                <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
+                  {orders.length} total orders →
+                </AppText>
+              </AppCard>
+            </View>
 
-            <AppCard
-              variant="elevated"
-              padding="md"
-              style={styles.kpiCard}
-              onPress={() => router.push('/(tabs)/farmer-products')}
-            >
-              <View style={styles.kpiHead}>
-                <Package size={16} color={colors.brand.text} />
-                <AppText variant="caption" color={colors.text.secondary}>
-                  Active Products
+            <View style={styles.kpiRow}>
+              <AppCard
+                variant="elevated"
+                padding="md"
+                style={styles.kpiCard}
+                onPress={() => router.push('/(tabs)/farmer-products')}
+              >
+                <View style={styles.kpiHead}>
+                  <View
+                    style={[
+                      styles.kpiIconBadge,
+                      { backgroundColor: colors.brand.soft, borderRadius: radius.md },
+                    ]}
+                  >
+                    <Package size={16} color={colors.brand.text} />
+                  </View>
+                  <AppText
+                    variant="caption"
+                    weight="semibold"
+                    color={colors.text.secondary}
+                    numberOfLines={1}
+                    style={styles.flexOne}
+                  >
+                    Active Products
+                  </AppText>
+                </View>
+                <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
+                  {activeProductsCount}
+                  <AppText variant="bodySmall" color={colors.text.muted}>
+                    /{products.length}
+                  </AppText>
                 </AppText>
-              </View>
-              <AppText variant="h2" weight="bold" tabularNums>
-                {activeProductsCount}
-                <AppText variant="bodySmall" color={colors.text.muted}>
-                  /{products.length}
+                <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
+                  Manage stock →
                 </AppText>
-              </AppText>
-              <AppText variant="caption" color={colors.text.muted}>
-                Manage inventory →
-              </AppText>
-            </AppCard>
+              </AppCard>
 
-            <AppCard
-              variant="elevated"
-              padding="md"
-              style={styles.kpiCard}
-              onPress={() => router.push('/farmer/crops')}
-            >
-              <View style={styles.kpiHead}>
-                <Sprout size={16} color={colors.brand.text} />
-                <AppText variant="caption" color={colors.text.secondary}>
-                  Crop Batches
+              <AppCard
+                variant="elevated"
+                padding="md"
+                style={styles.kpiCard}
+                onPress={() => router.push('/farmer/crops')}
+              >
+                <View style={styles.kpiHead}>
+                  <View
+                    style={[
+                      styles.kpiIconBadge,
+                      { backgroundColor: colors.brand.soft, borderRadius: radius.md },
+                    ]}
+                  >
+                    <Sprout size={16} color={colors.brand.text} />
+                  </View>
+                  <AppText
+                    variant="caption"
+                    weight="semibold"
+                    color={colors.text.secondary}
+                    numberOfLines={1}
+                    style={styles.flexOne}
+                  >
+                    Crop Batches
+                  </AppText>
+                </View>
+                <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
+                  {crops.length}
                 </AppText>
-              </View>
-              <AppText variant="h2" weight="bold" tabularNums>
-                {crops.length}
-              </AppText>
-              <AppText variant="caption" color={colors.text.muted}>
-                Update stages →
-              </AppText>
-            </AppCard>
+                <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
+                  Update stages →
+                </AppText>
+              </AppCard>
+            </View>
           </View>
 
           {/* Pending Pre-Booking Requests Alert */}
@@ -390,36 +452,40 @@ export default function FarmerDashboardScreen() {
             </TouchableOpacity>
           ) : null}
 
-          {/* Quick Operations Grid */}
+          {/* Quick Operations Grid (Symmetric 2x4 Grid) */}
           <View style={styles.opsSection}>
             <SectionHeader title="Quick Operations" subtitle="All farm workflows in one tap" />
             <View style={styles.opsGrid}>
-              {quickOps.map((op) => (
-                <TouchableOpacity
-                  key={op.id}
-                  onPress={() => router.push(op.route as never)}
-                  activeOpacity={0.82}
-                  style={[
-                    styles.opTile,
-                    {
-                      backgroundColor: colors.background.surface,
-                      borderColor: colors.border.subtle,
-                      borderRadius: radius.lg,
-                    },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.opIconCircle,
-                      { backgroundColor: colors.brand.soft, borderRadius: radius.full },
-                    ]}
-                  >
-                    {op.icon}
-                  </View>
-                  <AppText variant="caption" weight="semibold" align="center" numberOfLines={1}>
-                    {op.label}
-                  </AppText>
-                </TouchableOpacity>
+              {[quickOps.slice(0, 4), quickOps.slice(4, 8)].map((row, rowIdx) => (
+                <View key={rowIdx} style={styles.opsRow}>
+                  {row.map((op) => (
+                    <TouchableOpacity
+                      key={op.id}
+                      onPress={() => router.push(op.route as never)}
+                      activeOpacity={0.82}
+                      style={[
+                        styles.opTile,
+                        {
+                          backgroundColor: colors.background.surface,
+                          borderColor: colors.border.subtle,
+                          borderRadius: radius.lg,
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.opIconCircle,
+                          { backgroundColor: colors.brand.soft, borderRadius: radius.full },
+                        ]}
+                      >
+                        {op.icon}
+                      </View>
+                      <AppText variant="caption" weight="semibold" align="center" numberOfLines={1}>
+                        {op.label}
+                      </AppText>
+                    </TouchableOpacity>
+                  ))}
+                </View>
               ))}
             </View>
           </View>
@@ -494,19 +560,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   kpiGrid: {
+    gap: 12,
+  },
+  kpiRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+    gap: 12,
   },
   kpiCard: {
-    width: '48%',
-    flexGrow: 1,
-    gap: 4,
+    flex: 1,
+    gap: 8,
   },
   kpiHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
+  },
+  kpiIconBadge: {
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   alertCard: {
     flexDirection: 'row',
@@ -519,19 +592,21 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   opsGrid: {
+    gap: 10,
+  },
+  opsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 10,
   },
   opTile: {
-    width: '22.8%',
-    minWidth: 74,
-    flexGrow: 1,
+    flex: 1,
     paddingVertical: 12,
     paddingHorizontal: 6,
     borderWidth: 1,
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
+    minHeight: 82,
   },
   opIconCircle: {
     width: 40,

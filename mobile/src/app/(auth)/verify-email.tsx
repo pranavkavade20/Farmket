@@ -165,15 +165,7 @@ export default function VerifyEmailScreen() {
               </AppText>
               <AppButton
                 title={user ? 'Continue to Farmket' : 'Sign In'}
-                onPress={() =>
-                  router.replace(
-                    user
-                      ? user.user_type === 'farmer'
-                        ? '/(tabs)/farmer-dashboard'
-                        : '/(tabs)'
-                      : '/(auth)/login'
-                  )
-                }
+                onPress={() => router.replace(user ? '/(tabs)' : '/(auth)/login')}
                 fullWidth
                 size="lg"
                 shape="pill"

@@ -6,6 +6,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeTopInset } from '../../hooks/useSafeTopInset';
 import { useRouter } from 'expo-router';
 import { AppText, AppButton } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
@@ -39,6 +40,7 @@ const HIGHLIGHTS = [
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
+  const safeTopInset = useSafeTopInset();
   const router = useRouter();
   const { colors, radius } = useTheme();
   const [slideIndex, setSlideIndex] = useState(0);
@@ -60,7 +62,7 @@ export default function WelcomeScreen() {
         styles.container,
         {
           backgroundColor: colors.background.main,
-          paddingTop: insets.top,
+          paddingTop: safeTopInset,
           paddingBottom: insets.bottom + 16,
         },
       ]}

@@ -12,7 +12,7 @@ interface AuthContextType {
   user: User | null;
   authStatus: AuthStatus;
   isLoading: boolean;
-  login: (access: string, refresh: string) => Promise<void>;
+  login: (access: string, refresh: string, initialUser?: User) => Promise<User | null>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -25,46 +25,72 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authStatus, setAuthStatus] = useState<AuthStatus>('initializing');
   const queryClient = useQueryClient();
 
-  const loadUser = useCallback(async () => {
-    try {
-      const token = await storage.getToken();
-      if (token) {
-        const userData = await getCurrentUserApi();
-        const role = (userData.user_type as string)?.toLowerCase();
-        if (role !== 'buyer' && role !== 'farmer') {
-          await storage.clearTokens();
-          queryClient.clear();
+  const loadUser = useCallback(
+    async (fallbackUser?: User): Promise<User | null> => {
+      try {
+        const token = await storage.getToken();
+        if (token) {
+          let userData: User;
+          try {
+            userData = await getCurrentUserApi();
+          } catch (fetchErr: any) {
+            if (
+              fetchErr?.response?.status !== 401 &&
+              fetchErr?.response?.status !== 403 &&
+              fallbackUser
+            ) {
+              userData = fallbackUser;
+            } else {
+              throw fetchErr;
+            }
+          }
+          const role = (userData.user_type as string)?.toLowerCase();
+          if (role !== 'buyer' && role !== 'farmer') {
+            await storage.clearTokens();
+            queryClient.clear();
+            setUser(null);
+            setAuthStatus('unauthenticated');
+            throw new Error(
+              'Farmket Mobile supports Buyer and Farmer accounts only. Please use the Farmket web console for Admin access.'
+            );
+          }
+          if (userData.profile_picture) {
+            userData.profile_picture =
+              resolveMediaUrl(userData.profile_picture) || userData.profile_picture;
+          }
+          setUser(userData);
+          setAuthStatus('authenticated');
+          return userData;
+        } else {
           setUser(null);
           setAuthStatus('unauthenticated');
-          throw new Error(
-            'Farmket Mobile supports Buyer and Farmer accounts only. Please use the Farmket web console for Admin access.'
-          );
+          return null;
         }
-        if (userData.profile_picture) {
-          userData.profile_picture = resolveMediaUrl(userData.profile_picture) || userData.profile_picture;
+      } catch (error: any) {
+        if (error?.message?.includes('Farmket Mobile supports Buyer and Farmer')) {
+          throw error;
         }
-        setUser(userData);
-        setAuthStatus('authenticated');
-      } else {
-        setUser(null);
-        setAuthStatus('unauthenticated');
+        if (error?.response?.status === 401 || error?.response?.status === 403) {
+          await storage.clearTokens();
+          setUser(null);
+          setAuthStatus('unauthenticated');
+        } else if (fallbackUser) {
+          const fallbackRole = (fallbackUser.user_type as string)?.toLowerCase();
+          if (fallbackRole === 'buyer' || fallbackRole === 'farmer') {
+            setUser(fallbackUser);
+            setAuthStatus('authenticated');
+            return fallbackUser;
+          }
+        } else {
+          setUser(null);
+          setAuthStatus('unauthenticated');
+        }
+        console.log('[Auth] Load user notice:', error?.message || error);
+        return null;
       }
-    } catch (error: any) {
-      if (error?.message?.includes('Farmket Mobile supports Buyer and Farmer')) {
-        throw error;
-      }
-      if (error?.response?.status === 401 || error?.response?.status === 403) {
-        await storage.clearTokens();
-        setUser(null);
-        setAuthStatus('unauthenticated');
-      } else {
-        // Network error during startup: keep tokens for offline mode or retry
-        setUser(null);
-        setAuthStatus('unauthenticated');
-      }
-      console.log('[Auth] Load user notice:', error?.message || error);
-    }
-  }, [queryClient]);
+    },
+    [queryClient]
+  );
 
   useEffect(() => {
     let isCancelled = false;
@@ -78,10 +104,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadUser]);
 
-  const login = async (access: string, refresh: string) => {
+  const login = async (
+    access: string,
+    refresh: string,
+    initialUser?: User
+  ): Promise<User | null> => {
+    if (initialUser) {
+      const initialRole = (initialUser.user_type as string)?.toLowerCase();
+      if (initialRole !== 'buyer' && initialRole !== 'farmer') {
+        await storage.clearTokens();
+        queryClient.clear();
+        setUser(null);
+        setAuthStatus('unauthenticated');
+        throw new Error(
+          'Farmket Mobile supports Buyer and Farmer accounts only. Please use the Farmket web console for Admin access.'
+        );
+      }
+      const normalized = {
+        ...initialUser,
+        profile_picture: initialUser.profile_picture
+          ? resolveMediaUrl(initialUser.profile_picture) || initialUser.profile_picture
+          : initialUser.profile_picture,
+      };
+      setUser(normalized);
+      setAuthStatus('authenticated');
+    }
     await storage.setToken(access);
     await storage.setRefreshToken(refresh);
-    await loadUser();
+    return loadUser(initialUser);
   };
 
   const logout = async () => {

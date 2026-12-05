@@ -13,9 +13,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  Check,
   Pencil,
   Reply,
   Send,
+  Smile,
+  Store,
   Trash2,
   X,
 } from 'lucide-react-native';
@@ -43,22 +46,55 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useChatWebSocket } from '../../hooks/useChatWebSocket';
+import { useSafeTopInset } from '../../hooks/useSafeTopInset';
+import { formatDate } from '../../utils/format';
 
-const REACTION_EMOJIS = ['👍', '❤️', '🌾', '🍅', '🙏'];
+const REACTION_EMOJIS = ['👍', '❤️', '😂', '🌾', '🍅', '🙏'];
+const QUICK_EMOJIS = ['👋', '🌾', '🍅', '✅', '🙏', '👍'];
+
+type ChatTimelineItem =
+  | { kind: 'date'; id: string; label: string }
+  | {
+      kind: 'message';
+      id: string;
+      message: ChatMessage;
+      isFirstInGroup: boolean;
+      isLastInGroup: boolean;
+    };
+
+function getDayKey(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'unknown';
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function getDateChipLabel(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Today';
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diffDays = Math.round((todayStart - dayStart) / 86400000);
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  return formatDate(iso);
+}
 
 export default function ChatRoomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const convId = Number(id);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const safeTopInset = useSafeTopInset();
   const queryClient = useQueryClient();
-  const { colors, radius } = useTheme();
+  const { colors, radius, shadows } = useTheme();
   const { user } = useAuth();
 
-  const listRef = useRef<FlatList<ChatMessage>>(null);
+  const listRef = useRef<FlatList<ChatTimelineItem>>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [draft, setDraft] = useState('');
+  const [showQuickEmoji, setShowQuickEmoji] = useState(false);
   const [sending, setSending] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editingMsg, setEditingMsg] = useState<ChatMessage | null>(null);
@@ -102,6 +138,8 @@ export default function ChatRoomScreen() {
     !conversation?.is_group && peer
       ? peerOnlineOverride ?? Boolean(peer.is_online)
       : false;
+
+  const isPeerFarmer = !conversation?.is_group && peer?.user_type === 'farmer';
 
   useEffect(() => {
     if (!Number.isFinite(convId) || !user) return;
@@ -174,6 +212,7 @@ export default function ChatRoomScreen() {
 
     setSending(true);
     setSendError(null);
+    setShowQuickEmoji(false);
     try {
       if (editingMsg) {
         await editChatMessage(editingMsg.id, trimmed);
@@ -231,72 +270,136 @@ export default function ChatRoomScreen() {
     }
   };
 
-  const orderedMessages = useMemo(
-    () =>
-      [...messages].sort(
-        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-      ),
-    [messages]
-  );
+  const timelineItems = useMemo<ChatTimelineItem[]>(() => {
+    const sorted = [...messages].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    );
+    const items: ChatTimelineItem[] = [];
+    let lastDay = '';
+    for (let i = 0; i < sorted.length; i += 1) {
+      const m = sorted[i];
+      const day = getDayKey(m.created_at);
+      if (day !== lastDay) {
+        lastDay = day;
+        items.push({
+          kind: 'date',
+          id: `date-${day}-${m.id}`,
+          label: getDateChipLabel(m.created_at),
+        });
+      }
+      const prev = i > 0 ? sorted[i - 1] : null;
+      const next = i < sorted.length - 1 ? sorted[i + 1] : null;
+      const samePrev =
+        Boolean(prev) &&
+        prev!.sender === m.sender &&
+        getDayKey(prev!.created_at) === day;
+      const sameNext =
+        Boolean(next) &&
+        next!.sender === m.sender &&
+        getDayKey(next!.created_at) === day;
+
+      items.push({
+        kind: 'message',
+        id: `msg-${m.id}`,
+        message: m,
+        isFirstInGroup: !samePrev,
+        isLastInGroup: !sameNext,
+      });
+    }
+    return items;
+  }, [messages]);
 
   return (
     <KeyboardAvoidingView
       style={[styles.screen, { backgroundColor: colors.background.main }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {/* Conversation Header */}
+      {/* Latest WhatsApp-Style Top App Bar */}
       <View
         style={[
           styles.chatHeader,
           {
-            paddingTop: Math.max(insets.top, 12) + 6,
+            paddingTop: safeTopInset + 4,
             backgroundColor: colors.background.surface,
             borderBottomColor: colors.border.subtle,
           },
         ]}
       >
-        <TouchableOpacity
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Back to messages"
-          style={styles.backBtn}
-        >
-          <ArrowLeft size={22} color={colors.text.primary} />
-        </TouchableOpacity>
-
-        <Avatar
-          src={conversation?.is_group ? conversation.group_icon_url : peer?.profile_picture}
-          name={peerTitle}
-          size={40}
-          isOnline={isPeerOnline}
-        />
-
-        <View style={styles.flexOne}>
-          <AppText variant="body" weight="bold" numberOfLines={1}>
-            {peerTitle}
-          </AppText>
-          <AppText
-            variant="caption"
-            color={
-              peerTyping || isPeerOnline
-                ? colors.brand.text
-                : colors.text.secondary
-            }
-            weight={peerTyping ? 'semibold' : 'normal'}
+        <View style={styles.headerLeftCluster}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Back to chats"
+            style={styles.backBtn}
           >
-            {peerTyping
-              ? 'Typing...'
-              : isPeerOnline
-              ? 'Online now'
-              : peer?.user_type === 'farmer'
-              ? 'Verified Farmer'
-              : peer?.user_type === 'buyer'
-              ? 'Buyer'
-              : 'Direct chat'}
-          </AppText>
+            <ArrowLeft size={22} color={colors.text.primary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={isPeerFarmer ? 0.75 : 1}
+            disabled={!isPeerFarmer}
+            onPress={() => {
+              if (peer?.id && isPeerFarmer) {
+                router.push(`/farmer/${peer.id}`);
+              }
+            }}
+            style={styles.peerIdentityTap}
+          >
+            <Avatar
+              src={
+                conversation?.is_group
+                  ? conversation.group_icon_url
+                  : peer?.profile_picture
+              }
+              name={peerTitle}
+              size={38}
+              isOnline={isPeerOnline}
+            />
+
+            <View style={styles.peerTitleCol}>
+              <AppText variant="body" weight="bold" numberOfLines={1}>
+                {peerTitle}
+              </AppText>
+              <AppText
+                variant="caption"
+                color={
+                  peerTyping || isPeerOnline
+                    ? colors.brand.text
+                    : colors.text.secondary
+                }
+                weight={peerTyping ? 'semibold' : 'normal'}
+                numberOfLines={1}
+              >
+                {peerTyping
+                  ? 'typing...'
+                  : isPeerOnline
+                  ? 'online'
+                  : isPeerFarmer
+                  ? 'Verified Farmer • tap for storefront'
+                  : peer?.user_type === 'buyer'
+                  ? 'Farmket Buyer'
+                  : 'Direct conversation'}
+              </AppText>
+            </View>
+          </TouchableOpacity>
         </View>
+
+        {isPeerFarmer && peer?.id ? (
+          <TouchableOpacity
+            onPress={() => router.push(`/farmer/${peer.id}`)}
+            accessibilityRole="button"
+            accessibilityLabel="Visit farmer storefront"
+            style={[
+              styles.storeBtn,
+              { backgroundColor: colors.background.container, borderRadius: radius.full },
+            ]}
+          >
+            <Store size={18} color={colors.brand.text} />
+          </TouchableOpacity>
+        ) : null}
       </View>
 
+      {/* Message Canvas */}
       {isLoading && messages.length === 0 ? (
         <LoadingState message="Loading messages..." />
       ) : isError ? (
@@ -307,163 +410,233 @@ export default function ChatRoomScreen() {
           retrying={isRefetching}
         />
       ) : (
-        <FlatList<ChatMessage>
+        <FlatList<ChatTimelineItem>
           ref={listRef}
-          data={orderedMessages}
-          keyExtractor={(item) => String(item.id)}
+          data={timelineItems}
+          keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.messagesList}
           onContentSizeChange={() => {
-            if (orderedMessages.length > 0) {
+            if (timelineItems.length > 0) {
               listRef.current?.scrollToEnd({ animated: false });
             }
           }}
-          renderItem={({ item }) => (
-            <AppChatBubble
-              message={item}
-              isMe={item.sender === user?.id}
-              onLongPress={(m) => {
-                if (!m.is_deleted) setSelectedMsg(m);
-              }}
-            />
-          )}
+          renderItem={({ item }) => {
+            if (item.kind === 'date') {
+              return (
+                <View style={styles.dateSeparatorWrap}>
+                  <View
+                    style={[
+                      styles.dateChip,
+                      shadows.xs,
+                      {
+                        backgroundColor: colors.background.surface,
+                        borderColor: colors.border.subtle,
+                        borderRadius: radius.md,
+                      },
+                    ]}
+                  >
+                    <AppText variant="label" weight="semibold" color={colors.text.secondary}>
+                      {item.label}
+                    </AppText>
+                  </View>
+                </View>
+              );
+            }
+
+            return (
+              <AppChatBubble
+                message={item.message}
+                isMe={item.message.sender === user?.id}
+                isFirstInGroup={item.isFirstInGroup}
+                isLastInGroup={item.isLastInGroup}
+                onLongPress={(m) => {
+                  if (!m.is_deleted) setSelectedMsg(m);
+                }}
+              />
+            );
+          }}
           ListEmptyComponent={
             <EmptyState
               title="Say hello!"
-              description={`Start a direct conversation with ${peerTitle}.`}
+              description={`Start your direct conversation with ${peerTitle}.`}
             />
           }
         />
       )}
 
-      {/* Reply / Edit Context Strip */}
-      {(replyTo || editingMsg || sendError) ? (
+      {/* Quick Emoji Strip */}
+      {showQuickEmoji ? (
         <View
           style={[
-            styles.contextStrip,
+            styles.quickEmojiBar,
             {
               backgroundColor: colors.background.surface,
               borderTopColor: colors.border.subtle,
             },
           ]}
         >
-          {sendError ? (
-            <AppText variant="caption" color={colors.status.danger} weight="semibold">
-              {sendError}
-            </AppText>
-          ) : null}
-
-          {replyTo ? (
-            <View
-              style={[
-                styles.previewBox,
-                {
-                  backgroundColor: colors.brand.soft,
-                  borderLeftColor: colors.brand.primary,
-                  borderRadius: radius.md,
-                },
-              ]}
+          {QUICK_EMOJIS.map((em) => (
+            <TouchableOpacity
+              key={em}
+              onPress={() => setDraft((prev) => `${prev}${em}`)}
+              style={styles.quickEmojiBtn}
             >
-              <View style={styles.flexOne}>
-                <AppText variant="caption" weight="bold" color={colors.brand.text}>
-                  Replying to {replyTo.sender_details?.full_name || 'Message'}
-                </AppText>
-                <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                  {replyTo.content}
-                </AppText>
-              </View>
-              <TouchableOpacity
-                onPress={() => setReplyTo(null)}
-                accessibilityLabel="Cancel reply"
-                style={styles.dismissBtn}
-              >
-                <X size={16} color={colors.text.primary} />
-              </TouchableOpacity>
-            </View>
-          ) : null}
-
-          {editingMsg ? (
-            <View
-              style={[
-                styles.previewBox,
-                {
-                  backgroundColor: colors.status.infoMuted,
-                  borderLeftColor: colors.status.info,
-                  borderRadius: radius.md,
-                },
-              ]}
-            >
-              <View style={styles.flexOne}>
-                <AppText variant="caption" weight="bold" color={colors.status.infoText}>
-                  Editing message
-                </AppText>
-                <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                  {editingMsg.content}
-                </AppText>
-              </View>
-              <TouchableOpacity
-                onPress={() => {
-                  setEditingMsg(null);
-                  setDraft('');
-                }}
-                accessibilityLabel="Cancel edit"
-                style={styles.dismissBtn}
-              >
-                <X size={16} color={colors.text.primary} />
-              </TouchableOpacity>
-            </View>
-          ) : null}
+              <AppText variant="h2">{em}</AppText>
+            </TouchableOpacity>
+          ))}
         </View>
       ) : null}
 
-      {/* Composer */}
+      {/* Latest WhatsApp Floating Pill Composer + Circular Green Send CTA */}
       <View
         style={[
-          styles.composerBar,
-          {
-            backgroundColor: colors.background.surface,
-            borderTopColor: colors.border.subtle,
-            paddingBottom: Math.max(insets.bottom, 12),
-          },
+          styles.composerArea,
+          { paddingBottom: Math.max(insets.bottom, 10) },
         ]}
       >
-        <TextInput
-          value={draft}
-          onChangeText={handleTextChange}
-          placeholder={editingMsg ? 'Edit your message...' : 'Write a message...'}
-          placeholderTextColor={colors.text.muted}
-          multiline
-          maxLength={2000}
-          style={[
-            styles.input,
-            {
-              backgroundColor: colors.background.container,
-              color: colors.text.primary,
-              borderColor: colors.border.subtle,
-              borderRadius: radius.xl,
-            },
-          ]}
-        />
+        {sendError ? (
+          <View
+            style={[
+              styles.errorPill,
+              {
+                backgroundColor: colors.status.dangerMuted,
+                borderRadius: radius.md,
+              },
+            ]}
+          >
+            <AppText variant="caption" color={colors.status.dangerText} weight="semibold">
+              {sendError}
+            </AppText>
+          </View>
+        ) : null}
 
-        <TouchableOpacity
-          onPress={handleSend}
-          disabled={!draft.trim() || sending}
-          accessibilityRole="button"
-          accessibilityLabel="Send message"
-          style={[
-            styles.sendBtn,
-            {
-              backgroundColor: draft.trim()
-                ? colors.brand.primary
-                : colors.background.containerHigh,
-            },
-          ]}
-        >
-          <Send
-            size={18}
-            color={draft.trim() ? colors.text.onPrimary : colors.text.muted}
-          />
-        </TouchableOpacity>
+        <View style={styles.composerRow}>
+          <View
+            style={[
+              styles.inputPillCard,
+              shadows.xs,
+              {
+                backgroundColor: colors.background.surface,
+                borderColor: colors.border.subtle,
+                borderRadius: replyTo || editingMsg ? radius.xl : 24,
+              },
+            ]}
+          >
+            {replyTo ? (
+              <View
+                style={[
+                  styles.quotedPreview,
+                  {
+                    backgroundColor: colors.background.container,
+                    borderLeftColor: colors.brand.primary,
+                    borderRadius: radius.md,
+                  },
+                ]}
+              >
+                <View style={styles.flexOne}>
+                  <AppText variant="label" weight="bold" color={colors.brand.text}>
+                    {replyTo.sender_details?.full_name || 'Message'}
+                  </AppText>
+                  <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
+                    {replyTo.content}
+                  </AppText>
+                </View>
+                <TouchableOpacity
+                  onPress={() => setReplyTo(null)}
+                  accessibilityLabel="Cancel reply"
+                  style={styles.dismissBtn}
+                >
+                  <X size={15} color={colors.text.muted} />
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
+            {editingMsg ? (
+              <View
+                style={[
+                  styles.quotedPreview,
+                  {
+                    backgroundColor: colors.status.infoMuted,
+                    borderLeftColor: colors.status.info,
+                    borderRadius: radius.md,
+                  },
+                ]}
+              >
+                <View style={styles.flexOne}>
+                  <AppText variant="label" weight="bold" color={colors.status.infoText}>
+                    Editing message
+                  </AppText>
+                  <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
+                    {editingMsg.content}
+                  </AppText>
+                </View>
+                <TouchableOpacity
+                  onPress={() => {
+                    setEditingMsg(null);
+                    setDraft('');
+                  }}
+                  accessibilityLabel="Cancel edit"
+                  style={styles.dismissBtn}
+                >
+                  <X size={15} color={colors.text.muted} />
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
+            <View style={styles.inputInnerRow}>
+              <TouchableOpacity
+                onPress={() => setShowQuickEmoji((prev) => !prev)}
+                accessibilityLabel="Insert quick reaction emoji"
+                style={styles.emojiToggleBtn}
+              >
+                <Smile
+                  size={21}
+                  color={showQuickEmoji ? colors.brand.primary : colors.text.muted}
+                />
+              </TouchableOpacity>
+
+              <TextInput
+                value={draft}
+                onChangeText={handleTextChange}
+                placeholder={editingMsg ? 'Edit message' : 'Message'}
+                placeholderTextColor={colors.text.muted}
+                multiline
+                maxLength={2000}
+                style={[styles.input, { color: colors.text.primary }]}
+              />
+            </View>
+          </View>
+
+          <TouchableOpacity
+            onPress={handleSend}
+            disabled={!draft.trim() || sending}
+            accessibilityRole="button"
+            accessibilityLabel={editingMsg ? 'Save message edit' : 'Send message'}
+            style={[
+              styles.sendCircleBtn,
+              shadows.xs,
+              {
+                backgroundColor: draft.trim()
+                  ? colors.brand.primary
+                  : colors.background.containerHigh,
+              },
+            ]}
+          >
+            {editingMsg ? (
+              <Check
+                size={21}
+                color={draft.trim() ? colors.text.onPrimary : colors.text.muted}
+                strokeWidth={2.5}
+              />
+            ) : (
+              <Send
+                size={19}
+                color={draft.trim() ? colors.text.onPrimary : colors.text.muted}
+              />
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Long-Press Actions Sheet */}
@@ -504,7 +677,7 @@ export default function ChatRoomScreen() {
           >
             <Reply size={18} color={colors.text.primary} />
             <AppText variant="body" weight="semibold">
-              Reply to message
+              Reply
             </AppText>
           </TouchableOpacity>
 
@@ -566,68 +739,132 @@ const styles = StyleSheet.create({
   chatHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingBottom: 12,
+    justifyContent: 'space-between',
+    paddingHorizontal: 8,
+    paddingBottom: 8,
     borderBottomWidth: 1,
+    gap: 8,
+  },
+  headerLeftCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 2,
   },
   backBtn: {
-    width: 44,
+    width: 40,
     height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  peerIdentityTap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 10,
+    minHeight: 44,
+  },
+  peerTitleCol: {
+    flex: 1,
+    gap: 1,
+  },
+  storeBtn: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 4,
+  },
+  messagesList: {
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+  },
+  dateSeparatorWrap: {
+    alignItems: 'center',
+    marginVertical: 10,
+  },
+  dateChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderWidth: 1,
+  },
+  quickEmojiBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderTopWidth: 1,
+  },
+  quickEmojiBtn: {
+    width: 44,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  composerArea: {
+    paddingHorizontal: 8,
+    paddingTop: 6,
+    gap: 6,
+  },
+  errorPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  composerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+  },
+  inputPillCard: {
+    flex: 1,
+    borderWidth: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+  },
+  quotedPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderLeftWidth: 3.5,
+    marginHorizontal: 4,
+    marginTop: 4,
+    marginBottom: 4,
+    gap: 8,
+  },
+  dismissBtn: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inputInnerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+  },
+  emojiToggleBtn: {
+    width: 38,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  input: {
+    flex: 1,
+    minHeight: 40,
+    maxHeight: 112,
+    paddingHorizontal: 6,
+    paddingVertical: 9,
+    fontSize: 15,
+  },
+  sendCircleBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   flexOne: {
     flex: 1,
-  },
-  messagesList: {
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    gap: 8,
-  },
-  contextStrip: {
-    paddingHorizontal: 14,
-    paddingTop: 8,
-    paddingBottom: 4,
-    borderTopWidth: 1,
-    gap: 6,
-  },
-  previewBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 10,
-    borderLeftWidth: 3,
-    gap: 8,
-  },
-  dismissBtn: {
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  composerBar: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    borderTopWidth: 1,
-  },
-  input: {
-    flex: 1,
-    minHeight: 44,
-    maxHeight: 112,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderWidth: 1,
-    fontSize: 15,
-  },
-  sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   sheetActions: {
     gap: 8,
@@ -639,8 +876,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   emojiBtn: {
-    width: 50,
-    height: 50,
+    width: 46,
+    height: 46,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,

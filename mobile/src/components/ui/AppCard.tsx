@@ -84,25 +84,26 @@ export function AppCard({
     style,
   ];
 
-  const content = (
-    <View style={cardStyle} {...props}>
-      {children}
-    </View>
-  );
-
   if (onPress) {
     return (
       <TouchableOpacity
         activeOpacity={0.84}
         onPress={onPress}
         accessibilityRole="button"
+        accessibilityLabel={props.accessibilityLabel}
+        testID={props.testID}
+        style={cardStyle}
       >
-        {content}
+        {children}
       </TouchableOpacity>
     );
   }
 
-  return content;
+  return (
+    <View style={cardStyle} {...props}>
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

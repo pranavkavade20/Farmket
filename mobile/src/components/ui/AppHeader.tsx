@@ -1,6 +1,6 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useSafeTopInset } from '../../hooks/useSafeTopInset';
 import { useTheme } from '../../context/ThemeContext';
 import { AppText } from './AppText';
 import { ArrowLeft } from 'lucide-react-native';
@@ -27,7 +27,7 @@ export function AppHeader({
   transparent = false,
   includeSafeTop = true,
 }: AppHeaderProps) {
-  const insets = useSafeAreaInsets();
+  const safeTopInset = useSafeTopInset();
   const router = useRouter();
   const { colors, spacing } = useTheme();
 
@@ -42,12 +42,13 @@ export function AppHeader({
   };
 
   const effectiveRight = rightActions || rightElement;
+  const topInset = includeSafeTop ? safeTopInset : 0;
 
   return (
     <View
       style={[
         styles.header,
-        includeSafeTop ? { paddingTop: insets.top } : undefined,
+        topInset > 0 ? { paddingTop: topInset } : undefined,
         transparent
           ? { backgroundColor: 'transparent' }
           : {

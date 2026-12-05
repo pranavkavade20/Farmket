@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeTopInset } from '../../hooks/useSafeTopInset';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -65,6 +66,7 @@ export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const safeTopInset = useSafeTopInset();
   const queryClient = useQueryClient();
   const { colors, radius, shadows } = useTheme();
   const { user } = useAuth();
@@ -362,7 +364,7 @@ export default function ProductDetailScreen() {
           <View
             style={[
               styles.floatingHeader,
-              { top: Math.max(insets.top, 12) + 4 },
+              { top: Math.max(safeTopInset, 12) + 4 },
             ]}
           >
             <TouchableOpacity
