@@ -210,10 +210,27 @@
     box-shadow: var(--ss-shadow-ground);
   }
 
+  & .fk-story-hub-logo {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    display: block;
+    transition: transform 240ms ease;
+  }
+
+  & .fk-story-hub[data-active] .fk-story-hub-logo {
+    transform: scale(1.06);
+  }
+
   & .fk-story--compact .fk-story-hub {
     width: 44px;
     height: 44px;
     border-radius: 12px;
+  }
+
+  & .fk-story--compact .fk-story-hub-logo {
+    width: 26px;
+    height: 26px;
   }
 
   & .fk-story-hub-label {
