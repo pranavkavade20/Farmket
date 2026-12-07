@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/types';
-import { Badge, Button, Icon, IconButton, ProgressBar, Switch } from '@/components/ui';
+import { Badge, Button, Icon, IconButton, IconLink, ProgressBar, Switch } from '@/components/ui';
 import { cn, formatCurrencyINR, resolveMediaUrl } from '@/lib/utils';
 import { getPrimaryProductImage, isLowStockProduct } from '../utils/inventoryHelpers';
 import { ProductStatusBadge } from './ProductStatusBadge';
@@ -90,6 +90,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
 
           <IconButton
             icon="north_east"
+            size="responsive"
             label={`View ${product.name} in marketplace`}
             variant="standard"
             onClick={() => window.open(`/marketplace/${product.slug}`, '_blank', 'noopener,noreferrer')}
@@ -168,6 +169,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
           <div className="flex items-center justify-between rounded-[var(--radius-md)] bg-surface-container-low px-3 py-2">
             <span className="type-label-small text-on-surface-variant">Marketplace Status</span>
             <Switch
+              size="responsive"
               checked={product.is_available}
               onChange={() => onToggleAvailability(product)}
               disabled={isUpdating}
@@ -194,7 +196,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
 
             <Link
               to={`/dashboard/products/${product.slug}/edit`}
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-[var(--radius-button)] border border-outline-variant bg-surface px-3 type-label text-on-surface hover:bg-surface-container transition-standard"
+              className="relative inline-flex min-h-[var(--size-control-sm-h)] items-center justify-center gap-1.5 rounded-[var(--radius-button)] border border-outline-variant bg-surface px-[var(--space-3)] py-1.5 type-label-medium text-on-surface hover:bg-surface-container transition-standard whitespace-nowrap state focus-ring touch-target"
               title="Open full product editor"
             >
               <Icon name="edit" size="sm" />
@@ -204,23 +206,26 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
             {product.active_crop_growth_id && onOpenStageUpdate ? (
               <IconButton
                 icon="refresh"
+                size="responsive"
                 label={`Update crop stage for ${product.name}`}
                 variant="tonal"
                 onClick={() => onOpenStageUpdate(product.active_crop_growth_id!)}
               />
             ) : (
-              <Link
+              <IconLink
                 to="/farmer/crops"
-                className="inline-flex h-[var(--size-control-h)] w-[var(--size-control-h)] items-center justify-center rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-primary transition-standard"
+                icon="eco"
+                size="responsive"
+                variant="standard"
+                className="border border-outline-variant hover:bg-surface-container hover:text-primary"
                 title="View crop growth timeline"
-                aria-label={`Open crop timeline for ${product.name}`}
-              >
-                <Icon name="eco" size="sm" />
-              </Link>
+                label={`Open crop timeline for ${product.name}`}
+              />
             )}
 
             <IconButton
               icon="delete"
+              size="responsive"
               label={`Delete ${product.name}`}
               variant="standard"
               className="text-error hover:bg-error-container/50"

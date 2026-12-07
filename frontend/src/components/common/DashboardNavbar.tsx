@@ -88,7 +88,7 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
   return (
     <header
       className={cn(
-        'h-[var(--size-topbar-h)] flex items-center justify-between gap-2 min-[600px]:gap-4 px-3 min-[600px]:px-4 min-[840px]:px-6 bg-background shrink-0 z-30',
+        'h-[var(--size-topbar-h)] flex items-center justify-between gap-2 min-[600px]:gap-4 px-[var(--space-4)] min-[600px]:px-[var(--space-6)] min-[840px]:pr-[calc(var(--space-6)+var(--space-4))] min-[1200px]:pl-[var(--space-8)] min-[1200px]:pr-[calc(var(--space-8)+var(--space-4))] bg-background shrink-0 z-30',
         className
       )}
     >

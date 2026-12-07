@@ -11,16 +11,16 @@ import {
   Button,
   Card,
   ConfirmDialog,
-  Container,
   ErrorState,
   Icon,
   Input,
   PageHeader,
-  Section,
   Select,
   Skeleton,
   Switch,
   Textarea,
+  WorkspacePage,
+  WorkspaceState,
 } from '@/components/ui';
 import { cn, extractApiErrorMessage, resolveMediaUrl } from '@/lib/utils';
 import { AddProductSummaryCard } from '../components/AddProductSummaryCard';
@@ -272,42 +272,38 @@ const AddProduct: React.FC = () => {
 
   if (authLoading || (user && user.user_type !== 'farmer')) {
     return (
-      <Section spacing="sm">
-        <Container>
-          <Skeleton className="h-12 w-64 mb-6" />
-          <div className="grid grid-cols-1 gap-[var(--space-6)] min-[840px]:grid-cols-12">
-            <Skeleton className="h-[520px] min-[840px]:col-span-8" />
-            <Skeleton className="h-[360px] min-[840px]:col-span-4" />
-          </div>
-        </Container>
-      </Section>
+      <WorkspacePage gap="sm">
+        <Skeleton className="h-12 w-64" />
+        <div className="grid grid-cols-1 gap-[var(--space-6)] min-[840px]:grid-cols-12">
+          <Skeleton className="h-[520px] min-[840px]:col-span-8" />
+          <Skeleton className="h-[360px] min-[840px]:col-span-4" />
+        </div>
+      </WorkspacePage>
     );
   }
 
   if (isFormLoading) {
     return (
-      <Section spacing="sm">
-        <Container className="space-y-[var(--space-6)]">
-          <Skeleton className="h-16 w-80" />
-          <div className="grid grid-cols-1 gap-[var(--space-6)] min-[840px]:grid-cols-12">
-            <div className="min-[840px]:col-span-8 space-y-[var(--space-5)]">
-              <Skeleton className="h-64 w-full" />
-              <Skeleton className="h-56 w-full" />
-              <Skeleton className="h-52 w-full" />
-            </div>
-            <div className="min-[840px]:col-span-4">
-              <Skeleton className="h-96 w-full" />
-            </div>
+      <WorkspacePage gap="sm">
+        <Skeleton className="h-16 w-80" />
+        <div className="grid grid-cols-1 gap-[var(--space-6)] min-[840px]:grid-cols-12">
+          <div className="min-[840px]:col-span-8 space-y-[var(--space-5)]">
+            <Skeleton className="h-64 w-full" />
+            <Skeleton className="h-56 w-full" />
+            <Skeleton className="h-52 w-full" />
           </div>
-        </Container>
-      </Section>
+          <div className="min-[840px]:col-span-4">
+            <Skeleton className="h-96 w-full" />
+          </div>
+        </div>
+      </WorkspacePage>
     );
   }
 
   if (loadState.error) {
     return (
-      <Section spacing="md">
-        <Container maxWidth="narrow">
+      <WorkspacePage>
+        <WorkspaceState>
           <ErrorState
             title="Could not open produce editor"
             description={loadState.error}
@@ -315,14 +311,14 @@ const AddProduct: React.FC = () => {
             action={
               <Link
                 to="/dashboard/products"
-                className="inline-flex h-[var(--size-button-h)] items-center justify-center rounded-[var(--radius-button)] border border-outline-variant px-[var(--space-4)] type-label text-on-surface hover:bg-surface-container"
+                className="relative inline-flex min-h-[var(--size-control-h)] items-center justify-center rounded-[var(--radius-button)] border border-outline-variant bg-surface px-[var(--space-5)] py-[var(--space-2)] type-label text-on-surface hover:bg-surface-container transition-standard select-none whitespace-nowrap state focus-ring touch-target"
               >
                 Back to Inventory
               </Link>
             }
           />
-        </Container>
-      </Section>
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
@@ -344,9 +340,8 @@ const AddProduct: React.FC = () => {
   const activePreviewUrl = newImagePreviewUrl ?? existingPreviewUrl ?? null;
 
   return (
-    <Section spacing="sm">
-      <Container className="space-y-[var(--space-6)]">
-        <PageHeader
+    <WorkspacePage>
+      <PageHeader
           backLink={{ to: '/dashboard/products', label: 'Back to Inventory' }}
           title={isEditMode ? 'Edit Produce Listing' : 'Add Produce Listing'}
           description={
@@ -667,7 +662,6 @@ const AddProduct: React.FC = () => {
             />
           </div>
         </form>
-      </Container>
 
       <ConfirmDialog
         isOpen={Boolean(deletingGalleryImage)}
@@ -679,7 +673,7 @@ const AddProduct: React.FC = () => {
         variant="danger"
         isLoading={Boolean(deletingImageId)}
       />
-    </Section>
+    </WorkspacePage>
   );
 };
 

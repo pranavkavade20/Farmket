@@ -39,6 +39,8 @@ import {
   Icon,
   OrderStatusBadge,
   PageHeader,
+  WorkspacePage,
+  WorkspaceState,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { analyticsService, type FarmerAnalyticsData } from '@/features/farmer';
@@ -107,31 +109,35 @@ export const Analytics: React.FC = () => {
 
   if (user?.user_type !== 'farmer') {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-24 text-center">
-        <EmptyState
-          icon={<Icon name="trending_up" size="lg" className="text-on-surface-variant" />}
-          title="Farmer Analytics Restricted"
-          description="Revenue analytics, crop performance trends, and buyer order volume are exclusively available to registered farmer accounts."
-          action={{
-            label: 'Go to Dashboard',
-            onClick: () => navigate('/dashboard'),
-            variant: 'primary',
-          }}
-        />
-      </div>
+      <WorkspacePage>
+        <WorkspaceState className="text-center">
+          <EmptyState
+            icon={<Icon name="trending_up" size="lg" className="text-on-surface-variant" />}
+            title="Farmer Analytics Restricted"
+            description="Revenue analytics, crop performance trends, and buyer order volume are exclusively available to registered farmer accounts."
+            action={{
+              label: 'Go to Dashboard',
+              onClick: () => navigate('/dashboard'),
+              variant: 'primary',
+            }}
+          />
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
   if (!loading && fetchState.error && !fetchState.data) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
-        <ErrorState
-          title="Could not load farmer analytics"
-          description={fetchState.error}
-          onRetry={() => setReloadTick((tick) => tick + 1)}
-          retrying={loading}
-        />
-      </div>
+      <WorkspacePage>
+        <WorkspaceState>
+          <ErrorState
+            title="Could not load farmer analytics"
+            description={fetchState.error}
+            onRetry={() => setReloadTick((tick) => tick + 1)}
+            retrying={loading}
+          />
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
@@ -152,7 +158,7 @@ export const Analytics: React.FC = () => {
   const totalCategorizedItems = categoryDistribution.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <div className="w-full space-y-6 min-[600px]:space-y-8 pb-16">
+    <WorkspacePage>
       {/* 1. Page Header */}
       <PageHeader
         title="Revenue & Performance Analytics"
@@ -500,7 +506,7 @@ export const Analytics: React.FC = () => {
           </div>
         </section>
       )}
-    </div>
+    </WorkspacePage>
   );
 };
 

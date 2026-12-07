@@ -1,12 +1,14 @@
 import React from 'react';
+import { Link, type LinkProps } from 'react-router-dom';
 import { cn } from '@/lib/utils/cn';
 import { Icon, type IconName } from './Icon';
 
 export type IconButtonVariant = 'standard' | 'filled' | 'tonal' | 'outlined';
+export type IconButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'responsive';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: IconButtonVariant;
-  size?: 'sm' | 'md' | 'lg';
+  size?: IconButtonSize;
   icon?: IconName;
   selected?: boolean;
   label?: string;
@@ -14,11 +16,72 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   badgeDot?: boolean;
 }
 
-const sizeClasses: Record<NonNullable<IconButtonProps['size']>, string> = {
+export interface IconLinkProps extends Omit<LinkProps, 'children'> {
+  variant?: IconButtonVariant;
+  size?: IconButtonSize;
+  icon?: IconName;
+  selected?: boolean;
+  label?: string;
+  children?: React.ReactNode;
+}
+
+const sizeClasses: Record<IconButtonSize, string> = {
+  xs: 'h-7 w-7 [&_svg]:w-4 [&_svg]:h-4',
   sm: 'h-8 w-8 [&_svg]:w-[var(--size-icon-sm)] [&_svg]:h-[var(--size-icon-sm)]',
   md: 'h-[var(--size-control-h)] w-[var(--size-control-h)] [&_svg]:w-[var(--size-icon)] [&_svg]:h-[var(--size-icon)]',
   lg: 'h-[var(--size-search-h)] w-[var(--size-search-h)] [&_svg]:w-[var(--size-icon)] [&_svg]:h-[var(--size-icon)]',
+  responsive:
+    'h-9 w-9 [&_svg]:w-[var(--size-icon-sm)] [&_svg]:h-[var(--size-icon-sm)] min-[840px]:h-8 min-[840px]:w-8 min-[840px]:[&_svg]:w-4 min-[840px]:[&_svg]:h-4 min-[1536px]:h-9 min-[1536px]:w-9 min-[1536px]:[&_svg]:w-[var(--size-icon-sm)] min-[1536px]:[&_svg]:h-[var(--size-icon-sm)]',
 };
+
+function buildIconButtonClasses(
+  variant: IconButtonVariant,
+  size: IconButtonSize,
+  selected: boolean | undefined,
+  className?: string
+) {
+  const isToggle = selected !== undefined;
+  const isSelected = Boolean(selected);
+
+  const filledDisabled =
+    'disabled:bg-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]';
+  const clearDisabled =
+    'disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]';
+
+  const variants: Record<IconButtonVariant, string> = {
+    standard: cn(
+      isSelected
+        ? 'bg-secondary-container text-on-secondary-container'
+        : 'bg-transparent text-on-surface-variant hover:text-on-surface',
+      clearDisabled
+    ),
+    filled: cn(
+      isToggle && !isSelected
+        ? 'bg-surface-variant text-on-surface-variant hover:text-on-surface'
+        : 'bg-primary text-on-primary',
+      filledDisabled
+    ),
+    tonal: cn(
+      isToggle && !isSelected
+        ? 'bg-surface-variant text-on-surface-variant hover:text-on-surface'
+        : 'bg-secondary-container text-on-secondary-container',
+      filledDisabled
+    ),
+    outlined: cn(
+      isSelected
+        ? 'bg-inverse-surface text-inverse-on-surface shadow-none'
+        : 'bg-transparent text-on-surface-variant shadow-[inset_0_0_0_1px_var(--color-outline)] hover:text-on-surface',
+      'disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-surface)_12%,transparent)]'
+    ),
+  };
+
+  return cn(
+    'relative inline-grid place-items-center shrink-0 rounded-full transition-standard select-none cursor-pointer state focus-ring touch-target disabled:pointer-events-none',
+    sizeClasses[size],
+    variants[variant],
+    className
+  );
+}
 
 const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
   (
@@ -40,40 +103,8 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
     ref
   ) => {
     const resolvedLabel = ariaLabel ?? label;
-    const isToggle = selected !== undefined;
     const isSelected = Boolean(selected);
-
-    const filledDisabled =
-      'disabled:bg-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]';
-    const clearDisabled =
-      'disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]';
-
-    const variants: Record<IconButtonVariant, string> = {
-      standard: cn(
-        isSelected
-          ? 'bg-secondary-container text-on-secondary-container'
-          : 'bg-transparent text-on-surface-variant hover:text-on-surface',
-        clearDisabled
-      ),
-      filled: cn(
-        isToggle && !isSelected
-          ? 'bg-surface-variant text-on-surface-variant hover:text-on-surface'
-          : 'bg-primary text-on-primary',
-        filledDisabled
-      ),
-      tonal: cn(
-        isToggle && !isSelected
-          ? 'bg-surface-variant text-on-surface-variant hover:text-on-surface'
-          : 'bg-secondary-container text-on-secondary-container',
-        filledDisabled
-      ),
-      outlined: cn(
-        isSelected
-          ? 'bg-inverse-surface text-inverse-on-surface shadow-none'
-          : 'bg-transparent text-on-surface-variant shadow-[inset_0_0_0_1px_var(--color-outline)] hover:text-on-surface',
-        'disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-surface)_12%,transparent)]'
-      ),
-    };
+    const isToggle = selected !== undefined;
 
     return (
       <button
@@ -82,12 +113,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         aria-label={resolvedLabel}
         aria-pressed={isToggle ? isSelected : undefined}
         disabled={disabled}
-        className={cn(
-          'relative inline-grid place-items-center shrink-0 rounded-full transition-standard select-none cursor-pointer state focus-ring touch-target disabled:pointer-events-none',
-          sizeClasses[size],
-          variants[variant],
-          className
-        )}
+        className={buildIconButtonClasses(variant, size, selected, className)}
         {...props}
       >
         <span className="inline-flex items-center justify-center">
@@ -113,4 +139,39 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
 
 IconButton.displayName = 'IconButton';
 
-export { IconButton };
+const IconLink = React.forwardRef<HTMLAnchorElement, IconLinkProps>(
+  (
+    {
+      className,
+      variant = 'standard',
+      size = 'md',
+      icon,
+      selected,
+      label,
+      children,
+      'aria-label': ariaLabel,
+      ...props
+    },
+    ref
+  ) => {
+    const resolvedLabel = ariaLabel ?? label;
+    const isSelected = Boolean(selected);
+
+    return (
+      <Link
+        ref={ref}
+        aria-label={resolvedLabel}
+        className={buildIconButtonClasses(variant, size, selected, className)}
+        {...props}
+      >
+        <span className="inline-flex items-center justify-center">
+          {icon ? <Icon name={icon} filled={isSelected} /> : children}
+        </span>
+      </Link>
+    );
+  }
+);
+
+IconLink.displayName = 'IconLink';
+
+export { IconButton, IconLink };

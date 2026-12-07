@@ -14,6 +14,8 @@ import {
   Input,
   PageHeader,
   Skeleton,
+  WorkspacePage,
+  WorkspaceState,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import {
@@ -127,19 +129,21 @@ export default function MyPosts() {
 
   if (isError) {
     return (
-      <div className="mx-auto max-w-2xl py-12 px-4">
-        <ErrorState
-          title="Couldn't load your farm stories"
-          description="Unable to fetch your published updates. Please check your connection and try again."
-          onRetry={() => refetch()}
-          retrying={isLoading}
-        />
-      </div>
+      <WorkspacePage>
+        <WorkspaceState>
+          <ErrorState
+            title="Couldn't load your farm stories"
+            description="Unable to fetch your published updates. Please check your connection and try again."
+            onRetry={() => refetch()}
+            retrying={isLoading}
+          />
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl w-full pb-20 space-y-6 min-[600px]:space-y-8">
+    <WorkspacePage>
       {/* Header */}
       <PageHeader
         title="Community Stories & Updates"
@@ -620,6 +624,6 @@ export default function MyPosts() {
         variant="danger"
         isLoading={isDeleting}
       />
-    </div>
+    </WorkspacePage>
   );
 }

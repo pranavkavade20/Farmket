@@ -9,6 +9,7 @@ import {
   Icon,
   PageHeader,
   Skeleton,
+  WorkspacePage,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import {
@@ -185,7 +186,7 @@ export default function PreBookings() {
   const isAnyMutationBusy = isApproving || isRejecting || isCancelling;
 
   return (
-    <div className="space-y-[var(--space-6)] min-[600px]:space-y-[var(--space-8)] max-w-7xl mx-auto pb-12">
+    <WorkspacePage>
       <PageHeader
         title={isFarmer ? 'Harvest Pre-Bookings' : 'My Pre-Bookings'}
         description={
@@ -379,6 +380,6 @@ export default function PreBookings() {
         cancelLabel="Dismiss"
         isLoading={isRejecting}
       />
-    </div>
+    </WorkspacePage>
   );
 }

@@ -8,7 +8,7 @@ const Dashboard = () => {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <PageSkeleton variant="grid" delayMs={150} />;
+    return <PageSkeleton variant="grid" delayMs={150} padded={false} />;
   }
 
   if (user?.user_type === 'farmer') {

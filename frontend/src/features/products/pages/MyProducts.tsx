@@ -12,16 +12,15 @@ import {
   Card,
   Chip,
   ConfirmDialog,
-  Container,
   EmptyState,
   ErrorState,
   Icon,
   IconButton,
   Input,
   PageHeader,
-  Section,
   Select,
   Skeleton,
+  WorkspacePage,
   type PaginationConfig,
 } from '@/components/ui';
 import { cn, extractApiErrorMessage, formatCurrencyINR } from '@/lib/utils';
@@ -293,19 +292,15 @@ const MyProducts: React.FC = () => {
 
   if (authLoading || (!farmerId && !isAuthenticated)) {
     return (
-      <Section spacing="md">
-        <Container>
-          <div className="space-y-[var(--space-4)]">
-            <Skeleton className="h-12 w-72" />
-            <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-3)]">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <Skeleton key={index} className="h-24 w-full" />
-              ))}
-            </div>
-            <Skeleton className="h-80 w-full" />
-          </div>
-        </Container>
-      </Section>
+      <WorkspacePage gap="sm">
+        <Skeleton className="h-12 w-72" />
+        <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-3)]">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-24 w-full" />
+          ))}
+        </div>
+        <Skeleton className="h-80 w-full" />
+      </WorkspacePage>
     );
   }
 
@@ -351,17 +346,16 @@ const MyProducts: React.FC = () => {
   };
 
   return (
-    <Section spacing="sm">
-      <Container className="space-y-[var(--space-6)]">
-        {/* Header */}
+    <WorkspacePage>
+      {/* Header */}
         <PageHeader
           title="Produce Inventory"
           description="Monitor live stock levels, adjust pricing, and link active crop growth timelines."
           actions={
-            <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+            <div className="flex flex-wrap items-center gap-[var(--space-2)] min-[600px]:gap-[var(--space-3)] w-full min-[600px]:w-auto">
               <Link
                 to="/farmer/crops"
-                className="inline-flex h-[var(--size-button-h)] items-center justify-center gap-2 rounded-[var(--radius-button)] border border-outline-variant bg-surface px-[var(--space-4)] type-label text-on-surface hover:bg-surface-container transition-standard"
+                className="relative inline-flex min-h-[var(--size-control-h)] flex-1 min-[600px]:flex-none items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline-variant bg-surface px-[var(--space-5)] py-[var(--space-2)] type-label text-on-surface hover:bg-surface-container transition-standard select-none whitespace-nowrap state focus-ring touch-target"
               >
                 <Icon name="eco" size="sm" className="text-primary" />
                 <span>Crop Updates</span>
@@ -369,6 +363,7 @@ const MyProducts: React.FC = () => {
               <Button
                 type="button"
                 variant="primary"
+                className="flex-1 min-[600px]:flex-none"
                 onClick={() => navigate('/dashboard/products/new')}
                 leftIcon={<Icon name="add" size="sm" />}
               >
@@ -507,6 +502,7 @@ const MyProducts: React.FC = () => {
                   searchQuery ? (
                     <IconButton
                       icon="close"
+                      size="sm"
                       label="Clear search query"
                       variant="standard"
                       onClick={() => handleSearchChange('')}
@@ -707,7 +703,6 @@ const MyProducts: React.FC = () => {
             )}
           </div>
         )}
-      </Container>
 
       <QuickEditProductModal
         product={quickEditProduct}
@@ -732,7 +727,7 @@ const MyProducts: React.FC = () => {
       />
 
       <StageUpdateModal />
-    </Section>
+    </WorkspacePage>
   );
 };
 

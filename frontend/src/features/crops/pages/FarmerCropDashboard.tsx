@@ -16,6 +16,8 @@ import {
   MenuTrigger,
   PageHeader,
   Skeleton,
+  WorkspacePage,
+  WorkspaceState,
 } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { AddTrackingModal } from '../components/AddTrackingModal';
@@ -89,14 +91,16 @@ export default function FarmerCropDashboard() {
 
   if (error) {
     return (
-      <div className="w-full max-w-2xl mx-auto py-12 px-4">
-        <ErrorState
-          title="Couldn't load your crops"
-          description="Something went wrong while loading your crop lifecycles. Check your connection and try again."
-          onRetry={() => refetch()}
-          retrying={isLoading}
-        />
-      </div>
+      <WorkspacePage>
+        <WorkspaceState>
+          <ErrorState
+            title="Couldn't load your crops"
+            description="Something went wrong while loading your crop lifecycles. Check your connection and try again."
+            onRetry={() => refetch()}
+            retrying={isLoading}
+          />
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
@@ -139,7 +143,7 @@ export default function FarmerCropDashboard() {
   ) : undefined;
 
   return (
-    <div className="w-full space-y-6 min-[600px]:space-y-8">
+    <WorkspacePage>
       {/* 1. Header */}
       <PageHeader
         title="My Crop Lifecycles"
@@ -230,6 +234,7 @@ export default function FarmerCropDashboard() {
                 searchQuery ? (
                   <IconButton
                     icon="close"
+                    size="sm"
                     label="Clear search"
                     onClick={() => setSearchQuery('')}
                   />
@@ -357,6 +362,6 @@ export default function FarmerCropDashboard() {
       <CropDetailDrawer />
       <StageUpdateModal />
       <AddTrackingModal />
-    </div>
+    </WorkspacePage>
   );
 }

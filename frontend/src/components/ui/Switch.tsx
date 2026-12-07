@@ -1,15 +1,52 @@
 import React, { useId } from 'react';
 import { cn } from '@/lib/utils/cn';
 
+export type SwitchSize = 'sm' | 'md' | 'responsive';
+
 export interface SwitchProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'> {
   checked?: boolean;
   onChange?: (checked: boolean) => void;
   label?: React.ReactNode;
   description?: React.ReactNode;
+  size?: SwitchSize;
 }
 
+const switchTrackSizes: Record<SwitchSize, string> = {
+  sm: 'h-5 w-9',
+  md: 'h-8 w-[52px]',
+  responsive: 'h-6 w-11 min-[840px]:h-5 min-[840px]:w-9 min-[1536px]:h-6 min-[1536px]:w-11',
+};
+
+const switchThumbCheckedSizes: Record<SwitchSize, string> = {
+  sm: 'h-3.5 w-3.5 translate-x-[17px]',
+  md: 'h-6 w-6 translate-x-[22px]',
+  responsive:
+    'h-4 w-4 translate-x-[22px] min-[840px]:h-3.5 min-[840px]:w-3.5 min-[840px]:translate-x-[17px] min-[1536px]:h-4 min-[1536px]:w-4 min-[1536px]:translate-x-[22px]',
+};
+
+const switchThumbUncheckedSizes: Record<SwitchSize, string> = {
+  sm: 'h-3 w-3 translate-x-[2px]',
+  md: 'h-4 w-4 translate-x-[6px]',
+  responsive:
+    'h-3 w-3 translate-x-[4px] min-[840px]:h-3 min-[840px]:w-3 min-[840px]:translate-x-[2px] min-[1536px]:h-3 min-[1536px]:w-3 min-[1536px]:translate-x-[4px]',
+};
+
 export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
-  ({ checked = false, onChange, label, description, disabled = false, className, id, type = 'button', ...props }, ref) => {
+  (
+    {
+      checked = false,
+      onChange,
+      label,
+      description,
+      size = 'md',
+      disabled = false,
+      className,
+      id,
+      type = 'button',
+      ...props
+    },
+    ref
+  ) => {
     const generatedId = useId();
     const switchId = id ?? generatedId;
     const hasText = Boolean(label || description);
@@ -24,7 +61,10 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
       <div
         className={cn(
           hasText
-            ? 'flex items-center justify-between gap-[var(--space-4)] text-left'
+            ? cn(
+                'flex items-center justify-between text-left',
+                size === 'md' ? 'gap-[var(--space-4)]' : 'gap-[var(--space-2)]'
+              )
             : 'inline-flex items-center',
           className
         )}
@@ -73,7 +113,8 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           disabled={disabled}
           onClick={handleClick}
           className={cn(
-            'group relative inline-flex items-center shrink-0 h-8 w-[52px] rounded-full border-2 transition-[background-color,border-color] duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus-ring touch-target',
+            'group relative inline-flex items-center shrink-0 rounded-full border-2 transition-[background-color,border-color] duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus-ring touch-target',
+            switchTrackSizes[size],
             disabled ? 'cursor-not-allowed' : 'cursor-pointer',
             disabled
               ? checked
@@ -85,12 +126,12 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           )}
           {...props}
         >
-          {/* Thumb (16px off -> 24px on, symmetrical inset inside 52x32 track) */}
+          {/* Thumb (symmetrically inset inside track across sizes) */}
           <span
             aria-hidden="true"
             className={cn(
               'pointer-events-none inline-block rounded-full transition-[transform,width,height,background-color] duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
-              checked ? 'h-6 w-6 translate-x-[22px]' : 'h-4 w-4 translate-x-[6px]',
+              checked ? switchThumbCheckedSizes[size] : switchThumbUncheckedSizes[size],
               disabled
                 ? checked
                   ? 'bg-surface'

@@ -32,6 +32,8 @@ import {
   Icon,
   PageHeader,
   PageSkeleton,
+  WorkspacePage,
+  WorkspaceState,
   type ColumnDef,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
@@ -117,19 +119,25 @@ export const UserAnalytics: React.FC = () => {
   );
 
   if (loading && !data) {
-    return <PageSkeleton />;
+    return (
+      <WorkspacePage>
+        <PageSkeleton padded={false} />
+      </WorkspacePage>
+    );
   }
 
   if (!loading && fetchState.error && !data) {
     return (
-      <div className="mx-auto max-w-2xl py-16 px-4">
-        <ErrorState
-          title="Could not load user analytics"
-          description={fetchState.error}
-          onRetry={() => setReloadTick((tick) => tick + 1)}
-          retrying={loading}
-        />
-      </div>
+      <WorkspacePage>
+        <WorkspaceState>
+          <ErrorState
+            title="Could not load user analytics"
+            description={fetchState.error}
+            onRetry={() => setReloadTick((tick) => tick + 1)}
+            retrying={loading}
+          />
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
@@ -249,7 +257,7 @@ export const UserAnalytics: React.FC = () => {
   };
 
   return (
-    <div className="w-full space-y-6 pb-12">
+    <WorkspacePage>
       {/* 1. Header */}
       <PageHeader
         title="User Growth & Demographics"
@@ -516,7 +524,7 @@ export const UserAnalytics: React.FC = () => {
           description: 'Monthly sign-up metrics appear here once registrations are aggregated.',
         }}
       />
-    </div>
+    </WorkspacePage>
   );
 };
 

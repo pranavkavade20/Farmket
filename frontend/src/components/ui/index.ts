@@ -15,7 +15,10 @@ export {
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export {
   IconButton,
+  IconLink,
   type IconButtonProps,
+  type IconLinkProps,
+  type IconButtonSize,
   type IconButtonVariant,
 } from './IconButton';
 export {
@@ -104,7 +107,7 @@ export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { Alert, type AlertProps } from './Alert';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { Checkbox, type CheckboxProps } from './Checkbox';
-export { Switch, type SwitchProps } from './Switch';
+export { Switch, type SwitchProps, type SwitchSize } from './Switch';
 export {
   Radio,
   RadioGroup,
@@ -118,4 +121,10 @@ export { Container, type ContainerProps } from './Container';
 export { Section, type SectionProps } from './Section';
 export { Grid, type GridProps } from './Grid';
 export { Stack, type StackProps } from './Stack';
+export {
+  WorkspacePage,
+  WorkspaceState,
+  type WorkspacePageProps,
+  type WorkspaceStateProps,
+} from './WorkspacePage';
 export { PageHeader, type PageHeaderProps } from './PageHeader';

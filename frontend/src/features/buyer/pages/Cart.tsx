@@ -10,6 +10,8 @@ import {
   ErrorState,
   Icon,
   Skeleton,
+  WorkspacePage,
+  WorkspaceState,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { buyerService, useCart } from '@/features/buyer';
@@ -215,63 +217,71 @@ const Cart = () => {
   };
 
   if (loading && !cart) {
-    return <CartSkeleton />;
+    return (
+      <WorkspacePage>
+        <CartSkeleton />
+      </WorkspacePage>
+    );
   }
 
   if (error && !cart) {
     return (
-      <div className="py-[var(--space-6)]">
-        <ErrorState
-          tone="error"
-          title="Could not load your harvest basket"
-          description={error}
-          onRetry={() => void refreshCart().catch(() => undefined)}
-        />
-      </div>
+      <WorkspacePage>
+        <WorkspaceState>
+          <ErrorState
+            tone="error"
+            title="Could not load your harvest basket"
+            description={error}
+            onRetry={() => void refreshCart().catch(() => undefined)}
+          />
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
   if (items.length === 0 && step === 'cart') {
     return (
-      <div className="py-[var(--space-8)] min-[600px]:py-[var(--space-12)] text-center">
-        <EmptyState
-          icon={<Icon name="shopping_bag" className="w-12 h-12" />}
-          iconVariant="brand"
-          title="Your harvest basket is empty"
-          description="Discover freshly harvested vegetables, seasonal fruits, and grains directly from verified local growers."
-          action={{
-            label: 'Explore Marketplace',
-            onClick: () => navigate('/marketplace'),
-            icon: <Icon name="eco" size="sm" />,
-          }}
-          className="max-w-xl mx-auto py-[var(--space-12)]"
-        />
+      <WorkspacePage>
+        <WorkspaceState className="text-center">
+          <EmptyState
+            icon={<Icon name="shopping_bag" className="w-12 h-12" />}
+            iconVariant="brand"
+            title="Your harvest basket is empty"
+            description="Discover freshly harvested vegetables, seasonal fruits, and grains directly from verified local growers."
+            action={{
+              label: 'Explore Marketplace',
+              onClick: () => navigate('/marketplace'),
+              icon: <Icon name="eco" size="sm" />,
+            }}
+            className="max-w-xl mx-auto"
+          />
 
-        <div className="mt-[var(--space-8)] pt-[var(--space-8)] border-t border-outline-variant max-w-lg mx-auto">
-          <p className="type-caption uppercase tracking-wider font-medium text-on-surface-variant mb-[var(--space-3)]">
-            Popular Farm Categories
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-[var(--space-2)]">
-            {POPULAR_CATEGORIES.map((chip) => (
-              <button
-                key={chip.cat}
-                type="button"
-                onClick={() => navigate(`/marketplace?category=${chip.cat}`)}
-                className="relative inline-flex items-center h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] type-label bg-surface text-on-surface border border-outline hover:border-primary hover:text-primary transition-standard state focus-ring touch-target cursor-pointer"
-              >
-                {chip.label}
-              </button>
-            ))}
+          <div className="mt-[var(--space-8)] pt-[var(--space-8)] border-t border-outline-variant max-w-lg mx-auto">
+            <p className="type-caption uppercase tracking-wider font-medium text-on-surface-variant mb-[var(--space-3)]">
+              Popular Farm Categories
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-[var(--space-2)]">
+              {POPULAR_CATEGORIES.map((chip) => (
+                <button
+                  key={chip.cat}
+                  type="button"
+                  onClick={() => navigate(`/marketplace?category=${chip.cat}`)}
+                  className="relative inline-flex items-center h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] type-label bg-surface text-on-surface border border-outline hover:border-primary hover:text-primary transition-standard state focus-ring touch-target cursor-pointer"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      </div>
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
   const isAddressReady = currentAddress.trim().length >= 8;
 
   return (
-    <div className="flex flex-col gap-[var(--space-6)] pb-24 min-[840px]:pb-0">
+    <WorkspacePage gap="sm" className="pb-24 min-[840px]:pb-0">
       <header className="flex flex-col min-[600px]:flex-row items-start min-[600px]:items-center justify-between gap-[var(--space-4)] pb-[var(--space-5)] border-b border-outline-variant">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-[var(--space-2)]">
@@ -445,7 +455,7 @@ const Cart = () => {
           onProceedToCheckout={handleProceedToCheckout}
         />
       </div>
-    </div>
+    </WorkspacePage>
   );
 };
 

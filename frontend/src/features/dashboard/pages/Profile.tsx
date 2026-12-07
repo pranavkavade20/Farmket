@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import {
   Alert,
   Button,
-  Container,
   Icon,
   PageHeader,
   PageSkeleton,
@@ -13,6 +12,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  WorkspacePage,
 } from '@/components/ui';
 import { authService, useAuth } from '@/features/auth';
 import { getFadeUpMotion } from '@/styles/motion';
@@ -35,9 +35,9 @@ export const Profile: React.FC = () => {
 
   if (!user) {
     return (
-      <Container maxWidth="default" className="py-[var(--space-6)] min-[600px]:py-[var(--space-8)]">
-        <PageSkeleton variant="list" />
-      </Container>
+      <WorkspacePage>
+        <PageSkeleton variant="list" padded={false} />
+      </WorkspacePage>
     );
   }
 
@@ -65,10 +65,7 @@ export const Profile: React.FC = () => {
   };
 
   return (
-    <Container
-      maxWidth="default"
-      className="py-[var(--space-6)] min-[600px]:py-[var(--space-8)] flex flex-col gap-[var(--space-6)]"
-    >
+    <WorkspacePage gap="sm">
       <motion.div {...getFadeUpMotion(shouldReduceMotion, 0)}>
         <PageHeader
           title="Account & Profile Settings"
@@ -161,7 +158,7 @@ export const Profile: React.FC = () => {
           </TabsContent>
         </Tabs>
       </motion.div>
-    </Container>
+    </WorkspacePage>
   );
 };
 

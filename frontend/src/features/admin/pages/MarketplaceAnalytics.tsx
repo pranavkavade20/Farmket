@@ -33,6 +33,8 @@ import {
   Icon,
   PageHeader,
   PageSkeleton,
+  WorkspacePage,
+  WorkspaceState,
   type BadgeVariant,
   type ColumnDef,
 } from '@/components/ui';
@@ -162,19 +164,25 @@ export const MarketplaceAnalytics: React.FC = () => {
   );
 
   if (loading && !data) {
-    return <PageSkeleton />;
+    return (
+      <WorkspacePage>
+        <PageSkeleton padded={false} />
+      </WorkspacePage>
+    );
   }
 
   if (!loading && fetchState.error && !data) {
     return (
-      <div className="mx-auto max-w-2xl py-16 px-4">
-        <ErrorState
-          title="Could not load marketplace analytics"
-          description={fetchState.error}
-          onRetry={() => setReloadTick((tick) => tick + 1)}
-          retrying={loading}
-        />
-      </div>
+      <WorkspacePage>
+        <WorkspaceState>
+          <ErrorState
+            title="Could not load marketplace analytics"
+            description={fetchState.error}
+            onRetry={() => setReloadTick((tick) => tick + 1)}
+            retrying={loading}
+          />
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
@@ -274,7 +282,7 @@ export const MarketplaceAnalytics: React.FC = () => {
   };
 
   return (
-    <div className="w-full space-y-6 pb-12">
+    <WorkspacePage>
       {/* 1. Header */}
       <PageHeader
         title="Marketplace & Order Pipeline"
@@ -524,7 +532,7 @@ export const MarketplaceAnalytics: React.FC = () => {
           description: 'Status distribution rows appear automatically once orders are placed.',
         }}
       />
-    </div>
+    </WorkspacePage>
   );
 };
 

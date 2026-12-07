@@ -9,6 +9,7 @@ import {
   PageHeader,
   RoleBadge,
   StatCardSkeleton,
+  WorkspacePage,
 } from '@/components/ui';
 import { KPICard } from '@/components/charts';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -140,7 +141,7 @@ const FarmerDashboard = () => {
   const displayName = user?.first_name || user?.username || 'Grower';
 
   return (
-    <div className="w-full space-y-[var(--space-6)] min-[600px]:space-y-[var(--space-8)] min-w-0">
+    <WorkspacePage>
       {/* Header */}
       <motion.div {...getFadeUpMotion(shouldReduceMotion, 0)}>
         <PageHeader
@@ -285,7 +286,7 @@ const FarmerDashboard = () => {
         }}
         delay={0.2}
       />
-    </div>
+    </WorkspacePage>
   );
 };
 

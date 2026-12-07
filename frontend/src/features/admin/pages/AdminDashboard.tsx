@@ -28,6 +28,8 @@ import {
   Icon,
   PageHeader,
   PageSkeleton,
+  WorkspacePage,
+  WorkspaceState,
   type IconName,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
@@ -144,19 +146,25 @@ export const AdminDashboard: React.FC = () => {
   };
 
   if (loading && !fetchState.data) {
-    return <PageSkeleton />;
+    return (
+      <WorkspacePage>
+        <PageSkeleton padded={false} />
+      </WorkspacePage>
+    );
   }
 
   if (!loading && fetchState.error && !fetchState.data) {
     return (
-      <div className="mx-auto max-w-2xl py-16 px-4">
-        <ErrorState
-          title="Could not load executive overview"
-          description={fetchState.error}
-          onRetry={() => setReloadTick((tick) => tick + 1)}
-          retrying={loading}
-        />
-      </div>
+      <WorkspacePage>
+        <WorkspaceState>
+          <ErrorState
+            title="Could not load executive overview"
+            description={fetchState.error}
+            onRetry={() => setReloadTick((tick) => tick + 1)}
+            retrying={loading}
+          />
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
@@ -164,7 +172,7 @@ export const AdminDashboard: React.FC = () => {
   const kpis = data.kpis;
 
   return (
-    <div className="w-full space-y-6 min-[600px]:space-y-8 pb-16">
+    <WorkspacePage>
       {/* 1. Header */}
       <PageHeader
         title="Executive Overview"
@@ -471,7 +479,7 @@ export const AdminDashboard: React.FC = () => {
           Farmket Executive Analytics
         </span>
       </div>
-    </div>
+    </WorkspacePage>
   );
 };
 

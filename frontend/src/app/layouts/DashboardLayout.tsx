@@ -134,7 +134,7 @@ const DashboardLayout = () => {
               'h-full w-full focus:outline-none',
               isChat
                 ? 'p-0 pb-[calc(var(--size-navbar-h)+env(safe-area-inset-bottom))] min-[600px]:p-0 overflow-hidden min-[840px]:bg-surface min-[840px]:rounded-[var(--radius-panel)]'
-                : 'overflow-y-auto custom-scrollbar bg-background p-[var(--space-4)] pb-[calc(var(--size-navbar-h)+var(--space-4)+env(safe-area-inset-bottom))] min-[600px]:p-[var(--space-6)] min-[600px]:pb-[var(--space-6)] min-[840px]:bg-surface min-[840px]:rounded-[var(--radius-panel)]'
+                : 'overflow-y-auto custom-scrollbar bg-background px-[var(--space-4)] pt-[var(--space-4)] pb-[calc(var(--size-navbar-h)+var(--space-6)+env(safe-area-inset-bottom))] min-[600px]:px-[var(--space-6)] min-[600px]:pt-[var(--space-6)] min-[600px]:pb-[var(--space-10)] min-[1200px]:px-[var(--space-8)] min-[1200px]:pt-[var(--space-8)] min-[1200px]:pb-[var(--space-12)] min-[840px]:bg-surface min-[840px]:rounded-[var(--radius-panel)]'
             )}
           >
             {isChat ? (
@@ -142,7 +142,7 @@ const DashboardLayout = () => {
                 <Outlet />
               </div>
             ) : (
-              <div className="w-full max-w-[var(--size-content-max)] mx-auto flex flex-col gap-[var(--space-6)]">
+              <div className="w-full max-w-[var(--size-content-max)] mx-auto min-w-0 flex flex-col">
                 <Outlet />
               </div>
             )}

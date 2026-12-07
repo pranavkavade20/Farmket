@@ -7,12 +7,15 @@ export interface PageSkeletonProps {
   /** Delay before showing the skeleton to avoid flash on fast loads (default 150ms per contract). */
   delayMs?: number;
   variant?: 'grid' | 'list';
+  /** Include outer viewport padding (disable inside DashboardLayout/WorkspacePage to avoid double padding). */
+  padded?: boolean;
 }
 
 export const PageSkeleton: React.FC<PageSkeletonProps> = ({
   className,
   delayMs = 150,
   variant = 'grid',
+  padded = true,
 }) => {
   const [visible, setVisible] = useState(delayMs <= 0);
 
@@ -24,16 +27,17 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
     return () => window.clearTimeout(timer);
   }, [delayMs]);
 
+  const shellClasses = padded
+    ? 'w-full min-w-0 max-w-[var(--size-content-max)] mx-auto p-[var(--space-4)] min-[600px]:p-[var(--space-6)]'
+    : 'w-full min-w-0';
+
   if (!visible) {
     return (
       <div
         role="status"
         aria-busy="true"
         aria-label="Loading page"
-        className={cn(
-          'w-full max-w-[var(--size-content-max)] mx-auto p-[var(--space-4)] min-[600px]:p-[var(--space-6)] min-h-40',
-          className
-        )}
+        className={cn(shellClasses, 'min-h-40', className)}
       />
     );
   }
@@ -43,10 +47,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
       role="status"
       aria-busy="true"
       aria-label="Loading page"
-      className={cn(
-        'w-full min-w-0 max-w-[var(--size-content-max)] mx-auto p-[var(--space-4)] min-[600px]:p-[var(--space-6)] space-y-[var(--space-6)]',
-        className
-      )}
+      className={cn(shellClasses, 'space-y-[var(--space-6)]', className)}
     >
       <div className="space-y-[var(--space-2)] min-w-0">
         <Skeleton rounded="sm" className="h-8 w-full max-w-56" />

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Badge, ErrorState, Icon, PageHeader } from '@/components/ui';
+import { Badge, ErrorState, Icon, PageHeader, WorkspacePage } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { chatService } from '@/features/chat/services/chatService';
 import { orderService } from '@/features/orders';
@@ -195,7 +195,7 @@ const Orders: React.FC = () => {
   const detailUrlPrefix = isFarmer ? '/farmer/orders' : '/dashboard/orders';
 
   return (
-    <div className="w-full min-w-0 space-y-[var(--space-6)] min-[600px]:space-y-[var(--space-8)]">
+    <WorkspacePage>
       <PageHeader
         title={isFarmer ? 'Received Orders' : 'My Orders'}
         description={
@@ -297,7 +297,7 @@ const Orders: React.FC = () => {
           }}
         />
       )}
-    </div>
+    </WorkspacePage>
   );
 };
 

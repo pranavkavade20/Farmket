@@ -13,6 +13,8 @@ import {
   PageHeader,
   QualityBadge,
   Skeleton,
+  WorkspacePage,
+  WorkspaceState,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { chatService } from '@/features/chat/services/chatService';
@@ -202,11 +204,11 @@ const OrderDetail: React.FC = () => {
 
   if (loading) {
     return (
-      <div
+      <WorkspacePage
         role="status"
         aria-busy="true"
         aria-label="Loading order details"
-        className="w-full min-w-0 space-y-[var(--space-6)] py-[var(--space-4)]"
+        gap="sm"
       >
         <Skeleton rounded="sm" className="h-10 w-56 max-w-full" />
         <Skeleton rounded="card" className="h-44 w-full" />
@@ -214,27 +216,30 @@ const OrderDetail: React.FC = () => {
           <Skeleton rounded="card" className="min-[840px]:col-span-7 h-56 w-full" />
           <Skeleton rounded="card" className="min-[840px]:col-span-5 h-56 w-full" />
         </div>
-      </div>
+      </WorkspacePage>
     );
   }
 
   if (!order || fetchError) {
     return (
-      <ErrorState
-        tone="error"
-        title="Order Not Found"
-        description={
-          fetchError ||
-          'The requested order does not exist or you do not have permission to view it.'
-        }
-        onRetry={() => setRetryCount((prev) => prev + 1)}
-        action={
-          <Button variant="outline" onClick={() => navigate(backLink)}>
-            Back to Orders
-          </Button>
-        }
-        className="max-w-md mx-auto my-[var(--space-12)]"
-      />
+      <WorkspacePage>
+        <WorkspaceState maxWidth="sm">
+          <ErrorState
+            tone="error"
+            title="Order Not Found"
+            description={
+              fetchError ||
+              'The requested order does not exist or you do not have permission to view it.'
+            }
+            onRetry={() => setRetryCount((prev) => prev + 1)}
+            action={
+              <Button variant="outline" onClick={() => navigate(backLink)}>
+                Back to Orders
+              </Button>
+            }
+          />
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
@@ -243,7 +248,7 @@ const OrderDetail: React.FC = () => {
     buyer?.full_name || buyer?.username || `Customer #${order.buyer}`;
 
   return (
-    <div className="w-full min-w-0 space-y-[var(--space-6)] min-[600px]:space-y-[var(--space-8)] pb-[var(--space-16)]">
+    <WorkspacePage>
       <PageHeader
         backLink={{
           to: backLink,
@@ -691,7 +696,7 @@ const OrderDetail: React.FC = () => {
         variant="danger"
         isLoading={cancelling}
       />
-    </div>
+    </WorkspacePage>
   );
 };
 

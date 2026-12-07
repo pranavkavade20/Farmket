@@ -7,6 +7,7 @@ import {
   DataTable,
   Icon,
   IconButton,
+  IconLink,
   Switch,
   type ColumnDef,
   type PaginationConfig,
@@ -158,9 +159,10 @@ export const ProductTable: React.FC<ProductTableProps> = ({
       key: 'status',
       header: 'Status & Visibility',
       render: (product) => (
-        <div className="flex flex-col items-start gap-2">
+        <div className="flex flex-col items-start gap-1.5 min-[840px]:gap-2">
           <ProductStatusBadge product={product} size="sm" />
           <Switch
+            size="responsive"
             checked={product.is_available}
             onChange={() => onToggleAvailability(product)}
             disabled={updatingId === product.id}
@@ -184,43 +186,48 @@ export const ProductTable: React.FC<ProductTableProps> = ({
       header: 'Actions',
       align: 'right',
       render: (product) => (
-        <div className="inline-flex items-center justify-end gap-1">
+        <div className="inline-flex items-center justify-end gap-1 min-[840px]:gap-0.5 min-[1536px]:gap-1">
           <IconButton
             icon="tune"
+            size="responsive"
             label={`Quick edit ${product.name}`}
             variant="tonal"
             onClick={() => onEdit(product)}
           />
 
-          <Link
+          <IconLink
             to={`/dashboard/products/${product.slug}/edit`}
-            className="inline-flex h-[var(--size-control-h)] w-[var(--size-control-h)] items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-standard"
+            icon="edit"
+            size="responsive"
+            variant="standard"
+            className="hover:bg-surface-container"
             title={`Full edit ${product.name}`}
-            aria-label={`Full edit ${product.name}`}
-          >
-            <Icon name="edit" size="sm" />
-          </Link>
+            label={`Full edit ${product.name}`}
+          />
 
           {product.active_crop_growth_id && onOpenStageUpdate ? (
             <IconButton
               icon="refresh"
+              size="responsive"
               label={`Update growth stage for ${product.name}`}
               variant="standard"
               onClick={() => onOpenStageUpdate(product.active_crop_growth_id!)}
             />
           ) : (
-            <Link
+            <IconLink
               to="/farmer/crops"
-              className="inline-flex h-[var(--size-control-h)] w-[var(--size-control-h)] items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary transition-standard"
+              icon="eco"
+              size="responsive"
+              variant="standard"
+              className="hover:bg-surface-container hover:text-primary"
               title="Open crop timeline"
-              aria-label={`Open crop timeline for ${product.name}`}
-            >
-              <Icon name="eco" size="sm" />
-            </Link>
+              label={`Open crop timeline for ${product.name}`}
+            />
           )}
 
           <IconButton
             icon="delete"
+            size="responsive"
             label={`Delete ${product.name}`}
             variant="standard"
             className="text-error hover:bg-error-container/50"
@@ -273,6 +280,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
 
         <div className="flex items-center justify-between gap-2 border-t border-outline-variant pt-2.5">
           <Switch
+            size="responsive"
             checked={product.is_available}
             onChange={() => onToggleAvailability(product)}
             disabled={updatingId === product.id}
@@ -296,12 +304,13 @@ export const ProductTable: React.FC<ProductTableProps> = ({
             </Button>
             <Link
               to={`/dashboard/products/${product.slug}/edit`}
-              className="inline-flex h-8 items-center justify-center rounded-[var(--radius-button)] border border-outline-variant px-2.5 type-label-small text-on-surface hover:bg-surface-container"
+              className="relative inline-flex min-h-[var(--size-control-sm-h)] items-center justify-center rounded-[var(--radius-button)] border border-outline-variant bg-surface px-[var(--space-3)] py-1.5 type-label-medium text-on-surface hover:bg-surface-container transition-standard whitespace-nowrap state focus-ring touch-target"
             >
               Edit
             </Link>
             <IconButton
               icon="delete"
+              size="responsive"
               label={`Delete ${product.name}`}
               variant="standard"
               className="text-error hover:bg-error-container/50"

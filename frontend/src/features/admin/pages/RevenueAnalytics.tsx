@@ -28,6 +28,8 @@ import {
   Icon,
   PageHeader,
   PageSkeleton,
+  WorkspacePage,
+  WorkspaceState,
   type ColumnDef,
   type IconName,
 } from '@/components/ui';
@@ -116,19 +118,25 @@ export const RevenueAnalytics: React.FC = () => {
   );
 
   if (loading && !data) {
-    return <PageSkeleton />;
+    return (
+      <WorkspacePage>
+        <PageSkeleton padded={false} />
+      </WorkspacePage>
+    );
   }
 
   if (!loading && fetchState.error && !data) {
     return (
-      <div className="mx-auto max-w-2xl py-16 px-4">
-        <ErrorState
-          title="Could not load revenue analytics"
-          description={fetchState.error}
-          onRetry={() => setReloadTick((tick) => tick + 1)}
-          retrying={loading}
-        />
-      </div>
+      <WorkspacePage>
+        <WorkspaceState>
+          <ErrorState
+            title="Could not load revenue analytics"
+            description={fetchState.error}
+            onRetry={() => setReloadTick((tick) => tick + 1)}
+            retrying={loading}
+          />
+        </WorkspaceState>
+      </WorkspacePage>
     );
   }
 
@@ -262,7 +270,7 @@ export const RevenueAnalytics: React.FC = () => {
   };
 
   return (
-    <div className="w-full space-y-6 pb-12">
+    <WorkspacePage>
       {/* 1. Header */}
       <PageHeader
         title="Platform Financial & Revenue Analytics"
@@ -458,7 +466,7 @@ export const RevenueAnalytics: React.FC = () => {
           description: 'Daily order totals appear here once marketplace transactions are recorded.',
         }}
       />
-    </div>
+    </WorkspacePage>
   );
 };
 
