@@ -131,7 +131,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                 role="status"
                 aria-busy="true"
                 aria-label="Loading row"
-                className="p-[var(--space-4)] rounded-[var(--radius-card)] bg-surface border border-outline-variant space-y-[var(--space-3)]"
+                className="p-[var(--space-4)] rounded-2xl bg-surface border border-outline-variant space-y-[var(--space-3)]"
               >
                 <div className="flex items-center justify-between gap-[var(--space-3)]">
                   <Skeleton rounded="sm" className="h-4 w-2/5" />
@@ -159,16 +159,16 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                 onKeyDown={
                   onRowClick
                     ? (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          onRowClick(row);
-                        }
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onRowClick(row);
                       }
+                    }
                     : undefined
                 }
                 className={cn(
-                  'min-w-0 rounded-[var(--radius-card)] transition-standard',
-                  onRowClick && 'state focus-ring cursor-pointer'
+                  'min-w-0 rounded-2xl transition-all duration-150 ease-out',
+                  onRowClick && 'state focus-ring cursor-pointer active:scale-[0.99]'
                 )}
               >
                 {mobileRowRenderer(row, idx)}
@@ -181,7 +181,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
       {/* Standard Table + Shared Pagination Shell */}
       <div
         className={cn(
-          'w-full min-w-0 rounded-[var(--radius-card)] border border-outline-variant bg-surface overflow-hidden',
+          'w-full min-w-0 rounded-2xl border border-outline-variant bg-surface overflow-hidden',
           mobileRowRenderer && !pagination && 'hidden min-[600px]:block',
           mobileRowRenderer && pagination && pagination.totalPages <= 1 && 'hidden min-[600px]:block'
         )}
@@ -212,7 +212,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                           : undefined
                       }
                       className={cn(
-                        'h-[var(--size-list-row)] px-[var(--space-4)] type-label text-on-surface-variant select-none whitespace-nowrap',
+                        'h-[var(--size-list-row)] px-[var(--space-4)] type-caption font-semibold tracking-[0.01em] text-on-surface-variant select-none whitespace-nowrap',
                         align === 'right' && 'text-right',
                         align === 'center' && 'text-center',
                         align === 'left' && 'text-left',
@@ -224,7 +224,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                           type="button"
                           onClick={() => handleSort(col.key)}
                           className={cn(
-                            'state touch-target focus-ring inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-1)] rounded-[var(--radius-xs)] text-on-surface-variant hover:text-on-surface cursor-pointer',
+                            'state touch-target focus-ring inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-1)] rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-[color-mix(in_srgb,var(--color-on-surface)_6%,transparent)] active:scale-95 transition-all duration-150 ease-out cursor-pointer',
                             align === 'left' && '-ml-2',
                             align === 'right' && '-mr-2',
                             alignClasses[align]
@@ -258,7 +258,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
             </thead>
 
             {(isLoading || sortedData.length > 0) && (
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className="divide-y divide-[color-mix(in_srgb,var(--color-on-surface)_8%,transparent)]">
                 {isLoading ? (
                   <TableRowSkeleton columns={columns.length} rows={skeletonRows} />
                 ) : (
@@ -270,15 +270,16 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                       onKeyDown={
                         onRowClick
                           ? (e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                onRowClick(row);
-                              }
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onRowClick(row);
                             }
+                          }
                           : undefined
                       }
                       className={cn(
-                        onRowClick && 'transition-standard focus-ring cursor-pointer hover:bg-state-hover active:bg-state-active'
+                        onRowClick &&
+                        'transition-colors duration-150 ease-out focus-ring cursor-pointer hover:bg-surface-container active:bg-[color-mix(in_srgb,var(--color-on-surface)_8%,transparent)]'
                       )}
                     >
                       {columns.map((col) => {
@@ -286,14 +287,14 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                         const cellContent = col.render
                           ? col.render(row, rIdx)
                           : (row as Record<string, unknown>)[col.key] != null
-                          ? String((row as Record<string, unknown>)[col.key])
-                          : null;
+                            ? String((row as Record<string, unknown>)[col.key])
+                            : null;
 
                         return (
                           <td
                             key={col.key}
                             className={cn(
-                              'px-[var(--space-4)] py-[var(--space-3)] align-middle type-body text-on-surface',
+                              'px-[var(--space-4)] py-[var(--space-3)] align-middle type-body leading-snug text-on-surface',
                               align === 'right' && 'text-right',
                               align === 'center' && 'text-center',
                               align === 'left' && 'text-left',
@@ -329,37 +330,45 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
         {pagination && pagination.totalPages > 1 && (
           <div
             className={cn(
-              'flex flex-col min-[600px]:flex-row items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-surface-container type-body text-on-surface-variant',
-              mobileRowRenderer ? 'min-[600px]:border-t min-[600px]:border-outline-variant' : 'border-t border-outline-variant'
+              'flex flex-col min-[600px]:flex-row items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-surface-container type-caption text-on-surface-variant',
+              mobileRowRenderer
+                ? 'min-[600px]:border-t min-[600px]:border-outline-variant'
+                : 'border-t border-outline-variant'
             )}
           >
             <div>
               {pagination.totalCount !== undefined ? (
                 <span>
                   Showing{' '}
-                  <strong className="font-medium text-on-surface tabular-nums">
+                  <strong className="font-semibold text-on-surface tabular-nums">
                     {Math.min(
                       (pagination.currentPage - 1) * (pagination.pageSize || 10) + 1,
                       pagination.totalCount
                     )}
                   </strong>{' '}
                   to{' '}
-                  <strong className="font-medium text-on-surface tabular-nums">
+                  <strong className="font-semibold text-on-surface tabular-nums">
                     {Math.min(
                       pagination.currentPage * (pagination.pageSize || 10),
                       pagination.totalCount
                     )}
                   </strong>{' '}
                   of{' '}
-                  <strong className="font-medium text-on-surface tabular-nums">
+                  <strong className="font-semibold text-on-surface tabular-nums">
                     {pagination.totalCount}
                   </strong>{' '}
                   results
                 </span>
               ) : (
                 <span>
-                  Page <strong className="font-medium text-on-surface tabular-nums">{pagination.currentPage}</strong> of{' '}
-                  <strong className="font-medium text-on-surface tabular-nums">{pagination.totalPages}</strong>
+                  Page{' '}
+                  <strong className="font-semibold text-on-surface tabular-nums">
+                    {pagination.currentPage}
+                  </strong>{' '}
+                  of{' '}
+                  <strong className="font-semibold text-on-surface tabular-nums">
+                    {pagination.totalPages}
+                  </strong>
                 </span>
               )}
             </div>
@@ -374,7 +383,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
               >
                 Previous
               </Button>
-              <span className="px-[var(--space-2)] type-label text-on-surface tabular-nums">
+              <span className="px-2.5 py-1 rounded-lg bg-surface border border-outline-variant type-caption font-semibold text-on-surface tabular-nums">
                 {pagination.currentPage} / {pagination.totalPages}
               </span>
               <Button

@@ -95,11 +95,11 @@ export const TabsTrigger: React.FC<{
       tabIndex={isSelected ? 0 : -1}
       onClick={() => context.onValueChange(value)}
       className={cn(
-        'relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-search-h)] px-[var(--space-4)] rounded-t-[var(--radius-sm)] whitespace-nowrap shrink-0 type-label transition-standard state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:opacity-[var(--state-disabled)]',
+        'relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-search-h)] px-[var(--space-4)] rounded-t-xl whitespace-nowrap shrink-0 type-label tracking-[-0.01em] transition-all duration-150 ease-out active:scale-[0.98] state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:opacity-[var(--state-disabled)]',
         !usesCustomActiveStyle &&
-          (isSelected
-            ? 'text-primary'
-            : 'text-on-surface-variant hover:text-on-surface'),
+        (isSelected
+          ? 'text-primary font-semibold'
+          : 'text-on-surface-variant font-medium hover:text-on-surface hover:bg-surface-container'),
         className
       )}
     >
@@ -107,7 +107,7 @@ export const TabsTrigger: React.FC<{
       {isSelected && !usesCustomActiveStyle && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-[var(--space-3)] right-[var(--space-3)] h-[3px] rounded-t-[var(--radius-xs)] bg-primary"
+          className="pointer-events-none absolute bottom-0 left-[var(--space-3)] right-[var(--space-3)] h-[2.5px] rounded-full bg-primary"
         />
       )}
     </button>
@@ -134,7 +134,7 @@ export const TabsContent: React.FC<{
       id={panelId}
       aria-labelledby={triggerId}
       data-state="active"
-      className={cn('mt-[var(--space-4)] focus-ring rounded-[var(--radius-xs)]', className)}
+      className={cn('mt-[var(--space-4)] focus-ring rounded-xl', className)}
     >
       {children}
     </div>

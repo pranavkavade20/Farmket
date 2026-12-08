@@ -43,10 +43,10 @@ export const Tooltip: React.FC<TooltipProps> = ({
 
   const triggerNode = React.isValidElement<React.HTMLAttributes<HTMLElement>>(children)
     ? React.cloneElement(children, {
-        'aria-describedby': isVisible
-          ? [children.props['aria-describedby'], tooltipId].filter(Boolean).join(' ')
-          : children.props['aria-describedby'],
-      })
+      'aria-describedby': isVisible
+        ? [children.props['aria-describedby'], tooltipId].filter(Boolean).join(' ')
+        : children.props['aria-describedby'],
+    })
     : children;
 
   const tooltipNode = isVisible ? (
@@ -55,7 +55,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
       id={tooltipId}
       role="tooltip"
       className={cn(
-        'pointer-events-none fixed left-0 top-0 z-[60] w-max max-w-xs px-[var(--space-2)] py-[var(--space-1)] rounded-[var(--radius-xs)] type-caption bg-inverse-surface text-inverse-on-surface shadow-e2',
+        'pointer-events-none fixed left-0 top-0 z-[60] w-max max-w-xs px-[var(--space-3)] py-1.5 rounded-xl border border-[color-mix(in_srgb,currentColor_12%,transparent)] type-caption font-medium tracking-[-0.005em] leading-snug bg-inverse-surface text-inverse-on-surface shadow-e2',
         className
       )}
     >

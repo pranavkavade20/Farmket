@@ -62,14 +62,14 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <label
             htmlFor={inputId}
             className={cn(
-              'type-label-medium select-none transition-standard',
+              'type-label-medium font-semibold tracking-[-0.005em] select-none transition-standard px-0.5',
               disabled
                 ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                 : hasError
-                ? 'text-error'
-                : isSuccess
-                ? 'text-success'
-                : 'text-on-surface-variant group-focus-within:text-primary'
+                  ? 'text-error'
+                  : isSuccess
+                    ? 'text-success'
+                    : 'text-on-surface-variant group-focus-within:text-on-surface'
             )}
           >
             {label}
@@ -85,8 +85,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 disabled
                   ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                   : hasError
-                  ? 'text-error'
-                  : 'text-on-surface-variant group-focus-within:text-primary'
+                    ? 'text-error'
+                    : 'text-on-surface-variant group-focus-within:text-primary'
               )}
               aria-hidden="true"
             >
@@ -103,15 +103,15 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             disabled={disabled}
             style={style}
             className={cn(
-              'block w-full rounded-[var(--radius-input)] border bg-surface text-on-surface placeholder:text-on-surface-variant',
-              'transition-standard focus:outline-none focus-visible:outline-none focus:ring-1',
-              'disabled:cursor-not-allowed disabled:bg-transparent disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:placeholder:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
+              'block w-full rounded-xl border bg-surface-container text-on-surface placeholder:text-on-surface-variant',
+              'transition-all duration-150 ease-out focus:bg-surface focus:outline-none focus-visible:outline-none focus:ring-1',
+              'disabled:cursor-not-allowed disabled:bg-surface-container disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:placeholder:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
               sizeClasses[inputSize],
               hasError
-                ? 'border-error focus:border-error focus:ring-error'
+                ? 'bg-surface border-error focus:border-error focus:ring-error'
                 : isSuccess
-                ? 'border-success focus:border-success focus:ring-success'
-                : 'border-outline hover:border-on-surface focus:border-primary focus:ring-primary',
+                  ? 'border-success focus:border-success focus:ring-success'
+                  : 'border-outline-variant hover:border-outline focus:border-primary focus:ring-primary',
               effectiveLeftElement && (isCompact ? 'pl-10' : 'pl-11'),
               hasTrailing && (isCompact ? 'pr-11' : 'pr-12'),
               className
@@ -120,14 +120,14 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           />
 
           {isPasswordType && showPasswordToggle && (
-            <div className={cn('absolute flex items-center justify-center', isCompact ? 'right-1' : 'right-2')}>
+            <div className={cn('absolute flex items-center justify-center', isCompact ? 'right-1' : 'right-1.5')}>
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => setShowPassword((prev) => !prev)}
                 className={cn(
-                  'relative rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
-                  isCompact ? 'h-8 w-8' : 'h-[var(--size-control-h)] w-[var(--size-control-h)]'
+                  'relative rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface hover:bg-[color-mix(in_srgb,var(--color-on-surface)_8%,transparent)] active:scale-95 transition-standard state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
+                  isCompact ? 'h-8 w-8' : 'h-9 w-9'
                 )}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
@@ -171,7 +171,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-[var(--space-1)] type-caption text-error m-0"
+            className="flex items-center gap-[var(--space-1)] type-caption font-medium text-error px-0.5 m-0"
           >
             <AppIcon name="alert-circle" size="sm" className="shrink-0" />
             <span>{error}</span>
@@ -181,7 +181,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {!hasError && helperText && (
           <p
             id={helperId}
-            className="type-caption text-on-surface-variant m-0"
+            className="type-caption text-on-surface-variant px-0.5 m-0"
           >
             {helperText}
           </p>

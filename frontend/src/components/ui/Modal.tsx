@@ -134,6 +134,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   const isSheet = variant === 'sheet';
   const isRightDrawer = isSheet && side === 'right';
+  const hasBody = children !== undefined && children !== null && children !== false;
 
   const modalNode = (
     <div
@@ -151,7 +152,7 @@ export const Modal: React.FC<ModalProps> = ({
     >
       {/* Scrim Backdrop */}
       <div
-        className="fixed inset-0 bg-scrim transition-opacity duration-[var(--motion-base)] ease-[var(--ease-decelerate)]"
+        className="fixed inset-0 bg-scrim backdrop-blur-[2px] transition-opacity duration-[var(--motion-base)] ease-[var(--ease-decelerate)]"
         onClick={closeOnBackdropClick ? onClose : undefined}
         aria-hidden="true"
       />
@@ -164,8 +165,8 @@ export const Modal: React.FC<ModalProps> = ({
         className={cn(
           'relative z-10 w-full bg-surface-elevated text-on-surface border border-outline-variant shadow-e3 overflow-hidden flex flex-col focus:outline-none',
           isRightDrawer
-            ? 'max-h-[90dvh] rounded-t-[var(--radius-sheet)] min-[600px]:max-h-dvh min-[600px]:h-full min-[600px]:rounded-l-[var(--radius-dialog)] min-[600px]:rounded-r-none min-[600px]:border-y-0 min-[600px]:border-r-0'
-            : 'max-h-[90dvh] rounded-t-[var(--radius-sheet)] min-[600px]:rounded-[var(--radius-dialog)]',
+            ? 'max-h-[90dvh] rounded-t-3xl min-[600px]:max-h-dvh min-[600px]:h-full min-[600px]:rounded-l-2xl min-[600px]:rounded-r-none min-[600px]:border-y-0 min-[600px]:border-r-0'
+            : 'max-h-[90dvh] rounded-t-3xl min-[600px]:rounded-2xl',
           sizeClasses[size],
           className
         )}
@@ -174,14 +175,15 @@ export const Modal: React.FC<ModalProps> = ({
         {/* Mobile Bottom Sheet Drag Handle (<600px only) */}
         <div
           aria-hidden="true"
-          className="w-8 h-1 rounded-full bg-[color-mix(in_srgb,var(--color-on-surface-variant)_36%,transparent)] mx-auto mt-[var(--space-3)] shrink-0 min-[600px]:hidden"
+          className="w-9 h-1 rounded-full bg-[color-mix(in_srgb,var(--color-on-surface-variant)_32%,transparent)] mx-auto mt-[var(--space-3)] shrink-0 min-[600px]:hidden"
         />
 
         {/* Header */}
         {(title || description || header || showCloseButton) && (
           <div
             className={cn(
-              'flex items-start justify-between gap-[var(--space-4)] px-[var(--space-6)] pt-[var(--space-5)] pb-[var(--space-3)] shrink-0',
+              'flex items-start justify-between gap-[var(--space-4)] px-[var(--space-5)] min-[600px]:px-[var(--space-6)] pt-[var(--space-5)] pb-[var(--space-4)] shrink-0',
+              hasBody && 'border-b border-[color-mix(in_srgb,var(--color-on-surface)_8%,transparent)]',
               headerClassName
             )}
           >
@@ -191,7 +193,7 @@ export const Modal: React.FC<ModalProps> = ({
                   {title && (
                     <h2
                       id={titleId}
-                      className="type-headline text-on-surface break-words m-0"
+                      className="type-headline font-semibold tracking-[-0.015em] leading-snug text-on-surface break-words m-0"
                     >
                       {title}
                     </h2>
@@ -199,7 +201,7 @@ export const Modal: React.FC<ModalProps> = ({
                   {description && (
                     <p
                       id={descriptionId}
-                      className="type-body text-on-surface-variant mt-1 m-0"
+                      className="type-body leading-relaxed text-on-surface-variant mt-1.5 m-0"
                     >
                       {description}
                     </p>
@@ -214,18 +216,18 @@ export const Modal: React.FC<ModalProps> = ({
                 label="Close dialog"
                 onClick={onClose}
                 data-modal-close="true"
-                className="-mr-1.5 -mt-0.5 shrink-0"
+                className="-mr-1 -mt-0.5 shrink-0 bg-surface-container hover:bg-[color-mix(in_srgb,var(--color-on-surface)_10%,transparent)]"
               />
             )}
           </div>
         )}
 
         {/* Content Body */}
-        {children !== undefined && children !== null && children !== false && (
+        {hasBody && (
           <div
             data-modal-body="true"
             className={cn(
-              'px-[var(--space-6)] py-[var(--space-3)] overflow-y-auto custom-scrollbar flex-1 min-h-0',
+              'px-[var(--space-5)] min-[600px]:px-[var(--space-6)] py-[var(--space-4)] overflow-y-auto custom-scrollbar flex-1 min-h-0',
               bodyClassName
             )}
           >
@@ -238,7 +240,8 @@ export const Modal: React.FC<ModalProps> = ({
           <div
             data-modal-footer="true"
             className={cn(
-              'px-[var(--space-6)] pb-[var(--space-6)] pt-[var(--space-3)] flex flex-wrap items-center justify-end gap-[var(--space-2)] shrink-0',
+              'px-[var(--space-5)] min-[600px]:px-[var(--space-6)] py-[var(--space-4)] flex flex-wrap items-center justify-end gap-[var(--space-2)] shrink-0',
+              hasBody && 'border-t border-[color-mix(in_srgb,var(--color-on-surface)_8%,transparent)]',
               footerClassName
             )}
           >
@@ -268,7 +271,7 @@ export const ModalHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
   <div
     className={cn(
-      'flex flex-col gap-[var(--space-1)] px-[var(--space-6)] pt-[var(--space-6)] pb-[var(--space-3)] shrink-0',
+      'flex flex-col gap-[var(--space-1)] px-[var(--space-5)] min-[600px]:px-[var(--space-6)] pt-[var(--space-5)] pb-[var(--space-4)] border-b border-[color-mix(in_srgb,var(--color-on-surface)_8%,transparent)] shrink-0',
       className
     )}
     {...props}
@@ -280,7 +283,10 @@ export const ModalTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({
   ...props
 }) => (
   <h2
-    className={cn('type-headline text-on-surface m-0', className)}
+    className={cn(
+      'type-headline font-semibold tracking-[-0.015em] leading-snug text-on-surface m-0',
+      className
+    )}
     {...props}
   />
 );
@@ -290,7 +296,7 @@ export const ModalDescription: React.FC<React.HTMLAttributes<HTMLParagraphElemen
   ...props
 }) => (
   <p
-    className={cn('type-body text-on-surface-variant m-0', className)}
+    className={cn('type-body leading-relaxed text-on-surface-variant m-0', className)}
     {...props}
   />
 );
@@ -302,7 +308,7 @@ export const ModalContent: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   <div
     data-modal-body="true"
     className={cn(
-      'px-[var(--space-6)] py-[var(--space-3)] overflow-y-auto custom-scrollbar flex-1',
+      'px-[var(--space-5)] min-[600px]:px-[var(--space-6)] py-[var(--space-4)] overflow-y-auto custom-scrollbar flex-1',
       className
     )}
     {...props}
@@ -316,7 +322,7 @@ export const ModalFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   <div
     data-modal-footer="true"
     className={cn(
-      'px-[var(--space-6)] pb-[var(--space-6)] pt-[var(--space-3)] flex flex-wrap items-center justify-end gap-[var(--space-2)] shrink-0',
+      'px-[var(--space-5)] min-[600px]:px-[var(--space-6)] py-[var(--space-4)] border-t border-[color-mix(in_srgb,var(--color-on-surface)_8%,transparent)] flex flex-wrap items-center justify-end gap-[var(--space-2)] shrink-0',
       className
     )}
     {...props}

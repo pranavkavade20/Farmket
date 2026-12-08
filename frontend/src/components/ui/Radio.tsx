@@ -46,37 +46,41 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
             <span
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute -inset-2 rounded-full opacity-0 transition-opacity duration-[var(--motion-fast)]',
-                !disabled && 'group-hover:opacity-[var(--state-hover)] peer-focus-visible:opacity-[var(--state-focus)]',
+                'pointer-events-none absolute -inset-1.5 rounded-full opacity-0 transition-opacity duration-[var(--motion-fast)]',
+                !disabled &&
+                'group-hover:opacity-[var(--state-hover)] peer-focus-visible:opacity-[var(--state-focus)]',
                 checked ? 'bg-primary' : hasError ? 'bg-error' : 'bg-on-surface'
               )}
             />
-            {/* Material 3 20x20 Radio ring + 10x10 inner dot */}
+            {/* Meta Web 20x20 filled circular radio with crisp inner dot */}
             <span
               aria-hidden="true"
               className={cn(
-                'relative h-5 w-5 rounded-full border-2 grid place-items-center transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
+                'relative h-5 w-5 rounded-full border-2 grid place-items-center transition-all duration-150 ease-out',
+                !disabled && 'group-active:scale-90',
                 'peer-focus-visible:outline-2 peer-focus-visible:outline-solid peer-focus-visible:outline-primary peer-focus-visible:outline-offset-2',
                 disabled
-                  ? 'border-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
+                  ? checked
+                    ? 'bg-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] border-transparent'
+                    : 'bg-surface-container border-[color-mix(in_srgb,var(--color-on-surface)_24%,transparent)]'
                   : checked
-                  ? hasError
-                    ? 'border-error'
-                    : 'border-primary'
-                  : hasError
-                  ? 'border-error'
-                  : 'border-outline group-hover:border-on-surface'
+                    ? hasError
+                      ? 'bg-error border-error'
+                      : 'bg-primary border-primary'
+                    : hasError
+                      ? 'bg-surface border-error'
+                      : 'bg-surface border-outline group-hover:border-on-surface'
               )}
             >
               <span
                 className={cn(
-                  'h-2.5 w-2.5 rounded-full transition-transform duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
+                  'h-2 w-2 rounded-full transition-transform duration-150 ease-out',
                   checked ? 'scale-100' : 'scale-0',
                   disabled
-                    ? 'bg-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
+                    ? 'bg-surface'
                     : hasError
-                    ? 'bg-error'
-                    : 'bg-primary'
+                      ? 'bg-on-error'
+                      : 'bg-on-primary'
                 )}
               />
             </span>
@@ -87,7 +91,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
               {label && (
                 <span
                   className={cn(
-                    'type-label',
+                    'type-label font-medium leading-snug tracking-[-0.005em]',
                     disabled
                       ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                       : 'text-on-surface'
@@ -99,7 +103,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
               {description && (
                 <span
                   className={cn(
-                    'type-caption mt-0.5',
+                    'type-caption leading-snug mt-0.5',
                     disabled
                       ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                       : 'text-on-surface-variant'
@@ -116,7 +120,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-[var(--space-1)] ml-9 type-caption text-error m-0"
+            className="flex items-center gap-[var(--space-1)] ml-9 type-caption font-medium text-error m-0"
           >
             <AppIcon name="alert-circle" size="sm" className="shrink-0" />
             <span>{error}</span>
@@ -176,7 +180,10 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
       {label && (
         <span
           id={labelId}
-          className={cn('type-label-medium', error ? 'text-error' : 'text-on-surface-variant')}
+          className={cn(
+            'type-label-medium font-semibold tracking-[-0.005em] px-0.5',
+            error ? 'text-error' : 'text-on-surface-variant'
+          )}
         >
           {label}
         </span>
@@ -190,30 +197,30 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
       >
         {options
           ? options.map((opt) => (
-              <Radio
-                key={opt.value}
-                name={groupName}
-                value={opt.value}
-                checked={value === opt.value}
-                disabled={disabled || opt.disabled}
-                label={opt.label}
-                description={opt.description}
-                onChange={() => onChange?.(opt.value)}
-              />
-            ))
+            <Radio
+              key={opt.value}
+              name={groupName}
+              value={opt.value}
+              checked={value === opt.value}
+              disabled={disabled || opt.disabled}
+              label={opt.label}
+              description={opt.description}
+              onChange={() => onChange?.(opt.value)}
+            />
+          ))
           : children}
       </div>
 
       {error ? (
         <p
           role="alert"
-          className="flex items-center gap-[var(--space-1)] type-caption text-error m-0"
+          className="flex items-center gap-[var(--space-1)] type-caption font-medium text-error px-0.5 m-0"
         >
           <AppIcon name="alert-circle" size="sm" className="shrink-0" />
           <span>{error}</span>
         </p>
       ) : helperText ? (
-        <p className="type-caption text-on-surface-variant m-0">
+        <p className="type-caption text-on-surface-variant px-0.5 m-0">
           {helperText}
         </p>
       ) : null}

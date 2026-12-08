@@ -60,19 +60,22 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
 
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
   const blanks = Array.from({ length: firstDayOfMonth }, (_, i) => i);
+  const gridHairline = 'border-[color-mix(in_srgb,var(--color-on-surface)_8%,transparent)]';
 
   return (
     <div
       className={cn(
-        'w-full min-w-0 bg-surface border border-outline-variant rounded-[var(--radius-card)] overflow-hidden',
+        'w-full min-w-0 bg-surface border border-outline-variant rounded-2xl overflow-hidden',
         className
       )}
     >
-      <div className="flex items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] min-[600px]:px-[var(--space-6)] py-[var(--space-3)] border-b border-outline-variant">
-        <h2 className="type-title text-on-surface m-0 truncate">{monthName}</h2>
+      <div className="flex items-center justify-between gap-[var(--space-3)] px-[var(--space-4)] min-[600px]:px-[var(--space-5)] py-[var(--space-3)] border-b border-outline-variant">
+        <h2 className="type-title font-semibold tracking-[-0.015em] text-on-surface m-0 truncate">
+          {monthName}
+        </h2>
         <div className="flex items-center gap-[var(--space-1)] shrink-0">
           {!isCurrentMonth && (
-            <Button variant="ghost" size="sm" onClick={goToToday}>
+            <Button variant="tonal" size="sm" onClick={goToToday}>
               Today
             </Button>
           )}
@@ -80,11 +83,13 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
             icon="chevron-left"
             label="Previous month"
             onClick={prevMonth}
+            className="rounded-full hover:bg-surface-container active:scale-95 transition-standard"
           />
           <IconButton
             icon="chevron-right"
             label="Next month"
             onClick={nextMonth}
+            className="rounded-full hover:bg-surface-container active:scale-95 transition-standard"
           />
         </div>
       </div>
@@ -97,7 +102,7 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
           <div
             key={day}
             role="columnheader"
-            className="min-w-0 px-[var(--space-1)] min-[600px]:px-[var(--space-2)] py-[var(--space-2)] text-center type-caption font-medium text-on-surface-variant"
+            className="min-w-0 px-[var(--space-1)] min-[600px]:px-[var(--space-2)] py-[var(--space-2)] text-center type-caption font-semibold text-on-surface-variant"
           >
             {day}
           </div>
@@ -113,7 +118,10 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
           <div
             key={`blank-${blank}`}
             aria-hidden="true"
-            className="min-w-0 p-[var(--space-1)] min-[600px]:p-[var(--space-2)] border-r border-b border-outline-variant bg-surface-container/60"
+            className={cn(
+              'min-w-0 p-[var(--space-1)] min-[600px]:p-[var(--space-2)] border-r border-b bg-surface-container/50',
+              gridHairline
+            )}
           />
         ))}
         {days.map((day, idx) => {
@@ -132,15 +140,18 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
               key={day}
               aria-current={isToday ? 'date' : undefined}
               className={cn(
-                'min-w-0 p-[var(--space-1)] min-[600px]:p-[var(--space-2)] border-r border-b border-outline-variant',
+                'min-w-0 p-1.5 min-[600px]:p-[var(--space-2)] border-r border-b transition-colors duration-150 hover:bg-surface-container/40',
+                gridHairline,
                 isLastInRow && 'border-r-0',
                 isLastRow && 'border-b-0'
               )}
             >
               <div
                 className={cn(
-                  'w-7 h-7 flex items-center justify-center rounded-full type-caption font-medium mb-[var(--space-1)] tabular-nums',
-                  isToday ? 'bg-primary text-on-primary' : 'text-on-surface-variant'
+                  'w-7 h-7 flex items-center justify-center rounded-full type-caption mb-1.5 tabular-nums transition-standard',
+                  isToday
+                    ? 'bg-primary text-on-primary font-semibold'
+                    : 'text-on-surface-variant font-medium'
                 )}
               >
                 {day}
@@ -154,9 +165,9 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
                       fullWidth
                       content={
                         <div className="text-left">
-                          <div className="font-medium text-inverse-on-surface">{event.title}</div>
+                          <div className="font-semibold text-inverse-on-surface">{event.title}</div>
                           {event.description && (
-                            <div className="mt-[var(--space-1)] text-inverse-on-surface opacity-90">
+                            <div className="mt-[var(--space-1)] text-inverse-on-surface opacity-85">
                               {event.description}
                             </div>
                           )}
@@ -167,7 +178,7 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
                         type="button"
                         onClick={() => onEventClick?.(event)}
                         className={cn(
-                          'state focus-ring w-full min-w-0 px-[var(--space-1)] min-[600px]:px-[var(--space-2)] py-[var(--space-1)] type-caption font-medium truncate rounded-[var(--radius-xs)] cursor-pointer text-left',
+                          'state focus-ring w-full min-w-0 px-1.5 min-[600px]:px-[var(--space-2)] py-1 type-caption font-semibold truncate rounded-lg border border-[color-mix(in_srgb,currentColor_10%,transparent)] transition-all duration-150 ease-out active:scale-[0.98] cursor-pointer text-left',
                           event.color
                             ? cn(!hasCustomText && 'text-on-primary', event.color)
                             : 'bg-primary-container text-on-primary-container'

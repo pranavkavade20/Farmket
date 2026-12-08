@@ -32,17 +32,17 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const variantConfig = {
     danger: {
       defaultIcon: <AppIcon name="alert-circle" size="nav" />,
-      iconClass: 'text-error',
+      badgeClass: 'bg-error-container text-on-error-container',
       confirmButtonVariant: 'danger' as const,
     },
     warning: {
       defaultIcon: <AppIcon name="warning" size="nav" />,
-      iconClass: 'text-warning',
+      badgeClass: 'bg-warning-container text-on-warning-container',
       confirmButtonVariant: 'primary' as const,
     },
     brand: {
       defaultIcon: <AppIcon name="info" size="nav" />,
-      iconClass: 'text-primary',
+      badgeClass: 'bg-primary-container text-on-primary-container',
       confirmButtonVariant: 'primary' as const,
     },
   };
@@ -56,11 +56,17 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       size="sm"
       showCloseButton={!isLoading}
       title={
-        <span className="flex items-center gap-[var(--space-2)]">
-          <span className={cn('shrink-0 inline-flex items-center', currentVariant.iconClass)} aria-hidden="true">
+        <span className="flex items-center gap-[var(--space-3)]">
+          <span
+            className={cn(
+              'h-9 w-9 rounded-full shrink-0 inline-flex items-center justify-center border border-[color-mix(in_srgb,currentColor_10%,transparent)]',
+              currentVariant.badgeClass
+            )}
+            aria-hidden="true"
+          >
             {icon || currentVariant.defaultIcon}
           </span>
-          <span>{title}</span>
+          <span className="font-semibold tracking-[-0.015em] leading-snug">{title}</span>
         </span>
       }
       description={description}

@@ -13,22 +13,27 @@ export interface SwitchProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonE
 
 const switchTrackSizes: Record<SwitchSize, string> = {
   sm: 'h-5 w-9',
-  md: 'h-8 w-[52px]',
+  md: 'h-7 w-12',
   responsive: 'h-6 w-11 min-[840px]:h-5 min-[840px]:w-9 min-[1536px]:h-6 min-[1536px]:w-11',
 };
 
-const switchThumbCheckedSizes: Record<SwitchSize, string> = {
-  sm: 'h-3.5 w-3.5 translate-x-[17px]',
-  md: 'h-6 w-6 translate-x-[22px]',
-  responsive:
-    'h-4 w-4 translate-x-[22px] min-[840px]:h-3.5 min-[840px]:w-3.5 min-[840px]:translate-x-[17px] min-[1536px]:h-4 min-[1536px]:w-4 min-[1536px]:translate-x-[22px]',
+const switchThumbBaseSizes: Record<SwitchSize, string> = {
+  sm: 'h-4 w-4',
+  md: 'h-6 w-6',
+  responsive: 'h-5 w-5 min-[840px]:h-4 min-[840px]:w-4 min-[1536px]:h-5 min-[1536px]:w-5',
 };
 
-const switchThumbUncheckedSizes: Record<SwitchSize, string> = {
-  sm: 'h-3 w-3 translate-x-[2px]',
-  md: 'h-4 w-4 translate-x-[6px]',
+const switchThumbCheckedPositions: Record<SwitchSize, string> = {
+  sm: 'translate-x-[18px]',
+  md: 'translate-x-[22px]',
   responsive:
-    'h-3 w-3 translate-x-[4px] min-[840px]:h-3 min-[840px]:w-3 min-[840px]:translate-x-[2px] min-[1536px]:h-3 min-[1536px]:w-3 min-[1536px]:translate-x-[4px]',
+    'translate-x-[22px] min-[840px]:translate-x-[18px] min-[1536px]:translate-x-[22px]',
+};
+
+const switchThumbUncheckedPositions: Record<SwitchSize, string> = {
+  sm: 'translate-x-[2px]',
+  md: 'translate-x-[2px]',
+  responsive: 'translate-x-[2px]',
 };
 
 export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
@@ -62,9 +67,9 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         className={cn(
           hasText
             ? cn(
-                'flex items-center justify-between text-left',
-                size === 'md' ? 'gap-[var(--space-4)]' : 'gap-[var(--space-2)]'
-              )
+              'flex items-center justify-between text-left',
+              size === 'md' ? 'gap-[var(--space-4)]' : 'gap-[var(--space-2)]'
+            )
             : 'inline-flex items-center',
           className
         )}
@@ -80,7 +85,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
             {label && (
               <span
                 className={cn(
-                  'type-label',
+                  'type-label font-medium leading-snug tracking-[-0.005em]',
                   disabled
                     ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                     : 'text-on-surface'
@@ -92,7 +97,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
             {description && (
               <span
                 className={cn(
-                  'type-caption mt-0.5',
+                  'type-caption leading-snug mt-0.5',
                   disabled
                     ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                     : 'text-on-surface-variant'
@@ -113,32 +118,34 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           disabled={disabled}
           onClick={handleClick}
           className={cn(
-            'group relative inline-flex items-center shrink-0 rounded-full border-2 transition-[background-color,border-color] duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus-ring touch-target',
+            'group relative inline-flex items-center shrink-0 rounded-full transition-colors duration-150 ease-out focus-ring touch-target',
             switchTrackSizes[size],
             disabled ? 'cursor-not-allowed' : 'cursor-pointer',
             disabled
               ? checked
-                ? 'bg-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] border-transparent'
-                : 'bg-[color-mix(in_srgb,var(--color-surface-variant)_12%,transparent)] border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)]'
+                ? 'bg-[color-mix(in_srgb,var(--color-on-surface)_18%,transparent)]'
+                : 'bg-[color-mix(in_srgb,var(--color-on-surface)_10%,transparent)]'
               : checked
-              ? 'bg-primary border-primary'
-              : 'bg-surface-variant border-outline'
+                ? 'bg-primary hover:bg-primary-hover'
+                : 'bg-[color-mix(in_srgb,var(--color-on-surface)_22%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-on-surface)_30%,transparent)]'
           )}
           {...props}
         >
-          {/* Thumb (symmetrically inset inside track across sizes) */}
+          {/* Meta Web pill thumb */}
           <span
             aria-hidden="true"
             className={cn(
-              'pointer-events-none inline-block rounded-full transition-[transform,width,height,background-color] duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
-              checked ? switchThumbCheckedSizes[size] : switchThumbUncheckedSizes[size],
+              'pointer-events-none inline-block rounded-full shadow-e1 transition-transform duration-150 ease-out',
+              !disabled && 'group-active:scale-95',
+              switchThumbBaseSizes[size],
+              checked
+                ? switchThumbCheckedPositions[size]
+                : switchThumbUncheckedPositions[size],
               disabled
-                ? checked
-                  ? 'bg-surface'
-                  : 'bg-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
+                ? 'bg-surface opacity-80'
                 : checked
-                ? 'bg-on-primary'
-                : 'bg-outline group-hover:bg-on-surface-variant'
+                  ? 'bg-on-primary'
+                  : 'bg-surface'
             )}
           />
         </button>

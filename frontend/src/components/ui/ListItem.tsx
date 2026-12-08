@@ -11,8 +11,8 @@ export const List = React.forwardRef<HTMLDivElement, ListProps>(
       ref={ref}
       role="list"
       className={cn(
-        'bg-surface overflow-hidden',
-        bordered && 'rounded-[var(--radius-card)] border border-outline-variant',
+        'bg-surface overflow-hidden py-[var(--space-1)] flex flex-col gap-0.5',
+        bordered && 'rounded-2xl border border-outline-variant',
         className
       )}
       {...props}
@@ -57,117 +57,121 @@ export const ListItem = React.forwardRef<HTMLElement, ListItemProps>(
     const hasInsetDivider = divider === true || divider === 'inset';
     const hasFullDivider = divider === 'full';
 
-    const content = (
-      <>
-        <div
-          className={cn(
-            'flex items-center gap-[var(--space-4)] w-full px-[var(--space-4)] py-[var(--space-2)]',
-            isTall ? 'min-h-[var(--size-list-row-tall)]' : 'min-h-[var(--size-list-row)]'
-          )}
-        >
-          {leading && (
-            <div
-              className={cn(
-                'shrink-0 flex items-center justify-center',
-                selected ? 'text-on-secondary-container' : 'text-on-surface-variant'
-              )}
-            >
-              {leading}
-            </div>
-          )}
-
-          <div className="flex-1 min-w-0 flex flex-col justify-center text-left">
-            {overline && (
-              <span
-                className={cn(
-                  'type-caption truncate',
-                  selected ? 'text-on-secondary-container' : 'text-on-surface-variant'
-                )}
-              >
-                {overline}
-              </span>
+    const rowInner = (
+      <div
+        className={cn(
+          'flex items-center gap-[var(--space-3)] w-full px-[var(--space-3)] py-[var(--space-2)]',
+          isTall ? 'min-h-[var(--size-list-row-tall)]' : 'min-h-[var(--size-list-row)]'
+        )}
+      >
+        {leading && (
+          <div
+            className={cn(
+              'shrink-0 flex items-center justify-center transition-standard',
+              selected ? 'text-on-secondary-container' : 'text-on-surface-variant'
             )}
+          >
+            {leading}
+          </div>
+        )}
+
+        <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5 text-left">
+          {overline && (
             <span
               className={cn(
-                'type-body-large truncate',
-                selected ? 'text-on-secondary-container font-medium' : 'text-on-surface'
+                'type-caption font-medium leading-tight truncate',
+                selected ? 'text-on-secondary-container opacity-80' : 'text-on-surface-variant'
               )}
             >
-              {title}
+              {overline}
             </span>
-            {subtitle && (
-              <span
-                className={cn(
-                  'type-caption truncate',
-                  selected ? 'text-on-secondary-container' : 'text-on-surface-variant'
-                )}
-              >
-                {subtitle}
-              </span>
+          )}
+          <span
+            className={cn(
+              'type-body-large leading-snug tracking-[-0.01em] truncate',
+              selected ? 'text-on-secondary-container font-semibold' : 'text-on-surface font-medium'
             )}
-          </div>
-
-          {trailing && (
-            <div
+          >
+            {title}
+          </span>
+          {subtitle && (
+            <span
               className={cn(
-                'shrink-0 flex items-center gap-[var(--space-2)] type-caption',
-                selected ? 'text-on-secondary-container' : 'text-on-surface-variant'
+                'type-caption leading-snug truncate',
+                selected ? 'text-on-secondary-container opacity-85' : 'text-on-surface-variant'
               )}
             >
-              {trailing}
-            </div>
+              {subtitle}
+            </span>
           )}
         </div>
 
-        {(hasInsetDivider || hasFullDivider) && (
+        {trailing && (
           <div
-            aria-hidden="true"
             className={cn(
-              'h-px bg-outline-variant',
-              hasInsetDivider && 'mx-[var(--space-4)]'
+              'shrink-0 flex items-center gap-[var(--space-2)] type-caption',
+              selected ? 'text-on-secondary-container' : 'text-on-surface-variant'
             )}
-          />
+          >
+            {trailing}
+          </div>
         )}
-      </>
+      </div>
     );
 
-    const containerClasses = cn(
-      'relative w-full text-left transition-standard',
+    const dividerNode = (hasInsetDivider || hasFullDivider) && (
+      <div
+        aria-hidden="true"
+        className={cn(
+          'h-px bg-[color-mix(in_srgb,var(--color-on-surface)_8%,transparent)] mt-0.5',
+          hasInsetDivider && 'mx-[var(--space-4)]'
+        )}
+      />
+    );
+
+    const rowSurfaceClasses = cn(
+      'relative w-full rounded-xl text-left transition-all duration-150 ease-out',
       selected
         ? 'bg-secondary-container text-on-secondary-container'
         : 'bg-transparent text-on-surface',
-      isInteractive && 'state focus-ring cursor-pointer',
+      isInteractive &&
+      (selected
+        ? 'state focus-ring cursor-pointer active:scale-[0.99]'
+        : 'hover:bg-surface-container state focus-ring cursor-pointer active:scale-[0.99]'),
       disabled && 'opacity-[var(--state-disabled)] pointer-events-none',
       className
     );
 
     if (onClick) {
       return (
-        <div role="listitem" className="w-full">
+        <div role="listitem" className="w-full px-[var(--space-2)]">
           <button
             ref={ref as React.Ref<HTMLButtonElement>}
             type="button"
             disabled={disabled}
             aria-current={selected ? 'true' : undefined}
             onClick={onClick}
-            className={cn(containerClasses, 'block touch-target')}
+            className={cn(rowSurfaceClasses, 'block touch-target')}
             {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
           >
-            {content}
+            {rowInner}
           </button>
+          {dividerNode}
         </div>
       );
     }
 
     return (
-      <div
-        ref={ref as React.Ref<HTMLDivElement>}
-        role="listitem"
-        aria-current={selected ? 'true' : undefined}
-        className={containerClasses}
-        {...(props as React.HTMLAttributes<HTMLDivElement>)}
-      >
-        {content}
+      <div role="listitem" className="w-full px-[var(--space-2)]">
+        <div
+          ref={ref as React.Ref<HTMLDivElement>}
+          aria-current={selected ? 'true' : undefined}
+          className={rowSurfaceClasses}
+          {...(props as React.HTMLAttributes<HTMLDivElement>)}
+        >
+          {rowInner}
+        </div>
+        {dividerNode}
       </div>
     );
   }

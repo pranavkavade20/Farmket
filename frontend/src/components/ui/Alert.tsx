@@ -55,7 +55,7 @@ export const Alert: React.FC<AlertProps> = ({
     <div
       role="alert"
       className={cn(
-        'relative w-full rounded-[var(--radius-card)] p-[var(--space-4)] flex gap-[var(--space-3)] items-start min-w-0',
+        'relative w-full rounded-2xl border border-[color-mix(in_srgb,currentColor_12%,transparent)] px-[var(--space-4)] py-[var(--space-3)] flex gap-[var(--space-3)] items-start min-w-0 transition-standard',
         config.container,
         className
       )}
@@ -63,20 +63,26 @@ export const Alert: React.FC<AlertProps> = ({
       <div
         aria-hidden="true"
         className={cn(
-          'mt-0.5 shrink-0',
+          'mt-0.5 h-9 w-9 rounded-full shrink-0 flex items-center justify-center bg-[color-mix(in_srgb,currentColor_10%,transparent)]',
           config.iconClass
         )}
       >
         {icon ?? <AppIcon name={config.iconName} size="nav" />}
       </div>
-      <div className="flex-1 min-w-0">
+
+      <div className="flex-1 min-w-0 py-0.5">
         {title && (
-          <p className={cn('type-label font-medium mb-[var(--space-1)] m-0', config.textClass)}>
+          <p
+            className={cn(
+              'type-label font-semibold tracking-[-0.01em] leading-snug mb-[var(--space-1)] m-0',
+              config.textClass
+            )}
+          >
             {title}
           </p>
         )}
         {children && (
-          <div className={cn('type-body', config.textClass)}>
+          <div className={cn('type-body leading-relaxed opacity-90', config.textClass)}>
             {children}
           </div>
         )}
@@ -86,13 +92,17 @@ export const Alert: React.FC<AlertProps> = ({
           </div>
         )}
       </div>
+
       {onClose && (
         <IconButton
           icon="close"
           size="sm"
           label="Dismiss alert"
           onClick={onClose}
-          className={cn('-mr-1.5 -mt-1.5 opacity-80 hover:opacity-100', config.textClass)}
+          className={cn(
+            '-mr-1 -mt-0.5 rounded-full opacity-75 hover:opacity-100 hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)] active:scale-95 transition-standard',
+            config.textClass
+          )}
         />
       )}
     </div>

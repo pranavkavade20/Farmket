@@ -35,30 +35,32 @@ export interface BadgeProps {
   className?: string;
 }
 
+const tintedBorder = 'border border-[color-mix(in_srgb,currentColor_10%,transparent)]';
+
 const variantStyles: Record<BadgeVariant, string> = {
-  pending: 'bg-warning-container text-on-warning-container',
-  warning: 'bg-warning-container text-on-warning-container',
-  orange: 'bg-warning-container text-on-warning-container',
-  'in-review': 'bg-warning-container text-on-warning-container',
-  yellow: 'bg-warning-container text-on-warning-container',
+  pending: cn('bg-warning-container text-on-warning-container', tintedBorder),
+  warning: cn('bg-warning-container text-on-warning-container', tintedBorder),
+  orange: cn('bg-warning-container text-on-warning-container', tintedBorder),
+  'in-review': cn('bg-warning-container text-on-warning-container', tintedBorder),
+  yellow: cn('bg-warning-container text-on-warning-container', tintedBorder),
 
-  'in-progress': 'bg-info-container text-on-info-container',
-  info: 'bg-info-container text-on-info-container',
-  sky: 'bg-info-container text-on-info-container',
+  'in-progress': cn('bg-info-container text-on-info-container', tintedBorder),
+  info: cn('bg-info-container text-on-info-container', tintedBorder),
+  sky: cn('bg-info-container text-on-info-container', tintedBorder),
 
-  submitted: 'bg-primary-container text-on-primary-container',
-  brand: 'bg-primary-container text-on-primary-container',
-  berry: 'bg-primary-container text-on-primary-container',
+  submitted: cn('bg-primary-container text-on-primary-container', tintedBorder),
+  brand: cn('bg-primary-container text-on-primary-container', tintedBorder),
+  berry: cn('bg-primary-container text-on-primary-container', tintedBorder),
 
-  success: 'bg-success-container text-on-success-container',
+  success: cn('bg-success-container text-on-success-container', tintedBorder),
 
-  failed: 'bg-error-container text-on-error-container',
-  danger: 'bg-error-container text-on-error-container',
-  tomato: 'bg-error-container text-on-error-container',
+  failed: cn('bg-error-container text-on-error-container', tintedBorder),
+  danger: cn('bg-error-container text-on-error-container', tintedBorder),
+  tomato: cn('bg-error-container text-on-error-container', tintedBorder),
 
-  expired: 'bg-surface-variant text-on-surface-variant',
-  default: 'bg-surface-variant text-on-surface-variant',
-  neutral: 'bg-surface-variant text-on-surface-variant',
+  expired: cn('bg-surface-container text-on-surface-variant', 'border border-outline-variant'),
+  default: cn('bg-surface-container text-on-surface-variant', 'border border-outline-variant'),
+  neutral: cn('bg-surface-container text-on-surface-variant', 'border border-outline-variant'),
 
   outline: 'bg-transparent border border-outline-variant text-on-surface-variant',
 };
@@ -115,7 +117,7 @@ export const Badge: React.FC<BadgeProps> = ({
   if (dot && !children) {
     return (
       <span
-        className="inline-block h-2 w-2 rounded-full bg-error shrink-0"
+        className="inline-block h-2.5 w-2.5 rounded-full bg-error shadow-[0_0_0_2px_var(--color-surface)] shrink-0"
         aria-hidden="true"
       />
     );
@@ -128,12 +130,12 @@ export const Badge: React.FC<BadgeProps> = ({
     resolvedIcon = getCanonicalIcon(variant, size);
   }
 
-  const shapeClass = shape === 'pill' ? 'rounded-full' : 'rounded-[var(--radius-chip)]';
+  const shapeClass = shape === 'pill' ? 'rounded-full' : 'rounded-lg';
 
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center shrink-0 select-none whitespace-nowrap',
+        'inline-flex items-center justify-center shrink-0 select-none whitespace-nowrap font-semibold tracking-[-0.005em] transition-standard',
         size === 'lg' ? 'type-label' : 'type-label-medium',
         shapeClass,
         variantStyles[variant],

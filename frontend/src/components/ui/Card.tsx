@@ -10,9 +10,9 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
     const variantStyles: Record<NonNullable<CardProps['variant']>, string> = {
       default: 'border border-outline-variant bg-surface text-on-surface',
       interactive:
-        'border border-outline-variant bg-surface text-on-surface cursor-pointer transition-standard state focus-ring hover:border-outline hover:shadow-e1',
+        'border border-outline-variant bg-surface text-on-surface cursor-pointer transition-all duration-150 ease-out state focus-ring hover:bg-surface-container hover:border-outline active:scale-[0.99]',
       elevated:
-        'border border-transparent dark:border-outline-variant bg-surface-elevated text-on-surface shadow-e1',
+        'border border-outline-variant bg-surface-elevated text-on-surface shadow-e2',
       outline: 'border border-outline-variant bg-transparent text-on-surface',
       flat: 'border border-transparent bg-surface-container text-on-surface',
       subtle: 'border border-outline-variant bg-surface-container text-on-surface',
@@ -23,7 +23,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
         ref={ref}
         data-card="true"
         className={cn(
-          'min-w-0 rounded-[var(--radius-card)]',
+          'min-w-0 rounded-2xl overflow-hidden',
           variantStyles[variant],
           className
         )}
@@ -39,7 +39,10 @@ const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
     <div
       ref={ref}
       data-card-header="true"
-      className={cn('flex flex-col gap-[var(--space-1)] p-[var(--space-4)] min-[600px]:p-[var(--space-5)]', className)}
+      className={cn(
+        'flex flex-col gap-[var(--space-1)] px-[var(--space-4)] pt-[var(--space-4)] pb-[var(--space-3)] min-[600px]:px-[var(--space-5)] min-[600px]:pt-[var(--space-5)] min-[600px]:pb-[var(--space-4)]',
+        className
+      )}
       {...props}
     />
   )
@@ -55,7 +58,7 @@ const CardTitle = React.forwardRef<HTMLHeadingElement, CardTitleProps>(
     <Component
       ref={ref}
       style={style}
-      className={cn('type-subtitle text-on-surface m-0', className)}
+      className={cn('type-subtitle font-semibold tracking-[-0.015em] text-on-surface m-0', className)}
       {...props}
     />
   )
@@ -67,7 +70,7 @@ const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
     <p
       ref={ref}
       style={style}
-      className={cn('type-body text-on-surface-variant m-0', className)}
+      className={cn('type-body leading-relaxed text-on-surface-variant m-0', className)}
       {...props}
     />
   )
@@ -93,7 +96,7 @@ const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
     <div
       ref={ref}
       className={cn(
-        'flex items-center gap-[var(--space-2)] px-[var(--space-4)] pb-[var(--space-4)] min-[600px]:px-[var(--space-5)] min-[600px]:pb-[var(--space-5)]',
+        'flex items-center justify-between gap-[var(--space-2)] px-[var(--space-4)] pb-[var(--space-4)] min-[600px]:px-[var(--space-5)] min-[600px]:pb-[var(--space-5)]',
         className
       )}
       {...props}

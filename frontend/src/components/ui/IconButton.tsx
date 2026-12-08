@@ -60,31 +60,31 @@ function buildIconButtonClasses(
     standard: cn(
       isSelected
         ? 'bg-secondary-container text-on-secondary-container'
-        : 'bg-transparent text-on-surface-variant hover:text-on-surface',
+        : 'bg-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
       clearDisabled
     ),
     filled: cn(
       isToggle && !isSelected
-        ? 'bg-surface-variant text-on-surface-variant hover:text-on-surface'
-        : 'bg-primary text-on-primary',
+        ? 'bg-surface-container text-on-surface-variant hover:text-on-surface'
+        : 'bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-active before:hidden',
       filledDisabled
     ),
     tonal: cn(
       isToggle && !isSelected
-        ? 'bg-surface-variant text-on-surface-variant hover:text-on-surface'
+        ? 'bg-surface-container text-on-surface-variant hover:text-on-surface'
         : 'bg-secondary-container text-on-secondary-container',
       filledDisabled
     ),
     outlined: cn(
       isSelected
         ? 'bg-inverse-surface text-inverse-on-surface shadow-none'
-        : 'bg-transparent text-on-surface-variant shadow-[inset_0_0_0_1px_var(--color-outline)] hover:text-on-surface',
+        : 'bg-transparent text-on-surface-variant shadow-[inset_0_0_0_1px_var(--color-outline-variant)] hover:bg-surface-container hover:shadow-[inset_0_0_0_1px_var(--color-outline)] hover:text-on-surface',
       'disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-surface)_12%,transparent)]'
     ),
   };
 
   return cn(
-    'relative inline-grid place-items-center shrink-0 rounded-full transition-standard select-none cursor-pointer state focus-ring touch-target disabled:pointer-events-none',
+    'relative inline-grid place-items-center shrink-0 rounded-full transition-all duration-150 ease-out active:scale-95 select-none cursor-pointer state focus-ring touch-target disabled:pointer-events-none disabled:active:scale-100',
     sizeClasses[size],
     variants[variant],
     className
@@ -130,13 +130,13 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
 
         {badgeCount !== undefined && badgeCount > 0 ? (
           <span
-            className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 type-label-small font-bold tabular-nums text-on-error pointer-events-none"
+            className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 shadow-[0_0_0_2px_var(--color-surface)] type-label-small font-bold tabular-nums text-on-error pointer-events-none"
           >
             {badgeCount > 99 ? '99+' : badgeCount}
           </span>
         ) : badgeDot ? (
           <span
-            className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-error pointer-events-none"
+            className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-error shadow-[0_0_0_2px_var(--color-surface)] pointer-events-none"
             aria-hidden="true"
           />
         ) : null}

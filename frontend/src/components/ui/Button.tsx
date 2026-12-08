@@ -56,7 +56,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const isLink = variant === 'link';
 
     const baseStyles =
-      'relative inline-flex items-center justify-center rounded-[var(--radius-button)] type-label transition-standard select-none whitespace-nowrap cursor-pointer state focus-ring touch-target disabled:pointer-events-none';
+      'relative inline-flex items-center justify-center rounded-xl type-label font-semibold tracking-[-0.01em] transition-all duration-150 ease-out enabled:active:scale-[0.98] select-none whitespace-nowrap cursor-pointer state focus-ring touch-target disabled:pointer-events-none';
 
     const filledDisabled =
       'disabled:bg-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:shadow-none';
@@ -85,22 +85,28 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       secondary: cn('bg-secondary-container text-on-secondary-container', filledDisabled),
       tonal: cn('bg-secondary-container text-on-secondary-container', filledDisabled),
       outline: cn(
-        'bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)]',
+        'bg-transparent text-on-surface shadow-[inset_0_0_0_1px_var(--color-outline-variant)] enabled:hover:bg-surface-container enabled:hover:shadow-[inset_0_0_0_1px_var(--color-outline)]',
         outlineDisabled
       ),
       outlined: cn(
-        'bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)]',
+        'bg-transparent text-on-surface shadow-[inset_0_0_0_1px_var(--color-outline-variant)] enabled:hover:bg-surface-container enabled:hover:shadow-[inset_0_0_0_1px_var(--color-outline)]',
         outlineDisabled
       ),
-      ghost: cn('bg-transparent text-on-surface-variant hover:text-on-surface', textDisabled),
-      text: cn('bg-transparent text-primary', textDisabled),
+      ghost: cn(
+        'bg-transparent text-on-surface-variant enabled:hover:bg-surface-container enabled:hover:text-on-surface',
+        textDisabled
+      ),
+      text: cn(
+        'bg-transparent text-primary enabled:hover:bg-surface-container',
+        textDisabled
+      ),
       danger: cn(
         'bg-error text-on-error enabled:hover:bg-error-hover enabled:active:bg-error before:hidden',
         filledDisabled
       ),
       neutral: cn('bg-inverse-surface text-inverse-on-surface', filledDisabled),
       link: cn(
-        'bg-transparent text-link hover:underline underline-offset-4 p-0 min-h-0 h-auto min-w-0 rounded-[var(--radius-xs)]',
+        'bg-transparent text-link hover:underline underline-offset-4 p-0 min-h-0 h-auto min-w-0 rounded-md enabled:active:scale-100',
         textDisabled
       ),
     };
@@ -112,15 +118,15 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ),
       md: cn(
         'min-h-[var(--size-control-h)] gap-[var(--space-2)]',
-        isTextButton ? 'px-[var(--space-3)]' : 'px-[var(--space-5)]'
+        isTextButton ? 'px-[var(--space-3)]' : 'px-[var(--space-4)]'
       ),
       lg: cn(
         'min-h-[var(--size-search-h)] gap-[var(--space-2)]',
-        isTextButton ? 'px-[var(--space-4)]' : 'px-[var(--space-6)]'
+        isTextButton ? 'px-[var(--space-4)]' : 'px-[var(--space-5)]'
       ),
       xl: cn(
         'min-h-[var(--size-field-h)] gap-[var(--space-2)]',
-        isTextButton ? 'px-[var(--space-5)]' : 'px-[var(--space-8)]'
+        isTextButton ? 'px-[var(--space-5)]' : 'px-[var(--space-6)]'
       ),
       icon: 'h-[var(--size-control-h)] w-[var(--size-control-h)] min-w-[var(--size-control-h)] p-0 rounded-full',
     };

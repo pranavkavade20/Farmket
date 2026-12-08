@@ -56,12 +56,12 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
   ) => {
     const surfaceClasses = cn(
       selected
-        ? 'bg-secondary-container text-on-secondary-container shadow-none'
-        : 'bg-transparent text-on-surface-variant shadow-[inset_0_0_0_1px_var(--color-outline-variant)] hover:shadow-[inset_0_0_0_1px_var(--color-outline)] hover:text-on-surface',
+        ? 'bg-secondary-container text-on-secondary-container font-semibold shadow-[inset_0_0_0_1px_color-mix(in_srgb,currentColor_12%,transparent)]'
+        : 'bg-surface-container text-on-surface-variant font-medium shadow-[inset_0_0_0_1px_var(--color-outline-variant)] hover:bg-[color-mix(in_srgb,var(--color-on-surface)_8%,transparent)] hover:text-on-surface',
       disabled &&
-        (selected
-          ? 'bg-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] pointer-events-none'
-          : 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] pointer-events-none')
+      (selected
+        ? 'bg-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] shadow-none pointer-events-none'
+        : 'bg-surface-container text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] pointer-events-none')
     );
 
     const iconNode = renderLeading(selected, showCheck && variant !== 'assist', leadingIcon);
@@ -71,7 +71,7 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
         <div
           style={style}
           className={cn(
-            'inline-flex items-center h-[var(--size-chip-h)] rounded-[var(--radius-chip)] type-label transition-standard select-none whitespace-nowrap flex-none',
+            'inline-flex items-center h-[var(--size-chip-h)] rounded-full type-label tracking-[-0.005em] transition-all duration-150 ease-out select-none whitespace-nowrap flex-none',
             iconNode ? 'pl-[var(--space-2)]' : 'pl-[var(--space-3)]',
             'pr-[var(--space-1)] gap-[var(--space-1)]',
             surfaceClasses,
@@ -85,7 +85,7 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
               disabled={disabled}
               aria-pressed={variant === 'filter' ? selected : undefined}
               onClick={onClick}
-              className="inline-flex items-center gap-[var(--space-2)] h-full rounded-[var(--radius-chip)] state focus-ring touch-target cursor-pointer"
+              className="inline-flex items-center gap-[var(--space-2)] h-full rounded-full state focus-ring touch-target cursor-pointer"
               {...props}
             >
               {iconNode}
@@ -106,7 +106,7 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
                 ? `${dismissLabel} ${children}`
                 : dismissLabel
             }
-            className="h-6 w-6 rounded-full inline-grid place-items-center text-current state focus-ring touch-target cursor-pointer"
+            className="h-6 w-6 rounded-full inline-grid place-items-center text-current hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)] active:scale-90 transition-all duration-150 state focus-ring touch-target cursor-pointer"
           >
             <AppIcon name="close" size="xs" />
           </button>
@@ -123,7 +123,7 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
         onClick={onClick}
         style={style}
         className={cn(
-          'inline-flex items-center justify-center h-[var(--size-chip-h)] rounded-[var(--radius-chip)] gap-[var(--space-2)] type-label transition-standard select-none whitespace-nowrap flex-none state focus-ring touch-target cursor-pointer',
+          'inline-flex items-center justify-center h-[var(--size-chip-h)] rounded-full gap-[var(--space-2)] type-label tracking-[-0.005em] transition-all duration-150 ease-out enabled:active:scale-[0.97] select-none whitespace-nowrap flex-none state focus-ring touch-target cursor-pointer',
           iconNode ? 'pl-[var(--space-2)] pr-[var(--space-3)]' : 'px-[var(--space-3)]',
           surfaceClasses,
           className

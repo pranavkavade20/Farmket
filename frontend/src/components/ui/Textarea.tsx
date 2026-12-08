@@ -23,14 +23,14 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           <label
             htmlFor={textareaId}
             className={cn(
-              'type-label-medium select-none transition-standard',
+              'type-label-medium font-semibold tracking-[-0.005em] select-none transition-standard px-0.5',
               disabled
                 ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                 : hasError
-                ? 'text-error'
-                : isSuccess
-                ? 'text-success'
-                : 'text-on-surface-variant group-focus-within:text-primary'
+                  ? 'text-error'
+                  : isSuccess
+                    ? 'text-success'
+                    : 'text-on-surface-variant group-focus-within:text-on-surface'
             )}
           >
             {label}
@@ -45,14 +45,14 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-describedby={errorId ?? helperId}
           style={style}
           className={cn(
-            'flex min-h-[120px] w-full rounded-[var(--radius-input)] border bg-surface px-[var(--space-4)] py-[var(--space-3)] type-body-large text-on-surface placeholder:text-on-surface-variant',
-            'transition-standard focus:outline-none focus:ring-1 resize-y custom-scrollbar',
-            'disabled:cursor-not-allowed disabled:bg-transparent disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:placeholder:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
+            'flex min-h-[116px] w-full rounded-xl border bg-surface-container px-[var(--space-4)] py-[var(--space-3)] type-body-large leading-relaxed text-on-surface placeholder:text-on-surface-variant',
+            'transition-all duration-150 ease-out focus:bg-surface focus:outline-none focus:ring-1 resize-y custom-scrollbar',
+            'disabled:cursor-not-allowed disabled:bg-surface-container disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:placeholder:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
             hasError
-              ? 'border-error focus:border-error focus:ring-error'
+              ? 'bg-surface border-error focus:border-error focus:ring-error'
               : isSuccess
-              ? 'border-success focus:border-success focus:ring-success'
-              : 'border-outline hover:border-on-surface focus:border-primary focus:ring-primary',
+                ? 'border-success focus:border-success focus:ring-success'
+                : 'border-outline-variant hover:border-outline focus:border-primary focus:ring-primary',
             className
           )}
           {...props}
@@ -62,7 +62,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-[var(--space-1)] type-caption text-error m-0"
+            className="flex items-center gap-[var(--space-1)] type-caption font-medium text-error px-0.5 m-0"
           >
             <AppIcon name="alert-circle" size="sm" className="shrink-0" />
             <span>{error}</span>
@@ -70,7 +70,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         ) : helperText ? (
           <p
             id={helperId}
-            className="type-caption text-on-surface-variant m-0"
+            className="type-caption text-on-surface-variant px-0.5 m-0"
           >
             {helperText}
           </p>

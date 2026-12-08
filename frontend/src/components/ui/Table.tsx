@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils/cn';
 
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="relative w-full min-w-0 overflow-auto custom-scrollbar rounded-[var(--radius-card)] border border-outline-variant bg-surface">
+    <div className="relative w-full min-w-0 overflow-auto custom-scrollbar rounded-2xl border border-outline-variant bg-surface">
       <table
         ref={ref}
         className={cn('w-full caption-bottom type-body text-on-surface border-collapse', className)}
@@ -20,7 +20,10 @@ const TableHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <thead
     ref={ref}
-    className={cn('[&_tr]:border-b border-outline-variant bg-surface-container sticky top-0 z-10', className)}
+    className={cn(
+      '[&_tr]:border-b [&_tr]:border-outline-variant bg-surface-container sticky top-0 z-10',
+      className
+    )}
     {...props}
   />
 ));
@@ -46,9 +49,9 @@ const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(
         ref={ref}
         onClick={onClick}
         className={cn(
-          'border-b border-outline-variant data-[state=selected]:bg-secondary-container data-[state=selected]:text-on-secondary-container',
+          'border-b border-[color-mix(in_srgb,var(--color-on-surface)_8%,transparent)] data-[state=selected]:bg-secondary-container data-[state=selected]:text-on-secondary-container',
           isInteractive &&
-            'transition-colors duration-[var(--motion-fast)] [transition-timing-function:var(--ease-standard)] hover:bg-state-hover cursor-pointer',
+          'transition-colors duration-150 ease-out hover:bg-surface-container cursor-pointer',
           className
         )}
         {...props}
@@ -65,7 +68,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-[var(--size-list-row)] px-[var(--space-4)] text-left align-middle type-label text-on-surface-variant [&:has([role=checkbox])]:pr-0',
+      'h-[var(--size-list-row)] px-[var(--space-4)] text-left align-middle type-caption font-semibold tracking-[0.01em] text-on-surface-variant [&:has([role=checkbox])]:pr-0',
       className
     )}
     {...props}
@@ -80,7 +83,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      'px-[var(--space-4)] py-[var(--space-3)] align-middle [&:has([role=checkbox])]:pr-0 type-body text-on-surface',
+      'px-[var(--space-4)] py-[var(--space-3)] align-middle [&:has([role=checkbox])]:pr-0 type-body leading-snug text-on-surface',
       className
     )}
     {...props}

@@ -72,38 +72,40 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               className="sr-only peer"
               {...props}
             />
-            {/* Hover / Focus state halo */}
+            {/* Soft circular hover / focus halo */}
             <span
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute -inset-2 rounded-full opacity-0 transition-opacity duration-[var(--motion-fast)]',
-                !disabled && 'group-hover:opacity-[var(--state-hover)] peer-focus-visible:opacity-[var(--state-focus)]',
+                'pointer-events-none absolute -inset-1.5 rounded-full opacity-0 transition-opacity duration-[var(--motion-fast)]',
+                !disabled &&
+                'group-hover:opacity-[var(--state-hover)] peer-focus-visible:opacity-[var(--state-focus)]',
                 isActive ? 'bg-primary' : hasError ? 'bg-error' : 'bg-on-surface'
               )}
             />
-            {/* Material 3 18x18 Box (2px computed radius) */}
+            {/* Meta Web 20x20 softly rounded checkbox */}
             <span
               aria-hidden="true"
               className={cn(
-                'relative h-[18px] w-[18px] rounded-[calc(var(--radius-xs)/2)] border-2 grid place-items-center transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
+                'relative h-5 w-5 rounded-md border-2 grid place-items-center transition-all duration-150 ease-out',
+                !disabled && 'group-active:scale-90',
                 'peer-focus-visible:outline-2 peer-focus-visible:outline-solid peer-focus-visible:outline-primary peer-focus-visible:outline-offset-2',
                 disabled
                   ? isActive
                     ? 'bg-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] border-transparent text-surface'
-                    : 'bg-transparent border-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
+                    : 'bg-surface-container border-[color-mix(in_srgb,var(--color-on-surface)_24%,transparent)]'
                   : isActive
-                  ? hasError
-                    ? 'bg-error border-error text-on-error'
-                    : 'bg-primary border-primary text-on-primary'
-                  : hasError
-                  ? 'bg-transparent border-error'
-                  : 'bg-transparent border-outline group-hover:border-on-surface'
+                    ? hasError
+                      ? 'bg-error border-error text-on-error'
+                      : 'bg-primary border-primary text-on-primary'
+                    : hasError
+                      ? 'bg-surface border-error'
+                      : 'bg-surface border-outline group-hover:border-on-surface'
               )}
             >
               {indeterminate ? (
                 <span className="w-2.5 h-0.5 rounded-full bg-current" />
               ) : checked ? (
-                <AppIcon name="check" size="xs" strokeWidth={2.2} />
+                <AppIcon name="check" size="xs" strokeWidth={2.5} />
               ) : null}
             </span>
           </span>
@@ -113,7 +115,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               {label && (
                 <span
                   className={cn(
-                    'type-label',
+                    'type-label font-medium leading-snug tracking-[-0.005em]',
                     disabled
                       ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                       : 'text-on-surface'
@@ -125,7 +127,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               {description && (
                 <span
                   className={cn(
-                    'type-caption mt-0.5',
+                    'type-caption leading-snug mt-0.5',
                     disabled
                       ? 'text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]'
                       : 'text-on-surface-variant'
@@ -142,7 +144,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-[var(--space-1)] ml-9 type-caption text-error m-0"
+            className="flex items-center gap-[var(--space-1)] ml-9 type-caption font-medium text-error m-0"
           >
             <AppIcon name="alert-circle" size="sm" className="shrink-0" />
             <span>{error}</span>

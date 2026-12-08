@@ -176,7 +176,7 @@ export const MenuContent: React.FC<MenuContentProps> = ({
       aria-orientation="vertical"
       onKeyDown={handleKeyDown}
       className={cn(
-        'fixed left-4 top-0 min-w-[200px] max-w-[min(280px,calc(100dvw-2rem))] py-[var(--space-2)] bg-surface-elevated text-on-surface rounded-[var(--radius-card)] border border-outline-variant shadow-e2 z-50 focus:outline-none',
+        'fixed left-4 top-0 min-w-[220px] max-w-[min(280px,calc(100dvw-2rem))] p-1.5 flex flex-col gap-0.5 bg-surface-elevated text-on-surface rounded-2xl border border-outline-variant shadow-e2 z-50 focus:outline-none',
         className
       )}
       {...props}
@@ -239,12 +239,12 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
         onClick={handleClick}
         style={style}
         className={cn(
-          'w-full flex items-center gap-[var(--space-3)] min-h-[var(--size-control-h)] px-[var(--space-4)] py-[var(--space-2)] text-left type-label transition-standard state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:opacity-[var(--state-disabled)]',
+          'w-full flex items-center gap-[var(--space-3)] min-h-[var(--size-control-h)] px-[var(--space-3)] py-[var(--space-2)] rounded-xl text-left type-label font-medium transition-all duration-150 ease-out active:scale-[0.98] state focus-ring touch-target cursor-pointer disabled:pointer-events-none disabled:opacity-[var(--state-disabled)]',
           selected
-            ? 'bg-secondary-container text-on-secondary-container'
+            ? 'bg-secondary-container text-on-secondary-container font-semibold'
             : destructive
-            ? 'text-error'
-            : 'text-on-surface',
+              ? 'text-error hover:bg-error-container hover:text-on-error-container'
+              : 'text-on-surface hover:bg-surface-container',
           className
         )}
         {...props}
@@ -262,7 +262,12 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
         )}
         <span className="flex-1 min-w-0 truncate">{children}</span>
         {trailing && (
-          <span className="shrink-0 type-caption text-on-surface-variant">
+          <span
+            className={cn(
+              'shrink-0 type-caption',
+              selected ? 'text-on-secondary-container opacity-80' : 'text-on-surface-variant'
+            )}
+          >
             {trailing}
           </span>
         )}
@@ -278,7 +283,10 @@ export const MenuSeparator: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
   <div
     role="separator"
-    className={cn('h-px bg-outline-variant my-[var(--space-1)]', className)}
+    className={cn(
+      'h-px bg-[color-mix(in_srgb,var(--color-on-surface)_10%,transparent)] mx-[var(--space-2)] my-[var(--space-1)]',
+      className
+    )}
     {...props}
   />
 );
@@ -290,7 +298,10 @@ export const MenuLabel: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
   <div
     style={style}
-    className={cn('px-[var(--space-4)] py-[var(--space-1)] type-label-medium text-on-surface-variant', className)}
+    className={cn(
+      'px-[var(--space-3)] pt-[var(--space-2)] pb-[var(--space-1)] type-caption font-semibold text-on-surface-variant',
+      className
+    )}
     {...props}
   />
 );

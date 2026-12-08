@@ -33,7 +33,7 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
     const ringStyles: Record<NonNullable<AvatarProps['ring']>, string> = {
       none: '',
       unseen: 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-primary)]',
-      seen: 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_3px_var(--color-outline-variant)]',
+      seen: 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_3.5px_var(--color-outline-variant)]',
     };
 
     const initial = fallback || (alt ? alt.trim().charAt(0) : '') || '?';
@@ -42,7 +42,8 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
       <div
         ref={ref}
         className={cn(
-          'relative inline-flex items-center justify-center shrink-0 overflow-hidden rounded-full bg-primary-container text-on-primary-container',
+          'relative inline-flex items-center justify-center shrink-0 overflow-hidden rounded-full bg-primary-container text-on-primary-container transition-transform duration-150 ease-out',
+          'after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-surface)_8%,transparent)]',
           sizes[size],
           ringStyles[ring],
           className
@@ -58,7 +59,10 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
           />
         ) : (
           <span
-            className={cn(typeClass[size], 'font-medium uppercase select-none leading-none')}
+            className={cn(
+              typeClass[size],
+              'font-semibold tracking-[-0.01em] uppercase select-none leading-none'
+            )}
           >
             {initial}
           </span>
