@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
+import { useCart } from '@/features/buyer';
 import { useTheme } from '@/context';
 import {
   Avatar,
@@ -9,6 +10,7 @@ import {
   MenuTrigger,
   MenuContent,
   MenuItem,
+  MenuLabel,
   MenuSeparator,
 } from '@/components/ui';
 import { AppIcon, type AppIconName } from '@/components/icons';
@@ -30,6 +32,7 @@ interface DropdownDestination {
 
 export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
   const { user, logout } = useAuth();
+  const { itemCount } = useCart();
   const { mode, setMode } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
@@ -65,34 +68,46 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
   const dashboardHome =
     user.user_type === 'admin' ? '/dashboard/admin/executive' : '/dashboard';
 
-  const roleLinks: DropdownDestination[] =
+  const accountLinks: DropdownDestination[] = [
+    {
+      to: dashboardHome,
+      label: user.user_type === 'admin' ? 'Executive Overview' : 'Dashboard',
+      icon: 'dashboard',
+    },
+    {
+      to: '/dashboard/profile',
+      label: 'Account Settings',
+      icon: 'user',
+    },
+  ];
+
+  const quickActions: DropdownDestination[] =
     user.user_type === 'admin'
       ? [
-          { to: '/dashboard/admin/users', label: 'User Management', icon: 'users' },
-          { to: '/dashboard/admin/marketplace', label: 'Marketplace Analytics', icon: 'store' },
-          { to: '/dashboard/admin/crops', label: 'Crop Intelligence', icon: 'leaf' },
-          { to: '/dashboard/admin/revenue', label: 'Revenue Analytics', icon: 'chart-bar' },
+          { to: '/dashboard/admin/users', label: 'Manage Users', icon: 'users' },
+          { to: '/dashboard/admin/marketplace', label: 'Marketplace Health', icon: 'store' },
+          { to: '/dashboard/admin/revenue', label: 'Revenue Overview', icon: 'chart-bar' },
         ]
       : user.user_type === 'farmer'
       ? [
-          { to: '/dashboard/profile', label: 'Farm Profile', icon: 'user' },
-          { to: '/dashboard/products', label: 'My Products', icon: 'package' },
-          { to: '/farmer/crops', label: 'Crop Tracking', icon: 'leaf' },
+          { to: '/dashboard/products/new', label: 'Add Product', icon: 'plus-circle' },
           {
             to: '/farmer/prebookings',
             label: 'Pre-Bookings',
             icon: 'calendar',
             trailing: pendingReservationCount > 0 ? String(pendingReservationCount) : undefined,
           },
-          { to: '/farmer/orders', label: 'Received Orders', icon: 'cart' },
-          { to: '/farmer/posts', label: 'My Posts', icon: 'feed' },
-          { to: '/dashboard/analytics', label: 'Sales Analytics', icon: 'chart-bar' },
+          { to: '/messages', label: 'Messages', icon: 'chat' },
         ]
       : [
-          { to: '/dashboard/profile', label: 'Profile', icon: 'user' },
-          { to: '/dashboard/orders', label: 'My Orders', icon: 'cart' },
-          { to: '/dashboard/prebookings', label: 'My Pre-Bookings', icon: 'calendar' },
-          { to: '/cart', label: 'Harvest Basket', icon: 'bag' },
+          {
+            to: '/cart',
+            label: 'Harvest Basket',
+            icon: 'bag',
+            trailing: itemCount > 0 ? String(itemCount) : undefined,
+          },
+          { to: '/dashboard/orders', label: 'Track Orders', icon: 'cart' },
+          { to: '/messages', label: 'Messages', icon: 'chat' },
         ];
 
   const themeOptions: { value: ThemeMode; label: string; icon: AppIconName }[] = [
@@ -106,11 +121,28 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
     return (
       <MenuItem
         key={to}
-        icon={icon}
+        icon={
+          <span
+            className={cn(
+              'w-8 h-8 rounded-full inline-flex items-center justify-center transition-standard',
+              active
+                ? 'bg-primary text-on-primary'
+                : 'bg-surface-container text-on-surface-variant'
+            )}
+          >
+            <AppIcon name={icon} size="sm" active={active} />
+          </span>
+        }
         selected={active}
-        trailing={trailing}
+        trailing={
+          trailing ? (
+            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-error text-on-error type-caption font-bold tabular-nums inline-flex items-center justify-center">
+              {trailing}
+            </span>
+          ) : undefined
+        }
         onClick={() => navigate(to)}
-        className="min-h-[44px] px-3 rounded-[var(--radius-full)]"
+        className="min-h-[44px] px-2.5 py-1.5 rounded-xl"
       >
         {label}
       </MenuItem>
@@ -154,14 +186,37 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
 
       <MenuContent
         align="end"
-        className="w-[280px] p-0 overflow-hidden max-h-[calc(100dvh-120px)] flex flex-col"
+        className="w-[300px] p-0 overflow-hidden max-h-[calc(100dvh-100px)] flex flex-col bg-surface border border-outline-variant shadow-e3 rounded-2xl"
       >
-        {/* User Identity Header */}
-        <div className="p-4 border-b border-outline-variant bg-surface shrink-0">
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <p className="type-subtitle text-on-surface truncate">
-              {displayName}
-            </p>
+        {/* Meta / Instagram-style Account Identity Header */}
+        <div className="p-3.5 border-b border-outline-variant bg-surface-container-low/50 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <Avatar
+              src={avatarSrc}
+              alt={displayName}
+              fallback={displayName.charAt(0)}
+              size="md"
+              className="shrink-0 ring-2 ring-primary/15"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <p className="type-subtitle font-semibold text-on-surface m-0 truncate">
+                  {displayName}
+                </p>
+                {user.is_verified && (
+                  <AppIcon
+                    name="verified"
+                    size="sm"
+                    filled
+                    className="text-primary shrink-0"
+                    aria-label="Verified account"
+                  />
+                )}
+              </div>
+              <p className="type-caption text-on-surface-variant m-0 truncate">
+                {user.email}
+              </p>
+            </div>
             <Badge
               variant={
                 user.user_type === 'farmer'
@@ -171,32 +226,38 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
                   : 'default'
               }
               size="sm"
+              className="shrink-0"
             >
               {roleLabel}
             </Badge>
           </div>
-          <p className="type-caption text-on-surface-variant truncate">
-            {user.email}
-          </p>
         </div>
 
-        {/* Scrollable Menu Items */}
-        <div className="p-2 flex flex-col gap-0.5 overflow-y-auto custom-scrollbar">
-          {renderMenuLink({ to: dashboardHome, label: 'Dashboard', icon: 'dashboard' })}
-          {renderMenuLink({ to: '/messages', label: 'Messages', icon: 'chat' })}
+        {/* Scrollable Menu Body (scrollbar hidden, scroll preserved) */}
+        <div className="p-2 flex flex-col gap-0.5 overflow-y-auto scrollbar-none">
+          {accountLinks.map(renderMenuLink)}
 
-          <MenuSeparator className="mx-2" />
+          <MenuSeparator className="mx-2 my-1.5" />
 
-          {roleLinks.map(renderMenuLink)}
+          <MenuLabel className="px-2.5 pt-1 pb-1 type-overline text-on-surface-variant">
+            Quick Actions
+          </MenuLabel>
+          {quickActions.map(renderMenuLink)}
 
-          <MenuSeparator className="mx-2" />
+          <MenuSeparator className="mx-2 my-1.5" />
 
-          {/* Theme Mode Selector (System / Light / Dark) */}
+          {/* Appearance Segmented Control */}
           <div className="px-2 py-1.5">
-            <p className="type-caption text-on-surface-variant mb-1.5 px-1">
-              Theme
-            </p>
-            <div className="grid grid-cols-3 gap-1" role="group" aria-label="Appearance theme">
+            <div className="flex items-center justify-between px-1 mb-1.5">
+              <span className="type-caption font-medium text-on-surface-variant">
+                Appearance
+              </span>
+            </div>
+            <div
+              className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant/60"
+              role="group"
+              aria-label="Appearance theme"
+            >
               {themeOptions.map((opt) => {
                 const selected = mode === opt.value;
                 return (
@@ -206,13 +267,13 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
                     onClick={() => setMode(opt.value)}
                     aria-pressed={selected}
                     className={cn(
-                      'flex items-center justify-center gap-1 h-8 px-2 rounded-[var(--radius-chip)] type-caption font-medium transition-standard state focus-ring cursor-pointer',
+                      'flex items-center justify-center gap-1.5 h-8 px-2 rounded-lg type-caption font-medium transition-standard focus-ring cursor-pointer',
                       selected
-                        ? 'bg-secondary-container text-on-secondary-container'
-                        : 'border border-outline text-on-surface-variant'
+                        ? 'bg-secondary-container text-on-secondary-container font-semibold shadow-e1'
+                        : 'text-on-surface-variant hover:text-on-surface'
                     )}
                   >
-                    <AppIcon name={opt.icon} size="sm" active={selected} />
+                    <AppIcon name={opt.icon} size="xs" active={selected} />
                     <span>{opt.label}</span>
                   </button>
                 );
@@ -220,14 +281,18 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
             </div>
           </div>
 
-          <MenuSeparator className="mx-2" />
+          <MenuSeparator className="mx-2 my-1.5" />
 
           {/* Logout */}
           <MenuItem
-            icon="logout"
+            icon={
+              <span className="w-8 h-8 rounded-full bg-error-container/70 text-on-error-container inline-flex items-center justify-center">
+                <AppIcon name="logout" size="sm" />
+              </span>
+            }
             destructive
             onClick={handleLogout}
-            className="min-h-[44px] px-3 rounded-[var(--radius-full)]"
+            className="min-h-[44px] px-2.5 py-1.5 rounded-xl"
           >
             Log Out
           </MenuItem>
