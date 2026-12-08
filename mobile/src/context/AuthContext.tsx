@@ -131,6 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     await storage.setToken(access);
     await storage.setRefreshToken(refresh);
+    await storage.setOnboardingCompleted(true);
     return loadUser(initialUser);
   };
 

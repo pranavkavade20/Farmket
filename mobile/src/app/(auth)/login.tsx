@@ -11,8 +11,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { useRouter, Link } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSafeTopInset } from '../../hooks/useSafeTopInset';
-import { AppText, AppInput, AppButton, AppCard } from '../../components/ui';
+import { AppText, AppInput, AppButton, AppCard, AppHeader } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
 import { Mail, Lock, ArrowRight } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';
@@ -23,7 +22,6 @@ import { FarmketLogo } from '../../components/illustrations/FarmketLogo';
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const safeTopInset = useSafeTopInset();
   const { colors, radius } = useTheme();
 
   const [loading, setLoading] = useState(false);
@@ -73,11 +71,12 @@ export default function LoginScreen() {
       style={[styles.container, { backgroundColor: colors.background.main }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <AppHeader showBack transparent />
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingTop: safeTopInset + 24,
+            paddingTop: 8,
             paddingBottom: insets.bottom + 24,
           },
         ]}

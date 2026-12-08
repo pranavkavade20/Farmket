@@ -12,7 +12,8 @@ export default function AuthLayout() {
         contentStyle: { backgroundColor: colors.background.main },
       }}
     >
-      <Stack.Screen name="welcome" />
+      <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+      <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
       <Stack.Screen name="forgot-password" />

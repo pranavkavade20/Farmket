@@ -1,59 +1,46 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  View,
+  ScrollView,
   StyleSheet,
   TouchableOpacity,
-  ScrollView,
+  useWindowDimensions,
+  View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSafeTopInset } from '../../hooks/useSafeTopInset';
 import { useRouter } from 'expo-router';
-import { AppText, AppButton } from '../../components/ui';
-import { useTheme } from '../../context/ThemeContext';
+import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { ArrowRight } from 'lucide-react-native';
 import { FarmketLogo } from '../../components/illustrations/FarmketLogo';
-import { WelcomeIllustration } from '../../components/illustrations/WelcomeIllustration';
-import { ArrowRight, Sprout, ShieldCheck, Calendar } from 'lucide-react-native';
+import { AppButton, AppText } from '../../components/ui';
+import { useTheme } from '../../context/ThemeContext';
+import { useSafeTopInset } from '../../hooks/useSafeTopInset';
+import { storage } from '../../utils/storage';
 
-const HIGHLIGHTS = [
-  {
-    headline: 'Fresh Food.\nFair Trade.\nA Greener Tomorrow.',
-    subtitle:
-      'Connecting local farmers and conscious buyers directly for fresher harvests and fairer prices.',
-    badge: 'Direct Farm Commerce',
-    icon: Sprout,
-  },
-  {
-    headline: 'Track Crops.\nPre-Book\nNext Harvests.',
-    subtitle:
-      'Follow real-time cultivation milestones from planting to harvest and reserve batch quotas early.',
-    badge: 'Live Crop Lifecycle',
-    icon: Calendar,
-  },
-  {
-    headline: 'Verified Growers.\nDirect Chat\n& Orders.',
-    subtitle:
-      'Message verified producers directly, inspect farm storefronts, and track doorstep delivery.',
-    badge: '100% Traceable',
-    icon: ShieldCheck,
-  },
-] as const;
+const WELCOME_HERO_IMAGE = require('../../../assets/images/welcome-hero.jpg');
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const safeTopInset = useSafeTopInset();
   const router = useRouter();
-  const { colors, radius } = useTheme();
-  const [slideIndex, setSlideIndex] = useState(0);
+  const { width, height } = useWindowDimensions();
+  const { colors, radius, isReduceMotionEnabled } = useTheme();
 
-  const activeSlide = HIGHLIGHTS[slideIndex];
-  const SlideIcon = activeSlide.icon;
+  const heroSize = Math.max(200, Math.min(width - 64, Math.round(height * 0.34), 300));
 
-  const handleGetStarted = () => {
-    router.replace('/(tabs)');
+  const handleSignIn = async () => {
+    await storage.setOnboardingCompleted(true);
+    router.push('/(auth)/login');
   };
 
-  const handleLoginPress = () => {
-    router.push('/(auth)/login');
+  const handleCreateAccount = async () => {
+    await storage.setOnboardingCompleted(true);
+    router.push('/(auth)/register');
+  };
+
+  const handleBrowseGuest = async () => {
+    await storage.setOnboardingCompleted(true);
+    router.replace('/(tabs)');
   };
 
   return (
@@ -63,7 +50,7 @@ export default function WelcomeScreen() {
         {
           backgroundColor: colors.background.main,
           paddingTop: safeTopInset,
-          paddingBottom: insets.bottom + 16,
+          paddingBottom: Math.max(insets.bottom, 16),
         },
       ]}
     >
@@ -72,86 +59,82 @@ export default function WelcomeScreen() {
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        <View style={styles.header}>
+        {/* Top Brand Lockup */}
+        <Animated.View
+          entering={isReduceMotionEnabled ? undefined : FadeIn.duration(320)}
+          style={styles.brandHeader}
+        >
           <FarmketLogo size={34} wordmarkSize="lg" />
-          <View
+        </Animated.View>
+
+        {/* Minimal Hero Visual + Welcoming Copy */}
+        <View style={styles.centerSection}>
+          <Animated.View
+            entering={
+              isReduceMotionEnabled ? undefined : FadeInDown.duration(380).delay(60)
+            }
             style={[
-              styles.tagPill,
+              styles.heroFrame,
               {
-                backgroundColor: colors.semantic.primaryContainer,
-                borderRadius: radius.pill,
+                width: heroSize,
+                height: heroSize,
+                borderRadius: radius.xxl + 4,
+                borderColor: colors.border.subtle,
+                backgroundColor: colors.background.elevated,
               },
             ]}
           >
-            <SlideIcon size={13} color={colors.semantic.onPrimaryContainer} />
+            <Image
+              source={WELCOME_HERO_IMAGE}
+              style={styles.heroImage}
+              contentFit="cover"
+              transition={220}
+              accessibilityLabel="Farmket fresh produce landscape"
+            />
+          </Animated.View>
+
+          <Animated.View
+            entering={
+              isReduceMotionEnabled ? undefined : FadeInDown.duration(380).delay(140)
+            }
+            style={styles.copySection}
+          >
             <AppText
-              variant="label"
+              variant="display"
               weight="bold"
-              color={colors.semantic.onPrimaryContainer}
-              style={{ marginLeft: 5 }}
+              align="center"
+              color={colors.text.primary}
+              style={styles.headline}
             >
-              {activeSlide.badge}
+              Welcome to Farmket
             </AppText>
-          </View>
+
+            <AppText
+              variant="body"
+              align="center"
+              color={colors.text.secondary}
+              style={styles.description}
+            >
+              Connect directly with local farmers, track live crop cycles, and
+              order fresh seasonal harvests with full transparency.
+            </AppText>
+          </Animated.View>
         </View>
 
-        <View style={styles.textSection}>
-          <AppText
-            variant="display"
-            weight="bold"
-            color={colors.text.primary}
-            style={styles.headline}
-          >
-            {activeSlide.headline}
-          </AppText>
-          <AppText
-            variant="bodyLarge"
-            color={colors.text.secondary}
-            style={styles.subtitle}
-          >
-            {activeSlide.subtitle}
-          </AppText>
-        </View>
-
-        <TouchableOpacity
-          activeOpacity={0.95}
-          onPress={() => setSlideIndex((prev) => (prev + 1) % HIGHLIGHTS.length)}
-          style={styles.illustrationContainer}
-          accessibilityLabel="Next Farmket highlight"
+        {/* Bottom Auth Actions */}
+        <Animated.View
+          entering={
+            isReduceMotionEnabled ? undefined : FadeInDown.duration(380).delay(220)
+          }
+          style={styles.actionsSection}
         >
-          <WelcomeIllustration />
-        </TouchableOpacity>
-
-        <View style={styles.dotsContainer}>
-          {HIGHLIGHTS.map((item, idx) => {
-            const isActive = idx === slideIndex;
-            return (
-              <TouchableOpacity
-                key={item.badge}
-                onPress={() => setSlideIndex(idx)}
-                hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
-                accessibilityLabel={`Highlight ${idx + 1}`}
-                style={[
-                  styles.dot,
-                  {
-                    width: isActive ? 24 : 8,
-                    backgroundColor: isActive
-                      ? colors.brand.primary
-                      : colors.border.subtle,
-                  },
-                ]}
-              />
-            );
-          })}
-        </View>
-
-        <View style={styles.actionsSection}>
           <AppButton
-            title="Explore Marketplace"
+            title="Sign In"
             variant="primary"
             size="lg"
             shape="pill"
             fullWidth
+            onPress={handleSignIn}
             rightIcon={
               <ArrowRight
                 size={18}
@@ -159,19 +142,30 @@ export default function WelcomeScreen() {
                 strokeWidth={2.4}
               />
             }
-            onPress={handleGetStarted}
           />
 
           <AppButton
-            title="Sign In / Create Account"
+            title="Create Account"
             variant="outline"
             size="lg"
             shape="pill"
             fullWidth
-            onPress={handleLoginPress}
-            style={{ marginTop: 10 }}
+            onPress={handleCreateAccount}
           />
-        </View>
+
+          <TouchableOpacity
+            onPress={handleBrowseGuest}
+            activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 16, right: 16 }}
+            accessibilityRole="button"
+            accessibilityLabel="Browse marketplace as guest"
+            style={styles.guestLink}
+          >
+            <AppText variant="bodySmall" weight="semibold" color={colors.brand.text}>
+              Continue as guest
+            </AppText>
+          </TouchableOpacity>
+        </Animated.View>
       </ScrollView>
     </View>
   );
@@ -185,52 +179,50 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 22,
     justifyContent: 'space-between',
-  },
-  header: {
-    paddingTop: 12,
     paddingBottom: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
-  tagPill: {
-    flexDirection: 'row',
+  brandHeader: {
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingTop: 18,
+    paddingBottom: 8,
   },
-  textSection: {
-    marginTop: 8,
-    marginBottom: 10,
+  centerSection: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 24,
+    paddingVertical: 12,
+  },
+  heroFrame: {
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  heroImage: {
+    width: '100%',
+    height: '100%',
+  },
+  copySection: {
+    alignItems: 'center',
+    maxWidth: 330,
+    gap: 10,
   },
   headline: {
     fontSize: 30,
     lineHeight: 37,
-    letterSpacing: -0.8,
+    letterSpacing: -0.7,
   },
-  subtitle: {
-    marginTop: 10,
-    lineHeight: 22,
+  description: {
     fontSize: 15,
-  },
-  illustrationContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 8,
-  },
-  dotsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginVertical: 14,
-  },
-  dot: {
-    height: 8,
-    borderRadius: 4,
+    lineHeight: 22,
   },
   actionsSection: {
-    marginTop: 6,
-    marginBottom: 8,
+    gap: 12,
+    paddingTop: 8,
+  },
+  guestLink: {
+    alignSelf: 'center',
+    minHeight: 40,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 const TOKEN_KEY = 'farmket_access_token';
 const REFRESH_TOKEN_KEY = 'farmket_refresh_token';
 const THEME_MODE_KEY = 'farmket_theme_mode';
+const ONBOARDING_COMPLETED_KEY = 'farmket_onboarding_completed';
 
 export type StoredThemeMode = 'system' | 'light' | 'dark';
 
@@ -115,5 +116,48 @@ export const storage = {
     } catch {
       // Ignore storage persistence errors
     }
-  }
+  },
+
+  async getOnboardingCompleted(): Promise<boolean> {
+    try {
+      let value: string | null = null;
+      if (isWeb) {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          value = window.localStorage.getItem(ONBOARDING_COMPLETED_KEY);
+        }
+      } else {
+        value = await SecureStore.getItemAsync(ONBOARDING_COMPLETED_KEY);
+      }
+      return value === 'true';
+    } catch {
+      return false;
+    }
+  },
+
+  async setOnboardingCompleted(completed: boolean): Promise<void> {
+    try {
+      const serialized = completed ? 'true' : 'false';
+      if (isWeb) {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          if (completed) {
+            window.localStorage.setItem(ONBOARDING_COMPLETED_KEY, serialized);
+          } else {
+            window.localStorage.removeItem(ONBOARDING_COMPLETED_KEY);
+          }
+        }
+        return;
+      }
+      if (completed) {
+        await SecureStore.setItemAsync(ONBOARDING_COMPLETED_KEY, serialized);
+      } else {
+        await SecureStore.deleteItemAsync(ONBOARDING_COMPLETED_KEY);
+      }
+    } catch {
+      // Ignore storage persistence errors
+    }
+  },
+
+  async resetOnboarding(): Promise<void> {
+    await this.setOnboardingCompleted(false);
+  },
 };
