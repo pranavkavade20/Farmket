@@ -1,10 +1,10 @@
 import React from 'react';
 import {
+  AppIcon,
   Badge,
   Button,
   EmptyState,
   ErrorState,
-  Icon,
   IconButton,
   Skeleton,
 } from '@/components/ui';
@@ -64,7 +64,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
           variant="tonal"
           size="sm"
           onClick={onStartNewChat}
-          leftIcon={<Icon name="add" size="sm" />}
+          leftIcon={<AppIcon name="plus" size="sm" />}
           title="Start new conversation"
           aria-label="Start new conversation"
         >
@@ -73,11 +73,11 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
       </div>
 
       <div className="px-[var(--space-4)] py-[var(--space-3)] border-b border-outline-variant/60 shrink-0">
-        <div className="flex items-center gap-[var(--space-2)] pl-4 pr-1 h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface border border-outline-variant focus-within:border-primary focus-within:shadow-[0_0_0_1px_var(--color-primary)] transition-colors">
-          <Icon
+        <div className="group flex items-center gap-[var(--space-2)] pl-4 pr-1 h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface border border-outline-variant focus-within:border-primary focus-within:shadow-[0_0_0_1px_var(--color-primary)] transition-colors">
+          <AppIcon
             name="search"
             size="sm"
-            className="text-on-surface-variant shrink-0 pointer-events-none"
+            className="text-on-surface-variant shrink-0 pointer-events-none group-focus-within:text-primary"
           />
           <input
             value={search}
@@ -132,7 +132,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
         ) : conversations.length === 0 ? (
           <div className="flex items-center justify-center min-h-60 px-2">
             <EmptyState
-              icon={<Icon name="chat" className="w-10 h-10" />}
+              icon={<AppIcon name="chat" size="xl" />}
               iconVariant="brand"
               title={search ? 'No conversations found' : 'No messages yet'}
               description={
@@ -146,7 +146,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                       label: 'Start a conversation',
                       onClick: onStartNewChat,
                       variant: 'tonal',
-                      icon: <Icon name="add" size="sm" />,
+                      icon: <AppIcon name="plus" size="sm" />,
                     }
                   : undefined
               }

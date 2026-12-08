@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { evaluatePasswordStrength } from '../utils/passwordStrength';
 
@@ -35,8 +35,8 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
 
       <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
         <p className="type-caption font-medium text-on-surface-variant flex items-center gap-[var(--space-1)] m-0">
-          <Icon
-            name="verified_user"
+          <AppIcon
+            name="shield-check"
             size="sm"
             className={strength.score >= 3 ? 'text-success' : 'text-on-surface-variant'}
           />
@@ -53,11 +53,10 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
               check.met ? 'text-success' : 'text-on-surface-variant'
             )}
           >
-            <Icon
-              name={check.met ? 'check_circle' : 'radio_button_unchecked'}
+            <AppIcon
+              name={check.met ? 'check-circle' : 'circle'}
               size="xs"
               className="shrink-0"
-              aria-hidden="true"
             />
             <span>{check.label}</span>
           </li>

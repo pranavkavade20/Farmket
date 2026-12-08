@@ -4,11 +4,11 @@ import { productService } from '@/features/products/services/productService';
 import { useAppSelector } from '@/app/hooks';
 import type { Post, Product } from '@/types';
 import {
+  AppIcon,
   Avatar,
   Badge,
   Button,
   Checkbox,
-  Icon,
   Input,
   Modal,
   Select,
@@ -62,7 +62,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
             className="h-10 w-10 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0"
             aria-hidden="true"
           >
-            <Icon name="eco" size="sm" />
+            <AppIcon name="leaf" size="nav" />
           </div>
           <div className="min-w-0">
             <h2 className="type-title text-on-surface m-0 truncate">
@@ -301,7 +301,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
                 <Badge
                   variant="success"
                   size="sm"
-                  icon={<Icon name="verified_user" className="h-3.5 w-3.5" aria-hidden="true" />}
+                  icon={<AppIcon name="shield-check" size="xs" />}
                 >
                   <span>Verified Producer</span>
                 </Badge>
@@ -340,7 +340,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
             type="text"
             placeholder="Add hashtags (press Enter or comma, e.g. organic, wheat, farmfresh)"
             aria-label="Add hashtags"
-            leftElement={<Icon name="sell" size="sm" />}
+            leftElement={<AppIcon name="tag" size="sm" />}
             value={hashtagInput}
             onChange={(e) => setHashtagInput(e.target.value)}
             onKeyDown={handleAddHashtag}
@@ -360,7 +360,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
                     className="inline-grid place-items-center h-5 w-5 rounded-full hover:text-error state focus-ring cursor-pointer"
                     aria-label={`Remove tag ${tag}`}
                   >
-                    <Icon name="close" className="w-3.5 h-3.5" aria-hidden="true" />
+                    <AppIcon name="close" size="xs" />
                   </button>
                 </span>
               ))}
@@ -380,7 +380,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
         <div className="bg-surface rounded-[var(--radius-panel)] p-[var(--space-4)] min-[600px]:p-[var(--space-5)] space-y-[var(--space-4)] border border-outline-variant">
           <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
             <span className="type-caption font-medium text-on-surface uppercase tracking-wider flex items-center gap-1.5">
-              <Icon name="inventory_2" size="sm" className="text-primary" aria-hidden="true" />
+              <AppIcon name="package" size="sm" className="text-primary" />
               <span>Link Harvest Produce (Optional)</span>
             </span>
             {selectedProduct && (
@@ -413,7 +413,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
               aria-label="Farm Location"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              leftElement={<Icon name="location_on" size="sm" />}
+              leftElement={<AppIcon name="map-pin" size="sm" />}
             />
           </div>
 
@@ -422,14 +422,14 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
             onChange={setIsPinned}
             label={
               <span className="inline-flex items-center gap-1.5">
-                <Icon
-                  name="push_pin"
-                  filled={isPinned}
+                <AppIcon
+                  name="pin"
+                  active={isPinned}
+                  size="xs"
                   className={cn(
-                    'w-3.5 h-3.5 shrink-0',
+                    'shrink-0',
                     isPinned ? 'text-primary rotate-45' : 'text-on-surface-variant'
                   )}
-                  aria-hidden="true"
                 />
                 <span>Pin this announcement to top of your profile</span>
               </span>
@@ -445,7 +445,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
             className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] border border-outline-variant bg-surface text-primary hover:border-outline type-label state focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-1 touch-target cursor-pointer"
             title="Add Photos"
           >
-            <Icon name="image" size="sm" aria-hidden="true" />
+            <AppIcon name="image" size="sm" />
             <span className="hidden min-[600px]:inline">Add Photo</span>
             <input
               type="file"
@@ -461,7 +461,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
             className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] border border-outline-variant bg-surface text-on-surface hover:border-outline type-label state focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-1 touch-target cursor-pointer"
             title="Add Video"
           >
-            <Icon name="videocam" size="sm" className="text-primary" aria-hidden="true" />
+            <AppIcon name="video" size="sm" className="text-primary" />
             <span className="hidden min-[600px]:inline">Add Video</span>
             <input
               type="file"
@@ -486,7 +486,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
             size="sm"
             disabled={isLoading || !hasContent}
             isLoading={isLoading}
-            leftIcon={!isLoading ? <Icon name="check" size="sm" /> : undefined}
+            leftIcon={!isLoading ? <AppIcon name="check" size="sm" /> : undefined}
           >
             {existingPost ? 'Save Changes' : 'Publish Story'}
           </Button>

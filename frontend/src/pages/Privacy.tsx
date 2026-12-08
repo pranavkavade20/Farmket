@@ -75,7 +75,7 @@ const Privacy = () => {
         entityReference: 'Pending data controller details',
       }}
       sections={PRIVACY_SECTIONS}
-      icon="verified_user"
+      icon="shield-check"
     />
   );
 };

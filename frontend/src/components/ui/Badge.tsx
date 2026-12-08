@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 import type { OrderStatus } from '@/types';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 
 export type BadgeVariant =
   | 'default'
@@ -81,22 +81,22 @@ const getCanonicalIcon = (variant: BadgeVariant, size: 'sm' | 'md' | 'lg') => {
     case 'pending':
     case 'warning':
     case 'orange':
-      return <Icon name="warning" className={iconCls} />;
+      return <AppIcon name="warning" size="xs" className={iconCls} />;
     case 'in-progress':
     case 'info':
     case 'sky':
     case 'in-review':
     case 'yellow':
     case 'expired':
-      return <Icon name="info" className={iconCls} />;
+      return <AppIcon name="info" size="xs" className={iconCls} />;
     case 'submitted':
     case 'berry':
     case 'success':
-      return <Icon name="check_circle" className={iconCls} />;
+      return <AppIcon name="check-circle" size="xs" className={iconCls} />;
     case 'failed':
     case 'danger':
     case 'tomato':
-      return <Icon name="error" className={iconCls} />;
+      return <AppIcon name="alert-circle" size="xs" className={iconCls} />;
     default:
       return null;
   }
@@ -267,7 +267,7 @@ export const QualityBadge: React.FC<{
     <Badge
       variant="success"
       size={size}
-      icon={<Icon name="eco" className="w-3.5 h-3.5" />}
+      icon={<AppIcon name="leaf" size="xs" />}
       className={className}
     >
       <span>Organic</span>

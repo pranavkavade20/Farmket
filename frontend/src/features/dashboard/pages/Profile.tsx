@@ -3,8 +3,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   Alert,
+  AppIcon,
   Button,
-  Icon,
   PageHeader,
   PageSkeleton,
   RoleBadge,
@@ -112,14 +112,14 @@ export const Profile: React.FC = () => {
         >
           <TabsList aria-label="Account settings sections">
             <TabsTrigger value="personal">
-              <Icon name="person" size="sm" />
+              <AppIcon name="user" size="sm" />
               <span>Personal Info</span>
             </TabsTrigger>
 
             {hasRoleWorkspace && (
               <TabsTrigger value="workspace">
-                <Icon
-                  name={user.user_type === 'farmer' ? 'eco' : 'local_shipping'}
+                <AppIcon
+                  name={user.user_type === 'farmer' ? 'leaf' : 'truck'}
                   size="sm"
                 />
                 <span>
@@ -129,12 +129,12 @@ export const Profile: React.FC = () => {
             )}
 
             <TabsTrigger value="security">
-              <Icon name="lock" size="sm" />
+              <AppIcon name="lock" size="sm" />
               <span>Password & Security</span>
             </TabsTrigger>
 
             <TabsTrigger value="sessions">
-              <Icon name="smartphone" size="sm" />
+              <AppIcon name="smartphone" size="sm" />
               <span>Active Sessions</span>
             </TabsTrigger>
           </TabsList>

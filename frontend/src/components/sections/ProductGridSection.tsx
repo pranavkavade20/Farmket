@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ProductCard } from '@/features/products';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import {
   getFadeUpMotion,
   MOTION_DURATION,
@@ -54,7 +54,7 @@ export const ProductGridSection = ({
       >
         <div className="min-w-0">
           <div className="inline-flex items-center gap-[var(--space-2)] px-[var(--space-3)] h-[var(--size-chip-h)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-label mb-[var(--space-3)]">
-            <Icon name="auto_awesome" size="sm" />
+            <AppIcon name="sparkles" size="sm" />
             <span>{badge}</span>
           </div>
           <h2 className="type-headline text-on-surface m-0">
@@ -68,7 +68,7 @@ export const ProductGridSection = ({
           className="state touch-target focus-ring self-start min-[600px]:self-auto inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline type-label text-primary whitespace-nowrap shrink-0"
         >
           <span>View All</span>
-          <Icon name="chevron_right" size="sm" />
+          <AppIcon name="chevron-right" size="sm" />
         </Link>
       </motion.div>
 

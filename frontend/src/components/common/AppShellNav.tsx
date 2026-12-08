@@ -1,12 +1,12 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { AppIcon, type AppIconName } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 
 export interface ShellNavDestination {
   to: string;
   label: string;
-  icon: IconName;
+  icon: AppIconName;
   exact?: boolean;
   badgeCount?: number;
 }
@@ -34,7 +34,7 @@ const renderNavIcon = (
     )}
   >
     <span className="relative inline-flex">
-      <Icon name={item.icon} filled={isActive} />
+      <AppIcon name={item.icon} size="nav" active={isActive} />
       {item.badgeCount && item.badgeCount > 0 ? (
         <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-[var(--space-1)] rounded-[var(--radius-full)] bg-error text-on-error type-caption font-bold tabular-nums inline-flex items-center justify-center">
           {item.badgeCount > 9 ? '9+' : item.badgeCount}

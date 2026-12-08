@@ -4,13 +4,13 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { DashboardMock } from './ui-mocks/DashboardMock';
 import { ProductCardMock } from './ui-mocks/ProductCardMock';
 import {
+  AppIcon,
   Container,
-  Icon,
   Tabs,
   TabsList,
   TabsTrigger,
   TabsContent,
-  type IconName,
+  type AppIconName,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
@@ -19,7 +19,7 @@ interface StoryStep {
   id: string;
   title: string;
   description: string;
-  icon: IconName;
+  icon: AppIconName;
 }
 
 const steps: StoryStep[] = [
@@ -28,21 +28,21 @@ const steps: StoryStep[] = [
     title: 'Digital Production',
     description:
       'Farmers organize harvest inventory, crop growth stages, and farm updates to maintain a clear view of operations directly on the platform.',
-    icon: 'eco',
+    icon: 'leaf',
   },
   {
     id: 'product-generation',
     title: 'Product Generation',
     description:
       'Create clear harvest listings with per-unit pricing, crop milestone progress, and live available quantity ready for buyers.',
-    icon: 'bar_chart',
+    icon: 'chart-bar',
   },
   {
     id: 'direct-marketplace',
     title: 'Direct Marketplace',
     description:
       'Listings appear directly in the Farmket catalog so retail and wholesale buyers can inspect produce and connect without middlemen.',
-    icon: 'trending_up',
+    icon: 'trending-up',
   },
 ];
 
@@ -75,7 +75,7 @@ export const FarmerStory = () => {
         {/* Eyebrow & Active Step Description */}
         <div className="mb-[var(--space-6)] flex max-w-2xl flex-col items-center text-center min-w-0">
           <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
-            <Icon name={activeStep.icon} size="sm" className="text-primary shrink-0" />
+            <AppIcon name={activeStep.icon} size="sm" className="text-primary shrink-0" />
             <span>The Farmer Experience</span>
           </div>
 
@@ -123,7 +123,7 @@ export const FarmerStory = () => {
                 value={step.id}
                 className="min-h-[var(--size-control-h)] rounded-[var(--radius-button)] px-[var(--space-4)] py-[var(--space-2)] type-label border border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-on-primary"
               >
-                <Icon name={step.icon} size="sm" />
+                <AppIcon name={step.icon} size="sm" />
                 <span>{step.title}</span>
               </TabsTrigger>
             ))}
@@ -197,7 +197,7 @@ export const FarmerStory = () => {
                 className="relative inline-flex min-h-[var(--size-control-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-5)] type-label text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
               >
                 <span>{farmerCta.label}</span>
-                <Icon name="arrow_forward" size="sm" />
+                <AppIcon name="arrow-right" size="sm" />
               </Link>
             </div>
           </div>

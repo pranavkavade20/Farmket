@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import type { ChatMessage } from '../services/chatService';
 import { formatMessageTimestamp } from '../utils/chatHelpers';
@@ -143,9 +143,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             {isMe && (
               <span className="inline-flex items-center">
                 {msg.is_read ? (
-                  <Icon name="done_all" size="sm" className="w-4 h-4 text-primary" />
+                  <AppIcon name="check-double" size="xs" className="text-primary" />
                 ) : (
-                  <Icon name="check" size="sm" className="w-4 h-4 opacity-70" />
+                  <AppIcon name="check" size="xs" className="opacity-70" />
                 )}
               </span>
             )}
@@ -200,7 +200,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 : 'min-[840px]:[@media(hover:hover)]:hidden'
             )}
           >
-            <Icon name="more_vert" size="sm" />
+            <AppIcon name="more-vertical" size="sm" />
           </button>
 
           <div
@@ -221,7 +221,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 aria-label="Add reaction"
                 aria-expanded={showReactPicker}
               >
-                <Icon name="mood" size="sm" />
+                <AppIcon name="smile" size="sm" />
               </button>
 
               <AnimatePresence>
@@ -268,7 +268,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               title="Reply"
               aria-label="Reply to message"
             >
-              <Icon name="reply" size="sm" />
+              <AppIcon name="reply" size="sm" />
             </button>
 
             {isMe && msg.message_type === 'text' && onEdit && (
@@ -282,7 +282,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 title="Edit message"
                 aria-label="Edit message"
               >
-                <Icon name="edit" size="sm" />
+                <AppIcon name="edit" size="sm" />
               </button>
             )}
 
@@ -297,7 +297,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 title="Delete message"
                 aria-label="Delete message"
               >
-                <Icon name="delete" size="sm" />
+                <AppIcon name="trash" size="sm" />
               </button>
             )}
           </div>

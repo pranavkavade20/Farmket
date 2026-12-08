@@ -2,11 +2,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
+  AppIcon,
   Badge,
   ConfirmDialog,
   EmptyState,
   ErrorState,
-  Icon,
   PageHeader,
   Skeleton,
   WorkspacePage,
@@ -138,21 +138,21 @@ export default function PreBookings() {
       {
         title: isFarmer ? 'Pending Approvals' : 'Awaiting Approval',
         value: stats.pending,
-        icon: 'schedule',
+        icon: 'clock',
         variant: 'warning',
         onClick: () => setStatusFilter('PENDING'),
       },
       {
         title: 'Confirmed Harvests',
         value: stats.confirmed,
-        icon: 'check_circle',
+        icon: 'check-circle',
         variant: 'emerald',
         onClick: () => setStatusFilter('CONFIRMED'),
       },
       {
         title: isFarmer ? 'Reserved Allocation' : 'Reserved Quantity',
         value: `${stats.totalQuantity} units`,
-        icon: 'inventory_2',
+        icon: 'package',
         variant: 'brand',
         onClick: () => setStatusFilter('ALL'),
       },
@@ -197,7 +197,7 @@ export default function PreBookings() {
         badge={
           <Badge
             variant={isFarmer ? 'brand' : 'submitted'}
-            icon={<Icon name="event_available" size="sm" aria-hidden="true" />}
+            icon={<AppIcon name="calendar-check" size="sm" />}
           >
             {isFarmer ? 'Farmer Allocations' : 'Buyer Reservations'}
           </Badge>
@@ -208,7 +208,7 @@ export default function PreBookings() {
               to="/farmer/crops"
               className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 type-label transition-standard state focus-ring touch-target"
             >
-              <Icon name="eco" size="sm" aria-hidden="true" />
+              <AppIcon name="leaf" size="sm" />
               <span>Crop Lifecycle</span>
             </Link>
           ) : (
@@ -216,7 +216,7 @@ export default function PreBookings() {
               to="/marketplace?prebookable=true"
               className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] bg-primary text-on-primary hover:bg-primary/90 type-label transition-standard state focus-ring touch-target"
             >
-              <Icon name="storefront" size="sm" aria-hidden="true" />
+              <AppIcon name="store" size="sm" />
               <span>Browse Pre-Bookable Crops</span>
             </Link>
           )
@@ -274,7 +274,7 @@ export default function PreBookings() {
       ) : filteredReservations.length === 0 ? (
         stats.total === 0 ? (
           <EmptyState
-            icon={<Icon name="event_available" size="md" className="h-8 w-8 text-primary" />}
+            icon={<AppIcon name="calendar-check" size="xl" className="text-primary" />}
             iconVariant="brand"
             title={isFarmer ? 'No pre-booking requests yet' : 'No pre-booked crops yet'}
             description={
@@ -286,12 +286,12 @@ export default function PreBookings() {
               isFarmer
                 ? {
                     label: 'View Crop Lifecycle',
-                    icon: <Icon name="eco" size="sm" aria-hidden="true" />,
+                    icon: <AppIcon name="leaf" size="sm" />,
                     onClick: () => navigate('/farmer/crops'),
                   }
                 : {
                     label: 'Explore Pre-Bookable Harvests',
-                    icon: <Icon name="storefront" size="sm" aria-hidden="true" />,
+                    icon: <AppIcon name="store" size="sm" />,
                     onClick: () => navigate('/marketplace?prebookable=true'),
                   }
             }
@@ -300,10 +300,10 @@ export default function PreBookings() {
         ) : (
           <EmptyState
             icon={
-              <Icon
-                name="auto_awesome"
-                size="md"
-                className="h-7 w-7 text-on-surface-variant"
+              <AppIcon
+                name="sparkles"
+                size="xl"
+                className="text-on-surface-variant"
               />
             }
             iconVariant="neutral"

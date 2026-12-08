@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Badge, ErrorState, Icon, PageHeader, WorkspacePage } from '@/components/ui';
+import { AppIcon, Badge, ErrorState, PageHeader, WorkspacePage } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { chatService } from '@/features/chat/services/chatService';
 import { orderService } from '@/features/orders';
@@ -153,28 +153,28 @@ const Orders: React.FC = () => {
       {
         title: 'Total Orders',
         value: stats.total,
-        icon: 'shopping_bag',
+        icon: 'bag',
         variant: 'brand',
         onClick: () => setActiveTab('all'),
       },
       {
         title: 'Needs Action',
         value: stats.pending,
-        icon: 'schedule',
+        icon: 'clock',
         variant: 'warning',
         onClick: () => setActiveTab('pending'),
       },
       {
         title: 'Fulfilling',
         value: stats.processing,
-        icon: 'local_shipping',
+        icon: 'truck',
         variant: 'info',
         onClick: () => setActiveTab('processing'),
       },
       {
         title: 'Delivered Revenue',
         value: formatCurrencyINR(stats.deliveredRevenue),
-        icon: 'trending_up',
+        icon: 'trending-up',
         variant: 'emerald',
         onClick: () => setActiveTab('delivered'),
       },
@@ -214,7 +214,7 @@ const Orders: React.FC = () => {
               to="/farmer/crops"
               className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline bg-transparent text-primary type-label transition-standard state focus-ring touch-target whitespace-nowrap"
             >
-              <Icon name="eco" size="sm" />
+              <AppIcon name="leaf" size="sm" />
               <span>Crop Lifecycles</span>
             </Link>
           ) : (
@@ -222,7 +222,7 @@ const Orders: React.FC = () => {
               to="/marketplace"
               className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label transition-standard state focus-ring touch-target whitespace-nowrap"
             >
-              <Icon name="shopping_bag" size="sm" />
+              <AppIcon name="bag" size="sm" />
               <span>Browse Marketplace</span>
             </Link>
           )
@@ -263,7 +263,7 @@ const Orders: React.FC = () => {
           onItemTransition={handleItemTransition}
           onStartChat={handleStartChat}
           emptyState={{
-            icon: <Icon name="inventory_2" className="w-12 h-12" />,
+            icon: <AppIcon name="package" size="2xl" />,
             title:
               activeTab !== 'all' || searchQuery.trim()
                 ? 'No matching orders'
@@ -287,12 +287,12 @@ const Orders: React.FC = () => {
                 ? {
                     label: 'Add Products to Sell',
                     onClick: () => navigate('/dashboard/products/new'),
-                    icon: <Icon name="add" size="sm" />,
+                    icon: <AppIcon name="plus" size="sm" />,
                   }
                 : {
                     label: 'Browse Marketplace',
                     onClick: () => navigate('/marketplace'),
-                    icon: <Icon name="shopping_bag" size="sm" />,
+                    icon: <AppIcon name="bag" size="sm" />,
                   },
           }}
         />

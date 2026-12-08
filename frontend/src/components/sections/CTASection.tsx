@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Container, Icon } from '@/components/ui';
+import { AppIcon, Container } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import farmerImg from '@/assets/images/farmer_product.png';
 
@@ -53,7 +53,7 @@ export const CTASection = () => {
                 className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-search-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label transition-standard state focus-ring touch-target whitespace-nowrap"
               >
                 <span>Explore Marketplace</span>
-                <Icon name="arrow_forward" size="sm" />
+                <AppIcon name="arrow-right" size="sm" />
               </Link>
 
               <Link
@@ -61,13 +61,13 @@ export const CTASection = () => {
                 className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-search-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-surface border border-outline text-on-surface type-label transition-standard state focus-ring touch-target whitespace-nowrap"
               >
                 <span>{secondaryLabel}</span>
-                <Icon name="north_east" size="sm" />
+                <AppIcon name="arrow-up-right" size="sm" />
               </Link>
             </div>
 
             <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-3)] pt-[var(--space-5)] border-t border-outline-variant w-full max-w-xl">
               <div className="flex items-center gap-[var(--space-2)] type-body text-on-surface-variant">
-                <Icon
+                <AppIcon
                   name="check"
                   size="sm"
                   className="text-primary shrink-0"
@@ -75,7 +75,7 @@ export const CTASection = () => {
                 <span>Direct producer listings &amp; unit prices</span>
               </div>
               <div className="flex items-center gap-[var(--space-2)] type-body text-on-surface-variant">
-                <Icon
+                <AppIcon
                   name="check"
                   size="sm"
                   className="text-primary shrink-0"

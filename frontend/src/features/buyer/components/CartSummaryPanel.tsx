@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, Button, Card, Icon } from '@/components/ui';
+import { AppIcon, Badge, Button, Card } from '@/components/ui';
 import type { CartItemDetail } from '@/features/orders/services/orderService';
 import { formatCurrencyINR } from '@/lib/utils';
 import {
@@ -95,9 +95,10 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
             <div className="flex justify-between items-center text-on-surface-variant">
               <span className="flex items-center gap-1.5">
                 <span>Delivery Arrangement</span>
-                <Icon
-                  name="local_shipping"
-                  className="w-3.5 h-3.5 text-primary shrink-0"
+                <AppIcon
+                  name="truck"
+                  size="xs"
+                  className="text-primary shrink-0"
                 />
               </span>
               <span className="font-medium text-on-surface">Direct with Producer</span>
@@ -135,7 +136,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
                 size="lg"
                 disabled={hasOutOfStockItem}
                 onClick={onProceedToCheckout}
-                rightIcon={<Icon name="chevron_right" size="sm" />}
+                rightIcon={<AppIcon name="chevron-right" size="sm" />}
               >
                 Proceed to Checkout
               </Button>
@@ -149,7 +150,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
                 size="lg"
                 isLoading={isPlacing}
                 disabled={isPlacing || !isAddressReady || hasOutOfStockItem}
-                leftIcon={<Icon name="lock" size="sm" />}
+                leftIcon={<AppIcon name="lock" size="sm" />}
               >
                 Place Farm Order · {formattedTotal}
               </Button>
@@ -160,7 +161,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
             {TRUST_BADGES.map((badge) => (
               <div key={badge.top} className="flex flex-col items-center gap-[var(--space-1)]">
                 <div className="w-9 h-9 rounded-[var(--radius-sm)] bg-surface border border-outline-variant text-primary flex items-center justify-center">
-                  <Icon name={badge.icon} size="sm" />
+                  <AppIcon name={badge.icon} size="sm" />
                 </div>
                 <span className="type-caption font-medium leading-tight">
                   {badge.top}
@@ -192,7 +193,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
               size="md"
               disabled={hasOutOfStockItem}
               onClick={onProceedToCheckout}
-              rightIcon={<Icon name="chevron_right" size="sm" />}
+              rightIcon={<AppIcon name="chevron-right" size="sm" />}
               className="shrink-0"
             >
               Checkout
@@ -205,7 +206,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
               size="md"
               isLoading={isPlacing}
               disabled={isPlacing || !isAddressReady || hasOutOfStockItem}
-              leftIcon={<Icon name="lock" size="sm" />}
+              leftIcon={<AppIcon name="lock" size="sm" />}
               className="shrink-0"
             >
               Place Order

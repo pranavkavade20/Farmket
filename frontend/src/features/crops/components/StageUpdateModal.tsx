@@ -6,7 +6,7 @@ import { closeStageUpdateModal } from '../cropsSlice';
 import { useUpdateCropStageMutation, useGetCropDetailsQuery } from '../cropsApi';
 import { toast } from 'sonner';
 import { Alert, Badge, Button, Modal, Textarea } from '@/components/ui';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { AppIcon, type AppIconName } from '@/components/icons';
 import { cn, extractApiErrorMessage } from '@/lib/utils';
 import type { CropStage } from '@/types/crops';
 import {
@@ -19,7 +19,7 @@ interface StageOption {
   id: CropStage;
   label: string;
   description: string;
-  iconName: IconName;
+  iconName: AppIconName;
 }
 
 const STAGE_OPTIONS: ReadonlyArray<StageOption> = [
@@ -27,25 +27,25 @@ const STAGE_OPTIONS: ReadonlyArray<StageOption> = [
     id: 'PLANTED',
     label: 'Planted',
     description: 'Seeds sown, initial germination underway',
-    iconName: 'eco',
+    iconName: 'leaf',
   },
   {
     id: 'GROWING',
     label: 'Actively Growing',
     description: 'Vegetative growth, irrigation & foliage development',
-    iconName: 'trending_up',
+    iconName: 'trending-up',
   },
   {
     id: 'NEAR_HARVEST',
     label: 'Near Harvest',
     description: 'Crops maturing, expected to harvest within 14 days',
-    iconName: 'schedule',
+    iconName: 'clock',
   },
   {
     id: 'HARVESTED',
     label: 'Harvested',
     description: 'Harvest complete, ready to distribute to buyers',
-    iconName: 'inventory_2',
+    iconName: 'package',
   },
 ];
 
@@ -124,7 +124,7 @@ export const StageUpdateModal: React.FC = () => {
             form="stage-update-form"
             variant="primary"
             isLoading={isLoading}
-            leftIcon={<Icon name="auto_awesome" size="sm" />}
+            leftIcon={<AppIcon name="sparkles" size="sm" />}
           >
             Update Stage
           </Button>
@@ -174,7 +174,7 @@ export const StageUpdateModal: React.FC = () => {
                         : 'bg-surface-container text-on-surface-variant border border-outline-variant'
                     )}
                   >
-                    <Icon name={opt.iconName} size="sm" />
+                    <AppIcon name={opt.iconName} size="sm" />
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -192,7 +192,7 @@ export const StageUpdateModal: React.FC = () => {
                           Current
                         </Badge>
                       ) : isSelected ? (
-                        <Icon name="check" size="sm" className="text-primary shrink-0" />
+                        <AppIcon name="check" size="sm" className="text-primary shrink-0" />
                       ) : null}
                     </div>
                     <p className="type-caption text-on-surface-variant leading-snug line-clamp-2">

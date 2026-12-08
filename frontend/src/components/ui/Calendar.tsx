@@ -77,12 +77,12 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
             </Button>
           )}
           <IconButton
-            icon="chevron_left"
+            icon="chevron-left"
             label="Previous month"
             onClick={prevMonth}
           />
           <IconButton
-            icon="chevron_right"
+            icon="chevron-right"
             label="Next month"
             onClick={nextMonth}
           />

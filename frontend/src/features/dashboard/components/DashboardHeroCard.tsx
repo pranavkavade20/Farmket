@@ -1,16 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Card, Icon, type IconName } from '@/components/ui';
+import { AppIcon, Card, type AppIconName } from '@/components/ui';
 import { getFadeUpMotion } from '@/styles/motion';
 
 export interface DashboardHeroCardProps {
-  icon: IconName;
+  icon: AppIconName;
   title: string;
   description: string;
   ctaLabel: string;
   ctaTo: string;
-  ctaIcon: IconName;
+  ctaIcon: AppIconName;
 }
 
 export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
@@ -34,7 +34,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
       >
         <div>
           <div className="w-[var(--size-avatar)] h-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-primary text-on-primary flex items-center justify-center mb-[var(--space-4)]">
-            <Icon name={icon} size="sm" />
+            <AppIcon name={icon} size="lg" />
           </div>
           <h2 className="type-headline text-on-primary-container mb-[var(--space-2)] m-0">
             {title}
@@ -46,7 +46,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           className="relative w-fit inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
         >
           <span>{ctaLabel}</span>
-          <Icon name={ctaIcon} size="sm" />
+          <AppIcon name={ctaIcon} size="sm" />
         </Link>
       </Card>
     </motion.div>

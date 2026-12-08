@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { Button, Icon, IconButton } from '@/components/ui';
+import { AppIcon, Button, IconButton } from '@/components/ui';
 
 const EMOJI_CATEGORIES = [
   {
@@ -272,14 +272,15 @@ export const ChatInput: React.FC<ChatInputProps> = ({
                 />
               ) : (
                 <div className="h-12 w-12 rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                  <Icon
+                  <AppIcon
                     name={
                       stagedFile.type === 'document'
-                        ? 'description'
+                        ? 'file-text'
                         : stagedFile.type === 'audio'
                         ? 'mic'
                         : 'image'
                     }
+                    size="md"
                   />
                 </div>
               )}
@@ -344,14 +345,14 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
       <div className="flex items-end gap-1.5 px-2 py-1.5 rounded-[var(--radius-xl)] bg-surface-container border border-outline-variant focus-within:border-primary focus-within:bg-surface transition-colors">
         <IconButton
-          icon="mood"
+          icon="smile"
           label="Insert emoji"
           selected={showEmoji}
           onClick={() => setShowEmoji((prev) => !prev)}
         />
 
         <IconButton
-          icon="attach_file"
+          icon="paperclip"
           label="Attach photo or document"
           onClick={() => fileRef.current?.click()}
         />
@@ -388,7 +389,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           aria-label="Send message"
           className="shrink-0"
         >
-          <Icon name="send" size="sm" />
+          <AppIcon name="send" size="sm" />
         </Button>
       </div>
     </div>

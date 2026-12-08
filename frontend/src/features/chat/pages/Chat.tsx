@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { EmptyState, Icon } from '@/components/ui';
+import { AppIcon, EmptyState } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { useSEO } from '@/hooks';
 import { extractApiErrorMessage } from '@/lib/utils';
@@ -712,7 +712,7 @@ export const Chat: React.FC = () => {
           role="status"
           className="type-caption font-medium shrink-0 bg-warning-container text-warning border-b border-outline-variant py-1.5 px-4 flex items-center justify-center gap-2"
         >
-          <Icon name="wifi_off" size="sm" />
+          <AppIcon name="wifi-off" size="sm" />
           <span>Real-time link reconnecting. Messages will sync automatically.</span>
         </div>
       )}
@@ -811,14 +811,14 @@ export const Chat: React.FC = () => {
           ) : (
             <div className="flex-1 flex items-center justify-center p-8 bg-background">
               <EmptyState
-                icon={<Icon name="eco" className="w-12 h-12" />}
+                icon={<AppIcon name="leaf" size="2xl" />}
                 iconVariant="brand"
                 title="Fresh Harvest Direct Messages"
                 description="Connect directly with certified farmers and verified buyers. Coordinate harvest schedules, pre-booking reservations, or produce specs."
                 action={{
                   label: 'Start a New Conversation',
                   onClick: () => setIsNewChatOpen(true),
-                  icon: <Icon name="add" size="sm" />,
+                  icon: <AppIcon name="plus" size="sm" />,
                 }}
                 size="lg"
                 className="border-0 bg-transparent max-w-md"

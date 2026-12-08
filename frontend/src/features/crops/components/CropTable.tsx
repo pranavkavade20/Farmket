@@ -5,10 +5,10 @@ import { openStageUpdateModal, openCropDetail } from '../cropsSlice';
 import { CropLifecycleStepper } from './CropLifecycleStepper';
 import { getHarvestTiming, formatCropQuantity } from '../utils/cropUtils';
 import {
+  AppIcon,
   Badge,
   Button,
   DataTable,
-  Icon,
   IconButton,
   type ColumnDef,
 } from '@/components/ui';
@@ -37,7 +37,7 @@ const CropThumb: React.FC<{ crop: CropGrowth }> = ({ crop }) => {
           onError={() => setFailedSrc(resolvedUrl)}
         />
       ) : (
-        <Icon name="eco" size="sm" className="text-primary" />
+        <AppIcon name="leaf" size="sm" className="text-primary" />
       )}
     </div>
   );
@@ -144,7 +144,7 @@ export const CropTable: React.FC<CropTableProps> = ({
         return (
           <div>
             <div className="flex items-center gap-1.5 type-caption text-on-surface">
-              <Icon name="people" size="sm" className="text-on-surface-variant" />
+              <AppIcon name="users" size="sm" className="text-on-surface-variant" />
               <span className="tabular-nums">
                 {reservationsCount} {reservationsCount === 1 ? 'order' : 'orders'}
               </span>
@@ -175,13 +175,13 @@ export const CropTable: React.FC<CropTableProps> = ({
                 variant="tonal"
                 size="sm"
                 onClick={() => dispatch(openStageUpdateModal(crop.id))}
-                leftIcon={<Icon name="trending_up" size="sm" />}
+                leftIcon={<AppIcon name="trending-up" size="sm" />}
               >
                 Update
               </Button>
             )}
             <IconButton
-              icon="arrow_forward"
+              icon="arrow-right"
               label={`View details for ${cropName}`}
               variant="standard"
               onClick={() => dispatch(openCropDetail(crop.id))}
@@ -252,7 +252,7 @@ export const CropTable: React.FC<CropTableProps> = ({
                 variant="tonal"
                 size="sm"
                 onClick={() => dispatch(openStageUpdateModal(crop.id))}
-                leftIcon={<Icon name="trending_up" size="sm" />}
+                leftIcon={<AppIcon name="trending-up" size="sm" />}
               >
                 Update
               </Button>
@@ -280,7 +280,7 @@ export const CropTable: React.FC<CropTableProps> = ({
       onRowClick={(crop) => dispatch(openCropDetail(crop.id))}
       renderMobileRow={renderMobileRow}
       emptyState={{
-        icon: <Icon name="eco" size="lg" className="text-on-surface-variant" />,
+        icon: <AppIcon name="leaf" size="xl" className="text-on-surface-variant" />,
         title: 'No matching crops found',
         description: 'No crops match your current search or lifecycle stage filter.',
         action: emptyAction,

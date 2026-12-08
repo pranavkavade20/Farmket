@@ -9,9 +9,9 @@ import { productService } from '@/features/products';
 import type { Product } from '@/types';
 import {
   Alert,
+  AppIcon,
   Button,
   Checkbox,
-  Icon,
   Input,
   Modal,
   Select,
@@ -151,7 +151,7 @@ export const AddTrackingModal: React.FC = () => {
             variant="primary"
             disabled={isSubmitting || isLoadingProducts || loadState.products.length === 0}
             isLoading={isSubmitting}
-            leftIcon={<Icon name="auto_awesome" size="sm" />}
+            leftIcon={<AppIcon name="sparkles" size="sm" />}
           >
             Start Tracking
           </Button>
@@ -169,23 +169,23 @@ export const AddTrackingModal: React.FC = () => {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="type-overline text-on-surface-variant flex items-center gap-1.5">
-              <Icon name="inventory_2" size="sm" className="text-primary" /> 1. Crop Selection
+              <AppIcon name="package" size="sm" className="text-primary" /> 1. Crop Selection
             </span>
             <Link
               to="/dashboard/products/new"
               onClick={handleClose}
               className="focus-ring rounded-[var(--radius-xs)] type-caption text-primary hover:underline font-medium inline-flex items-center gap-1"
             >
-              <Icon name="add" size="sm" /> Add New Product Listing
+              <AppIcon name="plus" size="sm" /> Add New Product Listing
             </Link>
           </div>
 
           {isLoadingProducts ? (
             <div className="w-full px-4 py-3 rounded-[var(--radius-input)] border border-outline-variant bg-surface flex items-center type-caption text-on-surface-variant">
-              <Icon
-                name="progress_activity"
+              <AppIcon
+                name="loader"
                 size="sm"
-                className="mr-2 animate-spin text-primary shrink-0"
+                className="mr-2 text-primary shrink-0"
               />
               Loading your eligible produce listings...
             </div>
@@ -240,7 +240,7 @@ export const AddTrackingModal: React.FC = () => {
                 />
               ) : (
                 <div className="w-12 h-12 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center border border-outline-variant shrink-0">
-                  <Icon name="eco" size="sm" />
+                  <AppIcon name="leaf" size="sm" />
                 </div>
               )}
               <div className="min-w-0 flex-1">
@@ -263,7 +263,7 @@ export const AddTrackingModal: React.FC = () => {
                 disabled={isSubmitting}
                 label={
                   <span className="inline-flex items-center gap-1.5">
-                    <Icon name="eco" size="sm" className="text-primary shrink-0" />
+                    <AppIcon name="leaf" size="sm" className="text-primary shrink-0" />
                     <span>Cultivated organically without synthetic chemical pesticides</span>
                   </span>
                 }
@@ -275,7 +275,7 @@ export const AddTrackingModal: React.FC = () => {
         {/* 2. Lifecycle Timeline */}
         <div className="space-y-3 pt-3 border-t border-outline-variant">
           <span className="type-overline text-on-surface-variant flex items-center gap-1.5">
-            <Icon name="calendar_month" size="sm" className="text-primary" /> 2. Growing Timeline
+            <AppIcon name="calendar" size="sm" className="text-primary" /> 2. Growing Timeline
           </span>
 
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
@@ -300,7 +300,7 @@ export const AddTrackingModal: React.FC = () => {
         {/* 3. Production Yield */}
         <div className="space-y-3 pt-3 border-t border-outline-variant">
           <span className="type-overline text-on-surface-variant flex items-center gap-1.5">
-            <Icon name="eco" size="sm" className="text-primary" /> 3. Expected Yield Quantity
+            <AppIcon name="leaf" size="sm" className="text-primary" /> 3. Expected Yield Quantity
           </span>
 
           <Input

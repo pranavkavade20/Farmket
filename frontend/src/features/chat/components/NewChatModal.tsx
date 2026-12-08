@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
+  AppIcon,
   Badge,
   EmptyState,
   ErrorState,
-  Icon,
   IconButton,
   Modal,
   Skeleton,
@@ -90,7 +90,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
             aria-hidden="true"
             className="h-10 w-10 rounded-full bg-primary-container text-on-primary-container inline-flex items-center justify-center shrink-0"
           >
-            <Icon name="people" />
+            <AppIcon name="users" size="md" />
           </span>
           <span>New Message</span>
         </span>
@@ -98,11 +98,11 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
       description="Direct contact with farmers and buyers"
     >
       <div className="mb-4">
-        <div className="flex items-center gap-2 pl-4 pr-1 h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface border border-outline-variant focus-within:border-primary focus-within:shadow-[0_0_0_1px_var(--color-primary)] transition-colors">
-          <Icon
+        <div className="group flex items-center gap-2 pl-4 pr-1 h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface border border-outline-variant focus-within:border-primary focus-within:shadow-[0_0_0_1px_var(--color-primary)] transition-colors">
+          <AppIcon
             name="search"
             size="sm"
-            className="text-on-surface-variant shrink-0 pointer-events-none"
+            className="text-on-surface-variant shrink-0 pointer-events-none group-focus-within:text-primary"
           />
           <input
             ref={inputRef}
@@ -170,7 +170,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
           <div className="my-auto py-4">
             {query.trim().length >= 2 ? (
               <EmptyState
-                icon={<Icon name="search" className="w-10 h-10" />}
+                icon={<AppIcon name="search" size="xl" />}
                 iconVariant="neutral"
                 title="No users found"
                 description={`We couldn't find anyone matching "${query}". Check spelling or try a different name.`}
@@ -179,7 +179,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
               />
             ) : (
               <EmptyState
-                icon={<Icon name="person_add" className="w-10 h-10" />}
+                icon={<AppIcon name="user-plus" size="xl" />}
                 iconVariant="brand"
                 title="Find a farmer or buyer"
                 description="Type at least 2 characters to search by name or username to start chatting."

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Icon } from '@/components/ui';
+import { AppIcon, Button } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
 
@@ -43,7 +43,7 @@ export const MarketplacePagination: React.FC<MarketplacePaginationProps> = ({
           variant="outline"
           size="sm"
           disabled={page <= 1}
-          leftIcon={<Icon name="chevron_left" size="sm" />}
+          leftIcon={<AppIcon name="chevron-left" size="sm" />}
           onClick={() => onPageChange(Math.max(1, page - 1))}
         >
           Previous
@@ -87,7 +87,7 @@ export const MarketplacePagination: React.FC<MarketplacePaginationProps> = ({
           variant="outline"
           size="sm"
           disabled={page >= totalPages}
-          rightIcon={<Icon name="chevron_right" size="sm" />}
+          rightIcon={<AppIcon name="chevron-right" size="sm" />}
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
         >
           Next

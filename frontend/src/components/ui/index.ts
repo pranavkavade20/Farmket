@@ -28,7 +28,13 @@ export {
   type ChipGroupProps,
   type ChipVariant,
 } from './Chip';
-export { Icon, type IconProps, type IconName, type IconSize } from './Icon';
+export {
+  AppIcon,
+  type AppIconProps,
+  type AppIconName,
+  type AppIconSize,
+  type AppIconTone,
+} from '@/components/icons';
 export {
   Card,
   CardHeader,

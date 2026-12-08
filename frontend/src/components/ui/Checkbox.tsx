@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 
 export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
   checked?: boolean;
@@ -103,7 +103,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               {indeterminate ? (
                 <span className="w-2.5 h-0.5 rounded-full bg-current" />
               ) : checked ? (
-                <Icon name="check" size="xs" />
+                <AppIcon name="check" size="xs" strokeWidth={2.2} />
               ) : null}
             </span>
           </span>
@@ -144,7 +144,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             role="alert"
             className="flex items-center gap-[var(--space-1)] ml-9 type-caption text-error m-0"
           >
-            <Icon name="error" size="sm" className="shrink-0" />
+            <AppIcon name="alert-circle" size="sm" className="shrink-0" />
             <span>{error}</span>
           </p>
         )}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils/cn';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import { getFadeUpMotion } from '@/styles/motion';
 
 export interface KPICardProps {
@@ -71,7 +71,7 @@ export const KPICard: React.FC<KPICardProps> = ({
         <div
           aria-hidden="true"
           className={cn(
-            'h-9 w-9 rounded-[var(--radius-chip)] border flex items-center justify-center shrink-0 transition-transform duration-[var(--motion-fast)] group-hover:scale-105',
+            'h-9 w-9 rounded-[var(--radius-chip)] border flex items-center justify-center shrink-0 transition-standard',
             variantStyles[variant]
           )}
         >
@@ -94,7 +94,7 @@ export const KPICard: React.FC<KPICardProps> = ({
                 isPositive ? 'text-success' : 'text-error'
               )}
             >
-              <Icon name={isPositive ? 'trending_up' : 'trending_down'} size="sm" />
+              <AppIcon name={isPositive ? 'trending-up' : 'trending-down'} size="sm" />
               {trend > 0 ? `+${trend}%` : `${trend}%`}
             </span>
           )}

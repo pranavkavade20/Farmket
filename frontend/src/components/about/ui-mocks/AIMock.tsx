@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { formatCurrencyINR } from '@/lib/utils/format';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
@@ -27,7 +27,7 @@ export const AIMock = ({
       <div className="flex items-center justify-between gap-[var(--space-2)] border-b border-outline-variant bg-surface-container p-[var(--space-4)]">
         <div className="flex min-w-0 items-center gap-[var(--space-3)]">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
-            <Icon name="auto_awesome" size="sm" />
+            <AppIcon name="sparkles" size="sm" />
           </div>
           <div className="flex min-w-0 flex-col">
             <span className="truncate type-subtitle text-on-surface">
@@ -49,15 +49,15 @@ export const AIMock = ({
         {/* Status Indicator Row */}
         <div className="flex items-center justify-between gap-[var(--space-2)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container px-[var(--space-3)] py-[var(--space-2)]">
           <div className="flex min-w-0 items-center gap-[var(--space-2)] type-caption font-medium text-on-surface">
-            <Icon
-              name="inventory_2"
+            <AppIcon
+              name="package"
               size="sm"
               className="shrink-0 text-on-surface-variant"
             />
             <span className="truncate">Active harvest lots compared</span>
           </div>
           <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary-container text-primary">
-            <Icon name="check" size="sm" />
+            <AppIcon name="check" size="xs" />
           </span>
         </div>
 
@@ -78,12 +78,12 @@ export const AIMock = ({
         >
           <div className="flex items-center justify-between gap-[var(--space-2)]">
             <div className="flex items-center gap-[var(--space-2)]">
-              <Icon name="eco" size="sm" className="shrink-0 text-primary" />
+              <AppIcon name="leaf" size="sm" className="shrink-0 text-primary" />
               <span className="type-subtitle text-on-surface">
                 Harvest Readiness
               </span>
             </div>
-            <Icon name="verified_user" size="sm" className="shrink-0 text-primary" />
+            <AppIcon name="shield-check" size="sm" className="shrink-0 text-primary" />
           </div>
 
           <p className="type-caption leading-relaxed text-on-surface-variant">

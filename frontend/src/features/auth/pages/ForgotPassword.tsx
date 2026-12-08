@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Input, Icon } from '@/components/ui';
+import { Alert, AppIcon, Button, Input } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { authService } from '@/features/auth/api/authService';
 import { getFadeUpMotion } from '@/styles/motion';
@@ -104,7 +104,7 @@ const ForgotPassword = () => {
             placeholder="you@example.com"
             {...register('email')}
             error={errors.email?.message}
-            leftElement={<Icon name="mail" size="sm" />}
+            leftElement={<AppIcon name="mail" size="sm" />}
           />
 
           <div className="pt-[var(--space-1)]">
@@ -114,7 +114,7 @@ const ForgotPassword = () => {
               size="lg"
               fullWidth
               isLoading={isSubmitting}
-              rightIcon={!isSubmitting ? <Icon name="arrow_forward" size="sm" /> : undefined}
+              rightIcon={!isSubmitting ? <AppIcon name="arrow-right" size="sm" /> : undefined}
             >
               Send Reset Link
             </Button>

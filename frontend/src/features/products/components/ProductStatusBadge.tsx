@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, Icon, type BadgeVariant } from '@/components/ui';
+import { AppIcon, Badge, type BadgeVariant } from '@/components/ui';
 import type { Product } from '@/types';
 
 interface Props {
@@ -15,49 +15,49 @@ const getBadgeConfig = (
     case 'UPCOMING':
       return {
         variant: 'expired',
-        icon: <Icon name="schedule" size="sm" />,
+        icon: <AppIcon name="clock" size="xs" />,
         label: 'Upcoming',
       };
     case 'GROWING':
       return {
         variant: 'success',
-        icon: <Icon name="eco" size="sm" />,
+        icon: <AppIcon name="leaf" size="xs" />,
         label: 'Growing',
       };
     case 'READY_FOR_PREBOOKING':
       return {
         variant: 'submitted',
-        icon: <Icon name="send" size="sm" />,
+        icon: <AppIcon name="send" size="xs" />,
         label: 'Pre-Booking Open',
       };
     case 'READY_TO_HARVEST':
       return {
         variant: 'in-review',
-        icon: <Icon name="manage_search" size="sm" />,
+        icon: <AppIcon name="search-filter" size="xs" />,
         label: 'Harvesting Soon',
       };
     case 'AVAILABLE_NOW':
       return {
         variant: 'success',
-        icon: <Icon name="check_circle" size="sm" />,
+        icon: <AppIcon name="check-circle" size="xs" />,
         label: 'Available Now',
       };
     case 'LOW_STOCK':
       return {
         variant: 'pending',
-        icon: <Icon name="warning" size="sm" />,
+        icon: <AppIcon name="warning" size="xs" />,
         label: 'Low Stock',
       };
     case 'SOLD_OUT':
       return {
         variant: 'failed',
-        icon: <Icon name="cancel" size="sm" />,
+        icon: <AppIcon name="x-circle" size="xs" />,
         label: 'Sold Out',
       };
     default:
       return {
         variant: 'expired',
-        icon: <Icon name="schedule" size="sm" />,
+        icon: <AppIcon name="clock" size="xs" />,
         label: 'Status Pending',
       };
   }

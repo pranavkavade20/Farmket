@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import farmketLogo from '@/assets/images/farmket_logo.png';
 import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
-import { Button, Container, Icon, Input } from '@/components/ui';
+import { AppIcon, Button, Container, Input } from '@/components/ui';
 
 const EXPLORE_LINKS = [
   { name: 'Marketplace', to: '/marketplace' },
@@ -136,7 +136,7 @@ const Footer = () => {
                   aria-label="Subscribe to harvest updates"
                   className="h-[var(--size-field-h)] w-[var(--size-field-h)] px-0 shrink-0 rounded-[var(--radius-input)]"
                 >
-                  <Icon name="arrow_forward" size="sm" />
+                  <AppIcon name="arrow-right" size="sm" />
                 </Button>
               </div>
 
@@ -145,7 +145,7 @@ const Footer = () => {
                   role="status"
                   className="flex items-center gap-1.5 type-caption text-success px-1 m-0"
                 >
-                  <Icon name="check_circle" size="sm" />
+                  <AppIcon name="check-circle" size="sm" />
                   <span>
                     Saved for preview — email newsletters are not wired to a
                     mail server yet.

@@ -3,12 +3,12 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
+  AppIcon,
   Badge,
   Button,
   Card,
   ConfirmDialog,
   ErrorState,
-  Icon,
   OrderStatusBadge,
   PageHeader,
   QualityBadge,
@@ -55,7 +55,7 @@ const DetailProductThumb: React.FC<{ src?: string | null; alt: string }> = ({
           className="h-full w-full object-cover"
         />
       ) : (
-        <Icon name="inventory_2" className="text-on-surface-variant" />
+        <AppIcon name="package" size="md" className="text-on-surface-variant" />
       )}
     </div>
   );
@@ -278,7 +278,7 @@ const OrderDetail: React.FC = () => {
               variant="outline"
               size="md"
               onClick={() => window.print()}
-              leftIcon={<Icon name="print" size="sm" />}
+              leftIcon={<AppIcon name="printer" size="sm" />}
               className="print:hidden"
             >
               Print Receipt
@@ -289,7 +289,7 @@ const OrderDetail: React.FC = () => {
                 variant="primary"
                 size="md"
                 onClick={() => handleStartChat(buyer.id)}
-                leftIcon={<Icon name="chat" size="sm" />}
+                leftIcon={<AppIcon name="chat" size="sm" />}
                 className="print:hidden"
               >
                 Message Buyer
@@ -301,7 +301,7 @@ const OrderDetail: React.FC = () => {
                 variant="tonal"
                 size="md"
                 onClick={() => handleStartChat(primaryFarmerId)}
-                leftIcon={<Icon name="chat" size="sm" />}
+                leftIcon={<AppIcon name="chat" size="sm" />}
                 className="print:hidden"
               >
                 Message Grower
@@ -336,7 +336,7 @@ const OrderDetail: React.FC = () => {
             <div>
               <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] pb-[var(--space-4)] border-b border-outline-variant mb-[var(--space-5)]">
                 <div className="flex items-center gap-[var(--space-2)]">
-                  <Icon name="person" size="sm" className="text-primary" />
+                  <AppIcon name="user" size="sm" className="text-primary" />
                   <h3 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
                     {isFarmer
                       ? 'Buyer Customer Profile'
@@ -363,7 +363,7 @@ const OrderDetail: React.FC = () => {
                         size="sm"
                         variant="outline"
                         onClick={() => handleStartChat(buyer.id)}
-                        leftIcon={<Icon name="chat" className="w-3.5 h-3.5" />}
+                        leftIcon={<AppIcon name="chat" size="xs" />}
                         className="min-h-8 h-8 px-[var(--space-3)] print:hidden"
                       >
                         Direct Chat
@@ -373,7 +373,7 @@ const OrderDetail: React.FC = () => {
 
                   {buyer?.company_name && (
                     <p className="type-caption text-on-surface-variant flex items-center gap-1.5 mt-1 mb-0">
-                      <Icon name="apartment" className="w-3.5 h-3.5 shrink-0" />
+                      <AppIcon name="building" size="xs" className="shrink-0" />
                       <span>{buyer.company_name}</span>
                     </p>
                   )}
@@ -387,7 +387,7 @@ const OrderDetail: React.FC = () => {
                         href={`mailto:${buyer.email}`}
                         className="inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] min-[600px]:min-h-8 type-caption text-on-surface-variant hover:text-primary transition-colors truncate focus-ring rounded-[var(--radius-xs)]"
                       >
-                        <Icon name="mail" className="w-3.5 h-3.5 shrink-0" />
+                        <AppIcon name="mail" size="xs" className="shrink-0" />
                         <span className="truncate">{buyer.email}</span>
                       </a>
                     )}
@@ -396,7 +396,7 @@ const OrderDetail: React.FC = () => {
                         href={`tel:${buyer.phone_number}`}
                         className="inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] min-[600px]:min-h-8 type-caption text-on-surface-variant hover:text-primary transition-colors truncate focus-ring rounded-[var(--radius-xs)]"
                       >
-                        <Icon name="call" className="w-3.5 h-3.5 shrink-0" />
+                        <AppIcon name="phone" size="xs" className="shrink-0" />
                         <span className="truncate">{buyer.phone_number}</span>
                       </a>
                     )}
@@ -407,7 +407,7 @@ const OrderDetail: React.FC = () => {
               <div className="mt-[var(--space-5)] pt-[var(--space-4)] border-t border-outline-variant">
                 <div className="flex items-start gap-[var(--space-3)]">
                   <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant flex items-center justify-center text-primary shrink-0">
-                    <Icon name="location_on" size="sm" />
+                    <AppIcon name="map-pin" size="nav" />
                   </div>
                   <div className="min-w-0">
                     <p className="type-label text-on-surface m-0">
@@ -424,7 +424,7 @@ const OrderDetail: React.FC = () => {
             {order.notes && (
               <div className="p-[var(--space-4)] rounded-[var(--radius-panel)] bg-surface-container border border-outline-variant type-caption">
                 <div className="flex items-center gap-1.5 font-medium text-on-surface mb-[var(--space-1)]">
-                  <Icon name="assignment" className="w-3.5 h-3.5 text-primary shrink-0" />
+                  <AppIcon name="clipboard" size="xs" className="text-primary shrink-0" />
                   <span>Buyer Notes &amp; Instructions:</span>
                 </div>
                 <p className="text-on-surface-variant m-0 break-words">{order.notes}</p>
@@ -443,7 +443,7 @@ const OrderDetail: React.FC = () => {
           >
             <div>
               <div className="flex items-center gap-[var(--space-2)] pb-[var(--space-4)] border-b border-outline-variant mb-[var(--space-5)]">
-                <Icon name="credit_card" size="sm" className="text-primary" />
+                <AppIcon name="credit-card" size="sm" className="text-primary" />
                 <h3 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
                   Settlement &amp; Order Summary
                 </h3>
@@ -453,15 +453,15 @@ const OrderDetail: React.FC = () => {
                 <div className="flex items-center justify-between gap-[var(--space-3)] p-[var(--space-4)] rounded-[var(--radius-panel)] bg-surface-container border border-outline-variant">
                   <div className="flex items-center gap-[var(--space-3)] min-w-0">
                     <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-surface border border-outline-variant flex items-center justify-center text-primary shrink-0">
-                      <Icon
+                      <AppIcon
                         name={
                           order.payment_method?.toLowerCase() === 'cod'
-                            ? 'payments'
+                            ? 'wallet'
                             : order.payment_method?.toLowerCase() === 'upi'
                             ? 'smartphone'
-                            : 'credit_card'
+                            : 'credit-card'
                         }
-                        size="sm"
+                        size="nav"
                       />
                     </div>
                     <div className="min-w-0">
@@ -598,7 +598,7 @@ const OrderDetail: React.FC = () => {
                           </span>
                           {growth.expected_harvest_date && (
                             <span className="flex items-center gap-1.5">
-                              <Icon name="calendar_month" className="w-3.5 h-3.5 shrink-0" />
+                              <AppIcon name="calendar" size="xs" className="shrink-0" />
                               <span>
                                 Expected Harvest:{' '}
                                 <strong className="font-medium text-on-surface tabular-nums">
@@ -633,7 +633,7 @@ const OrderDetail: React.FC = () => {
                           size="sm"
                           variant="ghost"
                           onClick={() => handleStartChat(item.farmer)}
-                          leftIcon={<Icon name="chat" size="sm" />}
+                          leftIcon={<AppIcon name="chat" size="sm" />}
                         >
                           Message Grower
                         </Button>
@@ -645,7 +645,7 @@ const OrderDetail: React.FC = () => {
                           variant="primary"
                           isLoading={isUpdating}
                           onClick={() => handleItemTransition(item.id, 'processing')}
-                          leftIcon={<Icon name="check" size="sm" />}
+                          leftIcon={<AppIcon name="check" size="sm" />}
                         >
                           Accept Order
                         </Button>
@@ -657,7 +657,7 @@ const OrderDetail: React.FC = () => {
                           variant="outline"
                           isLoading={isUpdating}
                           onClick={() => handleItemTransition(item.id, 'shipped')}
-                          leftIcon={<Icon name="local_shipping" size="sm" />}
+                          leftIcon={<AppIcon name="truck" size="sm" />}
                         >
                           Mark as Shipped
                         </Button>
@@ -669,7 +669,7 @@ const OrderDetail: React.FC = () => {
                           variant="primary"
                           isLoading={isUpdating}
                           onClick={() => handleItemTransition(item.id, 'delivered')}
-                          leftIcon={<Icon name="check_circle" size="sm" />}
+                          leftIcon={<AppIcon name="check-circle" size="sm" />}
                         >
                           Confirm Received
                         </Button>

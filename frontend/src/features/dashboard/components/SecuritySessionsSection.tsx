@@ -4,11 +4,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
   Alert,
+  AppIcon,
   Badge,
   Button,
   Card,
   ConfirmDialog,
-  Icon,
   Input,
 } from '@/components/ui';
 import { authService } from '@/features/auth';
@@ -113,7 +113,7 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
             type="password"
             autoComplete="current-password"
             placeholder="Enter your current password"
-            leftElement={<Icon name="key" size="sm" />}
+            leftElement={<AppIcon name="key" size="sm" />}
             error={errors.old_password?.message}
             {...register('old_password')}
           />
@@ -124,7 +124,7 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
               type="password"
               autoComplete="new-password"
               placeholder="Minimum 8 characters"
-              leftElement={<Icon name="lock" size="sm" />}
+              leftElement={<AppIcon name="lock" size="sm" />}
               error={errors.new_password?.message}
               {...register('new_password')}
             />
@@ -136,7 +136,7 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
             type="password"
             autoComplete="new-password"
             placeholder="Re-enter your new password"
-            leftElement={<Icon name="lock" size="sm" />}
+            leftElement={<AppIcon name="lock" size="sm" />}
             error={errors.confirm_password?.message}
             {...register('confirm_password')}
           />
@@ -147,7 +147,7 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
               variant="primary"
               isLoading={isSubmitting}
               disabled={isSubmitting}
-              leftIcon={<Icon name="check" size="sm" />}
+              leftIcon={<AppIcon name="check" size="sm" />}
             >
               Update Password
             </Button>
@@ -157,7 +157,7 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
 
       <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
         <ProfileSectionHeader
-          icon="verified_user"
+          icon="shield-check"
           title="Account Protection Overview"
           description="Authentication safeguards currently active on your account."
         />
@@ -242,7 +242,7 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
                 aria-hidden="true"
                 className="w-10 h-10 rounded-[var(--radius-sm)] bg-success-container text-success flex items-center justify-center shrink-0"
               >
-                <Icon name="language" size="sm" />
+                <AppIcon name="globe" size="sm" />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-[var(--space-2)]">
@@ -274,7 +274,7 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
             <Button
               type="button"
               variant="danger"
-              leftIcon={<Icon name="logout" size="sm" />}
+              leftIcon={<AppIcon name="logout" size="sm" />}
               onClick={() => setIsConfirmOpen(true)}
               className="shrink-0"
             >

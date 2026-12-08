@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import type { ChatMessage } from '../services/chatService';
@@ -18,7 +18,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
   if (msg.is_deleted || msg.deleted_for_everyone) {
     return (
       <div className="type-caption flex items-center gap-1.5 py-0.5 italic opacity-75 select-none">
-        <Icon name="block" size="sm" className="shrink-0" />
+        <AppIcon name="ban" size="sm" className="shrink-0" />
         <span>This message was deleted</span>
       </div>
     );
@@ -42,7 +42,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
                 attachmentCardClass
               )}
             >
-              <Icon name="image" size="sm" className="shrink-0" />
+              <AppIcon name="image" size="sm" className="shrink-0" />
               <span className="type-caption">Image preview unavailable — click to open</span>
             </button>
           ) : (
@@ -69,7 +69,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
                   title="Open full image"
                   aria-label="Open full image"
                 >
-                  <Icon name="north_east" size="sm" />
+                  <AppIcon name="arrow-up-right" size="sm" />
                 </button>
               </div>
             </div>
@@ -109,7 +109,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
                 isMe ? 'bg-surface/75 text-primary' : 'bg-primary-container text-on-primary-container'
               )}
             >
-              <Icon name="mic" size="sm" />
+              <AppIcon name="mic" size="sm" />
             </div>
             <audio controls className="w-full h-8 flex-1 max-w-[220px]">
               <source src={mediaUrl} />
@@ -138,7 +138,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
             )}
           >
             <div className="p-2 rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container shrink-0">
-              <Icon name="description" size="sm" />
+              <AppIcon name="file-text" size="sm" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="type-label font-medium truncate max-w-[170px] m-0">
@@ -146,7 +146,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
               </p>
               <span className="type-caption opacity-75 block">Click to view/download</span>
             </div>
-            <Icon name="download" size="sm" className="opacity-75 shrink-0" />
+            <AppIcon name="download" size="sm" className="opacity-75 shrink-0" />
           </a>
           {msg.content && (
             <p className="type-body leading-relaxed whitespace-pre-wrap break-words px-0.5 m-0">
@@ -168,7 +168,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
           )}
         >
           <div className="p-2 rounded-[var(--radius-sm)] bg-error-container text-error shrink-0">
-            <Icon name="location_on" size="sm" />
+            <AppIcon name="map-pin" size="sm" />
           </div>
           <div className="min-w-0">
             <p className="type-label font-medium truncate m-0">

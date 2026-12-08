@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
 interface CropOverviewStripProps {
@@ -25,7 +25,7 @@ export const CropOverviewStrip: React.FC<CropOverviewStripProps> = ({
       label: 'Actively Growing',
       count: analytics.growing,
       unit: analytics.growing === 1 ? 'crop' : 'crops',
-      icon: 'eco' as const,
+      icon: 'leaf' as const,
       iconBoxClass: 'bg-primary-container text-on-primary-container',
       activeCardClass: 'bg-primary-container/35 border-primary',
       badge: 'In Soil',
@@ -35,7 +35,7 @@ export const CropOverviewStrip: React.FC<CropOverviewStripProps> = ({
       label: 'Harvest Soon',
       count: analytics.harvestSoon,
       unit: analytics.harvestSoon === 1 ? 'crop' : 'crops',
-      icon: 'schedule' as const,
+      icon: 'clock' as const,
       iconBoxClass: 'bg-warning-container text-warning',
       activeCardClass: 'bg-warning-container/40 border-warning',
       badge: '< 14 days',
@@ -45,7 +45,7 @@ export const CropOverviewStrip: React.FC<CropOverviewStripProps> = ({
       label: 'Ready to Sell',
       count: analytics.readyToSell,
       unit: analytics.readyToSell === 1 ? 'crop' : 'crops',
-      icon: 'storefront' as const,
+      icon: 'store' as const,
       iconBoxClass: 'bg-secondary-container text-on-secondary-container',
       activeCardClass: 'bg-secondary-container/50 border-primary',
       badge: 'Available Stock',
@@ -55,7 +55,7 @@ export const CropOverviewStrip: React.FC<CropOverviewStripProps> = ({
       label: 'Completed',
       count: analytics.completed,
       unit: analytics.completed === 1 ? 'cycle' : 'cycles',
-      icon: 'check_circle' as const,
+      icon: 'check-circle' as const,
       iconBoxClass: 'bg-success-container text-success',
       activeCardClass: 'bg-success-container/35 border-success',
       badge: 'Harvested',
@@ -88,7 +88,7 @@ export const CropOverviewStrip: React.FC<CropOverviewStripProps> = ({
                     item.iconBoxClass
                   )}
                 >
-                  <Icon name={item.icon} size="md" aria-hidden="true" />
+                  <AppIcon name={item.icon} size="md" />
                 </div>
                 <span className="type-caption font-medium text-on-surface-variant bg-surface-container px-2.5 py-0.5 rounded-full border border-outline-variant group-hover:text-on-surface transition-colors text-right leading-tight">
                   {item.badge}

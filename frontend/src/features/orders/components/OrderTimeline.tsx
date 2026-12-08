@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Alert, Card, Icon, OrderStatusBadge } from '@/components/ui';
+import { Alert, AppIcon, Card, OrderStatusBadge } from '@/components/ui';
 import type { Order } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils/cn';
@@ -57,7 +57,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
                           isCurrent && 'ring-4 ring-primary/20'
                         )}
                       >
-                        {isCompleted ? <Icon name="check" size="sm" /> : idx + 1}
+                        {isCompleted ? <AppIcon name="check" size="md" /> : idx + 1}
                       </div>
                       {idx < ORDER_STEPS.length - 1 && (
                         <div
@@ -108,7 +108,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
                           isCurrent && 'ring-4 ring-primary/20'
                         )}
                       >
-                        {isCompleted ? <Icon name="check" size="sm" /> : idx + 1}
+                        {isCompleted ? <AppIcon name="check" size="md" /> : idx + 1}
                       </div>
                       <span
                         className={cn(
@@ -149,7 +149,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
         <Alert
           variant="danger"
           title="Order Cancelled"
-          icon={<Icon name="cancel" size="sm" />}
+          icon={<AppIcon name="x-circle" size="sm" />}
         >
           This order has been cancelled and will not be fulfilled.
         </Alert>
@@ -159,7 +159,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
         <motion.div {...getFadeUpMotion(shouldReduceMotion, 0.16)} className="print:hidden">
           <Card variant="default" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
             <div className="flex items-center gap-[var(--space-2)] pb-[var(--space-4)] border-b border-outline-variant mb-[var(--space-4)]">
-              <Icon name="schedule" size="sm" className="text-primary" />
+              <AppIcon name="clock" size="sm" className="text-primary" />
               <h3 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
                 Fulfillment Journey &amp; Audit History
               </h3>

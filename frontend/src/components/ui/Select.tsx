@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
@@ -100,9 +100,9 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             )}
             aria-hidden="true"
           >
-            {hasError && <Icon name="error" size="sm" className="text-error" />}
-            {isSuccess && !hasError && <Icon name="check_circle" size="sm" className="text-success" />}
-            <Icon name="expand_more" />
+            {hasError && <AppIcon name="alert-circle" size="sm" className="text-error" />}
+            {isSuccess && !hasError && <AppIcon name="check-circle" size="sm" className="text-success" />}
+            <AppIcon name="chevron-down" size="sm" className="transition-transform duration-150 group-focus-within:text-primary" />
           </div>
         </div>
 
@@ -112,7 +112,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             role="alert"
             className="flex items-center gap-[var(--space-1)] type-caption text-error m-0"
           >
-            <Icon name="error" size="sm" className="shrink-0" />
+            <AppIcon name="alert-circle" size="sm" className="shrink-0" />
             <span>{error}</span>
           </p>
         )}

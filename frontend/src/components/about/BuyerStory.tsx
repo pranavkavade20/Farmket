@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { SearchInterfaceMock } from './ui-mocks/SearchInterfaceMock';
 import { ProductCardMock } from './ui-mocks/ProductCardMock';
-import { Container, Icon } from '@/components/ui';
+import { AppIcon, Container } from '@/components/ui';
 import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 
 export const BuyerStory = () => {
@@ -28,7 +28,7 @@ export const BuyerStory = () => {
             className="min-[840px]:col-span-6 min-w-0"
           >
             <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
-              <Icon name="search" size="sm" className="text-primary shrink-0" />
+              <AppIcon name="search" size="sm" className="text-primary shrink-0" />
               <span>The Buyer Experience</span>
             </div>
 
@@ -46,7 +46,7 @@ export const BuyerStory = () => {
             <div className="mt-[var(--space-8)] flex flex-col gap-[var(--space-5)]">
               <div className="flex items-start gap-[var(--space-4)]">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-secondary-container text-on-secondary-container">
-                  <Icon name="auto_awesome" size="md" />
+                  <AppIcon name="sparkles" size="lg" />
                 </span>
                 <div className="min-w-0">
                   <h3 className="type-subtitle text-on-surface">
@@ -60,7 +60,7 @@ export const BuyerStory = () => {
 
               <div className="flex items-start gap-[var(--space-4)]">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-primary-container text-on-primary-container">
-                  <Icon name="verified_user" size="md" />
+                  <AppIcon name="shield-check" size="lg" />
                 </span>
                 <div className="min-w-0">
                   <h3 className="type-subtitle text-on-surface">
@@ -78,7 +78,7 @@ export const BuyerStory = () => {
                 to="/marketplace?search=tomato"
                 className="relative inline-flex min-h-[var(--size-control-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline bg-surface px-[var(--space-5)] type-label text-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
               >
-                <Icon name="search" size="sm" />
+                <AppIcon name="search" size="sm" />
                 <span>Search Marketplace</span>
               </Link>
             </div>
@@ -107,7 +107,7 @@ export const BuyerStory = () => {
                 aria-hidden="true"
                 className="flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant bg-surface text-primary"
               >
-                <Icon name="expand_more" size="sm" />
+                <AppIcon name="chevron-down" size="sm" />
               </div>
 
               <ProductCardMock className="border-primary/40 ring-1 ring-primary/20" />

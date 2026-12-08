@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AppIcon,
   Badge,
   DataTable,
-  Icon,
   type ColumnDef,
 } from '@/components/ui';
 import { formatCurrencyINR, formatNumber } from '@/lib/utils';
@@ -80,7 +80,7 @@ export const AnalyticsTopProductsTable: React.FC<AnalyticsTopProductsTableProps>
       header: 'Buyer Views',
       render: (item) => (
         <span className="inline-flex items-center gap-1.5 type-caption font-medium text-on-surface-variant tabular-nums">
-          <Icon name="visibility" size="sm" />
+          <AppIcon name="eye" size="sm" />
           <span>{formatNumber(item.views, 0)}</span>
         </span>
       ),
@@ -112,7 +112,7 @@ export const AnalyticsTopProductsTable: React.FC<AnalyticsTopProductsTableProps>
         <div className="flex items-center gap-2">
           <StockLevelBadge quantity={item.stock_quantity} />
           <span className="inline-flex items-center gap-1 type-caption text-on-surface-variant tabular-nums">
-            <Icon name="visibility" size="xs" />
+            <AppIcon name="eye" size="xs" />
             {formatNumber(item.views, 0)}
           </span>
         </div>
@@ -135,7 +135,7 @@ export const AnalyticsTopProductsTable: React.FC<AnalyticsTopProductsTableProps>
             className="focus-ring rounded-[var(--radius-xs)] type-caption font-medium text-primary hover:underline inline-flex items-center gap-1"
           >
             <span>Manage Inventory</span>
-            <Icon name="north_east" size="sm" />
+            <AppIcon name="arrow-up-right" size="sm" />
           </Link>
         </div>
       }
@@ -145,7 +145,7 @@ export const AnalyticsTopProductsTable: React.FC<AnalyticsTopProductsTableProps>
       skeletonRows={4}
       renderMobileRow={renderMobileRow}
       emptyState={{
-        icon: <Icon name="inventory_2" size="lg" className="text-on-surface-variant" />,
+        icon: <AppIcon name="package" size="xl" className="text-on-surface-variant" />,
         title: 'No produce cataloged yet',
         description: 'List your fresh harvest to start gathering views and buyer inquiries.',
         action: {

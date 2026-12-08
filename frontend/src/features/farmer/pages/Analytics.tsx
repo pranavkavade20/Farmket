@@ -33,10 +33,10 @@ import {
   type AnalyticsDateRange,
 } from '@/components/charts';
 import {
+  AppIcon,
   Badge,
   EmptyState,
   ErrorState,
-  Icon,
   OrderStatusBadge,
   PageHeader,
   WorkspacePage,
@@ -112,7 +112,7 @@ export const Analytics: React.FC = () => {
       <WorkspacePage>
         <WorkspaceState className="text-center">
           <EmptyState
-            icon={<Icon name="trending_up" size="lg" className="text-on-surface-variant" />}
+            icon={<AppIcon name="trending-up" size="xl" className="text-on-surface-variant" />}
             title="Farmer Analytics Restricted"
             description="Revenue analytics, crop performance trends, and buyer order volume are exclusively available to registered farmer accounts."
             action={{
@@ -197,7 +197,7 @@ export const Analytics: React.FC = () => {
               to="/dashboard/products"
               className="relative inline-flex items-center justify-center min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] type-label state focus-ring touch-target whitespace-nowrap transition-colors"
             >
-              <Icon name="layers" size="sm" />
+              <AppIcon name="layers" size="sm" />
               <span>My Products</span>
             </Link>
 
@@ -205,7 +205,7 @@ export const Analytics: React.FC = () => {
               to="/dashboard/products/new"
               className="relative inline-flex items-center justify-center min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label state focus-ring touch-target whitespace-nowrap transition-colors"
             >
-              <Icon name="add_circle" size="sm" />
+              <AppIcon name="plus-circle" size="sm" />
               <span>Add Produce</span>
             </Link>
           </div>
@@ -219,7 +219,7 @@ export const Analytics: React.FC = () => {
       <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-6">
         <ChartCard
           className="min-[840px]:col-span-2"
-          icon="trending_up"
+          icon="trending-up"
           title="Revenue Trend"
           description="Earnings generated from delivered marketplace orders."
           loading={loading}
@@ -285,7 +285,7 @@ export const Analytics: React.FC = () => {
         </ChartCard>
 
         <ChartCard
-          icon="inventory_2"
+          icon="package"
           title="Produce Classification"
           description="Catalog distribution across product categories."
           loading={loading}
@@ -343,7 +343,7 @@ export const Analytics: React.FC = () => {
       {/* 4. Charts Row 2: Order Volume & Top Produce Views */}
       <div className="grid grid-cols-1 min-[840px]:grid-cols-2 gap-6">
         <ChartCard
-          icon="shopping_bag"
+          icon="bag"
           title="Order Volume Velocity"
           description="Incoming and completed orders placed over time."
           loading={loading}
@@ -404,7 +404,7 @@ export const Analytics: React.FC = () => {
         </ChartCard>
 
         <ChartCard
-          icon="visibility"
+          icon="eye"
           title="Top Produce by Buyer Views"
           description="Most visited harvest listings in your marketplace catalog."
           loading={loading}
@@ -470,7 +470,7 @@ export const Analytics: React.FC = () => {
               className="focus-ring rounded-[var(--radius-xs)] type-caption font-medium text-primary hover:underline inline-flex items-center gap-1"
             >
               <span>View Order Pipeline</span>
-              <Icon name="north_east" size="sm" />
+              <AppIcon name="arrow-up-right" size="sm" />
             </Link>
           </div>
 

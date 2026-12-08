@@ -1,5 +1,6 @@
 import React from 'react';
 import { Toaster as Sonner } from 'sonner';
+import { AppIcon } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import { IconButton } from './IconButton';
 
@@ -9,6 +10,7 @@ const Toaster = ({
   position = 'top-center',
   duration = 5000,
   toastOptions,
+  icons,
   ...props
 }: ToasterProps) => {
   return (
@@ -16,6 +18,15 @@ const Toaster = ({
       position={position}
       duration={duration}
       className="toaster group"
+      icons={{
+        success: <AppIcon name="check-circle" size="md" />,
+        info: <AppIcon name="info" size="md" />,
+        warning: <AppIcon name="warning" size="md" />,
+        error: <AppIcon name="alert-circle" size="md" />,
+        loading: <AppIcon name="loader" size="md" />,
+        close: <AppIcon name="close" size="sm" />,
+        ...icons,
+      }}
       toastOptions={{
         ...toastOptions,
         classNames: {

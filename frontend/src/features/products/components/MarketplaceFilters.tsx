@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Checkbox, Icon } from '@/components/ui';
+import { AppIcon, Button, Checkbox } from '@/components/ui';
 import type { Category } from '@/types';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
@@ -70,7 +70,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
                 : 'bg-surface-container text-on-surface-variant'
             )}
           >
-            <Icon name="layers" size="sm" />
+            <AppIcon name="layers" size="sm" />
           </div>
           <span className="truncate flex-1">All Categories</span>
         </button>
@@ -109,7 +109,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <Icon name="eco" size="sm" />
+                  <AppIcon name="leaf" size="sm" />
                 )}
               </div>
               <span className="truncate flex-1">{cat.name}</span>
@@ -161,7 +161,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
           size="sm"
           fullWidth
           onClick={onResetFilters}
-          leftIcon={<Icon name="refresh" size="sm" />}
+          leftIcon={<AppIcon name="refresh" size="sm" />}
         >
           Reset Filters ({formatNumber(activeFilterCount, 0)})
         </Button>

@@ -1,8 +1,8 @@
 import React from 'react';
 import {
+  AppIcon,
   Badge,
   Button,
-  Icon,
   IconButton,
   Input,
   Menu,
@@ -39,7 +39,7 @@ export const MarketplaceFilterBar: React.FC<MarketplaceFilterBarProps> = ({
           <Badge
             variant="brand"
             size="sm"
-            icon={<Icon name="storefront" size="sm" />}
+            icon={<AppIcon name="store" size="sm" />}
           >
             Direct from Growers
           </Badge>
@@ -59,7 +59,7 @@ export const MarketplaceFilterBar: React.FC<MarketplaceFilterBarProps> = ({
             placeholder="Search produce, farmer, or crop..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            leftElement={<Icon name="search" size="sm" />}
+            leftElement={<AppIcon name="search" size="sm" />}
             rightElement={
               search ? (
                 <IconButton
@@ -80,7 +80,7 @@ export const MarketplaceFilterBar: React.FC<MarketplaceFilterBarProps> = ({
           variant="outline"
           size="md"
           className="min-[840px]:hidden shrink-0 h-[var(--size-search-h)]"
-          leftIcon={<Icon name="tune" size="sm" />}
+          leftIcon={<AppIcon name="sliders" size="sm" />}
           onClick={onOpenMobileFilters}
         >
           <span>Filters</span>
@@ -157,8 +157,14 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
                 type="button"
                 variant="outline"
                 size="sm"
-                rightIcon={<Icon name="expand_more" size="sm" />}
-                className="min-w-[168px] justify-between bg-surface border-outline-variant"
+                rightIcon={
+                  <AppIcon
+                    name="chevron-down"
+                    size="sm"
+                    className="transition-transform duration-[var(--motion-fast)] motion-reduce:transition-none group-data-[open=true]:rotate-180"
+                  />
+                }
+                className="group min-w-[168px] justify-between bg-surface border-outline-variant"
               >
                 <span className="truncate">{selectedSortLabel}</span>
               </Button>
@@ -192,7 +198,7 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
               className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
             >
               <span>{selectedCategoryName}</span>
-              <Icon name="close" size="sm" className="w-3.5 h-3.5" />
+              <AppIcon name="close" size="xs" />
             </button>
           )}
 
@@ -202,9 +208,9 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
               onClick={onRemovePrebook}
               className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
             >
-              <Icon name="schedule" size="sm" className="w-3.5 h-3.5 text-warning" />
+              <AppIcon name="clock" size="xs" className="text-warning" />
               <span>Pre-Bookable</span>
-              <Icon name="close" size="sm" className="w-3.5 h-3.5" />
+              <AppIcon name="close" size="xs" />
             </button>
           )}
 
@@ -214,9 +220,9 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
               onClick={onRemoveOrganic}
               className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
             >
-              <Icon name="eco" size="sm" className="w-3.5 h-3.5 text-primary" />
+              <AppIcon name="leaf" size="xs" className="text-primary" />
               <span>Organic Only</span>
-              <Icon name="close" size="sm" className="w-3.5 h-3.5" />
+              <AppIcon name="close" size="xs" />
             </button>
           )}
 
@@ -226,9 +232,9 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
               onClick={onRemoveSearch}
               className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-surface-container text-on-surface border border-outline-variant type-caption font-medium transition-colors state focus-ring cursor-pointer"
             >
-              <Icon name="search" size="sm" className="w-3.5 h-3.5 text-on-surface-variant" />
+              <AppIcon name="search" size="xs" className="text-on-surface-variant" />
               <span className="max-w-[160px] truncate">&ldquo;{trimmedSearch}&rdquo;</span>
-              <Icon name="close" size="sm" className="w-3.5 h-3.5" />
+              <AppIcon name="close" size="xs" />
             </button>
           )}
 

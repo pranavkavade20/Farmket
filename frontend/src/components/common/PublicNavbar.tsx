@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth';
 import { useTheme } from '@/context';
 import { useCart } from '@/features/buyer';
 import { Container } from '@/components/ui';
-import { Icon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import farmketLogo from '@/assets/images/farmket_logo.png';
 import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
@@ -98,9 +98,9 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
             type="button"
             onClick={toggleDark}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant state focus-ring touch-target cursor-pointer"
+            className="h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface transition-standard state focus-ring touch-target cursor-pointer"
           >
-            <Icon name={isDark ? 'light_mode' : 'dark_mode'} />
+            <AppIcon name={isDark ? 'sun' : 'moon'} size="nav" />
           </button>
 
           {user ? (
@@ -111,9 +111,9 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
                 <Link
                   to="/cart"
                   aria-label={`Shopping cart with ${itemCount} items`}
-                  className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant state focus-ring touch-target"
+                  className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface transition-standard state focus-ring touch-target"
                 >
-                  <Icon name="shopping_cart" />
+                  <AppIcon name="cart" size="nav" />
                   {itemCount > 0 && (
                     <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 type-caption font-bold tabular-nums text-on-error">
                       {itemCount > 9 ? '9+' : itemCount}

@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/types';
 import {
+  AppIcon,
   Badge,
   Button,
   DataTable,
-  Icon,
   IconButton,
   IconLink,
   Switch,
@@ -56,7 +56,7 @@ const ProductThumbnail: React.FC<{ product: Product; sizeClass?: string }> = ({
           onError={() => setFailedSrc(imageUrl)}
         />
       ) : (
-        <Icon name="eco" size="sm" className="text-on-surface-variant" />
+        <AppIcon name="leaf" size="sm" className="text-on-surface-variant" />
       )}
     </div>
   );
@@ -188,7 +188,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
       render: (product) => (
         <div className="inline-flex items-center justify-end gap-1 min-[840px]:gap-0.5 min-[1536px]:gap-1">
           <IconButton
-            icon="tune"
+            icon="sliders"
             size="responsive"
             label={`Quick edit ${product.name}`}
             variant="tonal"
@@ -216,7 +216,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
           ) : (
             <IconLink
               to="/farmer/crops"
-              icon="eco"
+              icon="leaf"
               size="responsive"
               variant="standard"
               className="hover:bg-surface-container hover:text-primary"
@@ -226,7 +226,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
           )}
 
           <IconButton
-            icon="delete"
+            icon="trash"
             size="responsive"
             label={`Delete ${product.name}`}
             variant="standard"
@@ -298,7 +298,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
               variant="outline"
               size="sm"
               onClick={() => onEdit(product)}
-              leftIcon={<Icon name="tune" size="xs" />}
+              leftIcon={<AppIcon name="sliders" size="xs" />}
             >
               Quick Edit
             </Button>
@@ -309,7 +309,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
               Edit
             </Link>
             <IconButton
-              icon="delete"
+              icon="trash"
               size="responsive"
               label={`Delete ${product.name}`}
               variant="standard"

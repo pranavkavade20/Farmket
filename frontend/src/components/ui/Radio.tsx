@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 
 export interface RadioProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
   checked?: boolean;
@@ -118,7 +118,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
             role="alert"
             className="flex items-center gap-[var(--space-1)] ml-9 type-caption text-error m-0"
           >
-            <Icon name="error" size="sm" className="shrink-0" />
+            <AppIcon name="alert-circle" size="sm" className="shrink-0" />
             <span>{error}</span>
           </p>
         )}
@@ -209,7 +209,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
           role="alert"
           className="flex items-center gap-[var(--space-1)] type-caption text-error m-0"
         >
-          <Icon name="error" size="sm" className="shrink-0" />
+          <AppIcon name="alert-circle" size="sm" className="shrink-0" />
           <span>{error}</span>
         </p>
       ) : helperText ? (

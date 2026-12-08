@@ -1,6 +1,6 @@
 import React from 'react';
 import { SocialFeed } from '../components/SocialFeed';
-import { Container, Badge, Icon } from '@/components/ui';
+import { AppIcon, Container, Badge } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { useAppSelector } from '@/app/hooks';
 import { Link } from 'react-router-dom';
@@ -20,7 +20,7 @@ const SocialFeedPage: React.FC = () => {
       <Container>
         {/* Page Header */}
         <header className="mb-[var(--space-8)] flex flex-col items-center justify-center text-center max-w-2xl mx-auto gap-[var(--space-3)] pt-[var(--space-2)]">
-          <Badge variant="brand" size="md" icon={<Icon name="newspaper" size="sm" />}>
+          <Badge variant="brand" size="md" icon={<AppIcon name="feed" size="sm" />}>
             <span>Fresh Farm Stories</span>
           </Badge>
 
@@ -38,9 +38,9 @@ const SocialFeedPage: React.FC = () => {
                 to="/farmer/posts"
                 className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] type-label text-primary hover:underline state focus-ring touch-target"
               >
-                <Icon name="menu_book" size="sm" />
+                <AppIcon name="book-open" size="sm" />
                 <span>Manage My Published Updates</span>
-                <Icon name="arrow_forward" size="sm" />
+                <AppIcon name="arrow-right" size="sm" />
               </Link>
             </div>
           )}

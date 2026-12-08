@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import type { IconName } from '@/components/ui/Icon';
+import type { AppIconName } from '@/components/icons';
 import type { CartItemDetail } from '@/features/orders/services/orderService';
 import { parseNumericValue } from '../../../lib/utils/format.ts';
 
@@ -27,7 +27,7 @@ export const PAYMENT_OPTIONS: {
   shortLabel: string;
   desc: string;
   clarification: string;
-  icon: IconName;
+  icon: AppIconName;
 }[] = [
   {
     id: 'cod',
@@ -36,7 +36,7 @@ export const PAYMENT_OPTIONS: {
     desc: 'Settle in cash or UPI upon delivery',
     clarification:
       'Orders are submitted immediately and settled directly upon delivery or farm pickup.',
-    icon: 'payments',
+    icon: 'wallet',
   },
   {
     id: 'upi',
@@ -54,13 +54,13 @@ export const PAYMENT_OPTIONS: {
     desc: 'Record preference for direct bank settlement',
     clarification:
       'Submits your order with online transfer noted as your settlement preference; no card form or automated payment gateway runs here.',
-    icon: 'credit_card',
+    icon: 'credit-card',
   },
 ];
 
-export const TRUST_BADGES: { icon: IconName; top: string; bottom: string }[] = [
-  { icon: 'verified_user', top: 'Direct Producer', bottom: 'Orders' },
-  { icon: 'local_shipping', top: 'Farm-Direct', bottom: 'Coordination' },
+export const TRUST_BADGES: { icon: AppIconName; top: string; bottom: string }[] = [
+  { icon: 'shield-check', top: 'Direct Producer', bottom: 'Orders' },
+  { icon: 'truck', top: 'Farm-Direct', bottom: 'Coordination' },
   { icon: 'verified', top: 'Transparent', bottom: 'Unit Pricing' },
 ];
 

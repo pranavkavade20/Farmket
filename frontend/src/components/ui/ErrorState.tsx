@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 import { Button } from './Button';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 
 export interface ErrorStateProps {
   title?: string;
@@ -37,13 +37,13 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   };
 
   const iconSizes = {
-    sm: 'w-8 h-8 mb-[var(--space-3)]',
-    md: 'w-10 h-10 mb-[var(--space-4)]',
-    lg: 'w-12 h-12 mb-[var(--space-4)]',
+    sm: 'w-7 h-7 mb-[var(--space-3)]',
+    md: 'w-8 h-8 mb-[var(--space-4)]',
+    lg: 'w-8 h-8 mb-[var(--space-4)]',
   };
 
   const resolvedIcon =
-    icon === undefined ? <Icon name="error" className="w-full h-full" /> : icon;
+    icon === undefined ? <AppIcon name="alert-circle" size={size === 'sm' ? 'xl' : '2xl'} /> : icon;
 
   return (
     <div
@@ -83,7 +83,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
               variant="primary"
               onClick={onRetry}
               isLoading={retrying}
-              leftIcon={<Icon name="refresh" size="sm" />}
+              leftIcon={<AppIcon name="refresh" size="sm" />}
             >
               {retryLabel}
             </Button>

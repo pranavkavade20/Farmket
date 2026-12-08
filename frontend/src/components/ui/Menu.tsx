@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils/cn';
-import { Icon, type IconName } from './Icon';
+import { AppIcon, type AppIconName } from '@/components/icons';
 import { useFloatingPosition } from './floatingPosition';
 
 interface MenuContextValue {
@@ -193,7 +193,7 @@ export const MenuContent: React.FC<MenuContentProps> = ({
 };
 
 export interface MenuItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  icon?: IconName | React.ReactNode;
+  icon?: AppIconName | React.ReactNode;
   trailing?: React.ReactNode;
   selected?: boolean;
   destructive?: boolean;
@@ -225,7 +225,7 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
 
     const iconNode =
       typeof icon === 'string' ? (
-        <Icon name={icon as IconName} size="sm" filled={selected} />
+        <AppIcon name={icon as AppIconName} size="sm" active={selected} />
       ) : (
         icon
       );

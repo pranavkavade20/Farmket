@@ -4,11 +4,11 @@ import { useSEO } from '@/hooks';
 import { useAuth } from '@/features/auth';
 import { useCart } from '@/features/buyer';
 import {
+  AppIcon,
   Button,
   Container,
   EmptyState,
   ErrorState,
-  Icon,
   PageSkeleton,
   ProductCardSkeleton,
   Tabs,
@@ -179,7 +179,7 @@ export const FarmerProfile: React.FC = () => {
                   variant="primary"
                   onClick={handleRetry}
                   isLoading={isLoading}
-                  leftIcon={<Icon name="refresh" size="sm" />}
+                  leftIcon={<AppIcon name="refresh" size="sm" />}
                 >
                   Try Again
                 </Button>
@@ -238,7 +238,7 @@ export const FarmerProfile: React.FC = () => {
               className="inline-flex items-center gap-1.5 type-label text-link hover:underline py-[var(--space-2)] min-[600px]:pb-[var(--space-3)] shrink-0 focus-ring rounded-[var(--radius-xs)] self-start min-[600px]:self-end"
             >
               <span>All Marketplace Produce</span>
-              <Icon name="arrow_forward" size="sm" />
+              <AppIcon name="arrow-right" size="sm" />
             </Link>
           </div>
 
@@ -261,7 +261,7 @@ export const FarmerProfile: React.FC = () => {
               </div>
             ) : (
               <EmptyState
-                icon={<Icon name="eco" className="w-10 h-10" />}
+                icon={<AppIcon name="leaf" size="xl" />}
                 iconVariant="brand"
                 title="No Produce Listed Right Now"
                 description={`${profile.farm_name} has no public produce listings in the market today. Check back soon for seasonal harvests.`}

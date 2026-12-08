@@ -1,12 +1,12 @@
 import React from 'react';
-import { Badge, Icon, type BadgeVariant, type IconName } from '@/components/ui';
+import { AppIcon, Badge, type BadgeVariant, type AppIconName } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 
 export interface AuthCardHeaderProps {
   badgeLabel: string;
-  badgeIcon: IconName;
+  badgeIcon: AppIconName;
   badgeVariant?: BadgeVariant;
-  heroIcon?: IconName;
+  heroIcon?: AppIconName;
   heroTone?: 'primary' | 'error';
   title: string;
   description?: React.ReactNode;
@@ -28,7 +28,7 @@ export const AuthCardHeader: React.FC<AuthCardHeaderProps> = ({
       <Badge
         variant={badgeVariant}
         size="md"
-        icon={<Icon name={badgeIcon} size="sm" />}
+        icon={<AppIcon name={badgeIcon} size="sm" />}
       >
         {badgeLabel}
       </Badge>
@@ -45,7 +45,7 @@ export const AuthCardHeader: React.FC<AuthCardHeaderProps> = ({
           )}
           aria-hidden="true"
         >
-          <Icon name={heroIcon} />
+          <AppIcon name={heroIcon} size="xl" />
         </div>
       </div>
     )}

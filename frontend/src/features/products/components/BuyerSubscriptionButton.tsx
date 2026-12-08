@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Icon } from '@/components/ui';
+import { AppIcon, Button } from '@/components/ui';
 import { cropService } from '../services/cropService';
 import { toast } from 'sonner';
 
@@ -35,7 +35,7 @@ export default function BuyerSubscriptionButton({ productSlug }: Props) {
       fullWidth
       isLoading={isLoading}
       onClick={handleSubscribe}
-      leftIcon={!isLoading ? <Icon name="notifications" size="sm" /> : undefined}
+      leftIcon={!isLoading ? <AppIcon name="bell" size="sm" /> : undefined}
     >
       {isLoading ? 'Subscribing...' : 'Notify Me When Ready'}
     </Button>

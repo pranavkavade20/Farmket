@@ -1,4 +1,4 @@
-import type { IconName } from '@/components/ui';
+import type { AppIconName } from '@/components/ui';
 import type { Post } from '@/types';
 
 export type FeedFilter = 'all' | 'prebooking' | 'harvest' | 'organic' | 'pinned';
@@ -7,15 +7,15 @@ export interface FeedFilterTab {
   key: FeedFilter;
   label: string;
   emptyLabel: string;
-  icon: IconName;
+  icon: AppIconName;
 }
 
 export const FEED_FILTER_TABS: FeedFilterTab[] = [
-  { key: 'all', label: 'All Stories', emptyLabel: 'all stories', icon: 'auto_awesome' },
-  { key: 'prebooking', label: 'Pre-Bookings', emptyLabel: 'pre-bookings', icon: 'sell' },
-  { key: 'harvest', label: 'Harvest Ready', emptyLabel: 'harvest updates', icon: 'eco' },
-  { key: 'organic', label: 'Organic', emptyLabel: 'organic stories', icon: 'eco' },
-  { key: 'pinned', label: 'Announcements', emptyLabel: 'announcements', icon: 'push_pin' },
+  { key: 'all', label: 'All Stories', emptyLabel: 'all stories', icon: 'sparkles' },
+  { key: 'prebooking', label: 'Pre-Bookings', emptyLabel: 'pre-bookings', icon: 'tag' },
+  { key: 'harvest', label: 'Harvest Ready', emptyLabel: 'harvest updates', icon: 'leaf' },
+  { key: 'organic', label: 'Organic', emptyLabel: 'organic stories', icon: 'leaf' },
+  { key: 'pinned', label: 'Announcements', emptyLabel: 'announcements', icon: 'pin' },
 ];
 
 export function extractNextFeedCursor(nextUrl?: string | null): string | undefined {

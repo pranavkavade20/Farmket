@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { toast } from 'sonner';
-import { Alert, Badge, Card, Icon, RoleBadge } from '@/components/ui';
+import { Alert, AppIcon, Badge, Card, RoleBadge } from '@/components/ui';
 import { authService } from '@/features/auth';
 import type { User } from '@/types';
 import { formatDate, resolveMediaUrl } from '@/lib/utils';
@@ -103,9 +103,9 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
               )}
             >
               {isUploadingAvatar ? (
-                <Icon name="progress_activity" size="sm" className="animate-spin text-primary" />
+                <AppIcon name="loader" size="sm" className="text-primary" />
               ) : (
-                <Icon name="photo_camera" size="sm" className="text-on-surface" />
+                <AppIcon name="camera" size="sm" className="text-on-surface" />
               )}
               <input
                 id={uploadInputId}
@@ -127,7 +127,7 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
                 <Badge
                   variant="success"
                   size="sm"
-                  icon={<Icon name="verified" size="sm" />}
+                  icon={<AppIcon name="verified" size="sm" filled />}
                 >
                   Verified Email
                 </Badge>
@@ -135,7 +135,7 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
                 <Badge
                   variant="pending"
                   size="sm"
-                  icon={<Icon name="warning" size="sm" />}
+                  icon={<AppIcon name="warning" size="sm" />}
                 >
                   Email Unverified
                 </Badge>
@@ -144,15 +144,15 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
 
             <div className="flex flex-wrap items-center gap-x-[var(--space-4)] gap-y-[var(--space-1)] type-body text-on-surface-variant">
               <span className="inline-flex items-center gap-[var(--space-1)] min-w-0 break-all">
-                <Icon name="mail" size="sm" className="shrink-0" />
+                <AppIcon name="mail" size="sm" className="shrink-0" />
                 <span>{user.email}</span>
               </span>
               <span className="inline-flex items-center gap-[var(--space-1)]">
-                <Icon name="person" size="sm" className="shrink-0" />
+                <AppIcon name="user" size="sm" className="shrink-0" />
                 <span>@{user.username}</span>
               </span>
               <span className="inline-flex items-center gap-[var(--space-1)]">
-                <Icon name="calendar_month" size="sm" className="shrink-0" />
+                <AppIcon name="calendar" size="sm" className="shrink-0" />
                 <span>Member since {formatDate(user.created_at)}</span>
               </span>
             </div>
@@ -163,7 +163,7 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
           <Badge
             variant="info"
             size="md"
-            icon={<Icon name="verified_user" size="sm" />}
+            icon={<AppIcon name="shield-check" size="sm" />}
           >
             Protected by JWT Sessions
           </Badge>

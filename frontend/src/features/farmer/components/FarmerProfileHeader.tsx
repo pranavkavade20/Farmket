@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Icon } from '@/components/ui';
+import { AppIcon, Badge, Button } from '@/components/ui';
 import type { FarmerProfileData } from '../services/farmerService';
 import { formatNumber, parseNumericValue } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
@@ -62,7 +62,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
             title="Verified Farmket Producer"
             aria-label="Verified Farmket Producer"
           >
-            <Icon name="verified_user" size="sm" />
+            <AppIcon name="shield-check" size="sm" />
           </div>
         )}
       </div>
@@ -80,7 +80,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                   variant="success"
                   size="sm"
                   autoIcon={false}
-                  icon={<Icon name="eco" size="sm" />}
+                  icon={<AppIcon name="leaf" size="xs" />}
                 >
                   Certified Organic
                 </Badge>
@@ -102,14 +102,14 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                   to="/dashboard/products"
                   className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] type-label whitespace-nowrap state focus-ring touch-target"
                 >
-                  <Icon name="layers" size="sm" />
+                  <AppIcon name="layers" size="sm" />
                   <span>Manage Produce</span>
                 </Link>
                 <Link
                   to="/dashboard/analytics"
                   className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label whitespace-nowrap state focus-ring touch-target"
                 >
-                  <Icon name="trending_up" size="sm" />
+                  <AppIcon name="trending-up" size="sm" />
                   <span>Sales Analytics</span>
                 </Link>
               </>
@@ -121,7 +121,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                   size="sm"
                   onClick={onShare}
                   aria-label="Share storefront link"
-                  leftIcon={<Icon name="share" size="sm" />}
+                  leftIcon={<AppIcon name="share" size="sm" />}
                 >
                   <span className="hidden min-[600px]:inline">Share</span>
                 </Button>
@@ -130,7 +130,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                   variant="primary"
                   size="sm"
                   onClick={onMessageFarmer}
-                  leftIcon={<Icon name="chat" size="sm" />}
+                  leftIcon={<AppIcon name="chat" size="sm" />}
                 >
                   Message Farmer
                 </Button>
@@ -143,31 +143,31 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
         <div className="flex flex-wrap items-center gap-[var(--space-2)] type-caption font-medium">
           {profile.location && (
             <div className="inline-flex items-center gap-1.5 bg-surface-container px-[var(--space-3)] py-[var(--space-1)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] border border-outline-variant text-on-surface">
-              <Icon name="location_on" size="sm" className="text-primary" />
+              <AppIcon name="map-pin" size="sm" className="text-primary" />
               <span>{profile.location}</span>
             </div>
           )}
           {hasRating && (
             <div className="inline-flex items-center gap-1.5 bg-warning-container text-on-warning-container px-[var(--space-3)] py-[var(--space-1)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] border border-warning/20 tabular-nums">
-              <Icon name="star" filled size="sm" className="text-warning" />
+              <AppIcon name="star" filled size="sm" className="text-warning" />
               <span>{parsedRating.toFixed(1)} Storefront Rating</span>
             </div>
           )}
           {hasFarmSize && (
             <div className="inline-flex items-center gap-1.5 bg-surface-container px-[var(--space-3)] py-[var(--space-1)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] border border-outline-variant text-on-surface-variant tabular-nums">
-              <Icon name="eco" size="sm" />
+              <AppIcon name="leaf" size="sm" />
               <span>{formatNumber(parsedFarmSize, 1)} Acres Cultivated</span>
             </div>
           )}
           {parsedSales > 0 && (
             <div className="inline-flex items-center gap-1.5 bg-surface-container px-[var(--space-3)] py-[var(--space-1)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] border border-outline-variant text-on-surface-variant tabular-nums">
-              <Icon name="shopping_bag" size="sm" />
+              <AppIcon name="bag" size="sm" />
               <span>{formatNumber(parsedSales, 0)} Orders Fulfilled</span>
             </div>
           )}
           {memberSinceYear && (
             <div className="inline-flex items-center gap-1.5 bg-surface-container px-[var(--space-3)] py-[var(--space-1)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] border border-outline-variant text-on-surface-variant tabular-nums">
-              <Icon name="verified" size="sm" />
+              <AppIcon name="verified" size="sm" filled />
               <span>Member since {memberSinceYear}</span>
             </div>
           )}

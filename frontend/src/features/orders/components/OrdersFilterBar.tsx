@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon, IconButton, Input } from '@/components/ui';
+import { AppIcon, IconButton, Input } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 
 export interface FilterTabOption<T extends string> {
@@ -79,7 +79,7 @@ export function OrdersFilterBar<T extends string>({
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}
           aria-label={searchAriaLabel}
-          leftElement={<Icon name="search" size="sm" />}
+          leftElement={<AppIcon name="search" size="sm" />}
           rightElement={
             searchQuery ? (
               <IconButton

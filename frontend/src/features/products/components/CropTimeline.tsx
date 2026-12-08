@@ -1,4 +1,4 @@
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import type { CropStageHistory } from '@/types/crops';
 import { cn } from '@/lib/utils/cn';
 import { formatDate } from '@/lib/utils/format';
@@ -35,13 +35,13 @@ export default function CropTimeline({ currentStage, history = [], className = '
             <div key={stage} className="relative pl-[var(--space-6)]">
               <div className="absolute -left-2.5 top-0.5 bg-surface rounded-full flex items-center justify-center">
                 {isCompleted ? (
-                  <Icon name="check_circle" filled className="w-5 h-5 text-success" />
+                  <AppIcon name="check-circle" size="nav" className="text-success" />
                 ) : isCurrent ? (
                   <span className="w-5 h-5 rounded-full bg-primary-container text-primary flex items-center justify-center">
-                    <Icon name="schedule" size="sm" className="w-4 h-4" />
+                    <AppIcon name="clock" size="sm" />
                   </span>
                 ) : (
-                  <Icon name="radio_button_unchecked" className="w-5 h-5 text-outline" />
+                  <AppIcon name="circle" size="nav" className="text-outline" />
                 )}
               </div>
               <div className="flex flex-col">

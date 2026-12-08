@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Badge, Icon } from '@/components/ui';
+import { AppIcon, Badge } from '@/components/ui';
 import type { Product } from '@/types';
 import { ProductStatusBadge } from '@/features/products/components/ProductStatusBadge';
 import { cn } from '@/lib/utils/cn';
@@ -39,7 +39,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
           />
         ) : (
           <div className="flex flex-col items-center justify-center text-on-surface-variant p-[var(--space-8)]">
-            <Icon name="eco" className="w-16 h-16" />
+            <AppIcon name="leaf" size="2xl" />
             <span className="type-caption mt-[var(--space-2)]">Farm Harvest</span>
           </div>
         )}
@@ -48,7 +48,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
         <div className="absolute top-[var(--space-4)] left-[var(--space-4)] flex flex-col items-start gap-[var(--space-2)] z-10">
           <ProductStatusBadge product={product} />
           {product.is_organic && (
-            <Badge variant="brand" size="sm" icon={<Icon name="eco" size="sm" />}>
+            <Badge variant="brand" size="sm" icon={<AppIcon name="leaf" size="xs" />}>
               Organic Produce
             </Badge>
           )}

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
+  AppIcon,
   Container,
-  Icon,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -141,14 +141,14 @@ export const SuccessStoriesSection = () => {
                   value="buyer"
                   className="min-h-[var(--size-control-h)] rounded-[var(--radius-button)] type-label text-on-surface-variant hover:text-on-surface data-[state=active]:bg-primary data-[state=active]:text-on-primary"
                 >
-                  <Icon name="storefront" size="sm" />
+                  <AppIcon name="store" size="sm" />
                   <span>Buyer Journey</span>
                 </TabsTrigger>
                 <TabsTrigger
                   value="farmer"
                   className="min-h-[var(--size-control-h)] rounded-[var(--radius-button)] type-label text-on-surface-variant hover:text-on-surface data-[state=active]:bg-primary data-[state=active]:text-on-primary"
                 >
-                  <Icon name="eco" size="sm" />
+                  <AppIcon name="leaf" size="sm" />
                   <span>Farmer Journey</span>
                 </TabsTrigger>
               </TabsList>
@@ -160,7 +160,7 @@ export const SuccessStoriesSection = () => {
                     key={benefit}
                     className="flex items-start gap-[var(--space-2)] type-body text-on-surface-variant min-w-0"
                   >
-                    <Icon
+                    <AppIcon
                       name="check"
                       size="sm"
                       className="text-primary shrink-0 mt-0.5"
@@ -176,7 +176,7 @@ export const SuccessStoriesSection = () => {
                   className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label transition-standard state focus-ring touch-target whitespace-nowrap"
                 >
                   <span>Explore Available Produce</span>
-                  <Icon name="arrow_forward" size="sm" />
+                  <AppIcon name="arrow-right" size="sm" />
                 </Link>
               ) : (
                 <Link
@@ -184,7 +184,7 @@ export const SuccessStoriesSection = () => {
                   className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label transition-standard state focus-ring touch-target whitespace-nowrap"
                 >
                   <span>{farmerLabel}</span>
-                  <Icon name="arrow_forward" size="sm" />
+                  <AppIcon name="arrow-right" size="sm" />
                 </Link>
               )}
             </div>

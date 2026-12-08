@@ -5,10 +5,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
+  AppIcon,
   Badge,
   EmptyState,
   ErrorState,
-  Icon,
   Skeleton,
   WorkspacePage,
   WorkspaceState,
@@ -244,14 +244,14 @@ const Cart = () => {
       <WorkspacePage>
         <WorkspaceState className="text-center">
           <EmptyState
-            icon={<Icon name="shopping_bag" className="w-12 h-12" />}
+            icon={<AppIcon name="bag" size="2xl" />}
             iconVariant="brand"
             title="Your harvest basket is empty"
             description="Discover freshly harvested vegetables, seasonal fruits, and grains directly from verified local growers."
             action={{
               label: 'Explore Marketplace',
               onClick: () => navigate('/marketplace'),
-              icon: <Icon name="eco" size="sm" />,
+              icon: <AppIcon name="leaf" size="sm" />,
             }}
             className="max-w-xl mx-auto"
           />
@@ -290,7 +290,7 @@ const Cart = () => {
               className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] -ml-2 rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface transition-standard state focus-ring touch-target shrink-0"
               aria-label="Continue shopping"
             >
-              <Icon name="arrow_back" size="sm" />
+              <AppIcon name="arrow-left" size="sm" />
             </Link>
             <h1 className="type-headline min-[600px]:type-display text-on-surface m-0">
               {step === 'cart' ? 'Harvest Basket' : 'Checkout & Delivery'}
@@ -323,7 +323,7 @@ const Cart = () => {
                   : 'bg-primary-container text-on-primary-container border border-outline-variant'
               )}
             >
-              {step === 'checkout' ? <Icon name="check" size="sm" /> : '1'}
+              {step === 'checkout' ? <AppIcon name="check" size="sm" /> : '1'}
             </span>
             <span
               className={cn(

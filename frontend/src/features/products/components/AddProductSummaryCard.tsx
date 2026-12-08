@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { ProductImage } from '@/types';
-import { Badge, Card, Icon, IconButton } from '@/components/ui';
+import { AppIcon, Badge, Card, IconButton } from '@/components/ui';
 import { cn, formatCurrencyINR, formatDate, resolveMediaUrl } from '@/lib/utils';
 import type { ProductUnitValue } from '../schemas/productSchemas';
 
@@ -41,7 +41,7 @@ const GalleryThumbnail: React.FC<{
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center text-on-surface-variant">
-          <Icon name="image" size="md" />
+          <AppIcon name="image" size="md" />
         </div>
       )}
 
@@ -52,7 +52,7 @@ const GalleryThumbnail: React.FC<{
       ) : (
         <div className="absolute right-1.5 top-1.5">
           <IconButton
-            icon="delete"
+            icon="trash"
             label="Remove gallery photo"
             variant="filled"
             className="bg-error text-on-error enabled:hover:bg-error-hover enabled:active:bg-error before:hidden"
@@ -110,7 +110,7 @@ export const AddProductSummaryCard: React.FC<AddProductSummaryCardProps> = ({
       <Card variant="outline" className="overflow-hidden bg-surface-container-lowest">
         <div className="border-b border-outline-variant bg-surface-container-low px-[var(--space-4)] py-[var(--space-3)] flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 type-label text-on-surface">
-            <Icon name="visibility" size="sm" className="text-primary" />
+            <AppIcon name="eye" size="sm" className="text-primary" />
             <span>Live Listing Preview</span>
           </span>
           <Badge variant={isAvailable ? 'success' : 'neutral'} size="sm" dot>
@@ -128,7 +128,7 @@ export const AddProductSummaryCard: React.FC<AddProductSummaryCardProps> = ({
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-on-surface-variant p-4 text-center">
-              <Icon name="photo_camera" size="xl" />
+              <AppIcon name="camera" size="xl" />
               <p className="type-caption">Upload a crisp photo to preview your card</p>
             </div>
           )}
@@ -179,8 +179,8 @@ export const AddProductSummaryCard: React.FC<AddProductSummaryCardProps> = ({
         <ul className="mt-[var(--space-3)] space-y-2.5">
           {checklist.map((item) => (
             <li key={item.label} className="flex items-center gap-2.5 type-body-small">
-              <Icon
-                name={item.done ? 'check_circle' : 'radio_button_unchecked'}
+              <AppIcon
+                name={item.done ? 'check-circle' : 'circle'}
                 size="sm"
                 className={cn(item.done ? 'text-primary' : 'text-on-surface-variant')}
               />

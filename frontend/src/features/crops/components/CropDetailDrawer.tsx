@@ -11,12 +11,12 @@ import { toast } from 'sonner';
 import { CropLifecycleStepper } from './CropLifecycleStepper';
 import { getHarvestTiming, formatCropQuantity } from '../utils/cropUtils';
 import {
+  AppIcon,
   Badge,
   Button,
   ConfirmDialog,
   EmptyState,
   ErrorState,
-  Icon,
   Sheet,
   StatusBadge,
 } from '@/components/ui';
@@ -99,7 +99,7 @@ export const CropDetailDrawer: React.FC = () => {
         header={
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-              <Icon name="eco" size="sm" />
+              <AppIcon name="leaf" size="sm" />
             </div>
             <div className="min-w-0">
               <h2 className="type-title text-on-surface truncate">{cropName}</h2>
@@ -120,8 +120,8 @@ export const CropDetailDrawer: React.FC = () => {
                 type="button"
                 variant="primary"
                 onClick={handleOpenStageModal}
-                leftIcon={<Icon name="trending_up" size="sm" />}
-                rightIcon={<Icon name="auto_awesome" size="sm" className="opacity-80" />}
+                leftIcon={<AppIcon name="trending-up" size="sm" />}
+                rightIcon={<AppIcon name="sparkles" size="sm" className="opacity-80" />}
                 className="flex-1"
               >
                 Update Growth Stage
@@ -157,7 +157,7 @@ export const CropDetailDrawer: React.FC = () => {
                   />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center bg-surface-container-low p-4 text-center">
-                    <Icon name="eco" size="lg" className="text-on-surface-variant mb-1" />
+                    <AppIcon name="leaf" size="lg" className="text-on-surface-variant mb-1" />
                     <span className="type-caption font-medium text-on-surface-variant">
                       No crop photo uploaded yet
                     </span>
@@ -169,25 +169,25 @@ export const CropDetailDrawer: React.FC = () => {
                   <span className="px-3 py-1 rounded-[var(--radius-full)] type-caption font-medium bg-surface text-on-surface border border-outline-variant inline-flex items-center gap-1.5">
                     {crop.stage === 'PLANTED' && (
                       <>
-                        <Icon name="eco" size="sm" className="text-primary" />
+                        <AppIcon name="leaf" size="sm" className="text-primary" />
                         <span>Seeded / Planted</span>
                       </>
                     )}
                     {crop.stage === 'GROWING' && (
                       <>
-                        <Icon name="trending_up" size="sm" className="text-primary" />
+                        <AppIcon name="trending-up" size="sm" className="text-primary" />
                         <span>Actively Growing</span>
                       </>
                     )}
                     {crop.stage === 'NEAR_HARVEST' && (
                       <>
-                        <Icon name="schedule" size="sm" className="text-warning" />
+                        <AppIcon name="clock" size="sm" className="text-warning" />
                         <span>Harvest Ready</span>
                       </>
                     )}
                     {crop.stage === 'HARVESTED' && (
                       <>
-                        <Icon name="inventory_2" size="sm" className="text-primary" />
+                        <AppIcon name="package" size="sm" className="text-primary" />
                         <span>Harvested & Stocked</span>
                       </>
                     )}
@@ -205,9 +205,9 @@ export const CropDetailDrawer: React.FC = () => {
                 <div className="p-3.5 bg-surface flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant">
                   <div className="flex items-center gap-2 min-w-0">
                     {timing.isOverdue ? (
-                      <Icon name="error" size="sm" className="text-error shrink-0" />
+                      <AppIcon name="alert-circle" size="sm" className="text-error shrink-0" />
                     ) : (
-                      <Icon name="schedule" size="sm" className="text-primary shrink-0" />
+                      <AppIcon name="clock" size="sm" className="text-primary shrink-0" />
                     )}
                     <span className="type-caption font-medium text-on-surface">{timing.label}</span>
                   </div>
@@ -264,7 +264,7 @@ export const CropDetailDrawer: React.FC = () => {
             {crop.notes && (
               <div className="p-4 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
                 <p className="type-caption font-medium text-on-surface-variant mb-1 flex items-center gap-1.5">
-                  <Icon name="description" size="sm" className="text-primary" /> Field Observations & Notes
+                  <AppIcon name="file-text" size="sm" className="text-primary" /> Field Observations & Notes
                 </p>
                 <p className="type-body text-on-surface leading-relaxed whitespace-pre-wrap">
                   {crop.notes}
@@ -276,7 +276,7 @@ export const CropDetailDrawer: React.FC = () => {
             <div className="space-y-3 pt-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Icon name="people" size="sm" className="text-primary" />
+                  <AppIcon name="users" size="sm" className="text-primary" />
                   <h3 className="type-subtitle text-on-surface">Buyer Reservations</h3>
                   <Badge variant="brand" size="sm" className="tabular-nums">
                     {crop.reservations?.length || 0}
@@ -286,7 +286,7 @@ export const CropDetailDrawer: React.FC = () => {
                 <div className="flex items-center gap-3">
                   {pendingReservations.length > 0 && (
                     <span className="type-caption font-medium text-warning inline-flex items-center gap-1 tabular-nums">
-                      <Icon name="error" size="sm" />
+                      <AppIcon name="alert-circle" size="sm" />
                       {pendingReservations.length} action required
                     </span>
                   )}
@@ -296,7 +296,7 @@ export const CropDetailDrawer: React.FC = () => {
                     className="type-caption font-medium text-primary hover:underline inline-flex items-center gap-1"
                   >
                     <span>All Pre-Bookings</span>
-                    <Icon name="north_east" size="xs" />
+                    <AppIcon name="arrow-up-right" size="xs" />
                   </Link>
                 </div>
               </div>
@@ -336,7 +336,7 @@ export const CropDetailDrawer: React.FC = () => {
                           size="sm"
                           onClick={() => setRejectTarget({ id: res.id, buyerName: res.buyer_name })}
                           disabled={isRejecting || isApproving}
-                          leftIcon={<Icon name="cancel" size="sm" />}
+                          leftIcon={<AppIcon name="x-circle" size="sm" />}
                           className="flex-1 min-[600px]:flex-none text-error border-error/40 hover:bg-error-container/40"
                         >
                           Reject
@@ -347,7 +347,7 @@ export const CropDetailDrawer: React.FC = () => {
                           size="sm"
                           onClick={() => handleApprove(res.id, res.buyer_name)}
                           disabled={isRejecting || isApproving}
-                          leftIcon={<Icon name="check_circle" size="sm" />}
+                          leftIcon={<AppIcon name="check-circle" size="sm" />}
                           className="flex-1 min-[600px]:flex-none"
                         >
                           Approve
@@ -387,7 +387,7 @@ export const CropDetailDrawer: React.FC = () => {
               ) : (
                 <div className="rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
                   <EmptyState
-                    icon={<Icon name="inventory_2" size="md" />}
+                    icon={<AppIcon name="package" size="xl" />}
                     size="sm"
                     title="No buyer reservations yet"
                     description="Requests submitted for this crop cycle appear here for review."
@@ -399,7 +399,7 @@ export const CropDetailDrawer: React.FC = () => {
             {/* 6. Timeline / Stage Journey */}
             <div className="space-y-3 pt-2">
               <h3 className="type-subtitle text-on-surface flex items-center gap-2">
-                <Icon name="schedule" size="sm" className="text-primary" />
+                <AppIcon name="clock" size="sm" className="text-primary" />
                 Lifecycle Timeline & Historical Milestones
               </h3>
 

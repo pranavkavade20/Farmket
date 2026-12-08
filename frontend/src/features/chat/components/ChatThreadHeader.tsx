@@ -34,7 +34,7 @@ export const ChatThreadHeader: React.FC<ChatThreadHeaderProps> = ({
     <div className="min-h-[var(--size-topbar-h)] py-[var(--space-2)] shrink-0 bg-surface border-b border-outline-variant px-[var(--space-4)] min-[600px]:px-[var(--space-6)] flex items-center justify-between gap-[var(--space-3)] z-10 transition-colors">
       <div className="flex items-center gap-[var(--space-3)] min-w-0">
         <IconButton
-          icon="arrow_back"
+          icon="arrow-left"
           label="Back to conversations"
           onClick={onBack}
           className="min-[840px]:hidden -ml-2 shrink-0"

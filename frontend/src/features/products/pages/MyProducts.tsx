@@ -8,13 +8,13 @@ import { openStageUpdateModal } from '@/features/crops/cropsSlice';
 import { useSEO } from '@/hooks';
 import type { Category, Product, ProductFilters } from '@/types';
 import {
+  AppIcon,
   Button,
   Card,
   Chip,
   ConfirmDialog,
   EmptyState,
   ErrorState,
-  Icon,
   IconButton,
   Input,
   PageHeader,
@@ -338,7 +338,7 @@ const MyProducts: React.FC = () => {
         type="button"
         variant="primary"
         onClick={() => navigate('/dashboard/products/new')}
-        leftIcon={<Icon name="add" size="sm" />}
+        leftIcon={<AppIcon name="plus" size="sm" />}
       >
         Add First Product
       </Button>
@@ -357,7 +357,7 @@ const MyProducts: React.FC = () => {
                 to="/farmer/crops"
                 className="relative inline-flex min-h-[var(--size-control-h)] flex-1 min-[600px]:flex-none items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline-variant bg-surface px-[var(--space-5)] py-[var(--space-2)] type-label text-on-surface hover:bg-surface-container transition-standard select-none whitespace-nowrap state focus-ring touch-target"
               >
-                <Icon name="eco" size="sm" className="text-primary" />
+                <AppIcon name="leaf" size="sm" className="text-primary" />
                 <span>Crop Updates</span>
               </Link>
               <Button
@@ -365,7 +365,7 @@ const MyProducts: React.FC = () => {
                 variant="primary"
                 className="flex-1 min-[600px]:flex-none"
                 onClick={() => navigate('/dashboard/products/new')}
-                leftIcon={<Icon name="add" size="sm" />}
+                leftIcon={<AppIcon name="plus" size="sm" />}
               >
                 Add Produce
               </Button>
@@ -390,7 +390,7 @@ const MyProducts: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="type-overline text-on-surface-variant">Total Listings</span>
-              <Icon name="inventory_2" size="sm" className="text-primary" />
+              <AppIcon name="package" size="sm" className="text-primary" />
             </div>
             <p className="mt-2 type-kpi text-on-surface tabular-nums">{kpis.total}</p>
             <p className="mt-1 type-caption text-on-surface-variant tabular-nums">
@@ -413,7 +413,7 @@ const MyProducts: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="type-overline text-on-surface-variant">Active & In Stock</span>
-              <Icon name="check_circle" size="sm" className="text-success" />
+              <AppIcon name="check-circle" size="sm" className="text-success" />
             </div>
             <p className="mt-2 type-kpi text-on-surface tabular-nums">{kpis.active}</p>
             <p className="mt-1 type-caption text-on-surface-variant tabular-nums">
@@ -436,7 +436,7 @@ const MyProducts: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="type-overline text-on-surface-variant">Low Stock</span>
-              <Icon
+              <AppIcon
                 name="warning"
                 size="sm"
                 className={kpis.lowStock > 0 ? 'text-warning' : 'text-on-surface-variant'}
@@ -468,8 +468,8 @@ const MyProducts: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="type-overline text-on-surface-variant">Out of Stock</span>
-              <Icon
-                name="error"
+              <AppIcon
+                name="alert-circle"
                 size="sm"
                 className={kpis.outOfStock > 0 ? 'text-error' : 'text-on-surface-variant'}
               />
@@ -497,7 +497,7 @@ const MyProducts: React.FC = () => {
                 onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder="Search produce by name or description..."
                 aria-label="Search produce inventory"
-                leftElement={<Icon name="search" size="sm" />}
+                leftElement={<AppIcon name="search" size="sm" />}
                 rightElement={
                   searchQuery ? (
                     <IconButton
@@ -556,7 +556,7 @@ const MyProducts: React.FC = () => {
                       : 'text-on-surface-variant hover:text-on-surface'
                   )}
                 >
-                  <Icon name="view_list" size="sm" />
+                  <AppIcon name="list" size="sm" />
                   <span>Table</span>
                 </button>
                 <button
@@ -570,7 +570,7 @@ const MyProducts: React.FC = () => {
                       : 'text-on-surface-variant hover:text-on-surface'
                   )}
                 >
-                  <Icon name="grid_view" size="sm" />
+                  <AppIcon name="grid" size="sm" />
                   <span>Cards</span>
                 </button>
               </div>
@@ -632,7 +632,7 @@ const MyProducts: React.FC = () => {
         ) : filteredProducts.length === 0 ? (
           <Card variant="outline" className="p-[var(--space-6)] bg-surface-container-lowest">
             <EmptyState
-              icon={<Icon name="inventory_2" size="xl" />}
+              icon={<AppIcon name="package" size="xl" />}
               title={emptyStateConfig.title}
               description={emptyStateConfig.description}
               action={emptyStateConfig.action}
@@ -679,7 +679,7 @@ const MyProducts: React.FC = () => {
                     size="sm"
                     disabled={paginationMeta.currentPage <= 1 || isLoading}
                     onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-                    leftIcon={<Icon name="chevron_left" size="sm" />}
+                    leftIcon={<AppIcon name="chevron-left" size="sm" />}
                   >
                     Previous
                   </Button>
@@ -694,7 +694,7 @@ const MyProducts: React.FC = () => {
                     onClick={() =>
                       setCurrentPage((page) => Math.min(paginationMeta.totalPages, page + 1))
                     }
-                    rightIcon={<Icon name="chevron_right" size="sm" />}
+                    rightIcon={<AppIcon name="chevron-right" size="sm" />}
                   >
                     Next
                   </Button>

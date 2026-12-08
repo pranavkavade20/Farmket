@@ -9,8 +9,8 @@ import {
 
 const PUBLIC_DESTINATIONS: ShellNavDestination[] = [
   { to: '/', label: 'Home', icon: 'home', exact: true },
-  { to: '/marketplace', label: 'Marketplace', icon: 'storefront' },
-  { to: '/feed', label: 'Social', icon: 'newspaper' },
+  { to: '/marketplace', label: 'Marketplace', icon: 'store' },
+  { to: '/feed', label: 'Social', icon: 'feed' },
   { to: '/about', label: 'About', icon: 'info' },
 ];
 

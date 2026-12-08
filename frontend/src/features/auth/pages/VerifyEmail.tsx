@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Alert, Button, Input, Icon } from '@/components/ui';
+import { Alert, AppIcon, Button, Input } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { authService } from '@/features/auth/api/authService';
 import { useAuth } from '@/features/auth';
@@ -129,10 +129,10 @@ const VerifyEmail = () => {
               className="h-14 w-14 rounded-[var(--radius-panel)] bg-primary-container text-on-primary-container flex items-center justify-center"
               aria-hidden="true"
             >
-              <Icon
+              <AppIcon
                 name="refresh"
+                size="xl"
                 className={cn(
-                  'w-7 h-7',
                   !shouldReduceMotion && 'animate-spin motion-reduce:animate-none'
                 )}
               />
@@ -151,8 +151,8 @@ const VerifyEmail = () => {
         <div>
           <AuthCardHeader
             badgeLabel="Verified"
-            badgeIcon="auto_awesome"
-            heroIcon="check_circle"
+            badgeIcon="sparkles"
+            heroIcon="check-circle"
             title="Email Confirmed"
             description="Your Farmket email is verified. You now have full access to create crop listings, transact in the marketplace, and message farmers and buyers directly."
           />
@@ -163,7 +163,7 @@ const VerifyEmail = () => {
             size="lg"
             fullWidth
             onClick={() => navigate(user ? '/dashboard' : '/login')}
-            rightIcon={<Icon name="arrow_forward" size="sm" />}
+            rightIcon={<AppIcon name="arrow-right" size="sm" />}
           >
             Continue to {user ? 'Dashboard' : 'Sign In'}
           </Button>
@@ -174,9 +174,9 @@ const VerifyEmail = () => {
         <div>
           <AuthCardHeader
             badgeLabel="Verification Failed"
-            badgeIcon="cancel"
+            badgeIcon="x-circle"
             badgeVariant="danger"
-            heroIcon="cancel"
+            heroIcon="x-circle"
             heroTone="error"
             title="Link Invalid or Expired"
             description={errorMessage}
@@ -184,7 +184,7 @@ const VerifyEmail = () => {
 
           <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-5)] text-left mb-[var(--space-4)]">
             <h2 className="type-overline text-on-surface-variant mb-[var(--space-3)] flex items-center gap-[var(--space-2)] m-0">
-              <Icon name="refresh" size="sm" className="text-primary" />
+              <AppIcon name="refresh" size="sm" className="text-primary" />
               <span>Request New Verification Link</span>
             </h2>
             {sentToEmail ? (
@@ -208,7 +208,7 @@ const VerifyEmail = () => {
                   placeholder="Enter your email"
                   {...register('email')}
                   error={errors.email?.message}
-                  leftElement={<Icon name="mail" size="sm" />}
+                  leftElement={<AppIcon name="mail" size="sm" />}
                 />
                 <Button
                   type="submit"
@@ -261,7 +261,7 @@ const VerifyEmail = () => {
                 placeholder="you@example.com"
                 {...register('email')}
                 error={errors.email?.message}
-                leftElement={<Icon name="mail" size="sm" />}
+                leftElement={<AppIcon name="mail" size="sm" />}
               />
 
               <div className="pt-[var(--space-1)]">
@@ -271,7 +271,7 @@ const VerifyEmail = () => {
                   size="lg"
                   fullWidth
                   isLoading={isSubmitting}
-                  rightIcon={!isSubmitting ? <Icon name="arrow_forward" size="sm" /> : undefined}
+                  rightIcon={!isSubmitting ? <AppIcon name="arrow-right" size="sm" /> : undefined}
                 >
                   Send Verification Link
                 </Button>

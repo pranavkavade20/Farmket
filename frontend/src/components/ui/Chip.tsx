@@ -1,13 +1,13 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Icon, type IconName } from './Icon';
+import { AppIcon, type AppIconName } from '@/components/icons';
 
 export type ChipVariant = 'filter' | 'assist' | 'input' | 'suggestion';
 
 export interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ChipVariant;
   selected?: boolean;
-  leadingIcon?: IconName | React.ReactNode;
+  leadingIcon?: AppIconName | React.ReactNode;
   showCheck?: boolean;
   onDismiss?: () => void;
   dismissLabel?: string;
@@ -16,14 +16,14 @@ export interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement>
 const renderLeading = (
   selected: boolean,
   showCheck: boolean,
-  leadingIcon?: IconName | React.ReactNode
+  leadingIcon?: AppIconName | React.ReactNode
 ) => {
   if (selected && showCheck) {
-    return <Icon name="check" size="sm" className="shrink-0" />;
+    return <AppIcon name="check" size="sm" className="shrink-0" />;
   }
   if (!leadingIcon) return null;
   if (typeof leadingIcon === 'string') {
-    return <Icon name={leadingIcon as IconName} size="sm" className="shrink-0" />;
+    return <AppIcon name={leadingIcon as AppIconName} size="sm" className="shrink-0" />;
   }
   return (
     <span
@@ -108,7 +108,7 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
             }
             className="h-6 w-6 rounded-full inline-grid place-items-center text-current state focus-ring touch-target cursor-pointer"
           >
-            <Icon name="close" size="sm" />
+            <AppIcon name="close" size="xs" />
           </button>
         </div>
       );

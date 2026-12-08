@@ -2,10 +2,10 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useSEO } from '@/hooks';
 import {
+  AppIcon,
   Container,
   EmptyState,
   ErrorState,
-  Icon,
   PageSkeleton,
 } from '@/components/ui';
 import { productService } from '@/features/products';
@@ -221,7 +221,7 @@ const ProductDetails = () => {
     return (
       <Container className="py-[var(--space-12)]">
         <EmptyState
-          icon={<Icon name="eco" className="w-12 h-12" />}
+          icon={<AppIcon name="leaf" size="2xl" />}
           iconVariant="neutral"
           title="Harvest Listing Not Found"
           description="This product may have been unlisted or the URL may be incorrect."
@@ -249,7 +249,7 @@ const ProductDetails = () => {
           to="/marketplace"
           className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] -ml-3 rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target w-fit"
         >
-          <Icon name="arrow_back" size="sm" />
+          <AppIcon name="arrow-left" size="sm" />
           <span>Back to Marketplace</span>
         </Link>
 

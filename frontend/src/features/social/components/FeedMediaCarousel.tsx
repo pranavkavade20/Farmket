@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import type { PostMedia } from '@/types';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
@@ -61,7 +61,7 @@ export const FeedMediaCarousel: React.FC<FeedMediaCarouselProps> = ({
     >
       {isFailed || !mediaSrc ? (
         <div className="w-full h-full flex flex-col items-center justify-center gap-[var(--space-1)] text-on-surface-variant p-[var(--space-6)]">
-          <Icon name="image" className="w-10 h-10" />
+          <AppIcon name="image" size="xl" />
           <span className="type-caption">Media unavailable</span>
         </div>
       ) : isVideo ? (
@@ -90,7 +90,7 @@ export const FeedMediaCarousel: React.FC<FeedMediaCarouselProps> = ({
               title={isMuted ? 'Unmute audio' : 'Mute audio'}
               aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
             >
-              <Icon name={isMuted ? 'volume_off' : 'volume_up'} size="sm" />
+              <AppIcon name={isMuted ? 'volume-off' : 'volume-on'} size="sm" />
             </button>
           </div>
         </>
@@ -129,7 +129,7 @@ export const FeedMediaCarousel: React.FC<FeedMediaCarouselProps> = ({
                   className="relative h-9 w-9 rounded-full bg-surface/90 text-on-surface border border-outline-variant shadow-e2 grid place-items-center state focus-ring touch-target cursor-pointer"
                   aria-label="Previous media"
                 >
-                  <Icon name="chevron_left" size="sm" />
+                  <AppIcon name="chevron-left" size="sm" />
                 </motion.button>
               </div>
             )}
@@ -153,7 +153,7 @@ export const FeedMediaCarousel: React.FC<FeedMediaCarouselProps> = ({
                   className="relative h-9 w-9 rounded-full bg-surface/90 text-on-surface border border-outline-variant shadow-e2 grid place-items-center state focus-ring touch-target cursor-pointer"
                   aria-label="Next media"
                 >
-                  <Icon name="chevron_right" size="sm" />
+                  <AppIcon name="chevron-right" size="sm" />
                 </motion.button>
               </div>
             )}

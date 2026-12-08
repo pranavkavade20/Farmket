@@ -11,7 +11,7 @@ import {
   MenuItem,
   MenuSeparator,
 } from '@/components/ui';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { AppIcon, type AppIconName } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import { useGetReservationsQuery } from '@/features/crops/cropsApi';
@@ -24,7 +24,7 @@ export interface NavUserDropdownProps {
 interface DropdownDestination {
   to: string;
   label: string;
-  icon: IconName;
+  icon: AppIconName;
   trailing?: string;
 }
 
@@ -68,37 +68,37 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
   const roleLinks: DropdownDestination[] =
     user.user_type === 'admin'
       ? [
-          { to: '/dashboard/admin/users', label: 'User Management', icon: 'people' },
-          { to: '/dashboard/admin/marketplace', label: 'Marketplace Analytics', icon: 'storefront' },
-          { to: '/dashboard/admin/crops', label: 'Crop Intelligence', icon: 'eco' },
-          { to: '/dashboard/admin/revenue', label: 'Revenue Analytics', icon: 'bar_chart' },
+          { to: '/dashboard/admin/users', label: 'User Management', icon: 'users' },
+          { to: '/dashboard/admin/marketplace', label: 'Marketplace Analytics', icon: 'store' },
+          { to: '/dashboard/admin/crops', label: 'Crop Intelligence', icon: 'leaf' },
+          { to: '/dashboard/admin/revenue', label: 'Revenue Analytics', icon: 'chart-bar' },
         ]
       : user.user_type === 'farmer'
       ? [
-          { to: '/dashboard/profile', label: 'Farm Profile', icon: 'person' },
-          { to: '/dashboard/products', label: 'My Products', icon: 'inventory_2' },
-          { to: '/farmer/crops', label: 'Crop Tracking', icon: 'eco' },
+          { to: '/dashboard/profile', label: 'Farm Profile', icon: 'user' },
+          { to: '/dashboard/products', label: 'My Products', icon: 'package' },
+          { to: '/farmer/crops', label: 'Crop Tracking', icon: 'leaf' },
           {
             to: '/farmer/prebookings',
             label: 'Pre-Bookings',
-            icon: 'calendar_month',
+            icon: 'calendar',
             trailing: pendingReservationCount > 0 ? String(pendingReservationCount) : undefined,
           },
-          { to: '/farmer/orders', label: 'Received Orders', icon: 'shopping_cart' },
-          { to: '/farmer/posts', label: 'My Posts', icon: 'newspaper' },
-          { to: '/dashboard/analytics', label: 'Sales Analytics', icon: 'bar_chart' },
+          { to: '/farmer/orders', label: 'Received Orders', icon: 'cart' },
+          { to: '/farmer/posts', label: 'My Posts', icon: 'feed' },
+          { to: '/dashboard/analytics', label: 'Sales Analytics', icon: 'chart-bar' },
         ]
       : [
-          { to: '/dashboard/profile', label: 'Profile', icon: 'person' },
-          { to: '/dashboard/orders', label: 'My Orders', icon: 'shopping_cart' },
-          { to: '/dashboard/prebookings', label: 'My Pre-Bookings', icon: 'calendar_month' },
-          { to: '/cart', label: 'Harvest Basket', icon: 'shopping_bag' },
+          { to: '/dashboard/profile', label: 'Profile', icon: 'user' },
+          { to: '/dashboard/orders', label: 'My Orders', icon: 'cart' },
+          { to: '/dashboard/prebookings', label: 'My Pre-Bookings', icon: 'calendar' },
+          { to: '/cart', label: 'Harvest Basket', icon: 'bag' },
         ];
 
-  const themeOptions: { value: ThemeMode; label: string; icon: IconName }[] = [
-    { value: 'system', label: 'System', icon: 'contrast' },
-    { value: 'light', label: 'Light', icon: 'light_mode' },
-    { value: 'dark', label: 'Dark', icon: 'dark_mode' },
+  const themeOptions: { value: ThemeMode; label: string; icon: AppIconName }[] = [
+    { value: 'system', label: 'System', icon: 'theme-system' },
+    { value: 'light', label: 'Light', icon: 'sun' },
+    { value: 'dark', label: 'Dark', icon: 'moon' },
   ];
 
   const renderMenuLink = ({ to, label, icon, trailing }: DropdownDestination) => {
@@ -141,11 +141,11 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
             </span>
           </div>
 
-          <Icon
-            name="expand_more"
+          <AppIcon
+            name="chevron-down"
             size="sm"
             className={cn(
-              'hidden min-[600px]:inline-block text-on-surface-variant transition-transform duration-[var(--motion-fast)]',
+              'hidden min-[600px]:inline-block text-on-surface-variant transition-transform duration-[var(--motion-fast)] motion-reduce:transition-none',
               isOpen && 'rotate-180 text-primary'
             )}
           />
@@ -212,7 +212,7 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
                         : 'border border-outline text-on-surface-variant'
                     )}
                   >
-                    <Icon name={opt.icon} size="sm" />
+                    <AppIcon name={opt.icon} size="sm" active={selected} />
                     <span>{opt.label}</span>
                   </button>
                 );

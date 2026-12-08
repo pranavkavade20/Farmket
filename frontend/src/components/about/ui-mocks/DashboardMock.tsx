@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Icon, type IconName } from '@/components/ui';
+import { AppIcon, type AppIconName } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { formatCurrencyINR, formatNumber } from '@/lib/utils/format';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
@@ -8,7 +8,7 @@ import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 interface StatPreview {
   label: string;
   value: string;
-  icon: IconName;
+  icon: AppIconName;
   trend: string;
 }
 
@@ -16,19 +16,19 @@ const STATS: StatPreview[] = [
   {
     label: 'Harvest Volume',
     value: `${formatNumber(4200, 0)} kg`,
-    icon: 'inventory_2',
+    icon: 'package',
     trend: '+12%',
   },
   {
     label: 'Direct Sales',
     value: formatCurrencyINR(124500),
-    icon: 'trending_up',
+    icon: 'trending-up',
     trend: '+8%',
   },
   {
     label: 'Active Buyers',
     value: formatNumber(24, 0),
-    icon: 'people',
+    icon: 'users',
     trend: '+3',
   },
 ];
@@ -58,7 +58,7 @@ export const DashboardMock = ({
       <div className="hidden min-[840px]:flex w-40 shrink-0 flex-col gap-[var(--space-4)] border-r border-outline-variant bg-surface-container p-[var(--space-4)]">
         <div className="mb-[var(--space-2)] flex items-center gap-[var(--space-2)]">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-primary text-on-primary">
-            <Icon name="eco" size="sm" />
+            <AppIcon name="leaf" size="sm" />
           </div>
           <span className="type-subtitle text-on-surface">Farmket</span>
         </div>
@@ -113,7 +113,7 @@ export const DashboardMock = ({
               className="flex min-w-0 flex-col gap-[var(--space-2)] rounded-[var(--radius-card)] border border-outline-variant bg-surface p-[var(--space-3)] min-[600px]:p-[var(--space-4)]"
             >
               <div className="flex items-center gap-[var(--space-1)] type-caption font-medium text-on-surface-variant">
-                <Icon name={stat.icon} size="sm" className="shrink-0" />
+                <AppIcon name={stat.icon} size="sm" className="shrink-0" />
                 <span className="truncate">{stat.label}</span>
               </div>
               <div className="flex flex-wrap items-baseline justify-between gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
@@ -132,7 +132,7 @@ export const DashboardMock = ({
         <div className="flex min-h-[160px] flex-1 flex-col gap-[var(--space-4)] rounded-[var(--radius-card)] border border-outline-variant bg-surface p-[var(--space-4)]">
           <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
             <div className="flex items-center gap-[var(--space-2)] type-caption font-medium text-on-surface-variant">
-              <Icon name="bar_chart" size="sm" className="shrink-0" />
+              <AppIcon name="chart-bar" size="sm" className="shrink-0" />
               <span>Order Activity Trend</span>
             </div>
             <span className="type-caption font-medium text-primary">

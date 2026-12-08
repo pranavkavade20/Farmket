@@ -1,14 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Card, Icon, type IconName } from '@/components/ui';
+import { AppIcon, Card, type AppIconName } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { getFadeUpMotion } from '@/styles/motion';
 
 export interface DashboardQuickAction {
   to: string;
   label: string;
-  icon: IconName;
+  icon: AppIconName;
   toneClass: string;
 }
 
@@ -44,11 +44,11 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
             >
               <div
                 className={cn(
-                  'h-11 w-11 rounded-full flex items-center justify-center shrink-0',
+                  'h-11 w-11 rounded-full flex items-center justify-center shrink-0 transition-standard',
                   item.toneClass
                 )}
               >
-                <Icon name={item.icon} />
+                <AppIcon name={item.icon} size="lg" />
               </div>
               <span className="type-label text-on-surface">{item.label}</span>
             </Card>

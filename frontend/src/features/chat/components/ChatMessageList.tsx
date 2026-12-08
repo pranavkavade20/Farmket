@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { EmptyState, ErrorState, Icon, Skeleton } from '@/components/ui';
+import { AppIcon, EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import type { ChatMessage } from '../services/chatService';
 import { groupMessagesByDate, resolveReplyFallback } from '../utils/chatHelpers';
@@ -86,7 +86,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
         ) : messages.length === 0 ? (
           <div className="flex items-center justify-center h-full py-8">
             <EmptyState
-              icon={<Icon name="chat" className="w-10 h-10" />}
+              icon={<AppIcon name="chat" size="xl" />}
               iconVariant="brand"
               title={`Start your discussion with ${participantName}`}
               description="Send a message, ask about crop harvest timelines, check organic certifications, or coordinate delivery logistics."
@@ -171,7 +171,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
               className="pointer-events-auto h-[var(--size-control-h)] px-3.5 rounded-full bg-surface-container border border-outline-variant shadow-e2 text-on-surface type-label flex items-center gap-1.5 state focus-ring touch-target cursor-pointer"
               aria-label="Scroll to latest messages"
             >
-              <Icon name="expand_more" size="sm" className="text-primary" />
+              <AppIcon name="chevron-down" size="sm" className="text-primary" />
               <span className="hidden min-[600px]:inline">Latest</span>
             </motion.button>
           )}

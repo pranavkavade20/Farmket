@@ -1,9 +1,9 @@
 import React from 'react';
-import { Icon, type IconName } from '@/components/ui';
+import { AppIcon, type AppIconName } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 
 export interface ProfileSectionHeaderProps {
-  icon: IconName;
+  icon: AppIconName;
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -43,7 +43,7 @@ export const ProfileSectionHeader: React.FC<ProfileSectionHeaderProps> = ({
             toneStyles[tone]
           )}
         >
-          <Icon name={icon} size="sm" />
+          <AppIcon name={icon} size="sm" />
         </div>
         <div className="min-w-0">
           <h2 className="type-title text-on-surface m-0 break-words">{title}</h2>

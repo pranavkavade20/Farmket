@@ -22,15 +22,15 @@ import {
   formatAxisINR,
 } from '@/components/charts';
 import {
+  AppIcon,
   Badge,
   Button,
   ErrorState,
-  Icon,
   PageHeader,
   PageSkeleton,
   WorkspacePage,
   WorkspaceState,
-  type IconName,
+  type AppIconName,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { extractApiErrorMessage, formatCurrencyINR, formatNumber } from '@/lib/utils';
@@ -43,7 +43,7 @@ import { toast } from 'sonner';
 
 const SUITE_MODULES: Array<{
   to: string;
-  icon: IconName;
+  icon: AppIconName;
   iconTone: string;
   title: string;
   description: string;
@@ -51,7 +51,7 @@ const SUITE_MODULES: Array<{
 }> = [
   {
     to: '/dashboard/admin/users',
-    icon: 'people',
+    icon: 'users',
     iconTone: 'bg-secondary-container border-outline-variant text-on-secondary-container',
     title: 'User Analytics',
     description:
@@ -60,7 +60,7 @@ const SUITE_MODULES: Array<{
   },
   {
     to: '/dashboard/admin/marketplace',
-    icon: 'shopping_bag',
+    icon: 'bag',
     iconTone: 'bg-warning-container border-warning/20 text-warning',
     title: 'Marketplace Analytics',
     description:
@@ -69,7 +69,7 @@ const SUITE_MODULES: Array<{
   },
   {
     to: '/dashboard/admin/crops',
-    icon: 'eco',
+    icon: 'leaf',
     iconTone: 'bg-primary-container border-primary/20 text-on-primary-container',
     title: 'Crop Analytics',
     description:
@@ -78,7 +78,7 @@ const SUITE_MODULES: Array<{
   },
   {
     to: '/dashboard/admin/revenue',
-    icon: 'trending_up',
+    icon: 'trending-up',
     iconTone: 'bg-surface-container border-outline-variant text-primary',
     title: 'Revenue Analytics',
     description:
@@ -187,7 +187,7 @@ export const AdminDashboard: React.FC = () => {
               onClick={() => handleExport('users')}
               isLoading={exportingType === 'users'}
               disabled={exportingType !== null}
-              leftIcon={<Icon name="download" size="sm" />}
+              leftIcon={<AppIcon name="download" size="sm" />}
             >
               Export Users
             </Button>
@@ -198,7 +198,7 @@ export const AdminDashboard: React.FC = () => {
               onClick={() => handleExport('orders')}
               isLoading={exportingType === 'orders'}
               disabled={exportingType !== null}
-              leftIcon={<Icon name="download" size="sm" />}
+              leftIcon={<AppIcon name="download" size="sm" />}
             >
               Export Orders
             </Button>
@@ -214,7 +214,7 @@ export const AdminDashboard: React.FC = () => {
         <KPICard
           title="Gross Revenue"
           value={formatCurrencyINR(kpis.total_revenue)}
-          icon={<Icon name="currency_rupee" size="sm" />}
+          icon={<AppIcon name="rupee" size="md" />}
           description="Delivered GMV"
           variant="brand"
           delay={0}
@@ -222,7 +222,7 @@ export const AdminDashboard: React.FC = () => {
         <KPICard
           title="Active Users"
           value={formatNumber(kpis.active_users, 0)}
-          icon={<Icon name="bar_chart" size="sm" />}
+          icon={<AppIcon name="chart-bar" size="md" />}
           description="Past 7 days active"
           variant="info"
           delay={0.05}
@@ -230,7 +230,7 @@ export const AdminDashboard: React.FC = () => {
         <KPICard
           title="Total Farmers"
           value={formatNumber(kpis.total_farmers, 0)}
-          icon={<Icon name="eco" size="sm" />}
+          icon={<AppIcon name="leaf" size="md" />}
           deltaLabel={`+${kpis.new_farmers_month} this mo`}
           description="Registered producers"
           variant="emerald"
@@ -239,7 +239,7 @@ export const AdminDashboard: React.FC = () => {
         <KPICard
           title="Total Buyers"
           value={formatNumber(kpis.total_buyers, 0)}
-          icon={<Icon name="people" size="sm" />}
+          icon={<AppIcon name="users" size="md" />}
           deltaLabel={`+${kpis.new_buyers_month} this mo`}
           description="Direct consumers"
           variant="purple"
@@ -248,7 +248,7 @@ export const AdminDashboard: React.FC = () => {
         <KPICard
           title="Lifetime Orders"
           value={formatNumber(kpis.total_orders, 0)}
-          icon={<Icon name="shopping_bag" size="sm" />}
+          icon={<AppIcon name="bag" size="md" />}
           description="Processed orders"
           variant="warning"
           delay={0.2}
@@ -256,7 +256,7 @@ export const AdminDashboard: React.FC = () => {
         <KPICard
           title="Active Produce"
           value={formatNumber(kpis.total_products, 0)}
-          icon={<Icon name="inventory_2" size="sm" />}
+          icon={<AppIcon name="package" size="md" />}
           deltaLabel={`+${kpis.new_products_month} this mo`}
           description="Market listings"
           variant="brand"
@@ -267,7 +267,7 @@ export const AdminDashboard: React.FC = () => {
       {/* 3. Charts Row: Revenue Velocity & User Acquisition */}
       <div className="grid grid-cols-1 min-[840px]:grid-cols-2 gap-4 min-[600px]:gap-6">
         <ChartCard
-          icon="trending_up"
+          icon="trending-up"
           title="Revenue Velocity"
           description="Daily marketplace sales over the last 30 days."
           loading={loading}
@@ -332,7 +332,7 @@ export const AdminDashboard: React.FC = () => {
         </ChartCard>
 
         <ChartCard
-          icon="people"
+          icon="users"
           title="User Acquisition Trajectory"
           description="Farmer and buyer registration curves over time."
           loading={loading}
@@ -445,9 +445,9 @@ export const AdminDashboard: React.FC = () => {
             >
               <div>
                 <div
-                  className={`h-10 w-10 rounded-[var(--radius-chip)] border flex items-center justify-center mb-3 group-hover:scale-105 transition-transform duration-[var(--motion-fast)] ${mod.iconTone}`}
+                  className={`h-10 w-10 rounded-[var(--radius-chip)] border flex items-center justify-center mb-3 transition-standard ${mod.iconTone}`}
                 >
-                  <Icon name={mod.icon} size="md" />
+                  <AppIcon name={mod.icon} size="nav" />
                 </div>
                 <h4 className="type-label text-on-surface mb-1 group-hover:text-primary transition-colors">
                   {mod.title}
@@ -458,8 +458,8 @@ export const AdminDashboard: React.FC = () => {
               </div>
               <div className="pt-4 mt-4 border-t border-outline-variant flex items-center justify-between type-caption font-medium text-primary">
                 <span>{mod.cta}</span>
-                <Icon
-                  name="arrow_forward"
+                <AppIcon
+                  name="arrow-right"
                   size="sm"
                   className="transition-transform duration-[var(--motion-fast)] group-hover:translate-x-1"
                 />
@@ -472,7 +472,7 @@ export const AdminDashboard: React.FC = () => {
       {/* 5. Data Provenance Footer */}
       <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 flex flex-col min-[600px]:flex-row items-start min-[600px]:items-center justify-between gap-3 type-caption text-on-surface-variant">
         <div className="flex items-center gap-2">
-          <Icon name="verified_user" size="sm" className="text-primary shrink-0" />
+          <AppIcon name="shield-check" size="sm" className="text-primary shrink-0" />
           <span>Aggregated directly from marketplace database order and account records.</span>
         </div>
         <span className="type-caption font-mono text-on-surface-variant shrink-0">

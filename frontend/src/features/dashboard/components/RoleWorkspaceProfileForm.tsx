@@ -4,10 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
   Alert,
+  AppIcon,
   Button,
   Card,
   ErrorState,
-  Icon,
   Input,
   Skeleton,
   Switch,
@@ -125,7 +125,7 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
   return (
     <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
       <ProfileSectionHeader
-        icon="eco"
+        icon="leaf"
         title="Farm & Grower Profile"
         description="Showcase your farm location, acreage, and certification status to buyers on Farmket."
       />
@@ -145,7 +145,7 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
           <Input
             label="Farm Name"
             placeholder="e.g., Sahyadri Organic Farms"
-            leftElement={<Icon name="eco" size="sm" />}
+            leftElement={<AppIcon name="leaf" size="sm" />}
             error={errors.farm_name?.message}
             {...register('farm_name')}
           />
@@ -165,7 +165,7 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
         <Input
           label="Farm Location"
           placeholder="District, region, or town"
-          leftElement={<Icon name="location_on" size="sm" />}
+          leftElement={<AppIcon name="map-pin" size="sm" />}
           error={errors.location?.message}
           {...register('location')}
         />
@@ -212,7 +212,7 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
             variant="primary"
             isLoading={isSubmitting}
             disabled={isSubmitting}
-            leftIcon={<Icon name="check" size="sm" />}
+            leftIcon={<AppIcon name="check" size="sm" />}
           >
             Save Farm Profile
           </Button>
@@ -279,7 +279,7 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
   return (
     <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
       <ProfileSectionHeader
-        icon="local_shipping"
+        icon="truck"
         title="Buyer & Delivery Preferences"
         description="Configure your default delivery destination, business name, and produce sourcing preferences."
       />
@@ -298,7 +298,7 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
         <Input
           label="Company or Household Name"
           placeholder="Optional for personal buyers"
-          leftElement={<Icon name="apartment" size="sm" />}
+          leftElement={<AppIcon name="building" size="sm" />}
           error={errors.company_name?.message}
           {...register('company_name')}
         />
@@ -339,7 +339,7 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
             variant="primary"
             isLoading={isSubmitting}
             disabled={isSubmitting}
-            leftIcon={<Icon name="check" size="sm" />}
+            leftIcon={<AppIcon name="check" size="sm" />}
           >
             Save Buyer Profile
           </Button>
@@ -495,7 +495,7 @@ export const RoleWorkspaceProfileForm: React.FC<RoleWorkspaceProfileFormProps> =
   return (
     <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
       <ProfileSectionHeader
-        icon="verified_user"
+        icon="shield-check"
         title="Administrator Workspace"
         description="Administrative permissions and moderation scopes are managed centrally."
       />

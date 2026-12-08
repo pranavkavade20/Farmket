@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Input, Modal, Alert, Icon } from '@/components/ui';
+import { Alert, AppIcon, Button, Input, Modal } from '@/components/ui';
 import type { Product } from '@/types';
 import { productService } from '../services/productService';
 import { formatNumber } from '@/lib/utils/format';
@@ -44,7 +44,7 @@ export const WaitlistModal: React.FC<WaitlistModalProps> = ({ product, isOpen, o
       size="sm"
     >
       <form onSubmit={handleSubmit} className="space-y-[var(--space-4)]">
-        <Alert variant="warning" icon={<Icon name="notifications" size="sm" />}>
+        <Alert variant="warning" icon={<AppIcon name="bell" size="sm" />}>
           <p className="type-caption text-on-surface leading-relaxed m-0">
             This crop allocation is currently fully committed. Joining the waitlist gives you priority access if the farmer increases estimated yield or an existing reservation cancels.
           </p>
@@ -77,7 +77,7 @@ export const WaitlistModal: React.FC<WaitlistModalProps> = ({ product, isOpen, o
             type="submit"
             variant="primary"
             isLoading={loading}
-            leftIcon={<Icon name="notifications" size="sm" />}
+            leftIcon={<AppIcon name="bell" size="sm" />}
           >
             Join Waitlist
           </Button>

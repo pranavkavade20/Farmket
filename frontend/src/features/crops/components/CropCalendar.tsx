@@ -3,7 +3,7 @@ import type { CropGrowth } from '@/types/crops';
 import { useAppDispatch } from '@/app/hooks';
 import { openStageUpdateModal, openCropDetail } from '../cropsSlice';
 import { getHarvestTiming, formatCropQuantity } from '../utils/cropUtils';
-import { Badge, Card, EmptyState, Icon, IconButton } from '@/components/ui';
+import { AppIcon, Badge, Card, EmptyState, IconButton } from '@/components/ui';
 import { Calendar, type CalendarEvent } from '@/components/ui/Calendar';
 import { cn, formatDate } from '@/lib/utils';
 
@@ -60,7 +60,7 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
     return (
       <Card variant="outline" className="bg-surface">
         <EmptyState
-          icon={<Icon name="calendar_month" size="lg" className="text-on-surface-variant" />}
+          icon={<AppIcon name="calendar" size="xl" className="text-on-surface-variant" />}
           iconVariant="neutral"
           title="No harvests scheduled"
           description="Start tracking crops or reset your active filters to populate the harvest timeline."
@@ -75,7 +75,7 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
       {/* View Mode Toggle Header */}
       <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-3 bg-surface p-3 rounded-[var(--radius-card)] border border-outline-variant">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <Icon name="calendar_month" size="sm" className="text-primary shrink-0" />
+          <AppIcon name="calendar" size="sm" className="text-primary shrink-0" />
           <span className="type-label text-on-surface">Harvest Schedule Overview</span>
           <span className="type-caption text-on-surface-variant tabular-nums">
             ({crops.length} scheduled)
@@ -98,7 +98,7 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
                 : 'text-on-surface-variant hover:text-on-surface'
             )}
           >
-            <Icon name="view_list" size="sm" />
+            <AppIcon name="list" size="sm" />
             Agenda View
           </button>
           <button
@@ -112,7 +112,7 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
                 : 'text-on-surface-variant hover:text-on-surface'
             )}
           >
-            <Icon name="calendar_month" size="sm" />
+            <AppIcon name="calendar" size="sm" />
             Calendar Grid
           </button>
         </div>
@@ -195,25 +195,25 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
                             <span className="inline-flex items-center gap-1 type-caption font-medium text-on-surface-variant">
                               {crop.stage === 'PLANTED' && (
                                 <>
-                                  <Icon name="eco" size="sm" className="text-primary" />
+                                  <AppIcon name="leaf" size="sm" className="text-primary" />
                                   <span>Planted</span>
                                 </>
                               )}
                               {crop.stage === 'GROWING' && (
                                 <>
-                                  <Icon name="trending_up" size="sm" className="text-primary" />
+                                  <AppIcon name="trending-up" size="sm" className="text-primary" />
                                   <span>Growing</span>
                                 </>
                               )}
                               {crop.stage === 'NEAR_HARVEST' && (
                                 <>
-                                  <Icon name="schedule" size="sm" className="text-warning" />
+                                  <AppIcon name="clock" size="sm" className="text-warning" />
                                   <span>Harvest Ready</span>
                                 </>
                               )}
                               {crop.stage === 'HARVESTED' && (
                                 <>
-                                  <Icon name="inventory_2" size="sm" className="text-primary" />
+                                  <AppIcon name="package" size="sm" className="text-primary" />
                                   <span>Completed</span>
                                 </>
                               )}
@@ -229,14 +229,14 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
                       >
                         {crop.stage !== 'HARVESTED' && (
                           <IconButton
-                            icon="trending_up"
+                            icon="trending-up"
                             label={`Update growth stage for ${cropName}`}
                             variant="tonal"
                             onClick={() => dispatch(openStageUpdateModal(crop.id))}
                           />
                         )}
                         <IconButton
-                          icon="arrow_forward"
+                          icon="arrow-right"
                           label={`View details for ${cropName}`}
                           variant="standard"
                           onClick={() => dispatch(openCropDetail(crop.id))}

@@ -1,11 +1,11 @@
 import React from 'react';
 import { KPICard } from '@/components/charts';
-import { Icon, StatCardSkeleton, type IconName } from '@/components/ui';
+import { AppIcon, StatCardSkeleton, type AppIconName } from '@/components/ui';
 
 export interface OrderStatItem {
   title: string;
   value: string | number;
-  icon: IconName;
+  icon: AppIconName;
   variant: 'brand' | 'info' | 'warning' | 'emerald';
   description?: string;
   onClick?: () => void;
@@ -41,7 +41,7 @@ export const OrderStatsStrip: React.FC<OrderStatsStripProps> = ({
           key={item.title}
           title={item.title}
           value={item.value}
-          icon={<Icon name={item.icon} size="sm" />}
+          icon={<AppIcon name={item.icon} size="sm" />}
           variant={item.variant}
           description={item.description}
           delay={idx * 0.04}

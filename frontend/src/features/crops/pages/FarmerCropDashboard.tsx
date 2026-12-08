@@ -2,12 +2,12 @@ import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAppDispatch } from '@/app/hooks';
 import {
+  AppIcon,
   Badge,
   Button,
   Chip,
   EmptyState,
   ErrorState,
-  Icon,
   IconButton,
   Input,
   Menu,
@@ -105,12 +105,12 @@ export default function FarmerCropDashboard() {
   }
 
   const viewTabs = [
-    { id: 'grid' as const, label: 'Cards', icon: 'grid_view' as const, title: 'Card Grid View' },
-    { id: 'table' as const, label: 'Table', icon: 'view_list' as const, title: 'Table View' },
+    { id: 'grid' as const, label: 'Cards', icon: 'grid' as const, title: 'Card Grid View' },
+    { id: 'table' as const, label: 'Table', icon: 'list' as const, title: 'Table View' },
     {
       id: 'calendar' as const,
       label: 'Harvest Schedule',
-      icon: 'calendar_month' as const,
+      icon: 'calendar' as const,
       title: 'Harvest Schedule',
     },
   ];
@@ -161,7 +161,7 @@ export default function FarmerCropDashboard() {
               onClick={() => dispatch(openAddTrackingModal())}
               className="flex-1 min-[600px]:flex-none gap-2"
             >
-              <Icon name="layers" size="sm" className="text-primary" aria-hidden="true" />
+              <AppIcon name="layers" size="sm" className="text-primary" />
               <span>Track Existing Crop</span>
             </Button>
 
@@ -170,11 +170,15 @@ export default function FarmerCropDashboard() {
                 <Button
                   type="button"
                   variant="primary"
-                  className="flex-1 min-[600px]:flex-none gap-1.5"
+                  className="group flex-1 min-[600px]:flex-none gap-1.5"
                 >
-                  <Icon name="add" size="sm" aria-hidden="true" />
+                  <AppIcon name="plus" size="sm" />
                   <span>Add Crop</span>
-                  <Icon name="expand_more" size="sm" aria-hidden="true" />
+                  <AppIcon
+                    name="chevron-down"
+                    size="sm"
+                    className="transition-transform duration-[var(--motion-fast)] motion-reduce:transition-none group-data-[open=true]:rotate-180"
+                  />
                 </Button>
               </MenuTrigger>
               <MenuContent align="end" className="w-64">
@@ -190,7 +194,7 @@ export default function FarmerCropDashboard() {
                   </div>
                 </MenuItem>
                 <MenuItem
-                  icon="north_east"
+                  icon="arrow-up-right"
                   onClick={() => navigate('/dashboard/products/new')}
                 >
                   <div className="min-w-0 text-left">
@@ -229,7 +233,7 @@ export default function FarmerCropDashboard() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search crops by name or variety..."
               aria-label="Search crops by name or variety"
-              leftElement={<Icon name="search" size="sm" />}
+              leftElement={<AppIcon name="search" size="sm" />}
               rightElement={
                 searchQuery ? (
                   <IconButton
@@ -266,7 +270,7 @@ export default function FarmerCropDashboard() {
                   )}
                   title={tab.title}
                 >
-                  <Icon name={tab.icon} size="sm" aria-hidden="true" />
+                  <AppIcon name={tab.icon} size="sm" />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -303,18 +307,18 @@ export default function FarmerCropDashboard() {
             <>
               {crops && crops.length === 0 ? (
                 <EmptyState
-                  icon={<Icon name="eco" size="lg" className="text-primary" />}
+                  icon={<AppIcon name="leaf" size="xl" className="text-primary" />}
                   iconVariant="brand"
                   title="Start tracking your first crop"
                   description="Add your crops to monitor growth stages, forecast harvest dates, and connect produce with interested buyers."
                   action={{
                     label: 'Track Your First Crop',
-                    icon: <Icon name="add" size="sm" aria-hidden="true" />,
+                    icon: <AppIcon name="plus" size="sm" />,
                     onClick: () => dispatch(openAddTrackingModal()),
                   }}
                   secondaryAction={{
                     label: 'Add New Product',
-                    icon: <Icon name="north_east" size="sm" aria-hidden="true" />,
+                    icon: <AppIcon name="arrow-up-right" size="sm" />,
                     variant: 'outline',
                     onClick: () => navigate('/dashboard/products/new'),
                   }}
@@ -322,7 +326,7 @@ export default function FarmerCropDashboard() {
                 />
               ) : filteredCrops.length === 0 ? (
                 <EmptyState
-                  icon={<Icon name="auto_awesome" size="lg" className="text-on-surface-variant" />}
+                  icon={<AppIcon name="sparkles" size="xl" className="text-on-surface-variant" />}
                   iconVariant="neutral"
                   title="No crops match your filters"
                   description="Try searching with different terms or reset your active lifecycle stage filter."

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
-import { Alert, Button, Input, Icon, type IconName } from '@/components/ui';
+import { Alert, AppIcon, Button, Input, type AppIconName } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { getFadeUpMotion } from '@/styles/motion';
 import { toast } from 'sonner';
@@ -43,7 +43,7 @@ interface RoleOption {
   id: 'buyer' | 'farmer';
   title: string;
   tagline: string;
-  icon: IconName;
+  icon: AppIconName;
 }
 
 const roles: RoleOption[] = [
@@ -51,13 +51,13 @@ const roles: RoleOption[] = [
     id: 'buyer',
     title: 'Buyer',
     tagline: 'Source fresh harvest produce directly',
-    icon: 'shopping_bag',
+    icon: 'bag',
   },
   {
     id: 'farmer',
     title: 'Farmer',
     tagline: 'List harvests and track buyer demand',
-    icon: 'eco',
+    icon: 'leaf',
   },
 ];
 
@@ -160,7 +160,7 @@ const Register = () => {
     <motion.div {...getFadeUpMotion(shouldReduceMotion)} className="w-full">
       <AuthCardHeader
         badgeLabel="Join Farmket"
-        badgeIcon="person_add"
+        badgeIcon="user-plus"
         title="Create Your Account"
         description={
           <>
@@ -221,7 +221,7 @@ const Register = () => {
                           : 'bg-surface-container text-on-surface-variant border border-outline-variant'
                       )}
                     >
-                      <Icon name={role.icon} size="sm" filled={isSelected} />
+                      <AppIcon name={role.icon} size="sm" active={isSelected} />
                     </div>
                     <div
                       className={cn(
@@ -231,7 +231,7 @@ const Register = () => {
                           : 'border-outline bg-transparent'
                       )}
                     >
-                      {isSelected && <Icon name="check" size="xs" />}
+                      {isSelected && <AppIcon name="check" size="xs" />}
                     </div>
                   </div>
                   <span className="type-subtitle text-inherit">
@@ -274,7 +274,7 @@ const Register = () => {
               placeholder="e.g. Aarav"
               {...register('first_name')}
               error={errors.first_name?.message}
-              leftElement={<Icon name="person" size="sm" />}
+              leftElement={<AppIcon name="user" size="sm" />}
             />
             <Input
               id="last_name"
@@ -284,7 +284,7 @@ const Register = () => {
               placeholder="e.g. Patel"
               {...register('last_name')}
               error={errors.last_name?.message}
-              leftElement={<Icon name="person" size="sm" />}
+              leftElement={<AppIcon name="user" size="sm" />}
             />
           </div>
 
@@ -296,7 +296,7 @@ const Register = () => {
             placeholder="you@example.com"
             {...register('email')}
             error={errors.email?.message}
-            leftElement={<Icon name="mail" size="sm" />}
+            leftElement={<AppIcon name="mail" size="sm" />}
           />
 
           <Input
@@ -312,7 +312,7 @@ const Register = () => {
                 ? 'Optional • for order updates & delivery coordination'
                 : undefined
             }
-            leftElement={<Icon name="call" size="sm" />}
+            leftElement={<AppIcon name="phone" size="sm" />}
           />
         </section>
 
@@ -334,7 +334,7 @@ const Register = () => {
               placeholder="At least 8 characters"
               {...register('password')}
               error={errors.password?.message}
-              leftElement={<Icon name="lock" size="sm" />}
+              leftElement={<AppIcon name="lock" size="sm" />}
               showPasswordToggle
             />
             <PasswordStrengthMeter password={watchedPassword ?? ''} />
@@ -348,7 +348,7 @@ const Register = () => {
             placeholder="Re-enter your password"
             {...register('confirm_password')}
             error={errors.confirm_password?.message}
-            leftElement={<Icon name="lock" size="sm" />}
+            leftElement={<AppIcon name="lock" size="sm" />}
             showPasswordToggle
           />
         </section>
@@ -360,7 +360,7 @@ const Register = () => {
             size="lg"
             fullWidth
             isLoading={isSubmitting}
-            rightIcon={!isSubmitting ? <Icon name="arrow_forward" size="sm" /> : undefined}
+            rightIcon={!isSubmitting ? <AppIcon name="arrow-right" size="sm" /> : undefined}
           >
             Create {selectedUserType === 'farmer' ? 'Farmer' : 'Buyer'} Account
           </Button>

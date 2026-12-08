@@ -2,7 +2,7 @@ import React from 'react';
 import { cn } from '@/lib/utils/cn';
 import { Modal } from './Modal';
 import { Button } from './Button';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -31,17 +31,17 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 }) => {
   const variantConfig = {
     danger: {
-      defaultIcon: <Icon name="error" size="md" />,
+      defaultIcon: <AppIcon name="alert-circle" size="nav" />,
       iconClass: 'text-error',
       confirmButtonVariant: 'danger' as const,
     },
     warning: {
-      defaultIcon: <Icon name="warning" size="md" />,
+      defaultIcon: <AppIcon name="warning" size="nav" />,
       iconClass: 'text-warning',
       confirmButtonVariant: 'primary' as const,
     },
     brand: {
-      defaultIcon: <Icon name="info" size="md" />,
+      defaultIcon: <AppIcon name="info" size="nav" />,
       iconClass: 'text-primary',
       confirmButtonVariant: 'primary' as const,
     },

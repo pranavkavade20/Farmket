@@ -1,6 +1,6 @@
 import { Outlet, Navigate, Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/icons';
 import farmketLogo from '@/assets/images/farmket_logo.png';
 import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
 
@@ -41,7 +41,7 @@ const AuthLayout = () => {
           to="/marketplace"
           className="inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] -ml-[var(--space-3)] rounded-[var(--radius-button)] type-label text-on-surface-variant hover:text-on-surface state focus-ring touch-target transition-standard"
         >
-          <Icon name="arrow_back" size="sm" />
+          <AppIcon name="arrow-left" size="sm" />
           <span>Back to Marketplace</span>
         </Link>
       </header>

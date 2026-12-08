@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Input, Modal, Alert, Icon } from '@/components/ui';
+import { Alert, AppIcon, Button, Input, Modal } from '@/components/ui';
 import type { Product } from '@/types';
 import { orderService } from '@/features/orders/services/orderService';
 import { formatCurrencyINR, parseNumericValue } from '@/lib/utils/format';
@@ -60,7 +60,7 @@ export const CartPrebookModal: React.FC<CartPrebookModalProps> = ({
       size="sm"
     >
       <form onSubmit={handleReserve} className="space-y-[var(--space-4)]">
-        <Alert variant="info" icon={<Icon name="eco" size="sm" />}>
+        <Alert variant="info" icon={<AppIcon name="leaf" size="sm" />}>
           <div className="space-y-[var(--space-1)]">
             <p className="type-overline text-on-secondary-container m-0">
               Harvest Details
@@ -69,7 +69,7 @@ export const CartPrebookModal: React.FC<CartPrebookModalProps> = ({
               <strong className="font-medium">Available to Reserve:</strong> {maxAvailable}{' '}
               {product.unit} •{' '}
               <span className="inline-flex items-center gap-[var(--space-1)]">
-                <Icon name="calendar_month" className="w-3.5 h-3.5 shrink-0" />
+                <AppIcon name="calendar" size="xs" className="shrink-0" />
                 <strong className="font-medium">Est. Harvest:</strong>{' '}
                 {product.harvest_date || 'Upcoming'}
               </span>
@@ -118,7 +118,7 @@ export const CartPrebookModal: React.FC<CartPrebookModalProps> = ({
             variant="primary"
             isLoading={loading}
             disabled={loading || maxAvailable <= 0}
-            leftIcon={<Icon name="shopping_cart" size="sm" />}
+            leftIcon={<AppIcon name="cart" size="sm" />}
           >
             Add to Pre-booking Cart
           </Button>

@@ -7,11 +7,11 @@ import { useAppSelector } from '@/app/hooks';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
+  AppIcon,
   EmptyState,
   ErrorState,
   FeedCardSkeleton,
   Button,
-  Icon,
 } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { MOTION_DURATION } from '@/styles/motion';
@@ -107,7 +107,7 @@ export const SocialFeed: React.FC = () => {
                   : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
               )}
             >
-              <Icon name={tab.icon} filled={isActive} size="sm" />
+              <AppIcon name={tab.icon} active={isActive} size="sm" />
               <span>{tab.label}</span>
             </button>
           );
@@ -137,8 +137,9 @@ export const SocialFeed: React.FC = () => {
                   title="Create a new farm update"
                   aria-label="Create a new farm update"
                 >
-                  <Icon
-                    name="add"
+                  <AppIcon
+                    name="plus"
+                    size="lg"
                     className={
                       prefersReducedMotion
                         ? undefined
@@ -182,7 +183,7 @@ export const SocialFeed: React.FC = () => {
       ) : filteredPosts.length === 0 ? (
         <div className="py-[var(--space-8)]">
           <EmptyState
-            icon={<Icon name="newspaper" className="w-12 h-12" />}
+            icon={<AppIcon name="feed" size="2xl" />}
             iconVariant="brand"
             title={
               activeFilter === 'all'
@@ -200,7 +201,7 @@ export const SocialFeed: React.FC = () => {
                   type="button"
                   variant="primary"
                   onClick={() => setShowComposer(true)}
-                  leftIcon={<Icon name="add" size="sm" />}
+                  leftIcon={<AppIcon name="plus" size="sm" />}
                 >
                   Share First Update
                 </Button>
@@ -238,10 +239,10 @@ export const SocialFeed: React.FC = () => {
       {/* Infinite Scroll Fetching / Inline Pagination Retry Indicator */}
       {isFetching && posts.length > 0 && (
         <div className="flex items-center justify-center gap-[var(--space-2)] py-[var(--space-8)] type-caption font-medium text-on-surface-variant">
-          <Icon
-            name="progress_activity"
+          <AppIcon
+            name="loader"
             size="sm"
-            className="animate-spin motion-reduce:animate-none text-primary"
+            className="text-primary"
           />
           <span>Loading more farm stories...</span>
         </div>
@@ -257,7 +258,7 @@ export const SocialFeed: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => refetch()}
-            leftIcon={<Icon name="refresh" size="sm" />}
+            leftIcon={<AppIcon name="refresh" size="sm" />}
           >
             Retry Loading
           </Button>

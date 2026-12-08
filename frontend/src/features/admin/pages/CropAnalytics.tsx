@@ -22,11 +22,11 @@ import {
   truncateChartLabel,
 } from '@/components/charts';
 import {
+  AppIcon,
   Badge,
   CropStageBadge,
   DataTable,
   ErrorState,
-  Icon,
   PageHeader,
   PageSkeleton,
   WorkspacePage,
@@ -149,7 +149,7 @@ export const CropAnalytics: React.FC = () => {
       header: 'Farmer / Producer',
       render: (row) => (
         <div className="flex items-center gap-1.5 type-body-small text-on-surface-variant">
-          <Icon name="person" size="sm" className="text-primary shrink-0" />
+          <AppIcon name="user" size="sm" className="text-primary shrink-0" />
           <span className="truncate max-w-[180px]">{row.farmer}</span>
         </div>
       ),
@@ -234,7 +234,7 @@ export const CropAnalytics: React.FC = () => {
         <KPICard
           title="Top Cultivated Variety"
           value={topCropLeader}
-          icon={<Icon name="eco" size="sm" />}
+          icon={<AppIcon name="leaf" size="md" />}
           deltaLabel={`${topCropCount} active listings`}
           description="Most prominent crop across regions"
           variant="brand"
@@ -243,7 +243,7 @@ export const CropAnalytics: React.FC = () => {
         <KPICard
           title="Tracked Crop Cycles"
           value={formatNumber(totalTracked, 0)}
-          icon={<Icon name="layers" size="sm" />}
+          icon={<AppIcon name="layers" size="md" />}
           description="Total agricultural batches logged"
           variant="emerald"
           delay={0.05}
@@ -251,7 +251,7 @@ export const CropAnalytics: React.FC = () => {
         <KPICard
           title="Scheduled Harvests"
           value={formatNumber(scheduledHarvestsCount, 0)}
-          icon={<Icon name="calendar_month" size="sm" />}
+          icon={<AppIcon name="calendar" size="md" />}
           description="Upcoming tracked batches"
           variant="info"
           delay={0.1}
@@ -259,7 +259,7 @@ export const CropAnalytics: React.FC = () => {
         <KPICard
           title="Crop Varieties"
           value={formatNumber(distinctCropsCount, 0)}
-          icon={<Icon name="eco" size="sm" />}
+          icon={<AppIcon name="leaf" size="md" />}
           description="Distinct listed produce types"
           variant="purple"
           delay={0.15}
@@ -270,7 +270,7 @@ export const CropAnalytics: React.FC = () => {
       <div className="grid grid-cols-1 min-[1200px]:grid-cols-12 gap-4 min-[600px]:gap-6">
         <ChartCard
           className="min-[1200px]:col-span-7"
-          icon="trending_up"
+          icon="trending-up"
           title="Top Cultivated Produce Varieties"
           description="Ranked distribution of listings and production volume by crop name."
           loading={loading}
@@ -345,7 +345,7 @@ export const CropAnalytics: React.FC = () => {
         <section className="min-[1200px]:col-span-5 rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 min-[600px]:p-6 flex flex-col justify-between min-w-0">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Icon name="calendar_month" size="md" className="text-primary shrink-0" />
+              <AppIcon name="calendar" size="md" className="text-primary shrink-0" />
               <h3 className="type-subtitle text-on-surface">Ripening &amp; Harvest Radar</h3>
             </div>
             <p className="type-caption text-on-surface-variant mb-4">
@@ -371,7 +371,7 @@ export const CropAnalytics: React.FC = () => {
                         )}
                       </div>
                       <p className="type-caption text-on-surface-variant truncate flex items-center gap-1 mt-0.5">
-                        <Icon name="person" size="sm" className="shrink-0" />
+                        <AppIcon name="user" size="sm" className="shrink-0" />
                         {harvest.farmer}
                       </p>
                     </div>
@@ -380,7 +380,7 @@ export const CropAnalytics: React.FC = () => {
                       <Badge
                         variant="warning"
                         size="sm"
-                        icon={<Icon name="schedule" size="sm" />}
+                        icon={<AppIcon name="clock" size="sm" />}
                       >
                         {formatDaysUntilHarvest(harvest.expected_date, nowMs)}
                       </Badge>
@@ -392,8 +392,8 @@ export const CropAnalytics: React.FC = () => {
                 ))
               ) : (
                 <div className="text-center py-10 text-on-surface-variant type-caption">
-                  <Icon
-                    name="calendar_month"
+                  <AppIcon
+                    name="calendar"
                     size="md"
                     className="mx-auto mb-2 text-primary opacity-60"
                   />
@@ -417,7 +417,7 @@ export const CropAnalytics: React.FC = () => {
         toolbar={
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Icon name="calendar_month" size="md" className="text-primary shrink-0" />
+              <AppIcon name="calendar" size="md" className="text-primary shrink-0" />
               <h3 className="type-subtitle text-on-surface">
                 Detailed Harvest Forecast Pipeline
               </h3>
@@ -433,7 +433,7 @@ export const CropAnalytics: React.FC = () => {
         skeletonRows={5}
         renderMobileRow={renderMobileRow}
         emptyState={{
-          icon: <Icon name="calendar_month" size="lg" className="text-on-surface-variant" />,
+          icon: <AppIcon name="calendar" size="xl" className="text-on-surface-variant" />,
           title: 'No upcoming harvests logged',
           description: 'Active harvest batches appear here once farmers log sowing and dates.',
         }}

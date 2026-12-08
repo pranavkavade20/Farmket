@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { useTheme } from '@/context';
 import { useCart } from '@/features/buyer';
-import { Icon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import type { UserType } from '@/types';
 import farmketLogo from '@/assets/images/farmket_logo.png';
@@ -120,7 +120,7 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
 
         <form
           onSubmit={handleSearchSubmit}
-          className="flex items-center gap-2 min-[600px]:gap-3 h-[var(--size-search-h)] px-3 min-[600px]:px-4 rounded-[var(--radius-search)] bg-surface-variant text-on-surface-variant flex-1 max-w-[720px] min-w-0 focus-within:outline focus-within:outline-2 focus-within:outline-primary focus-within:outline-offset-2 transition-standard"
+          className="group flex items-center gap-2 min-[600px]:gap-3 h-[var(--size-search-h)] px-3 min-[600px]:px-4 rounded-[var(--radius-search)] bg-surface-variant text-on-surface-variant flex-1 max-w-[720px] min-w-0 focus-within:outline focus-within:outline-2 focus-within:outline-primary focus-within:outline-offset-2 transition-standard"
         >
           {scopes.length > 1 && (
             <>
@@ -148,7 +148,7 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
             </>
           )}
 
-          <Icon name="search" className="text-on-surface-variant shrink-0" />
+          <AppIcon name="search" size="nav" className="text-on-surface-variant shrink-0 group-focus-within:text-primary" />
           <label htmlFor="dashboard-global-search" className="sr-only">
             {activeOption.placeholder}
           </label>
@@ -171,7 +171,7 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
           title="Browse Public Marketplace"
           className="hidden min-[840px]:inline-flex items-center gap-2 h-[var(--size-control-h)] px-3 rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target"
         >
-          <Icon name="storefront" size="sm" />
+          <AppIcon name="store" size="nav" />
           <span>Marketplace</span>
         </Link>
 
@@ -179,9 +179,9 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
           type="button"
           onClick={toggleDark}
           aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant state focus-ring touch-target cursor-pointer"
+          className="h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface transition-standard state focus-ring touch-target cursor-pointer"
         >
-          <Icon name={isDark ? 'light_mode' : 'dark_mode'} />
+          <AppIcon name={isDark ? 'sun' : 'moon'} size="nav" />
         </button>
 
         {user && (
@@ -192,9 +192,9 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
               <Link
                 to="/cart"
                 aria-label={`Shopping cart with ${itemCount} items`}
-                className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant state focus-ring touch-target"
+                className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface transition-standard state focus-ring touch-target"
               >
-                <Icon name="shopping_cart" />
+                <AppIcon name="cart" size="nav" />
                 {itemCount > 0 && (
                   <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 type-caption font-bold tabular-nums text-on-error">
                     {itemCount > 9 ? '9+' : itemCount}

@@ -6,9 +6,9 @@ import type { Product } from '@/types';
 import { productService } from '../services/productService';
 import {
   Alert,
+  AppIcon,
   Badge,
   Button,
-  Icon,
   Input,
   Modal,
   Select,
@@ -91,7 +91,7 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
       size="md"
       title={
         <span className="inline-flex items-center gap-2">
-          <Icon name="tune" size="md" className="text-primary" />
+          <AppIcon name="sliders" size="md" className="text-primary" />
           <span>Quick Edit Listing</span>
         </span>
       }
@@ -110,7 +110,7 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
                   onError={() => setFailedImageSrc(imageUrl)}
                 />
               ) : (
-                <Icon name="eco" size="md" className="text-on-surface-variant" />
+                <AppIcon name="leaf" size="md" className="text-on-surface-variant" />
               )}
             </div>
 
@@ -246,7 +246,7 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
               variant="primary"
               isLoading={isSubmitting}
               disabled={isSubmitting || !isDirty}
-              leftIcon={<Icon name="check" size="sm" />}
+              leftIcon={<AppIcon name="check" size="sm" />}
             >
               Save Changes
             </Button>

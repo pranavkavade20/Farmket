@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
+  AppIcon,
   Badge,
   Button,
   Chip,
   ConfirmDialog,
   EmptyState,
   ErrorState,
-  Icon,
   IconButton,
   Input,
   PageHeader,
@@ -52,7 +52,7 @@ const StoryMediaThumb: React.FC<{
     return (
       <div className={cn('w-full h-full flex flex-col justify-between p-4 bg-primary-container/25', className)}>
         <div className="flex items-center gap-1.5 text-primary">
-          <Icon name="description" size="sm" />
+          <AppIcon name="file-text" size="sm" />
           <span className="type-overline">Story</span>
         </div>
         <p className="type-body text-on-surface line-clamp-3 leading-relaxed">
@@ -150,7 +150,7 @@ export default function MyPosts() {
         description="Publish crop lifecycle milestones, harvest dates, and transparent agricultural updates to local buyers."
         badge={
           <Badge variant="brand" className="gap-1.5">
-            <Icon name="auto_awesome" size="sm" />
+            <AppIcon name="sparkles" size="sm" />
             <span>Farmer Storyboard</span>
           </Badge>
         }
@@ -160,7 +160,7 @@ export default function MyPosts() {
               to="/feed"
               className="relative inline-flex items-center justify-center flex-1 min-[600px]:flex-none min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] type-label state focus-ring touch-target whitespace-nowrap transition-colors"
             >
-              <Icon name="north_east" size="sm" />
+              <AppIcon name="arrow-up-right" size="sm" />
               <span>Public Feed</span>
             </Link>
             <Button
@@ -168,7 +168,7 @@ export default function MyPosts() {
               variant="primary"
               size="sm"
               onClick={() => setIsCreateOpen(true)}
-              leftIcon={<Icon name="add" size="sm" />}
+              leftIcon={<AppIcon name="plus" size="sm" />}
               className="flex-1 min-[600px]:flex-none"
             >
               New Story
@@ -183,7 +183,7 @@ export default function MyPosts() {
           <div className="flex items-start justify-between gap-2 mb-3">
             <span className="type-overline text-on-surface-variant">Total Stories</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-              <Icon name="eco" size="sm" />
+              <AppIcon name="leaf" size="nav" />
             </div>
           </div>
           <div className="type-kpi text-on-surface tabular-nums">
@@ -195,7 +195,7 @@ export default function MyPosts() {
           <div className="flex items-start justify-between gap-2 mb-3">
             <span className="type-overline text-on-surface-variant">Community Likes</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-error-container text-error flex items-center justify-center shrink-0">
-              <Icon name="favorite" filled size="sm" />
+              <AppIcon name="heart" filled size="nav" />
             </div>
           </div>
           <div className="type-kpi text-on-surface tabular-nums">
@@ -207,7 +207,7 @@ export default function MyPosts() {
           <div className="flex items-start justify-between gap-2 mb-3">
             <span className="type-overline text-on-surface-variant">Discussions</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
-              <Icon name="comment" size="sm" />
+              <AppIcon name="chat" size="nav" />
             </div>
           </div>
           <div className="type-kpi text-on-surface tabular-nums">
@@ -219,7 +219,7 @@ export default function MyPosts() {
           <div className="flex items-start justify-between gap-2 mb-3">
             <span className="type-overline text-on-surface-variant">Tagged Harvests</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-warning-container text-warning flex items-center justify-center shrink-0">
-              <Icon name="shopping_bag" size="sm" />
+              <AppIcon name="bag" size="nav" />
             </div>
           </div>
           <div className="type-kpi text-on-surface tabular-nums">
@@ -237,7 +237,7 @@ export default function MyPosts() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by title, description, #hashtag..."
               aria-label="Search stories by title, description, or hashtag"
-              leftElement={<Icon name="search" size="sm" />}
+              leftElement={<AppIcon name="search" size="sm" />}
               rightElement={
                 searchQuery ? (
                   <IconButton
@@ -283,7 +283,7 @@ export default function MyPosts() {
             title="Grid View"
             aria-label="Grid View"
           >
-            <Icon name="grid_view" size="sm" />
+            <AppIcon name="grid" size="sm" />
           </button>
           <button
             type="button"
@@ -299,7 +299,7 @@ export default function MyPosts() {
             title="List View"
             aria-label="List View"
           >
-            <Icon name="view_list" size="sm" />
+            <AppIcon name="list" size="sm" />
           </button>
         </div>
       </div>
@@ -329,7 +329,7 @@ export default function MyPosts() {
               type="button"
               variant="primary"
               onClick={() => setIsCreateOpen(true)}
-              leftIcon={<Icon name="add" size="sm" />}
+              leftIcon={<AppIcon name="plus" size="sm" />}
             >
               Publish First Story
             </Button>
@@ -390,23 +390,23 @@ export default function MyPosts() {
                   <div className="absolute top-2.5 left-2.5 right-20 flex flex-wrap items-center gap-1.5 pointer-events-none z-10">
                     {post.is_pinned && (
                       <span className="bg-primary text-on-primary px-2 py-0.5 rounded-[var(--radius-full)] type-caption font-medium inline-flex items-center gap-1">
-                        <Icon name="push_pin" size="sm" /> Pinned
+                        <AppIcon name="pin" size="sm" /> Pinned
                       </span>
                     )}
                     {post.product && (
                       <span className="bg-surface text-on-surface border border-outline-variant px-2 py-0.5 rounded-[var(--radius-full)] type-caption font-medium inline-flex items-center gap-1 tabular-nums">
-                        <Icon name="shopping_bag" size="sm" className="text-primary" />{' '}
+                        <AppIcon name="bag" size="sm" className="text-primary" />{' '}
                         {formatCurrencyINR(post.product.price, { maximumFractionDigits: 2 })}
                       </span>
                     )}
                     {isVideo && (
                       <span className="bg-inverse-surface text-inverse-on-surface px-2 py-0.5 rounded-[var(--radius-full)] type-caption font-medium inline-flex items-center gap-1">
-                        <Icon name="videocam" size="sm" />
+                        <AppIcon name="video" size="sm" />
                       </span>
                     )}
                     {hasMultipleMedia && (
                       <span className="bg-inverse-surface text-inverse-on-surface px-2 py-0.5 rounded-[var(--radius-full)] type-caption font-medium inline-flex items-center gap-1 tabular-nums">
-                        <Icon name="layers" size="sm" /> {post.media.length}
+                        <AppIcon name="layers" size="sm" /> {post.media.length}
                       </span>
                     )}
                   </div>
@@ -424,7 +424,7 @@ export default function MyPosts() {
                       onClick={() => setEditingPost(post)}
                     />
                     <IconButton
-                      icon="delete"
+                      icon="trash"
                       label="Delete story"
                       variant="outlined"
                       disabled={isDeleting}
@@ -450,11 +450,11 @@ export default function MyPosts() {
                   <div className="flex items-center justify-between gap-2 type-caption text-on-surface-variant pt-1">
                     <div className="flex items-center gap-3 tabular-nums">
                       <span className="inline-flex items-center gap-1">
-                        <Icon name="favorite" filled size="sm" className="text-error" />{' '}
+                        <AppIcon name="heart" filled size="sm" className="text-error" />{' '}
                         {post.likes_count}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Icon name="comment" size="sm" /> {post.comments_count}
+                        <AppIcon name="chat" size="sm" /> {post.comments_count}
                       </span>
                     </div>
                     <span className="tabular-nums truncate">{formatDate(post.created_at)}</span>
@@ -491,7 +491,7 @@ export default function MyPosts() {
                   {firstMedia?.type === 'video' && (
                     <div className="absolute inset-0 bg-scrim/50 flex items-center justify-center">
                       <span className="w-10 h-10 rounded-[var(--radius-full)] bg-surface text-on-surface flex items-center justify-center border border-outline-variant">
-                        <Icon name="videocam" size="sm" />
+                        <AppIcon name="video" size="sm" />
                       </span>
                     </div>
                   )}
@@ -503,12 +503,12 @@ export default function MyPosts() {
                     <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                       {post.is_pinned && (
                         <Badge variant="brand" size="sm" className="gap-1">
-                          <Icon name="push_pin" size="sm" />
+                          <AppIcon name="pin" size="sm" />
                           <span>Pinned</span>
                         </Badge>
                       )}
                       <span className="type-caption font-medium text-on-surface-variant inline-flex items-center gap-1">
-                        <Icon name="calendar_month" size="sm" />
+                        <AppIcon name="calendar" size="sm" />
                         {formatDate(post.created_at)}
                       </span>
                       {post.location && (
@@ -550,7 +550,7 @@ export default function MyPosts() {
                   <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-3 mt-4 pt-4 border-t border-outline-variant">
                     {post.product ? (
                       <div className="inline-flex items-center gap-2 type-caption font-medium text-on-surface bg-surface-container px-3 py-1.5 rounded-[var(--radius-chip)] border border-outline-variant self-start min-[600px]:self-auto">
-                        <Icon name="shopping_bag" size="sm" className="text-primary shrink-0" />
+                        <AppIcon name="bag" size="sm" className="text-primary shrink-0" />
                         <span>{post.product.name}</span>
                         <span className="text-primary font-medium tabular-nums">
                           {formatCurrencyINR(post.product.price, { maximumFractionDigits: 2 })}
@@ -559,11 +559,11 @@ export default function MyPosts() {
                     ) : (
                       <div className="flex items-center gap-4 type-caption font-medium text-on-surface-variant tabular-nums">
                         <span className="inline-flex items-center gap-1.5">
-                          <Icon name="favorite" filled size="sm" className="text-error" />{' '}
+                          <AppIcon name="heart" filled size="sm" className="text-error" />{' '}
                           {post.likes_count} likes
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <Icon name="comment" size="sm" className="text-primary" />{' '}
+                          <AppIcon name="chat" size="sm" className="text-primary" />{' '}
                           {post.comments_count} comments
                         </span>
                       </div>
@@ -575,7 +575,7 @@ export default function MyPosts() {
                         variant="outline"
                         size="sm"
                         onClick={() => setEditingPost(post)}
-                        leftIcon={<Icon name="edit" size="sm" />}
+                        leftIcon={<AppIcon name="edit" size="sm" />}
                       >
                         Edit
                       </Button>
@@ -585,7 +585,7 @@ export default function MyPosts() {
                         size="sm"
                         onClick={() => setPostToDelete(post)}
                         className="text-error hover:bg-error-container/40"
-                        leftIcon={<Icon name="delete" size="sm" />}
+                        leftIcon={<AppIcon name="trash" size="sm" />}
                       >
                         Delete
                       </Button>

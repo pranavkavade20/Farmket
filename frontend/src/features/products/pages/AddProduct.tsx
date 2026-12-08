@@ -8,11 +8,11 @@ import { useSEO } from '@/hooks';
 import type { Category, Product, ProductImage } from '@/types';
 import {
   Alert,
+  AppIcon,
   Button,
   Card,
   ConfirmDialog,
   ErrorState,
-  Icon,
   Input,
   PageHeader,
   Select,
@@ -535,7 +535,7 @@ const AddProduct: React.FC = () => {
                           htmlFor="product-primary-photo-input"
                           className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border border-outline-variant bg-surface px-3 type-label-small text-on-surface hover:bg-surface-container transition-standard"
                         >
-                          <Icon name="refresh" size="xs" />
+                          <AppIcon name="refresh" size="xs" />
                           <span>Replace Photo</span>
                         </label>
                         <Button
@@ -555,7 +555,7 @@ const AddProduct: React.FC = () => {
                     className="flex cursor-pointer flex-col items-center gap-2"
                   >
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-highest text-primary">
-                      <Icon name="cloud_upload" size="md" />
+                      <AppIcon name="upload-cloud" size="feature" />
                     </div>
                     <p className="type-label text-on-surface">
                       {isEditMode
@@ -571,7 +571,7 @@ const AddProduct: React.FC = () => {
 
               {imageError && (
                 <p role="alert" className="flex items-center gap-1.5 type-caption text-error">
-                  <Icon name="error" size="xs" />
+                  <AppIcon name="alert-circle" size="xs" />
                   <span>{imageError}</span>
                 </p>
               )}
@@ -635,7 +635,7 @@ const AddProduct: React.FC = () => {
                 type="submit"
                 variant="primary"
                 isLoading={isSubmitting}
-                leftIcon={<Icon name={isEditMode ? 'check_circle' : 'cloud_upload'} size="sm" />}
+                leftIcon={<AppIcon name={isEditMode ? 'check-circle' : 'upload-cloud'} size="sm" />}
               >
                 {isEditMode ? 'Save Listing Changes' : 'Publish Produce Listing'}
               </Button>

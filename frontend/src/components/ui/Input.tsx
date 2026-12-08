@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -131,7 +131,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 )}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                <Icon name={showPassword ? 'visibility_off' : 'visibility'} size="sm" />
+                <AppIcon name={showPassword ? 'eye-off' : 'eye'} size="sm" />
               </button>
             </div>
           )}
@@ -150,7 +150,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               )}
               aria-hidden="true"
             >
-              <Icon name="error" size="sm" />
+              <AppIcon name="alert-circle" size="sm" />
             </div>
           )}
 
@@ -162,7 +162,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               )}
               aria-hidden="true"
             >
-              <Icon name="check_circle" size="sm" />
+              <AppIcon name="check-circle" size="sm" />
             </div>
           )}
         </div>
@@ -173,7 +173,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             role="alert"
             className="flex items-center gap-[var(--space-1)] type-caption text-error m-0"
           >
-            <Icon name="error" size="sm" className="shrink-0" />
+            <AppIcon name="alert-circle" size="sm" className="shrink-0" />
             <span>{error}</span>
           </p>
         )}

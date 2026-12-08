@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
-import { Alert, Button, Input, Icon } from '@/components/ui';
+import { Alert, AppIcon, Button, Input } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { getFadeUpMotion } from '@/styles/motion';
 import { toast } from 'sonner';
@@ -57,7 +57,7 @@ const Login = () => {
     <motion.div {...getFadeUpMotion(shouldReduceMotion)} className="w-full">
       <AuthCardHeader
         badgeLabel="Secure Sign In"
-        badgeIcon="verified_user"
+        badgeIcon="shield-check"
         title="Welcome Back"
         description={
           <>
@@ -91,7 +91,7 @@ const Login = () => {
           placeholder="you@example.com"
           {...register('email')}
           error={errors.email?.message}
-          leftElement={<Icon name="mail" size="sm" />}
+          leftElement={<AppIcon name="mail" size="sm" />}
         />
 
         <div>
@@ -116,7 +116,7 @@ const Login = () => {
             placeholder="••••••••"
             {...register('password')}
             error={errors.password?.message}
-            leftElement={<Icon name="lock" size="sm" />}
+            leftElement={<AppIcon name="lock" size="sm" />}
             showPasswordToggle
           />
         </div>
@@ -128,7 +128,7 @@ const Login = () => {
             size="lg"
             fullWidth
             isLoading={isSubmitting}
-            rightIcon={!isSubmitting ? <Icon name="arrow_forward" size="sm" /> : undefined}
+            rightIcon={!isSubmitting ? <AppIcon name="arrow-right" size="sm" /> : undefined}
           >
             Sign In to Farmket
           </Button>

@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Icon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 
 interface Props {
   children: ReactNode;
@@ -41,7 +41,7 @@ class ErrorBoundary extends Component<Props, State> {
         >
           <div className="w-full max-w-[440px] rounded-[var(--radius-dialog)] bg-surface border border-outline-variant p-6 min-[600px]:p-8 flex flex-col items-center">
             <div className="h-14 w-14 rounded-full bg-error-container text-error grid place-items-center mb-4">
-              <Icon name="error" className="w-8 h-8" />
+              <AppIcon name="alert-circle" size="xl" />
             </div>
 
             <h2
@@ -73,7 +73,7 @@ class ErrorBoundary extends Component<Props, State> {
                 style={{ font: 'var(--type-label)' }}
                 className="flex-1 inline-flex items-center justify-center gap-2 h-[var(--size-control-h)] px-6 rounded-[var(--radius-button)] bg-primary text-on-primary state focus-ring touch-target cursor-pointer"
               >
-                <Icon name="home" size="sm" />
+                <AppIcon name="home" size="sm" />
                 <span>Go Home</span>
               </button>
             </div>

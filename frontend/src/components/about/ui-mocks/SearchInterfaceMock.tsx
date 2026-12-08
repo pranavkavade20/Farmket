@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Badge, Icon } from '@/components/ui';
+import { AppIcon, Badge } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { formatCurrencyINR, formatNumber } from '@/lib/utils/format';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
@@ -40,7 +40,7 @@ export const SearchInterfaceMock = ({
     >
       {/* Search Input Area */}
       <div className="flex items-center gap-[var(--space-2)] min-[600px]:gap-[var(--space-3)] border-b border-outline-variant bg-surface-container p-[var(--space-3)] min-[600px]:p-[var(--space-4)]">
-        <Icon name="search" size="sm" className="shrink-0 text-on-surface-variant" />
+        <AppIcon name="search" size="sm" className="shrink-0 text-on-surface-variant" />
         <div className="min-w-0 flex-1">
           <p className="truncate type-body min-[600px]:type-body-large text-on-surface">
             organic tomatoes
@@ -48,7 +48,7 @@ export const SearchInterfaceMock = ({
         </div>
         <div className="flex shrink-0 items-center gap-[var(--space-2)]">
           <div className="hidden min-[600px]:inline-flex h-[var(--size-chip-h)] items-center gap-[var(--space-1)] rounded-[var(--radius-chip)] border border-outline-variant bg-surface px-[var(--space-2)] type-caption font-medium text-on-surface-variant">
-            <Icon name="tune" size="sm" />
+            <AppIcon name="sliders" size="xs" />
             <span>Organic</span>
           </div>
           <span className="inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] border border-outline-variant bg-surface px-[var(--space-2)] type-label-small text-on-surface-variant">
@@ -73,7 +73,7 @@ export const SearchInterfaceMock = ({
           }
           className="flex items-start gap-[var(--space-3)] rounded-[var(--radius-card)] border border-primary/25 bg-primary-container/40 p-[var(--space-3)]"
         >
-          <Icon name="eco" size="sm" className="mt-0.5 shrink-0 text-primary" />
+          <AppIcon name="leaf" size="sm" className="mt-0.5 shrink-0 text-primary" />
           <div className="flex min-w-0 flex-col gap-[var(--space-1)]">
             <span className="type-label text-primary">
               Direct Catalog Matches
@@ -106,7 +106,7 @@ export const SearchInterfaceMock = ({
               )}
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-outline-variant bg-surface-container text-primary">
-                <Icon name="eco" size="sm" />
+                <AppIcon name="leaf" size="sm" />
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate type-label text-on-surface">

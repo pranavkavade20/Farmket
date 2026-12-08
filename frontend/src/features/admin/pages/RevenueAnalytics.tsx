@@ -21,17 +21,17 @@ import {
   formatAxisINR,
 } from '@/components/charts';
 import {
+  AppIcon,
   Badge,
   Button,
   DataTable,
   ErrorState,
-  Icon,
   PageHeader,
   PageSkeleton,
   WorkspacePage,
   WorkspaceState,
   type ColumnDef,
-  type IconName,
+  type AppIconName,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { extractApiErrorMessage, formatCurrencyINR, formatNumber } from '@/lib/utils';
@@ -160,7 +160,7 @@ export const RevenueAnalytics: React.FC = () => {
   );
 
   const summaryCards: Array<{
-    icon: IconName;
+    icon: AppIconName;
     iconTone: string;
     title: string;
     body: string;
@@ -170,7 +170,7 @@ export const RevenueAnalytics: React.FC = () => {
     delay: number;
   }> = [
     {
-      icon: 'trending_up',
+      icon: 'trending-up',
       iconTone: 'bg-primary-container text-on-primary-container border-primary/20',
       title: '30-Day Recorded Volume',
       body: 'Sum of daily gross order totals returned by the executive analytics endpoint over the trailing 30-day window.',
@@ -180,7 +180,7 @@ export const RevenueAnalytics: React.FC = () => {
       delay: 0.08,
     },
     {
-      icon: 'people',
+      icon: 'users',
       iconTone: 'bg-secondary-container text-on-secondary-container border-outline-variant',
       title: 'Active Marketplace Footprint',
       body: `Analytics currently span ${formatNumber(kpis.total_farmers, 0)} farmer accounts, ${formatNumber(kpis.total_buyers, 0)} buyer accounts, and ${formatNumber(kpis.total_products, 0)} listed products.`,
@@ -190,7 +190,7 @@ export const RevenueAnalytics: React.FC = () => {
       delay: 0.12,
     },
     {
-      icon: 'assignment',
+      icon: 'clipboard',
       iconTone: 'bg-surface-container text-on-surface border-outline-variant',
       title: 'Reporting Coverage Note',
       body: 'Figures represent database order totals aggregated per day. External payment gateway settlement and refund reconciliation are not tracked here.',
@@ -281,7 +281,7 @@ export const RevenueAnalytics: React.FC = () => {
             type="button"
             variant="tonal"
             size="sm"
-            leftIcon={<Icon name="download" size="sm" />}
+            leftIcon={<AppIcon name="download" size="sm" />}
             onClick={handleExport}
             isLoading={exporting}
           >
@@ -298,7 +298,7 @@ export const RevenueAnalytics: React.FC = () => {
         <KPICard
           title="Gross Merchandise Value"
           value={formatCurrencyINR(summary.gmv)}
-          icon={<Icon name="currency_rupee" size="sm" />}
+          icon={<AppIcon name="rupee" size="md" />}
           description="Cumulative recorded order volume"
           variant="emerald"
           delay={0}
@@ -306,7 +306,7 @@ export const RevenueAnalytics: React.FC = () => {
         <KPICard
           title="Recorded Orders"
           value={formatNumber(kpis.total_orders, 0)}
-          icon={<Icon name="shopping_bag" size="sm" />}
+          icon={<AppIcon name="bag" size="md" />}
           description="Total platform orders tracked"
           variant="brand"
           delay={0.05}
@@ -314,7 +314,7 @@ export const RevenueAnalytics: React.FC = () => {
         <KPICard
           title="Average Order Value"
           value={formatCurrencyINR(summary.aov)}
-          icon={<Icon name="trending_up" size="sm" />}
+          icon={<AppIcon name="trending-up" size="md" />}
           description="Mean GMV per recorded order"
           variant="info"
           delay={0.1}
@@ -322,7 +322,7 @@ export const RevenueAnalytics: React.FC = () => {
         <KPICard
           title="Spend per Registered Buyer"
           value={formatCurrencyINR(summary.buyerLtv)}
-          icon={<Icon name="people" size="sm" />}
+          icon={<AppIcon name="users" size="md" />}
           description="Cumulative GMV divided by buyers"
           variant="purple"
           delay={0.15}
@@ -331,7 +331,7 @@ export const RevenueAnalytics: React.FC = () => {
 
       {/* 3. Main Visualization */}
       <ChartCard
-        icon="currency_rupee"
+        icon="rupee"
         title="30-Day Platform Revenue Velocity"
         description="Daily Gross Merchandise Value from recorded platform orders over the trailing window."
         loading={loading}
@@ -429,7 +429,7 @@ export const RevenueAnalytics: React.FC = () => {
               <div
                 className={`h-9 w-9 rounded-[var(--radius-chip)] border flex items-center justify-center mb-3 ${card.iconTone}`}
               >
-                <Icon name={card.icon} size="sm" />
+                <AppIcon name={card.icon} size="md" />
               </div>
               <h4 className="type-label text-on-surface mb-1">{card.title}</h4>
               <p className="type-caption text-on-surface-variant leading-relaxed">{card.body}</p>
@@ -447,7 +447,7 @@ export const RevenueAnalytics: React.FC = () => {
         toolbar={
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Icon name="currency_rupee" size="md" className="text-primary shrink-0" />
+              <AppIcon name="rupee" size="md" className="text-primary shrink-0" />
               <h3 className="type-subtitle text-on-surface">Daily Revenue Breakdown</h3>
             </div>
             <span className="type-caption font-medium text-on-surface-variant tabular-nums">
@@ -461,7 +461,7 @@ export const RevenueAnalytics: React.FC = () => {
         skeletonRows={5}
         renderMobileRow={renderMobileRow}
         emptyState={{
-          icon: <Icon name="currency_rupee" size="lg" className="text-on-surface-variant" />,
+          icon: <AppIcon name="rupee" size="xl" className="text-on-surface-variant" />,
           title: 'No revenue breakdown entries available',
           description: 'Daily order totals appear here once marketplace transactions are recorded.',
         }}

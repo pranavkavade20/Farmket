@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AppIcon,
   Badge,
   Button,
   Card,
   DataTable,
-  Icon,
   OrderStatusBadge,
   QualityBadge,
   type ColumnDef,
@@ -54,7 +54,7 @@ const OrderItemThumb: React.FC<{ src?: string | null; alt: string }> = ({ src, a
           className="h-full w-full object-cover"
         />
       ) : (
-        <Icon name="inventory_2" size="sm" className="text-on-surface-variant" />
+        <AppIcon name="package" size="sm" className="text-on-surface-variant" />
       )}
     </div>
   );
@@ -268,7 +268,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 variant="primary"
                 isLoading={updatingItemId === pendingItem.id}
                 onClick={(e) => onItemTransition(pendingItem.id, 'processing', e)}
-                leftIcon={<Icon name="check" size="sm" />}
+                leftIcon={<AppIcon name="check" size="sm" />}
               >
                 Accept
               </Button>
@@ -281,7 +281,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 variant="outline"
                 isLoading={updatingItemId === processingItem.id}
                 onClick={(e) => onItemTransition(processingItem.id, 'shipped', e)}
-                leftIcon={<Icon name="local_shipping" size="sm" />}
+                leftIcon={<AppIcon name="truck" size="sm" />}
               >
                 Ship
               </Button>
@@ -294,7 +294,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 variant="primary"
                 isLoading={updatingItemId === shippedItem.id}
                 onClick={(e) => onItemTransition(shippedItem.id, 'delivered', e)}
-                leftIcon={<Icon name="check_circle" size="sm" />}
+                leftIcon={<AppIcon name="check-circle" size="sm" />}
               >
                 Confirm
               </Button>
@@ -309,7 +309,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 aria-label={isFarmer ? 'Message buyer' : 'Message farmer'}
                 title={isFarmer ? 'Message buyer' : 'Message farmer'}
               >
-                <Icon name="chat" size="sm" />
+                <AppIcon name="chat" size="sm" />
               </Button>
             )}
 
@@ -318,7 +318,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
               className="inline-flex items-center justify-center gap-1 h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] border border-outline text-primary type-label hover:border-primary state focus-ring whitespace-nowrap"
             >
               <span>Details</span>
-              <Icon name="arrow_forward" size="sm" />
+              <AppIcon name="arrow-right" size="sm" />
             </Link>
           </div>
         );
@@ -374,7 +374,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 size="sm"
                 variant="tonal"
                 onClick={(e) => onStartChat(chatTargetId, e)}
-                leftIcon={<Icon name="chat" size="sm" />}
+                leftIcon={<AppIcon name="chat" size="sm" />}
                 className="shrink-0"
               >
                 Chat
@@ -492,7 +492,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 size="sm"
                 variant="tonal"
                 onClick={(e) => onStartChat(chatTargetId, e)}
-                leftIcon={<Icon name="chat" size="sm" />}
+                leftIcon={<AppIcon name="chat" size="sm" />}
               >
                 Message
               </Button>
@@ -502,7 +502,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
               className="inline-flex items-center justify-center gap-1.5 min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline text-primary type-label hover:border-primary state focus-ring whitespace-nowrap"
             >
               <span>View Details</span>
-              <Icon name="arrow_forward" size="sm" />
+              <AppIcon name="arrow-right" size="sm" />
             </Link>
           </div>
         </div>

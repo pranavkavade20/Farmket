@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
@@ -64,7 +64,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             role="alert"
             className="flex items-center gap-[var(--space-1)] type-caption text-error m-0"
           >
-            <Icon name="error" size="sm" className="shrink-0" />
+            <AppIcon name="alert-circle" size="sm" className="shrink-0" />
             <span>{error}</span>
           </p>
         ) : helperText ? (

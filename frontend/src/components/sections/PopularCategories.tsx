@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
-import { EmptyState, Icon, Skeleton } from '@/components/ui';
+import { AppIcon, EmptyState, Skeleton } from '@/components/ui';
 import { formatNumber } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
@@ -59,7 +59,7 @@ export const PopularCategories = ({
           className="state touch-target focus-ring self-start min-[600px]:self-auto inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline type-label text-primary whitespace-nowrap shrink-0"
         >
           <span>All Categories</span>
-          <Icon name="chevron_right" size="sm" />
+          <AppIcon name="chevron-right" size="sm" />
         </Link>
       </div>
 
@@ -120,7 +120,7 @@ export const PopularCategories = ({
                         className="h-9 w-9 object-contain"
                       />
                     ) : (
-                      <Icon name="eco" className="text-primary" />
+                      <AppIcon name="leaf" size="nav" className="text-primary" />
                     )}
                   </div>
 
@@ -133,8 +133,8 @@ export const PopularCategories = ({
                     </span>
                   </div>
 
-                  <Icon
-                    name="north_east"
+                  <AppIcon
+                    name="arrow-up-right"
                     size="sm"
                     className="text-on-surface-variant group-hover:text-primary transition-colors shrink-0"
                   />
@@ -145,7 +145,7 @@ export const PopularCategories = ({
         </motion.div>
       ) : (
         <EmptyState
-          icon={<Icon name="eco" className="w-12 h-12" />}
+          icon={<AppIcon name="leaf" size="2xl" />}
           title="Browse the full Farmket catalog"
           description="Explore all available agricultural produce directly in the marketplace."
           size="sm"
@@ -155,7 +155,7 @@ export const PopularCategories = ({
               className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label whitespace-nowrap"
             >
               <span>Go to Marketplace</span>
-              <Icon name="chevron_right" size="sm" />
+              <AppIcon name="chevron-right" size="sm" />
             </Link>
           }
         />

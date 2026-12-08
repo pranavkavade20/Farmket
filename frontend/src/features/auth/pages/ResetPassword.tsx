@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Input, Icon } from '@/components/ui';
+import { Alert, AppIcon, Button, Input } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { authService } from '@/features/auth/api/authService';
 import { getFadeUpMotion } from '@/styles/motion';
@@ -106,7 +106,7 @@ const ResetPassword = () => {
             size="lg"
             fullWidth
             onClick={() => navigate('/login')}
-            rightIcon={<Icon name="arrow_forward" size="sm" />}
+            rightIcon={<AppIcon name="arrow-right" size="sm" />}
           >
             Sign In Now
           </Button>
@@ -123,7 +123,7 @@ const ResetPassword = () => {
               placeholder="Paste token from email link"
               {...register('token')}
               error={errors.token?.message}
-              leftElement={<Icon name="key" size="sm" />}
+              leftElement={<AppIcon name="key" size="sm" />}
               className="font-mono"
             />
           )}
@@ -137,7 +137,7 @@ const ResetPassword = () => {
               placeholder="Min. 8 characters"
               {...register('new_password')}
               error={errors.new_password?.message}
-              leftElement={<Icon name="lock" size="sm" />}
+              leftElement={<AppIcon name="lock" size="sm" />}
               showPasswordToggle
             />
             <PasswordStrengthMeter password={watchedNewPassword ?? ''} />
@@ -151,7 +151,7 @@ const ResetPassword = () => {
             placeholder="Re-enter your new password"
             {...register('confirm_password')}
             error={errors.confirm_password?.message}
-            leftElement={<Icon name="lock" size="sm" />}
+            leftElement={<AppIcon name="lock" size="sm" />}
             showPasswordToggle
           />
 
@@ -162,7 +162,7 @@ const ResetPassword = () => {
               size="lg"
               fullWidth
               isLoading={isSubmitting}
-              rightIcon={!isSubmitting ? <Icon name="arrow_forward" size="sm" /> : undefined}
+              rightIcon={!isSubmitting ? <AppIcon name="arrow-right" size="sm" /> : undefined}
             >
               Update Password
             </Button>

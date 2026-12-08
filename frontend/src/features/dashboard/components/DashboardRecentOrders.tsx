@@ -2,13 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
+  AppIcon,
   Card,
   EmptyState,
   ErrorState,
-  Icon,
   OrderStatusBadge,
   Skeleton,
-  type IconName,
+  type AppIconName,
 } from '@/components/ui';
 import type { Order } from '@/types';
 import { formatCurrencyINR, formatDate, parseNumericValue } from '@/lib/utils/format';
@@ -27,7 +27,7 @@ export interface DashboardRecentOrdersProps {
   emptyAction?: {
     label: string;
     to: string;
-    icon?: IconName;
+    icon?: AppIconName;
   };
   delay?: number;
   className?: string;
@@ -103,7 +103,7 @@ export const DashboardRecentOrders: React.FC<DashboardRecentOrdersProps> = ({
           <EmptyState
             size="sm"
             className="border-0 rounded-none"
-            icon={<Icon name="shopping_bag" className="w-10 h-10" />}
+            icon={<AppIcon name="bag" size="xl" />}
             title={emptyTitle}
             description={emptyDescription}
             action={
@@ -112,9 +112,9 @@ export const DashboardRecentOrders: React.FC<DashboardRecentOrdersProps> = ({
                   to={emptyAction.to}
                   className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-secondary-container text-on-secondary-container type-label state focus-ring touch-target"
                 >
-                  {emptyAction.icon && <Icon name={emptyAction.icon} size="sm" />}
+                  {emptyAction.icon && <AppIcon name={emptyAction.icon} size="sm" />}
                   <span>{emptyAction.label}</span>
-                  {!emptyAction.icon && <Icon name="arrow_forward" size="sm" />}
+                  {!emptyAction.icon && <AppIcon name="arrow-right" size="sm" />}
                 </Link>
               ) : undefined
             }
@@ -129,7 +129,7 @@ export const DashboardRecentOrders: React.FC<DashboardRecentOrdersProps> = ({
               >
                 <div className="flex items-center gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)] min-w-0 flex-1">
                   <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface-variant shrink-0">
-                    <Icon name="shopping_bag" size="sm" />
+                    <AppIcon name="bag" size="md" />
                   </div>
                   <div className="min-w-0">
                     <p className="type-subtitle text-on-surface truncate m-0 tabular-nums">
@@ -147,8 +147,8 @@ export const DashboardRecentOrders: React.FC<DashboardRecentOrdersProps> = ({
                   <span className="type-label tabular-nums text-on-surface text-right">
                     {formatCurrencyINR(parseNumericValue(order.total_amount))}
                   </span>
-                  <Icon
-                    name="chevron_right"
+                  <AppIcon
+                    name="chevron-right"
                     size="sm"
                     className="text-on-surface-variant shrink-0"
                   />

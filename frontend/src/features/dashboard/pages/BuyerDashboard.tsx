@@ -3,11 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, authService } from '@/features/auth';
 import { useSEO } from '@/hooks';
 import {
+  AppIcon,
   Badge,
   Card,
   EmptyState,
   ErrorState,
-  Icon,
   PageHeader,
   RoleBadge,
   Skeleton,
@@ -32,13 +32,13 @@ const BUYER_QUICK_ACTIONS: DashboardQuickAction[] = [
   {
     to: '/dashboard/orders',
     label: 'Track Orders',
-    icon: 'schedule',
+    icon: 'clock',
     toneClass: 'bg-primary-container text-on-primary-container',
   },
   {
     to: '/dashboard/prebookings',
     label: 'Pre-Bookings',
-    icon: 'event_available',
+    icon: 'calendar-check',
     toneClass: 'bg-secondary-container text-on-secondary-container',
   },
   {
@@ -50,7 +50,7 @@ const BUYER_QUICK_ACTIONS: DashboardQuickAction[] = [
   {
     to: '/dashboard/profile',
     label: 'Profile Settings',
-    icon: 'person',
+    icon: 'user',
     toneClass: 'bg-surface-variant text-on-surface-variant',
   },
 ];
@@ -183,7 +183,7 @@ const BuyerDashboard = () => {
                 to="/marketplace"
                 className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label state focus-ring touch-target whitespace-nowrap"
               >
-                <Icon name="storefront" size="sm" />
+                <AppIcon name="store" size="sm" />
                 <span>Browse Marketplace</span>
               </Link>
             </div>
@@ -194,12 +194,12 @@ const BuyerDashboard = () => {
       {/* Top Section: Hero Card + Balanced Quick Actions */}
       <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-[var(--space-4)] min-[600px]:gap-[var(--space-6)]">
         <DashboardHeroCard
-          icon="shopping_bag"
+          icon="bag"
           title="Explore Fresh Produce"
           description="Browse current farm listings and reserve upcoming harvests directly from growers."
           ctaLabel="Go to Marketplace"
           ctaTo="/marketplace"
-          ctaIcon="arrow_forward"
+          ctaIcon="arrow-right"
         />
 
         <DashboardQuickActions
@@ -252,7 +252,7 @@ const BuyerDashboard = () => {
               <KPICard
                 title="Total Orders"
                 value={formatNumber(stats?.total_orders ?? 0, 0)}
-                icon={<Icon name="shopping_bag" size="sm" />}
+                icon={<AppIcon name="bag" size="md" />}
                 variant="brand"
                 description="View order history"
                 delay={0.04}
@@ -261,7 +261,7 @@ const BuyerDashboard = () => {
               <KPICard
                 title="Pending Orders"
                 value={formatNumber(stats?.pending_orders ?? 0, 0)}
-                icon={<Icon name="schedule" size="sm" />}
+                icon={<AppIcon name="clock" size="md" />}
                 variant="warning"
                 description={
                   stats?.pending_orders
@@ -282,7 +282,7 @@ const BuyerDashboard = () => {
             <div className="flex items-center justify-between gap-[var(--space-2)]">
               <div className="flex items-center gap-[var(--space-2)] min-w-0">
                 <div className="h-8 w-8 rounded-[var(--radius-sm)] bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
-                  <Icon name="event_available" size="sm" />
+                  <AppIcon name="calendar-check" size="sm" />
                 </div>
                 <h3 className="type-label text-on-surface truncate m-0">
                   Active Pre-Bookings
@@ -320,7 +320,7 @@ const BuyerDashboard = () => {
                     className="relative inline-flex items-center gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] bg-secondary-container text-on-secondary-container type-label state focus-ring touch-target"
                   >
                     <span>Explore Pre-Books</span>
-                    <Icon name="arrow_forward" size="sm" />
+                    <AppIcon name="arrow-right" size="sm" />
                   </Link>
                 }
               />

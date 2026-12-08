@@ -305,6 +305,19 @@
     transition-timing-function: var(--ease-standard);
   }
 
+  .transition-icon {
+    transition-property: color, fill, stroke, transform, opacity;
+    transition-duration: 170ms;
+    transition-timing-function: var(--ease-standard);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .transition-icon {
+      transition-duration: 0.01ms !important;
+      transform: none !important;
+    }
+  }
+
   .transition-panel {
     transition-property: transform, opacity, height;
     transition-duration: var(--motion-base);

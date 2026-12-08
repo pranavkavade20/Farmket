@@ -1,11 +1,11 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Icon, Skeleton, EmptyState, type IconName } from '@/components/ui';
+import { AppIcon, Skeleton, EmptyState, type AppIconName } from '@/components/ui';
 
 export interface ChartCardProps {
   title: string;
   description?: string;
-  icon?: IconName;
+  icon?: AppIconName;
   headerAction?: React.ReactNode;
   footer?: React.ReactNode;
   loading?: boolean;
@@ -40,7 +40,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
       <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-3)] min-w-0">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-[var(--space-2)] min-w-0">
-            {icon && <Icon name={icon} size="md" className="text-primary shrink-0" />}
+            {icon && <AppIcon name={icon} size="md" className="text-primary shrink-0" />}
             <h3 className="type-subtitle text-on-surface m-0 truncate">
               {title}
             </h3>
@@ -67,7 +67,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
         ) : isEmpty ? (
           <div className="h-full flex items-center justify-center">
             <EmptyState
-              icon={<Icon name="bar_chart" size="lg" />}
+              icon={<AppIcon name="chart-bar" size="xl" />}
               title="No chart data"
               description={emptyMessage}
               size="sm"

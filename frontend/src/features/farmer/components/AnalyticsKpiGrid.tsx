@@ -1,6 +1,6 @@
 import React from 'react';
 import { KPICard, computeAverageOrderValue } from '@/components/charts';
-import { Icon, Skeleton } from '@/components/ui';
+import { AppIcon, Skeleton } from '@/components/ui';
 import { formatCurrencyINR, formatNumber } from '@/lib/utils';
 import type { FarmerAnalyticsKPIs } from '../services/analyticsService';
 
@@ -37,7 +37,7 @@ export const AnalyticsKpiGrid: React.FC<AnalyticsKpiGridProps> = ({ kpis, isLoad
       <KPICard
         title="Total Revenue"
         value={formatCurrencyINR(kpis?.total_revenue ?? 0)}
-        icon={<Icon name="currency_rupee" size="sm" />}
+        icon={<AppIcon name="rupee" size="md" />}
         description="Delivered orders"
         variant="brand"
         delay={0}
@@ -46,7 +46,7 @@ export const AnalyticsKpiGrid: React.FC<AnalyticsKpiGridProps> = ({ kpis, isLoad
       <KPICard
         title="Total Orders"
         value={formatNumber(kpis?.total_orders ?? 0, 0)}
-        icon={<Icon name="shopping_bag" size="sm" />}
+        icon={<AppIcon name="bag" size="md" />}
         description={`${kpis?.pending_orders ?? 0} pending fulfillment`}
         variant="info"
         delay={0.04}
@@ -55,7 +55,7 @@ export const AnalyticsKpiGrid: React.FC<AnalyticsKpiGridProps> = ({ kpis, isLoad
       <KPICard
         title="Avg. Order Value"
         value={formatCurrencyINR(avgOrderValue)}
-        icon={<Icon name="trending_up" size="sm" />}
+        icon={<AppIcon name="trending-up" size="md" />}
         description="Per fulfilled order"
         variant="emerald"
         delay={0.08}
@@ -64,7 +64,7 @@ export const AnalyticsKpiGrid: React.FC<AnalyticsKpiGridProps> = ({ kpis, isLoad
       <KPICard
         title="Produce Listed"
         value={formatNumber(kpis?.total_products ?? 0, 0)}
-        icon={<Icon name="inventory_2" size="sm" />}
+        icon={<AppIcon name="package" size="md" />}
         deltaLabel={`${kpis?.active_products ?? 0} live in market`}
         variant="warning"
         delay={0.12}
@@ -73,7 +73,7 @@ export const AnalyticsKpiGrid: React.FC<AnalyticsKpiGridProps> = ({ kpis, isLoad
       <KPICard
         title="Farmer Rating"
         value={kpis?.avg_rating ? `${kpis.avg_rating} / 5` : '—'}
-        icon={<Icon name="star" filled size="sm" />}
+        icon={<AppIcon name="star" size="md" />}
         description={`${formatNumber(kpis?.total_reviews ?? 0, 0)} reviews`}
         variant="warning"
         delay={0.16}
@@ -82,7 +82,7 @@ export const AnalyticsKpiGrid: React.FC<AnalyticsKpiGridProps> = ({ kpis, isLoad
       <KPICard
         title="Buyer Traffic"
         value={formatNumber(kpis?.total_views ?? 0, 0)}
-        icon={<Icon name="visibility" size="sm" />}
+        icon={<AppIcon name="eye" size="md" />}
         description="Catalog views"
         variant="purple"
         delay={0.2}

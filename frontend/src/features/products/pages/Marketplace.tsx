@@ -16,11 +16,11 @@ import {
 } from '@/features/products/components/MarketplaceFilterBar';
 import { MarketplacePagination } from '@/features/products/components/MarketplacePagination';
 import {
+  AppIcon,
   Button,
   Container,
   EmptyState,
   ErrorState,
-  Icon,
   Modal,
   ProductCardSkeleton,
 } from '@/components/ui';
@@ -315,7 +315,7 @@ const Marketplace = () => {
                       )}
                     >
                       <span>{opt.label}</span>
-                      {isSelected && <Icon name="check" size="sm" />}
+                      {isSelected && <AppIcon name="check" size="sm" />}
                     </button>
                   );
                 })}
@@ -376,7 +376,7 @@ const Marketplace = () => {
             />
           ) : products.length === 0 ? (
             <EmptyState
-              icon={<Icon name="search" className="w-12 h-12" />}
+              icon={<AppIcon name="search" size="2xl" />}
               iconVariant="brand"
               title="No farm harvests found"
               description="No produce listings matched your active filters. Try clearing filters or adjusting your search query."

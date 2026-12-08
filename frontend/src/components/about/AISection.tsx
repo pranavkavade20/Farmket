@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AIMock } from './ui-mocks/AIMock';
-import { Container, Icon } from '@/components/ui';
+import { AppIcon, Container } from '@/components/ui';
 import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 
 export const AISection = () => {
@@ -48,7 +48,7 @@ export const AISection = () => {
             className="order-1 min-[840px]:order-2 min-[840px]:col-span-6 min-w-0"
           >
             <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
-              <Icon name="auto_awesome" size="sm" className="text-primary shrink-0" />
+              <AppIcon name="sparkles" size="sm" className="text-primary shrink-0" />
               <span>Guided Discovery</span>
             </div>
 
@@ -66,7 +66,7 @@ export const AISection = () => {
             <div className="mt-[var(--space-8)] flex flex-col gap-[var(--space-5)]">
               <div className="flex items-start gap-[var(--space-4)]">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-primary-container text-on-primary-container">
-                  <Icon name="layers" size="md" />
+                  <AppIcon name="layers" size="lg" />
                 </span>
                 <div className="min-w-0">
                   <h3 className="type-subtitle text-on-surface">
@@ -80,7 +80,7 @@ export const AISection = () => {
 
               <div className="flex items-start gap-[var(--space-4)]">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-warning-container text-warning">
-                  <Icon name="bar_chart" size="md" />
+                  <AppIcon name="chart-bar" size="lg" />
                 </span>
                 <div className="min-w-0">
                   <h3 className="type-subtitle text-on-surface">
@@ -99,7 +99,7 @@ export const AISection = () => {
                 className="relative inline-flex min-h-[var(--size-control-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-5)] type-label text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
               >
                 <span>Explore Marketplace</span>
-                <Icon name="arrow_forward" size="sm" />
+                <AppIcon name="arrow-right" size="sm" />
               </Link>
             </div>
           </motion.div>

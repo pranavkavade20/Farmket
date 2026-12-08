@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, Icon, type BadgeVariant } from '@/components/ui';
+import { AppIcon, Badge, type BadgeVariant } from '@/components/ui';
 import type { CropStage } from '@/types/crops';
 
 interface Props {
@@ -12,22 +12,22 @@ const STAGE_CONFIG: Record<string, { label: string; variant: BadgeVariant; icon:
   PLANTED: {
     label: 'Planted',
     variant: 'in-progress',
-    icon: <Icon name="eco" size="sm" aria-hidden="true" />,
+    icon: <AppIcon name="leaf" size="xs" />,
   },
   GROWING: {
     label: 'Growing',
     variant: 'success',
-    icon: <Icon name="trending_up" size="sm" aria-hidden="true" />,
+    icon: <AppIcon name="trending-up" size="xs" />,
   },
   NEAR_HARVEST: {
     label: 'Near Harvest',
     variant: 'pending',
-    icon: <Icon name="schedule" size="sm" aria-hidden="true" />,
+    icon: <AppIcon name="clock" size="xs" />,
   },
   HARVESTED: {
     label: 'Harvested',
     variant: 'success',
-    icon: <Icon name="inventory_2" size="sm" aria-hidden="true" />,
+    icon: <AppIcon name="package" size="xs" />,
   },
 };
 

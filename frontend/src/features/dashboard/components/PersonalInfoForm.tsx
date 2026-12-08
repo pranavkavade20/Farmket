@@ -4,9 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
   Alert,
+  AppIcon,
   Button,
   Card,
-  Icon,
   Input,
   Modal,
   Select,
@@ -140,7 +140,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
     <>
       <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
         <ProfileSectionHeader
-          icon="person"
+          icon="user"
           title="Personal Information"
           description="Keep your contact identity and primary address accurate across orders and deliveries."
         />
@@ -160,14 +160,14 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
             <Input
               label="First Name"
               autoComplete="given-name"
-              leftElement={<Icon name="person" size="sm" />}
+              leftElement={<AppIcon name="user" size="sm" />}
               error={errors.first_name?.message}
               {...register('first_name')}
             />
             <Input
               label="Last Name"
               autoComplete="family-name"
-              leftElement={<Icon name="person" size="sm" />}
+              leftElement={<AppIcon name="user" size="sm" />}
               error={errors.last_name?.message}
               {...register('last_name')}
             />
@@ -179,7 +179,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
                 Account Email Address
               </div>
               <div className="mt-1 flex items-center gap-[var(--space-2)] type-body-large text-on-surface break-all">
-                <Icon name="mail" size="sm" className="text-on-surface-variant shrink-0" />
+                <AppIcon name="mail" size="sm" className="text-on-surface-variant shrink-0" />
                 <span>{user.email}</span>
               </div>
               <p className="type-caption text-on-surface-variant m-0 mt-1">
@@ -190,7 +190,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
               type="button"
               variant="tonal"
               size="sm"
-              leftIcon={<Icon name="edit" size="sm" />}
+              leftIcon={<AppIcon name="edit" size="sm" />}
               onClick={handleOpenEmailModal}
               className="shrink-0"
             >
@@ -204,7 +204,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
               type="tel"
               autoComplete="tel"
               placeholder="+91 98765 43210"
-              leftElement={<Icon name="call" size="sm" />}
+              leftElement={<AppIcon name="phone" size="sm" />}
               error={errors.phone_number?.message}
               {...register('phone_number')}
             />
@@ -255,7 +255,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
               variant="primary"
               isLoading={isSubmitting}
               disabled={isSubmitting}
-              leftIcon={<Icon name="check" size="sm" />}
+              leftIcon={<AppIcon name="check" size="sm" />}
             >
               Save Personal Details
             </Button>
@@ -309,7 +309,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
-            leftElement={<Icon name="mail" size="sm" />}
+            leftElement={<AppIcon name="mail" size="sm" />}
             error={emailErrors.new_email?.message}
             {...registerEmail('new_email')}
           />
@@ -319,7 +319,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
             type="password"
             autoComplete="current-password"
             placeholder="Confirm your current password"
-            leftElement={<Icon name="lock" size="sm" />}
+            leftElement={<AppIcon name="lock" size="sm" />}
             error={emailErrors.password?.message}
             {...registerEmail('password')}
           />

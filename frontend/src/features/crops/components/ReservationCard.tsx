@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Avatar, Button, Card, Icon, StatusBadge } from '@/components/ui';
+import { AppIcon, Avatar, Button, Card, StatusBadge } from '@/components/ui';
 import type { CropReservation } from '@/types/crops';
 import { formatDate, resolveMediaUrl } from '@/lib/utils';
 import { getFadeUpMotion } from '@/styles/motion';
@@ -85,11 +85,10 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center bg-primary-container/35 text-on-surface-variant gap-1">
-                <Icon
-                  name="eco"
-                  size="md"
-                  className="h-8 w-8 text-primary"
-                  aria-hidden="true"
+                <AppIcon
+                  name="leaf"
+                  size="xl"
+                  className="text-primary"
                 />
                 <span className="type-caption font-medium text-on-surface-variant">
                   Farm Harvest Allocation
@@ -119,11 +118,10 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                 {reservation.crop_name}
               </h3>
               <p className="type-caption text-on-surface-variant flex items-center gap-1.5 mt-0.5 mb-0 tabular-nums">
-                <Icon
-                  name="calendar_month"
+                <AppIcon
+                  name="calendar"
                   size="sm"
                   className="text-on-surface-variant shrink-0"
-                  aria-hidden="true"
                 />
                 <span>
                   Est. Harvest: {harvestDate ? formatDate(harvestDate) : 'Upcoming'}
@@ -153,7 +151,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                   title={`Message ${contactName}`}
                   className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] bg-surface border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary transition-standard state focus-ring touch-target shrink-0"
                 >
-                  <Icon name="chat" size="sm" aria-hidden="true" />
+                  <AppIcon name="chat" size="sm" />
                 </Link>
               ) : (
                 <span
@@ -162,7 +160,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                   title="Direct chat unavailable"
                   className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] bg-surface-variant border border-outline-variant text-on-surface-variant opacity-50 shrink-0"
                 >
-                  <Icon name="chat" size="sm" aria-hidden="true" />
+                  <AppIcon name="chat" size="sm" />
                 </span>
               )}
             </div>
@@ -205,7 +203,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                   size="sm"
                   onClick={() => onRequestReject(reservation)}
                   disabled={isActionLoading || isActionBusy}
-                  leftIcon={<Icon name="cancel" size="sm" aria-hidden="true" />}
+                  leftIcon={<AppIcon name="x-circle" size="sm" />}
                   className="flex-1 text-error border-error/40 hover:bg-error-container/40"
                 >
                   Reject
@@ -217,7 +215,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                   onClick={() => onApprove(reservation)}
                   disabled={isActionLoading || isActionBusy}
                   isLoading={isActionLoading}
-                  leftIcon={<Icon name="check_circle" size="sm" aria-hidden="true" />}
+                  leftIcon={<AppIcon name="check-circle" size="sm" />}
                   className="flex-1"
                 >
                   Approve
@@ -225,7 +223,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
               </div>
             ) : reservation.reservation_status === 'CONFIRMED' ? (
               <div className="w-full text-center py-2 px-3 bg-success-container rounded-[var(--radius-md)] type-caption font-medium text-success flex items-center justify-center gap-1.5">
-                <Icon name="check_circle" size="sm" aria-hidden="true" />
+                <AppIcon name="check-circle" size="sm" />
                 <span>Harvest allocation secured</span>
               </div>
             ) : (
@@ -241,7 +239,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                 size="sm"
                 onClick={() => onRequestCancel(reservation)}
                 disabled={isActionLoading || isActionBusy}
-                leftIcon={<Icon name="cancel" size="sm" aria-hidden="true" />}
+                leftIcon={<AppIcon name="x-circle" size="sm" />}
                 className="w-full text-error border-error/40 hover:bg-error-container/40"
               >
                 Cancel Reservation
@@ -250,7 +248,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
           ) : reservation.reservation_status === 'CONFIRMED' ? (
             <div className="space-y-2 pt-[var(--space-2)]">
               <div className="w-full text-center py-2 px-3 bg-success-container rounded-[var(--radius-md)] type-caption font-medium text-success flex items-center justify-center gap-1.5">
-                <Icon name="check_circle" size="sm" aria-hidden="true" />
+                <AppIcon name="check-circle" size="sm" />
                 <span>Confirmed by Farmer</span>
               </div>
               {reservation.product_slug && (

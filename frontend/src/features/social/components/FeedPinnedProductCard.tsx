@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Icon, ProgressBar } from '@/components/ui';
+import { AppIcon, Badge, Button, ProgressBar } from '@/components/ui';
 import type { Product, User } from '@/types';
 import { formatCurrencyINR, formatNumber, parseNumericValue } from '@/lib/utils/format';
 
@@ -68,8 +68,8 @@ export const FeedPinnedProductCard: React.FC<FeedPinnedProductCardProps> = ({
             variant="primary"
             onClick={() => onActionClick(product)}
             leftIcon={
-              <Icon
-                name={product.is_prebookable ? 'calendar_month' : 'shopping_bag'}
+              <AppIcon
+                name={product.is_prebookable ? 'calendar' : 'bag'}
                 size="sm"
               />
             }
@@ -85,11 +85,11 @@ export const FeedPinnedProductCard: React.FC<FeedPinnedProductCardProps> = ({
         <div className="bg-surface p-[var(--space-3)] rounded-[var(--radius-input)] border border-outline-variant mt-[var(--space-3)] space-y-[var(--space-2)]">
           <div className="flex flex-wrap justify-between items-center gap-[var(--space-2)]">
             <span className="type-caption font-medium text-primary flex items-center gap-1.5 uppercase tracking-wider">
-              <Icon name="eco" className="w-3.5 h-3.5 shrink-0" />
+              <AppIcon name="leaf" size="xs" className="shrink-0" />
               <span>{product.crop_stage.replace(/_/g, ' ')}</span>
             </span>
             <span className="type-caption text-on-surface-variant flex items-center gap-1 tabular-nums">
-              <Icon name="calendar_month" className="w-3.5 h-3.5 shrink-0" />
+              <AppIcon name="calendar" size="xs" className="shrink-0" />
               <span>
                 {formatNumber(product.harvest_countdown ?? 0, 0)} days to harvest
               </span>

@@ -26,11 +26,11 @@ import {
   truncateChartLabel,
 } from '@/components/charts';
 import {
+  AppIcon,
   Badge,
   Button,
   DataTable,
   ErrorState,
-  Icon,
   PageHeader,
   PageSkeleton,
   WorkspacePage,
@@ -293,7 +293,7 @@ export const MarketplaceAnalytics: React.FC = () => {
             type="button"
             variant="tonal"
             size="sm"
-            leftIcon={<Icon name="download" size="sm" />}
+            leftIcon={<AppIcon name="download" size="sm" />}
             onClick={handleExport}
             isLoading={exporting}
           >
@@ -310,7 +310,7 @@ export const MarketplaceAnalytics: React.FC = () => {
         <KPICard
           title="Total Orders"
           value={formatNumber(summary.totalOrders, 0)}
-          icon={<Icon name="shopping_bag" size="sm" />}
+          icon={<AppIcon name="bag" size="md" />}
           description="All recorded platform orders"
           variant="brand"
           delay={0}
@@ -318,7 +318,7 @@ export const MarketplaceAnalytics: React.FC = () => {
         <KPICard
           title="Delivered / Fulfilled"
           value={formatNumber(summary.deliveredCount, 0)}
-          icon={<Icon name="check_circle" size="sm" />}
+          icon={<AppIcon name="check-circle" size="md" />}
           deltaLabel={`${summary.fulfillmentRate}% fulfillment rate`}
           description="Completed deliveries"
           variant="emerald"
@@ -327,7 +327,7 @@ export const MarketplaceAnalytics: React.FC = () => {
         <KPICard
           title="In-Flight Pipeline"
           value={formatNumber(summary.activePipelineCount, 0)}
-          icon={<Icon name="schedule" size="sm" />}
+          icon={<AppIcon name="clock" size="md" />}
           deltaLabel={`${summary.pendingCount} awaiting processing`}
           description="Pending, confirmed, or in-transit"
           variant="info"
@@ -336,7 +336,7 @@ export const MarketplaceAnalytics: React.FC = () => {
         <KPICard
           title="Cancelled"
           value={formatNumber(summary.cancelledCount, 0)}
-          icon={<Icon name="error" size="sm" />}
+          icon={<AppIcon name="alert-circle" size="md" />}
           deltaLabel={`${summary.cancellationRate}% cancellation share`}
           description="Cancelled orders"
           variant="warning"
@@ -348,7 +348,7 @@ export const MarketplaceAnalytics: React.FC = () => {
       <div className="grid grid-cols-1 min-[1200px]:grid-cols-12 gap-4 min-[600px]:gap-6">
         <ChartCard
           className="min-[1200px]:col-span-6"
-          icon="bar_chart"
+          icon="chart-bar"
           title="Order Status Distribution"
           description="Proportion of order fulfillment states across all transactions."
           loading={loading}
@@ -433,7 +433,7 @@ export const MarketplaceAnalytics: React.FC = () => {
 
         <ChartCard
           className="min-[1200px]:col-span-6"
-          icon="sell"
+          icon="tag"
           title="Top Agricultural Categories"
           description="Catalog depth and listing volume ranked by major crop categories."
           loading={loading}
@@ -513,7 +513,7 @@ export const MarketplaceAnalytics: React.FC = () => {
         toolbar={
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Icon name="shopping_bag" size="md" className="text-primary shrink-0" />
+              <AppIcon name="bag" size="md" className="text-primary shrink-0" />
               <h3 className="type-subtitle text-on-surface">Order Lifecycle Breakdown</h3>
             </div>
             <span className="type-caption font-medium text-on-surface-variant tabular-nums">
@@ -527,7 +527,7 @@ export const MarketplaceAnalytics: React.FC = () => {
         skeletonRows={5}
         renderMobileRow={renderMobileRow}
         emptyState={{
-          icon: <Icon name="shopping_bag" size="lg" className="text-on-surface-variant" />,
+          icon: <AppIcon name="bag" size="xl" className="text-on-surface-variant" />,
           title: 'No order statuses recorded yet',
           description: 'Status distribution rows appear automatically once orders are placed.',
         }}

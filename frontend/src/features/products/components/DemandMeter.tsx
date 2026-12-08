@@ -1,4 +1,4 @@
-import { Icon, type IconName } from '@/components/ui';
+import { AppIcon, type AppIconName } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
 
@@ -11,13 +11,13 @@ export const DemandMeter = ({ reservationCount, className = '' }: Props) => {
   let demandLevel = 'Low';
   let toneClass = 'bg-primary-container text-on-primary-container border border-primary/20';
   let iconClass = 'text-primary';
-  let iconName: IconName = 'trending_up';
+  let iconName: AppIconName = 'trending-up';
 
   if (reservationCount > 50) {
     demandLevel = 'High';
     toneClass = 'bg-error-container text-on-error-container border border-error/20';
     iconClass = 'text-error';
-    iconName = 'local_fire_department';
+    iconName = 'flame';
   } else if (reservationCount > 10) {
     demandLevel = 'Medium';
     toneClass = 'bg-warning-container text-on-warning-container border border-warning/20';
@@ -32,7 +32,7 @@ export const DemandMeter = ({ reservationCount, className = '' }: Props) => {
         className
       )}
     >
-      <Icon name={iconName} size="sm" className={iconClass} />
+      <AppIcon name={iconName} size="sm" className={iconClass} />
       <span>{demandLevel} Demand</span>
       <span className="type-caption ml-[var(--space-1)]">
         ({formatNumber(reservationCount, 0)} reserved)

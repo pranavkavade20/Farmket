@@ -5,7 +5,7 @@ import {
   type FieldErrors,
   type UseFormRegister,
 } from 'react-hook-form';
-import { Alert, Button, Card, Icon, Textarea } from '@/components/ui';
+import { Alert, AppIcon, Button, Card, Textarea } from '@/components/ui';
 import type { User } from '@/types';
 import { cn } from '@/lib/utils/cn';
 import {
@@ -64,7 +64,7 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
         >
           <div className="flex items-center gap-[var(--space-3)] min-w-0">
             <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-              <Icon name="person" size="sm" />
+              <AppIcon name="user" size="nav" />
             </div>
             <div className="min-w-0">
               <p className="type-label text-on-surface m-0 truncate">
@@ -79,13 +79,13 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
           <div className="flex items-center gap-[var(--space-4)] type-caption text-on-surface-variant flex-wrap">
             {user.email && (
               <span className="flex items-center gap-1.5 break-all">
-                <Icon name="mail" className="w-3.5 h-3.5 text-primary shrink-0" />
+                <AppIcon name="mail" size="xs" className="text-primary shrink-0" />
                 <span>{user.email}</span>
               </span>
             )}
             {user.phone_number && (
               <span className="flex items-center gap-1.5">
-                <Icon name="call" className="w-3.5 h-3.5 text-primary shrink-0" />
+                <AppIcon name="phone" size="xs" className="text-primary shrink-0" />
                 <span>{user.phone_number}</span>
               </span>
             )}
@@ -107,7 +107,7 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] mb-[var(--space-3)]">
             <div className="flex items-center gap-[var(--space-3)]">
               <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                <Icon name="location_on" size="sm" />
+                <AppIcon name="map-pin" size="sm" />
               </div>
               <div>
                 <span className="type-caption font-medium uppercase tracking-wider text-on-surface block">
@@ -144,7 +144,7 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
         <div className="pt-[var(--space-6)] border-t border-outline-variant">
           <div className="flex items-center gap-[var(--space-3)] mb-[var(--space-4)]">
             <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-              <Icon name="credit_card" size="sm" />
+              <AppIcon name="credit-card" size="sm" />
             </div>
             <div>
               <span className="type-caption font-medium uppercase tracking-wider text-on-surface block">
@@ -190,12 +190,11 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
                               : 'bg-surface-container text-on-surface-variant border border-outline-variant'
                           )}
                         >
-                          <Icon name={option.icon} size="sm" />
+                          <AppIcon name={option.icon} size="md" />
                         </div>
                         {isSelected && (
-                          <Icon
-                            name="check_circle"
-                            filled
+                          <AppIcon
+                            name="check-circle"
                             size="sm"
                             className="text-primary shrink-0"
                           />
@@ -230,7 +229,7 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
           />
 
           <div className="mt-[var(--space-4)] p-[var(--space-3)] rounded-[var(--radius-panel)] bg-surface-container border border-outline-variant type-caption text-on-surface-variant flex items-start gap-[var(--space-2)]">
-            <Icon name="info" size="sm" className="text-primary shrink-0 mt-0.5" />
+            <AppIcon name="info" size="sm" className="text-primary shrink-0 mt-0.5" />
             <span>
               <strong className="font-medium text-on-surface">
                 {selectedPaymentOption.label}:
@@ -243,7 +242,7 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
         <div className="pt-[var(--space-6)] border-t border-outline-variant">
           <div className="flex items-center gap-[var(--space-3)] mb-[var(--space-3)]">
             <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-              <Icon name="assignment" size="sm" />
+              <AppIcon name="clipboard" size="sm" />
             </div>
             <div>
               <span className="type-caption font-medium uppercase tracking-wider text-on-surface block">

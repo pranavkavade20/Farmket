@@ -9,7 +9,7 @@ import {
 } from '../api/socialApi';
 import { useAppSelector } from '@/app/hooks';
 import type { Post, Product } from '@/types';
-import { Avatar, Badge, Button, Icon } from '@/components/ui';
+import { AppIcon, Avatar, Badge, Button } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { formatRelativeTime } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
@@ -194,7 +194,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                     <Badge
                       variant="success"
                       size="sm"
-                      icon={<Icon name="verified_user" className="h-3.5 w-3.5" />}
+                      icon={<AppIcon name="shield-check" size="xs" />}
                     >
                       <span className="hidden min-[600px]:inline">
                         Verified Producer
@@ -207,7 +207,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                       aria-label="Pinned Announcement"
                       className="text-primary inline-flex items-center"
                     >
-                      <Icon name="push_pin" filled size="sm" className="rotate-45" />
+                      <AppIcon name="pin" active size="sm" className="rotate-45" />
                     </span>
                   )}
                 </div>
@@ -215,7 +215,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                 <p className="type-caption text-on-surface-variant flex items-center gap-[var(--space-1)] mt-0.5 m-0 tabular-nums">
                   {post.location && (
                     <>
-                      <Icon name="location_on" className="w-3.5 h-3.5 shrink-0" />
+                      <AppIcon name="map-pin" size="xs" className="shrink-0" />
                       <span className="truncate max-w-[140px] min-[600px]:max-w-[200px]">
                         {post.location}
                       </span>

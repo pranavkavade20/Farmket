@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { DashboardMock } from './ui-mocks/DashboardMock';
-import { Container, Icon } from '@/components/ui';
+import { AppIcon, Container } from '@/components/ui';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 
 export const AboutHero = () => {
@@ -20,7 +20,7 @@ export const AboutHero = () => {
           className="max-w-4xl min-w-0"
         >
           <div className="mb-[var(--space-5)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
-            <Icon name="eco" size="sm" className="text-primary shrink-0" />
+            <AppIcon name="leaf" size="sm" className="text-primary shrink-0" />
             <span>A more direct way to trade fresh produce</span>
           </div>
 
@@ -42,14 +42,14 @@ export const AboutHero = () => {
               className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-6)] py-[var(--space-3)] type-label text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
             >
               <span>See how it works</span>
-              <Icon name="expand_more" size="sm" />
+              <AppIcon name="chevron-down" size="sm" />
             </a>
             <a
               href="#farmer-experience"
               className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline bg-surface px-[var(--space-6)] py-[var(--space-3)] type-label text-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
             >
               <span>Explore the platform</span>
-              <Icon name="arrow_forward" size="sm" />
+              <AppIcon name="arrow-right" size="sm" />
             </a>
           </div>
         </motion.div>

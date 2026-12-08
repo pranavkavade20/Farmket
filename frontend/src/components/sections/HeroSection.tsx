@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { Button, Container, Icon, IconButton } from '@/components/ui';
+import { AppIcon, Button, Container, IconButton } from '@/components/ui';
 import { FarmerBuyerStoryStage } from '@/components/stageshow';
 import { formatNumber } from '@/lib/utils/format';
 
@@ -43,15 +43,16 @@ const HeroSearch = ({ onTrack }: HeroSearchProps) => {
     <form
       role="search"
       onSubmit={handleSubmit}
-      className="flex items-center w-full max-w-[600px] min-w-0 min-h-[52px] min-[840px]:min-h-[var(--size-field-h)] rounded-[var(--radius-search)] bg-surface border border-outline pl-[var(--space-4)] min-[600px]:pl-[var(--space-5)] pr-[var(--space-2)] gap-[var(--space-2)] min-[600px]:gap-[var(--space-3)] shadow-e1 transition-standard hover:border-on-surface focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
+      className="group flex items-center w-full max-w-[600px] min-w-0 min-h-[52px] min-[840px]:min-h-[var(--size-field-h)] rounded-[var(--radius-search)] bg-surface border border-outline pl-[var(--space-4)] min-[600px]:pl-[var(--space-5)] pr-[var(--space-2)] gap-[var(--space-2)] min-[600px]:gap-[var(--space-3)] shadow-e1 transition-standard hover:border-on-surface focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
     >
       <label htmlFor="hero-farmer-search" className="sr-only">
         Search produce or farmers
       </label>
 
-      <Icon
+      <AppIcon
         name="search"
-        className="text-on-surface-variant shrink-0"
+        size="md"
+        className="text-on-surface-variant shrink-0 group-focus-within:text-primary"
       />
 
       <input
@@ -79,7 +80,7 @@ const HeroSearch = ({ onTrack }: HeroSearchProps) => {
         type="submit"
         variant="primary"
         className="px-[var(--space-4)] min-[600px]:px-[var(--space-6)] shrink-0"
-        rightIcon={<Icon name="arrow_forward" size="sm" />}
+        rightIcon={<AppIcon name="arrow-right" size="sm" />}
       >
         Search
       </Button>

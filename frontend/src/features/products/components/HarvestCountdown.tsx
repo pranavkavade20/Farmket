@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
 
@@ -30,7 +30,7 @@ export const HarvestCountdown: React.FC<HarvestCountdownProps> = ({
           className
         )}
       >
-        <Icon name="auto_awesome" className={iconClass} />
+        <AppIcon name="sparkles" className={iconClass} />
         <span>Harvest Ready</span>
       </div>
     );
@@ -45,7 +45,7 @@ export const HarvestCountdown: React.FC<HarvestCountdownProps> = ({
           className
         )}
       >
-        <Icon name="error" className={iconClass} />
+        <AppIcon name="alert-circle" className={iconClass} />
         <span>Harvest Today</span>
       </div>
     );
@@ -67,8 +67,8 @@ export const HarvestCountdown: React.FC<HarvestCountdownProps> = ({
         className
       )}
     >
-      <Icon
-        name="schedule"
+      <AppIcon
+        name="clock"
         className={cn(
           iconClass,
           !isUrgent && !isSoon && 'text-on-surface-variant'

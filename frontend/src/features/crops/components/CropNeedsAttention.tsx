@@ -1,6 +1,6 @@
 import React from 'react';
 import type { AttentionItem } from '../utils/cropUtils';
-import { Icon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 import { Badge, Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
@@ -19,7 +19,7 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
     return (
       <div className="flex items-center gap-3 p-4 rounded-[var(--radius-card)] bg-primary-container/35 border border-outline-variant text-on-surface">
         <div className="w-8 h-8 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-          <Icon name="auto_awesome" size="sm" />
+          <AppIcon name="sparkles" size="sm" />
         </div>
         <div className="flex-1 min-w-0">
           <p className="type-label text-on-surface">
@@ -80,8 +80,8 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
                           : 'bg-primary-container text-on-primary-container'
                       )}
                     >
-                      <Icon
-                        name={isReservation ? 'people' : isOverdue ? 'error' : 'schedule'}
+                      <AppIcon
+                        name={isReservation ? 'users' : isOverdue ? 'alert-circle' : 'clock'}
                         size="sm"
                       />
                     </div>
@@ -113,7 +113,7 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
                   className="flex-1 gap-1"
                 >
                   View Details
-                  <Icon name="chevron_right" size="sm" />
+                  <AppIcon name="chevron-right" size="sm" />
                 </Button>
 
                 <Button
@@ -129,7 +129,7 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
                   }}
                   className="flex-1 gap-1"
                 >
-                  <Icon name="trending_up" size="sm" />
+                  <AppIcon name="trending-up" size="sm" />
                   {isReservation ? 'Review' : 'Update Stage'}
                 </Button>
               </div>

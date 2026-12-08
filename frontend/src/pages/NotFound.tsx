@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useSEO } from '@/hooks';
-import { Button, Container, Icon } from '@/components/ui';
+import { AppIcon, Button, Container } from '@/components/ui';
 
 import farmketLogo from '@/assets/images/farmket_logo.png';
 import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
@@ -58,14 +58,14 @@ const NotFound = () => {
             to="/"
             className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-6)] py-[var(--space-3)] type-label text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
           >
-            <Icon name="home" size="sm" />
+            <AppIcon name="home" size="sm" />
             <span>Go Home</span>
           </Link>
           <Button
             variant="outlined"
             size="lg"
             onClick={() => window.history.back()}
-            leftIcon={<Icon name="arrow_back" size="sm" />}
+            leftIcon={<AppIcon name="arrow-left" size="sm" />}
             className="min-h-[var(--size-search-h)]"
           >
             Go back

@@ -1,6 +1,6 @@
 import React from 'react';
 import type { CropStage } from '@/types/crops';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { AppIcon, type AppIconName } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 
 export interface CropLifecycleStepperProps {
@@ -14,14 +14,14 @@ interface StageDefinition {
   id: CropStage;
   label: string;
   shortLabel: string;
-  iconName: IconName;
+  iconName: AppIconName;
 }
 
 const STAGES: StageDefinition[] = [
-  { id: 'PLANTED', label: 'Planted', shortLabel: 'Planted', iconName: 'eco' },
-  { id: 'GROWING', label: 'Growing', shortLabel: 'Growing', iconName: 'trending_up' },
-  { id: 'NEAR_HARVEST', label: 'Near Harvest', shortLabel: 'Harvest Ready', iconName: 'schedule' },
-  { id: 'HARVESTED', label: 'Harvested', shortLabel: 'Done', iconName: 'inventory_2' },
+  { id: 'PLANTED', label: 'Planted', shortLabel: 'Planted', iconName: 'leaf' },
+  { id: 'GROWING', label: 'Growing', shortLabel: 'Growing', iconName: 'trending-up' },
+  { id: 'NEAR_HARVEST', label: 'Near Harvest', shortLabel: 'Harvest Ready', iconName: 'clock' },
+  { id: 'HARVESTED', label: 'Harvested', shortLabel: 'Done', iconName: 'package' },
 ];
 
 export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
@@ -81,7 +81,7 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
 
         <div className="flex justify-between items-center px-0.5 mt-0.5">
           <div className="flex gap-1.5 items-center">
-            <Icon name={activeStage.iconName} size="sm" className="text-primary shrink-0" />
+            <AppIcon name={activeStage.iconName} size="sm" className="text-primary shrink-0" />
             <span className="type-caption text-on-surface-variant">
               Current:{' '}
               <span className="text-on-surface font-medium">{activeStage.label}</span>
@@ -100,7 +100,7 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
       <div className={cn('space-y-1.5', className)}>
         <div className="flex items-center justify-between gap-2 type-caption">
           <div className="flex items-center gap-1.5 font-medium text-on-surface min-w-0">
-            <Icon name={activeStage.iconName} size="sm" className="text-primary shrink-0" />
+            <AppIcon name={activeStage.iconName} size="sm" className="text-primary shrink-0" />
             <span className="truncate">{activeStage.label}</span>
           </div>
           <span className="type-caption font-medium text-on-surface-variant tabular-nums shrink-0">
@@ -175,9 +175,9 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
                   title={`${stage.label} stage`}
                 >
                   {isDone ? (
-                    <Icon name="check" size="sm" />
+                    <AppIcon name="check" size="sm" />
                   ) : (
-                    <Icon name={stage.iconName} size="sm" />
+                    <AppIcon name={stage.iconName} size="sm" />
                   )}
                 </div>
 

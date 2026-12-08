@@ -7,11 +7,11 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  AppIcon,
   Container,
-  Icon,
   PageHeader,
   Section,
-  type IconName,
+  type AppIconName,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 
@@ -41,7 +41,7 @@ export interface LegalDocumentPageProps {
     entityReference: string;
   };
   sections: LegalDocumentSection[];
-  icon: IconName;
+  icon: AppIconName;
 }
 
 export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
@@ -74,7 +74,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                   </Link>
                 </li>
                 <li aria-hidden="true">
-                  <Icon name="chevron_right" size="xs" />
+                  <AppIcon name="chevron-right" size="xs" />
                 </li>
                 <li aria-current="page" className="text-on-surface font-medium">
                   {documentTitle}
@@ -94,7 +94,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                 to={companionLink.to}
                 className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-surface-container border border-outline-variant type-label text-on-surface hover:border-outline transition-standard whitespace-nowrap"
               >
-                <Icon name="assignment" size="sm" className="text-primary" />
+                <AppIcon name="clipboard" size="sm" className="text-primary" />
                 <span>{companionLink.label}</span>
               </Link>
             }
@@ -114,7 +114,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                 <CardHeader className="pb-[var(--space-2)]">
                   <div className="flex items-center gap-[var(--space-2)]">
                     <div className="h-8 w-8 rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container inline-flex items-center justify-center shrink-0">
-                      <Icon name={icon} size="sm" />
+                      <AppIcon name={icon} size="sm" />
                     </div>
                     <CardTitle className="type-label text-on-surface">
                       On This Page
@@ -218,7 +218,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                       )}
 
                       <div className="rounded-[var(--radius-md)] bg-surface-container border border-dashed border-outline p-[var(--space-3)] flex items-start gap-[var(--space-2)]">
-                        <Icon
+                        <AppIcon
                           name="info"
                           size="sm"
                           className="text-on-surface-variant shrink-0 mt-0.5"
@@ -258,7 +258,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                       className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-5)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label transition-standard whitespace-nowrap"
                     >
                       <span>{user ? 'Open Dashboard' : 'Return to Registration'}</span>
-                      <Icon name="arrow_forward" size="sm" />
+                      <AppIcon name="arrow-right" size="sm" />
                     </Link>
                   </div>
                 </div>

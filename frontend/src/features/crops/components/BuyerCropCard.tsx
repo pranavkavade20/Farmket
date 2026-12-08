@@ -7,7 +7,7 @@ import { useFollowCropMutation, useUnfollowCropMutation } from '../cropsApi';
 import { useAuth } from '@/features/auth';
 import { toast } from 'sonner';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Button, Badge, QualityBadge, Icon, IconButton } from '@/components/ui';
+import { AppIcon, Button, Badge, QualityBadge, IconButton } from '@/components/ui';
 import { extractApiErrorMessage, formatCurrencyINR, resolveMediaUrl } from '@/lib/utils';
 import { CropStageBadge } from './CropStageBadge';
 
@@ -72,7 +72,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-surface-container-low text-on-surface-variant p-4 text-center">
-            <Icon name="eco" size="lg" className="text-on-surface-variant mb-1" aria-hidden="true" />
+            <AppIcon name="leaf" size="lg" className="text-on-surface-variant mb-1" />
             <span className="type-caption font-medium text-on-surface-variant">
               Harvest photo unavailable
             </span>
@@ -150,7 +150,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
           <div className="flex items-center gap-2">
             <IconButton
               variant={crop.is_followed ? 'tonal' : 'outlined'}
-              icon="notifications"
+              icon="bell"
               selected={crop.is_followed}
               onClick={handleToggleFollow}
               disabled={isFollowing || isUnfollowing}
@@ -165,7 +165,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
                 size="md"
                 onClick={handleReserve}
                 disabled={!isAvailable}
-                leftIcon={<Icon name="shopping_cart" size="sm" aria-hidden="true" />}
+                leftIcon={<AppIcon name="cart" size="sm" />}
                 className="flex-1"
               >
                 {isAvailable ? 'Pre-Book Harvest' : 'Fully Reserved'}

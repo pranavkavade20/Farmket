@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 import { cn } from '@/lib/utils/cn';
-import { Icon, type IconName } from './Icon';
+import { AppIcon, type AppIconName, type AppIconSize } from '@/components/icons';
 
 export type IconButtonVariant = 'standard' | 'filled' | 'tonal' | 'outlined';
 export type IconButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'responsive';
@@ -9,7 +9,7 @@ export type IconButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'responsive';
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: IconButtonVariant;
   size?: IconButtonSize;
-  icon?: IconName;
+  icon?: AppIconName;
   selected?: boolean;
   label?: string;
   badgeCount?: number;
@@ -19,19 +19,27 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 export interface IconLinkProps extends Omit<LinkProps, 'children'> {
   variant?: IconButtonVariant;
   size?: IconButtonSize;
-  icon?: IconName;
+  icon?: AppIconName;
   selected?: boolean;
   label?: string;
   children?: React.ReactNode;
 }
 
+const ICON_SIZE_MAP: Record<IconButtonSize, AppIconSize> = {
+  xs: 'xs',
+  sm: 'sm',
+  md: 'md',
+  lg: 'lg',
+  responsive: 'sm',
+};
+
 const sizeClasses: Record<IconButtonSize, string> = {
-  xs: 'h-7 w-7 [&_svg]:w-4 [&_svg]:h-4',
+  xs: 'h-7 w-7 [&_svg]:w-[var(--size-icon-xs)] [&_svg]:h-[var(--size-icon-xs)]',
   sm: 'h-8 w-8 [&_svg]:w-[var(--size-icon-sm)] [&_svg]:h-[var(--size-icon-sm)]',
-  md: 'h-[var(--size-control-h)] w-[var(--size-control-h)] [&_svg]:w-[var(--size-icon)] [&_svg]:h-[var(--size-icon)]',
-  lg: 'h-[var(--size-search-h)] w-[var(--size-search-h)] [&_svg]:w-[var(--size-icon)] [&_svg]:h-[var(--size-icon)]',
+  md: 'h-[var(--size-control-h)] w-[var(--size-control-h)] [&_svg]:w-[var(--size-icon-md)] [&_svg]:h-[var(--size-icon-md)]',
+  lg: 'h-[var(--size-search-h)] w-[var(--size-search-h)] [&_svg]:w-[var(--size-icon-lg)] [&_svg]:h-[var(--size-icon-lg)]',
   responsive:
-    'h-9 w-9 [&_svg]:w-[var(--size-icon-sm)] [&_svg]:h-[var(--size-icon-sm)] min-[840px]:h-8 min-[840px]:w-8 min-[840px]:[&_svg]:w-4 min-[840px]:[&_svg]:h-4 min-[1536px]:h-9 min-[1536px]:w-9 min-[1536px]:[&_svg]:w-[var(--size-icon-sm)] min-[1536px]:[&_svg]:h-[var(--size-icon-sm)]',
+    'h-9 w-9 [&_svg]:w-[var(--size-icon-sm)] [&_svg]:h-[var(--size-icon-sm)] min-[840px]:h-8 min-[840px]:w-8 min-[840px]:[&_svg]:w-[var(--size-icon-xs)] min-[840px]:[&_svg]:h-[var(--size-icon-xs)] min-[1536px]:h-9 min-[1536px]:w-9 min-[1536px]:[&_svg]:w-[var(--size-icon-sm)] min-[1536px]:[&_svg]:h-[var(--size-icon-sm)]',
 };
 
 function buildIconButtonClasses(
@@ -117,7 +125,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         {...props}
       >
         <span className="inline-flex items-center justify-center">
-          {icon ? <Icon name={icon} filled={isSelected} /> : children}
+          {icon ? <AppIcon name={icon} size={ICON_SIZE_MAP[size]} active={isSelected} /> : children}
         </span>
 
         {badgeCount !== undefined && badgeCount > 0 ? (
@@ -165,7 +173,7 @@ const IconLink = React.forwardRef<HTMLAnchorElement, IconLinkProps>(
         {...props}
       >
         <span className="inline-flex items-center justify-center">
-          {icon ? <Icon name={icon} filled={isSelected} /> : children}
+          {icon ? <AppIcon name={icon} size={ICON_SIZE_MAP[size]} active={isSelected} /> : children}
         </span>
       </Link>
     );

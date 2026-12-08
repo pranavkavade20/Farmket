@@ -3,7 +3,7 @@ import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { useCart } from '@/features/buyer';
 import { Avatar, Badge } from '@/components/ui';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { AppIcon, type AppIconName } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import { useGetReservationsQuery } from '@/features/crops/cropsApi';
@@ -17,7 +17,7 @@ export interface SidebarProps {
 interface NavItem {
   to: string;
   label: string;
-  icon: IconName;
+  icon: AppIconName;
   exact?: boolean;
   badge?: string;
 }
@@ -88,29 +88,29 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
               {
                 to: '/dashboard/products',
                 label: 'My Products',
-                icon: 'inventory_2' as IconName,
+                icon: 'package' as AppIconName,
                 exact: true,
               },
               {
                 to: '/dashboard/products/new',
                 label: 'Add Product',
-                icon: 'add' as IconName,
+                icon: 'plus' as AppIconName,
               },
               {
                 to: '/farmer/crops',
                 label: 'Crop Lifecycle',
-                icon: 'eco' as IconName,
+                icon: 'leaf' as AppIconName,
               },
               {
                 to: '/farmer/prebookings',
                 label: 'Pre-Bookings',
-                icon: 'calendar_month' as IconName,
+                icon: 'calendar' as AppIconName,
                 badge: pendingReservationCount > 0 ? String(pendingReservationCount) : undefined,
               },
               {
                 to: '/farmer/orders',
                 label: 'Received Orders',
-                icon: 'shopping_cart' as IconName,
+                icon: 'cart' as AppIconName,
               },
             ],
           },
@@ -120,17 +120,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
               {
                 to: '/dashboard/analytics',
                 label: 'Sales Analytics',
-                icon: 'bar_chart' as IconName,
+                icon: 'chart-bar' as AppIconName,
               },
               {
                 to: '/farmer/posts',
                 label: 'Community Posts',
-                icon: 'newspaper' as IconName,
+                icon: 'feed' as AppIconName,
               },
               {
                 to: '/dashboard/profile',
                 label: 'Farm Profile',
-                icon: 'person' as IconName,
+                icon: 'user' as AppIconName,
               },
             ],
           },
@@ -145,33 +145,33 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
               {
                 to: '/marketplace',
                 label: 'Explore Marketplace',
-                icon: 'storefront' as IconName,
+                icon: 'store' as AppIconName,
               },
               {
                 to: '/cart',
                 label: 'Harvest Basket',
-                icon: 'shopping_bag' as IconName,
+                icon: 'bag' as AppIconName,
                 badge: itemCount > 0 ? String(itemCount) : undefined,
               },
               {
                 to: '/dashboard/orders',
                 label: 'My Orders',
-                icon: 'shopping_cart' as IconName,
+                icon: 'cart' as AppIconName,
               },
               {
                 to: '/dashboard/prebookings',
                 label: 'My Pre-Bookings',
-                icon: 'calendar_month' as IconName,
+                icon: 'calendar' as AppIconName,
               },
               {
                 to: '/feed',
                 label: 'Farmer Community',
-                icon: 'newspaper' as IconName,
+                icon: 'feed' as AppIconName,
               },
               {
                 to: '/dashboard/profile',
                 label: 'Buyer Profile',
-                icon: 'person' as IconName,
+                icon: 'user' as AppIconName,
               },
             ],
           },
@@ -186,22 +186,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
               {
                 to: '/dashboard/admin/users',
                 label: 'User Management',
-                icon: 'people' as IconName,
+                icon: 'users' as AppIconName,
               },
               {
                 to: '/dashboard/admin/marketplace',
                 label: 'Marketplace Analytics',
-                icon: 'storefront' as IconName,
+                icon: 'store' as AppIconName,
               },
               {
                 to: '/dashboard/admin/crops',
                 label: 'Crop Intelligence',
-                icon: 'eco' as IconName,
+                icon: 'leaf' as AppIconName,
               },
               {
                 to: '/dashboard/admin/revenue',
                 label: 'Revenue Analytics',
-                icon: 'bar_chart' as IconName,
+                icon: 'chart-bar' as AppIconName,
               },
             ],
           },
@@ -225,7 +225,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
     >
       {({ isActive }) => (
         <>
-          <Icon name={item.icon} filled={isActive} />
+          <AppIcon name={item.icon} size="nav" active={isActive} />
           <span className="truncate flex-1">{item.label}</span>
           {item.badge && (
             <span className="min-w-[18px] h-[18px] px-[var(--space-1)] rounded-[var(--radius-full)] bg-error text-on-error type-caption font-bold tabular-nums inline-flex items-center justify-center">
@@ -318,7 +318,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
               aria-label="Log Out"
               title="Log Out"
             >
-              <Icon name="logout" />
+              <AppIcon name="logout" size="nav" />
             </button>
           </div>
         </div>

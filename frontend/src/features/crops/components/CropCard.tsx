@@ -5,7 +5,7 @@ import { openStageUpdateModal, openCropDetail } from '../cropsSlice';
 import { motion, useReducedMotion } from 'framer-motion';
 import { CropLifecycleStepper } from './CropLifecycleStepper';
 import { getHarvestTiming, formatCropQuantity } from '../utils/cropUtils';
-import { Button, Badge, QualityBadge, Icon } from '@/components/ui';
+import { AppIcon, Button, Badge, QualityBadge } from '@/components/ui';
 import { formatDate, resolveMediaUrl } from '@/lib/utils';
 import { CropStageBadge } from './CropStageBadge';
 
@@ -84,7 +84,7 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-surface-container-low p-4 text-center">
-            <Icon name="eco" size="lg" className="text-on-surface-variant mb-1" aria-hidden="true" />
+            <AppIcon name="leaf" size="lg" className="text-on-surface-variant mb-1" />
             <span className="type-caption font-medium text-on-surface-variant">
               No crop photo uploaded yet
             </span>
@@ -136,7 +136,7 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 type-caption text-on-surface-variant tabular-nums">
             <span className="flex items-center gap-1">
-              <Icon name="calendar_month" size="sm" aria-hidden="true" />
+              <AppIcon name="calendar" size="sm" />
               Sown {formatDate(crop.sowing_date, { month: 'short', day: 'numeric' })}
             </span>
             <span aria-hidden="true">·</span>
@@ -173,7 +173,7 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
         {/* Buyer Reservation Status Bar */}
         <div className="flex items-center justify-between gap-2 type-caption p-2.5 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant">
           <div className="flex items-center gap-1.5 font-medium text-on-surface min-w-0">
-            <Icon name="people" size="sm" className="text-primary shrink-0" aria-hidden="true" />
+            <AppIcon name="users" size="sm" className="text-primary shrink-0" />
             <span className="truncate">
               {totalReservations === 0 ? (
                 <span className="text-on-surface-variant">No reservations yet</span>
@@ -204,7 +204,7 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
             size="sm"
             onClick={handleUpdateStage}
             disabled={isHarvested}
-            leftIcon={<Icon name="trending_up" size="sm" aria-hidden="true" />}
+            leftIcon={<AppIcon name="trending-up" size="sm" />}
             className="flex-1"
             title={isHarvested ? 'Crop cycle completed' : 'Update lifecycle stage'}
           >
@@ -219,7 +219,7 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
               e.stopPropagation();
               handleViewDetails();
             }}
-            rightIcon={<Icon name="arrow_forward" size="sm" aria-hidden="true" />}
+            rightIcon={<AppIcon name="arrow-right" size="sm" />}
             title="View full crop details & history"
           >
             Details

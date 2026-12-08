@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Button, EmptyState, Icon, Textarea } from '@/components/ui';
+import { AppIcon, Button, EmptyState, Textarea } from '@/components/ui';
 import type { Product, User } from '@/types';
 import { cn } from '@/lib/utils/cn';
 import { formatDate, formatNumber } from '@/lib/utils/format';
@@ -46,7 +46,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
 
       {avgRating && (
         <div className="inline-flex items-center gap-[var(--space-2)] bg-surface px-[var(--space-4)] py-[var(--space-2)] rounded-[var(--radius-card)] border border-outline-variant w-fit tabular-nums">
-          <Icon name="star" filled size="sm" className="text-warning" />
+          <AppIcon name="star" filled size="sm" className="text-warning" />
           <span className="type-label text-on-surface">{avgRating}</span>
           <span className="type-caption text-on-surface-variant">
             ({formatNumber(reviewsCount, 0)} review{reviewsCount !== 1 ? 's' : ''})
@@ -61,7 +61,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
         {product.reviews.length === 0 ? (
           <EmptyState
             size="sm"
-            icon={<Icon name="chat" className="w-10 h-10" />}
+            icon={<AppIcon name="chat" size="xl" />}
             title="No reviews for this harvest yet"
             description="Reviews submitted by signed-in buyers will appear here."
           />
@@ -85,14 +85,14 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                 aria-label={`Rated ${rev.rating} out of 5 stars`}
               >
                 {[1, 2, 3, 4, 5].map((starValue) => (
-                  <Icon
+                  <AppIcon
                     key={starValue}
                     name="star"
+                    size="sm"
                     filled={starValue <= rev.rating}
-                    className={cn(
-                      'w-4 h-4',
+                    className={
                       starValue <= rev.rating ? 'text-warning' : 'text-outline-variant'
-                    )}
+                    }
                   />
                 ))}
               </div>
@@ -134,11 +134,12 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                       className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-flex items-center justify-center state focus-ring touch-target cursor-pointer"
                       aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
                     >
-                      <Icon
+                      <AppIcon
                         name="star"
+                        size="lg"
                         filled={star <= rating}
                         className={cn(
-                          'w-6 h-6 transition-colors',
+                          'transition-colors',
                           star <= rating ? 'text-warning' : 'text-outline-variant'
                         )}
                       />

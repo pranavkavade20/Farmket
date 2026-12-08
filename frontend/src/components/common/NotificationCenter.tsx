@@ -5,16 +5,16 @@ import { useAuth } from '@/features/auth';
 import { cn } from '@/lib/utils/cn';
 import { formatDate, formatRelativeTime } from '@/lib/utils/format';
 import {
+  AppIcon,
   Badge,
   Button,
   EmptyState,
   ErrorState,
-  Icon,
   IconButton,
   Popover,
   PopoverContent,
   PopoverTrigger,
-  type IconName,
+  type AppIconName,
 } from '@/components/ui';
 import { toast } from 'sonner';
 
@@ -32,7 +32,7 @@ const MIN_OPEN_REFETCH_INTERVAL_MS = 10_000;
 
 const getNotificationVisual = (
   type?: string
-): { icon: IconName; containerClass: string } => {
+): { icon: AppIconName; containerClass: string } => {
   switch (type) {
     case 'chat_message':
       return {
@@ -41,7 +41,7 @@ const getNotificationVisual = (
       };
     case 'harvest_reminder':
       return {
-        icon: 'eco',
+        icon: 'leaf',
         containerClass: 'bg-success-container text-success',
       };
     case 'buyer_alert':
@@ -52,7 +52,7 @@ const getNotificationVisual = (
     case 'system':
     default:
       return {
-        icon: 'notifications',
+        icon: 'bell',
         containerClass: 'bg-surface-variant text-on-surface-variant',
       };
   }
@@ -260,7 +260,12 @@ export default function NotificationCenter() {
               : 'text-on-surface-variant hover:text-on-surface'
           )}
         >
-          <Icon name="notifications" filled={isOpen} />
+          <AppIcon
+            name="bell"
+            size="nav"
+            active={isOpen || unreadCount > 0}
+            className={cn(!isOpen && unreadCount > 0 && 'text-on-surface')}
+          />
           {unreadCount > 0 && (
             <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 type-caption font-bold tabular-nums text-on-error">
               {unreadCount > 9 ? '9+' : unreadCount}
@@ -291,7 +296,7 @@ export default function NotificationCenter() {
                 size="sm"
                 onClick={markAllAsRead}
                 disabled={isMarkingAll}
-                leftIcon={<Icon name="check_circle" size="sm" />}
+                leftIcon={<AppIcon name="check-circle" size="sm" />}
               >
                 Mark all
               </Button>
@@ -347,7 +352,7 @@ export default function NotificationCenter() {
           ) : notifications.length === 0 ? (
             <EmptyState
               size="sm"
-              icon={<Icon name="notifications" className="w-10 h-10 text-on-surface-variant" />}
+              icon={<AppIcon name="bell" size="xl" className="text-on-surface-variant" />}
               title="You're all caught up"
               description="No new notifications right now."
               className="border-0 rounded-none bg-transparent"
@@ -381,7 +386,7 @@ export default function NotificationCenter() {
                         )}
                         aria-hidden="true"
                       >
-                        <Icon name={visual.icon} size="sm" />
+                        <AppIcon name={visual.icon} size="md" />
                       </div>
 
                       <div className="flex-1 min-w-0">
@@ -395,11 +400,10 @@ export default function NotificationCenter() {
                             {notif.title}
                           </h4>
                           {targetPath && (
-                            <Icon
-                              name="chevron_right"
+                            <AppIcon
+                              name="chevron-right"
                               size="sm"
                               className="text-on-surface-variant shrink-0 mt-0.5"
-                              aria-hidden="true"
                             />
                           )}
                         </div>

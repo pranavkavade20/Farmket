@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 import { Skeleton, TableRowSkeleton } from './Skeleton';
 import { EmptyState, type EmptyStateActionConfig } from './EmptyState';
 import { Button } from './Button';
@@ -233,16 +233,16 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                           <span>{col.header}</span>
                           <span className="inline-flex items-center">
                             {isSorted ? (
-                              <Icon
-                                name="expand_more"
+                              <AppIcon
+                                name="chevron-down"
                                 size="sm"
                                 className={cn(
-                                  'text-primary transition-transform duration-[var(--motion-fast)]',
+                                  'text-primary transition-transform duration-[var(--motion-fast)] motion-reduce:transition-none',
                                   activeSortDir === 'asc' && 'rotate-180'
                                 )}
                               />
                             ) : (
-                              <Icon name="swap_vert" size="sm" className="text-on-surface-variant opacity-70" />
+                              <AppIcon name="sort" size="sm" className="text-on-surface-variant opacity-70" />
                             )}
                           </span>
                         </button>
@@ -370,7 +370,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                 size="sm"
                 disabled={pagination.currentPage <= 1 || isLoading}
                 onClick={() => pagination.onPageChange(pagination.currentPage - 1)}
-                leftIcon={<Icon name="chevron_left" size="sm" />}
+                leftIcon={<AppIcon name="chevron-left" size="sm" />}
               >
                 Previous
               </Button>
@@ -382,7 +382,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                 size="sm"
                 disabled={pagination.currentPage >= pagination.totalPages || isLoading}
                 onClick={() => pagination.onPageChange(pagination.currentPage + 1)}
-                rightIcon={<Icon name="chevron_right" size="sm" />}
+                rightIcon={<AppIcon name="chevron-right" size="sm" />}
               >
                 Next
               </Button>

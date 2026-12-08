@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Badge, Card, Chip, Icon, IconButton } from '@/components/ui';
+import { AppIcon, Badge, Card, Chip, IconButton } from '@/components/ui';
 import type { CartItemDetail } from '@/features/orders/services/orderService';
 import { formatCurrencyINR, resolveMediaUrl } from '@/lib/utils';
 import { cn } from '@/lib/utils/cn';
@@ -122,7 +122,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <Icon name="eco" className="w-8 h-8 text-primary" />
+                      <AppIcon name="leaf" size="xl" className="text-primary" />
                     )}
                     {item.is_prebooking && (
                       <div className="absolute top-1.5 left-1.5 z-10">
@@ -166,7 +166,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
                       </div>
 
                       <IconButton
-                        icon="delete"
+                        icon="trash"
                         label={`Remove ${item.product_details.name}`}
                         onClick={() => onRemoveItem(item.id)}
                         disabled={isUpdating}
@@ -184,15 +184,15 @@ export const CartItemList: React.FC<CartItemListProps> = ({
                             aria-label={`Decrease quantity of ${item.product_details.name}`}
                             className="relative h-8 w-8 rounded-full inline-grid place-items-center bg-surface border border-outline-variant text-on-surface state focus-ring touch-target cursor-pointer disabled:opacity-[var(--state-disabled)] disabled:pointer-events-none"
                           >
-                            <Icon name="remove" size="sm" />
+                            <AppIcon name="minus" size="sm" />
                           </button>
 
                           <span className="w-10 text-center type-label text-on-surface tabular-nums select-none">
                             {isUpdating ? (
-                              <Icon
-                                name="progress_activity"
+                              <AppIcon
+                                name="loader"
                                 size="sm"
-                                className="animate-spin inline-block text-primary"
+                                className="inline-block text-primary"
                               />
                             ) : (
                               item.quantity
@@ -206,7 +206,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
                             aria-label={`Increase quantity of ${item.product_details.name}`}
                             className="relative h-8 w-8 rounded-full inline-grid place-items-center bg-surface border border-outline-variant text-on-surface state focus-ring touch-target cursor-pointer disabled:opacity-[var(--state-disabled)] disabled:pointer-events-none"
                           >
-                            <Icon name="add" size="sm" />
+                            <AppIcon name="plus" size="sm" />
                           </button>
                         </div>
 
@@ -241,7 +241,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
           to="/marketplace"
           className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] type-label text-on-surface-variant hover:text-primary state focus-ring touch-target"
         >
-          <Icon name="arrow_back" size="sm" />
+          <AppIcon name="arrow-left" size="sm" />
           <span>Continue Browsing Marketplace</span>
         </Link>
       </div>

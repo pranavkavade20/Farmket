@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Badge, Icon, ProgressBar } from '@/components/ui';
+import { AppIcon, Badge, ProgressBar } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { formatCurrencyINR, formatNumber } from '@/lib/utils/format';
 
@@ -22,7 +22,7 @@ export const ProductCardMock = ({
       {/* Card Image Area */}
       <div className="relative flex h-40 items-center justify-center overflow-hidden border-b border-outline-variant bg-primary-container">
         <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface text-primary shadow-e1">
-          <Icon name="eco" size="md" />
+          <AppIcon name="leaf" size="md" />
         </span>
         <div className="absolute left-[var(--space-3)] top-[var(--space-3)] flex items-center gap-[var(--space-2)]">
           <span className="inline-flex h-6 items-center rounded-[var(--radius-chip)] border border-outline-variant bg-surface px-[var(--space-2)] type-caption font-medium text-on-surface">
@@ -44,7 +44,7 @@ export const ProductCardMock = ({
             Premium Tomatoes
           </h3>
           <div className="mt-[var(--space-1)] flex items-center gap-[var(--space-1)] type-caption text-on-surface-variant">
-            <Icon name="location_on" size="sm" className="shrink-0" />
+            <AppIcon name="map-pin" size="xs" className="shrink-0" />
             <span className="truncate">Green Valley Farms</span>
           </div>
         </div>
@@ -55,7 +55,7 @@ export const ProductCardMock = ({
               Available
             </span>
             <div className="flex items-center gap-[var(--space-1)] type-body font-medium tabular-nums text-on-surface">
-              <Icon name="inventory_2" size="sm" className="shrink-0 text-primary" />
+              <AppIcon name="package" size="sm" className="shrink-0 text-primary" />
               <span>{formatNumber(500, 0)} kg</span>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/types';
-import { Badge, Button, Icon, IconButton, IconLink, ProgressBar, Switch } from '@/components/ui';
+import { AppIcon, Badge, Button, IconButton, IconLink, ProgressBar, Switch } from '@/components/ui';
 import { cn, formatCurrencyINR, resolveMediaUrl } from '@/lib/utils';
 import { getPrimaryProductImage, isLowStockProduct } from '../utils/inventoryHelpers';
 import { ProductStatusBadge } from './ProductStatusBadge';
@@ -45,7 +45,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-on-surface-variant">
-            <Icon name="eco" size="xl" />
+            <AppIcon name="leaf" size="xl" />
           </div>
         )}
 
@@ -65,7 +65,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
             </Badge>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-surface-container-lowest/90 px-2.5 py-1 type-caption text-on-surface backdrop-blur-xs">
-              <Icon name="visibility" size="xs" />
+              <AppIcon name="eye" size="xs" />
               <span className="tabular-nums">{product.views}</span>
             </span>
           )}
@@ -89,7 +89,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
           </div>
 
           <IconButton
-            icon="north_east"
+            icon="arrow-up-right"
             size="responsive"
             label={`View ${product.name} in marketplace`}
             variant="standard"
@@ -106,7 +106,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
               showValue
               label={
                 <span className="inline-flex items-center gap-1.5 text-primary truncate">
-                  <Icon name="eco" size="xs" />
+                  <AppIcon name="leaf" size="xs" />
                   <span className="truncate">{product.stage || 'Crop Stage Active'}</span>
                 </span>
               }
@@ -189,7 +189,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
               size="sm"
               className="flex-1"
               onClick={() => onEdit(product)}
-              leftIcon={<Icon name="tune" size="sm" />}
+              leftIcon={<AppIcon name="sliders" size="sm" />}
             >
               Quick Edit
             </Button>
@@ -199,7 +199,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
               className="relative inline-flex min-h-[var(--size-control-sm-h)] items-center justify-center gap-1.5 rounded-[var(--radius-button)] border border-outline-variant bg-surface px-[var(--space-3)] py-1.5 type-label-medium text-on-surface hover:bg-surface-container transition-standard whitespace-nowrap state focus-ring touch-target"
               title="Open full product editor"
             >
-              <Icon name="edit" size="sm" />
+              <AppIcon name="edit" size="sm" />
               <span>Edit</span>
             </Link>
 
@@ -214,7 +214,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
             ) : (
               <IconLink
                 to="/farmer/crops"
-                icon="eco"
+                icon="leaf"
                 size="responsive"
                 variant="standard"
                 className="border border-outline-variant hover:bg-surface-container hover:text-primary"
@@ -224,7 +224,7 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
             )}
 
             <IconButton
-              icon="delete"
+              icon="trash"
               size="responsive"
               label={`Delete ${product.name}`}
               variant="standard"

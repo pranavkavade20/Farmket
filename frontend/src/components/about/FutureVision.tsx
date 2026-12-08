@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Container, Icon, type IconName } from '@/components/ui';
+import { AppIcon, Container, type AppIconName } from '@/components/ui';
 import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 
 interface CommunityItem {
   label: string;
   description: string;
-  icon: IconName;
+  icon: AppIconName;
   tintClassName: string;
 }
 
@@ -14,19 +14,19 @@ const community: CommunityItem[] = [
   {
     label: 'Farmers',
     description: 'Share fresh produce and reach new customers.',
-    icon: 'eco',
+    icon: 'leaf',
     tintClassName: 'bg-primary-container text-on-primary-container',
   },
   {
     label: 'Buyers',
     description: 'Discover listings and connect with growers.',
-    icon: 'people',
+    icon: 'users',
     tintClassName: 'bg-secondary-container text-on-secondary-container',
   },
   {
     label: 'One marketplace',
     description: 'Bring supply and demand closer together.',
-    icon: 'storefront',
+    icon: 'store',
     tintClassName: 'bg-warning-container text-warning',
   },
 ];
@@ -69,14 +69,14 @@ export const FutureVision = () => {
               className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-6)] py-[var(--space-3)] type-label text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
             >
               <span>Browse Marketplace</span>
-              <Icon name="north_east" size="sm" />
+              <AppIcon name="arrow-up-right" size="sm" />
             </Link>
             <a
               href="#how-it-works"
               className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline bg-surface px-[var(--space-6)] py-[var(--space-3)] type-label text-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
             >
               <span>Review the journey</span>
-              <Icon name="arrow_forward" size="sm" />
+              <AppIcon name="arrow-right" size="sm" />
             </a>
           </div>
         </motion.div>
@@ -105,7 +105,7 @@ export const FutureVision = () => {
               <span
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] ${tintClassName}`}
               >
-                <Icon name={icon} size="md" />
+                <AppIcon name={icon} size="lg" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="type-subtitle text-on-surface">{label}</p>

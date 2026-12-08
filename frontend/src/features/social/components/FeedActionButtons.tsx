@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
 
@@ -54,7 +54,7 @@ export const FeedActionButtons: React.FC<FeedActionButtonsProps> = ({
             )
         )}
       >
-        <Icon name="favorite" filled={isLiked} size="sm" />
+        <AppIcon name="heart" filled={isLiked} size="md" className="transition-transform duration-150 active:scale-90" />
       </span>
       <span className="type-caption font-medium tabular-nums">
         {formatNumber(likesCount, 0)}
@@ -81,7 +81,7 @@ export const FeedActionButtons: React.FC<FeedActionButtonsProps> = ({
             'h-10 w-10 rounded-full bg-surface border border-outline-variant text-on-surface-variant'
         )}
       >
-        <Icon name="chat" size="sm" />
+        <AppIcon name="chat" size="md" />
       </span>
       <span className="type-caption font-medium tabular-nums">
         {formatNumber(commentsCount, 0)}
@@ -108,7 +108,7 @@ export const FeedActionButtons: React.FC<FeedActionButtonsProps> = ({
             'h-10 w-10 rounded-full bg-surface border border-outline-variant text-on-surface-variant'
         )}
       >
-        <Icon name="share" size="sm" />
+        <AppIcon name="share" size="md" />
       </span>
       {isDesktop && <span className="type-caption font-medium">Share</span>}
     </button>
@@ -140,7 +140,7 @@ export const FeedActionButtons: React.FC<FeedActionButtonsProps> = ({
             )
         )}
       >
-        <Icon name="bookmark" filled={isSaved} size="sm" />
+        <AppIcon name="bookmark" filled={isSaved} size="md" className="transition-transform duration-150 active:scale-90" />
       </span>
       {isDesktop && <span className="type-caption font-medium">Save</span>}
     </button>

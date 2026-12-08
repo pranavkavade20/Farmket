@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useGetCommentsQuery, useAddCommentMutation } from '../api/socialApi';
 import { useAppSelector } from '@/app/hooks';
 import {
+  AppIcon,
   Avatar,
   Button,
   EmptyState,
   ErrorState,
-  Icon,
   IconButton,
   Input,
   Sheet,
@@ -144,7 +144,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
               }}
               className="relative inline-flex items-center gap-[var(--space-1)] min-h-8 px-[var(--space-2)] rounded-[var(--radius-button)] type-caption font-medium text-on-surface-variant hover:text-primary transition-colors state focus-ring touch-target cursor-pointer"
             >
-              <Icon name="subdirectory_arrow_right" className="w-3.5 h-3.5" />
+              <AppIcon name="corner-down-right" size="xs" />
               <span>Reply</span>
             </button>
           </div>
@@ -161,7 +161,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
         className="h-10 w-10 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0"
         aria-hidden="true"
       >
-        <Icon name="chat" size="sm" />
+        <AppIcon name="chat" size="nav" />
       </div>
       <div className="min-w-0">
         <h3 className="type-title text-on-surface m-0">Comments</h3>
@@ -174,9 +174,10 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
 
   const commentList = isLoading ? (
     <div className="flex flex-col items-center justify-center py-[var(--space-12)] gap-[var(--space-2)]">
-      <Icon
-        name="progress_activity"
-        className="w-7 h-7 animate-spin motion-reduce:animate-none text-primary"
+      <AppIcon
+        name="loader"
+        size="xl"
+        className="text-primary"
       />
       <p className="type-caption text-on-surface-variant m-0">
         Loading comments...
@@ -196,7 +197,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
   ) : (
     <EmptyState
       size="sm"
-      icon={<Icon name="chat" className="w-10 h-10" />}
+      icon={<AppIcon name="chat" size="xl" />}
       title="No comments yet"
       description="Be the first to share your thoughts or ask the farmer about this harvest."
     />
@@ -245,7 +246,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
         aria-label="Send comment"
         className="shrink-0"
       >
-        <Icon name="send" size="sm" />
+        <AppIcon name="send" size="sm" />
       </Button>
     </form>
   ) : (

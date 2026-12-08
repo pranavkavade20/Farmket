@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 import { Button, type ButtonVariant } from './Button';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 
 export interface EmptyStateActionConfig {
   label: string;
@@ -61,9 +61,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   };
 
   const iconSizes = {
-    sm: 'w-8 h-8 mb-[var(--space-3)]',
-    md: 'w-10 h-10 mb-[var(--space-4)]',
-    lg: 'w-12 h-12 mb-[var(--space-4)]',
+    sm: 'w-7 h-7 mb-[var(--space-3)]',
+    md: 'w-8 h-8 mb-[var(--space-4)]',
+    lg: 'w-8 h-8 mb-[var(--space-4)]',
   };
 
   const iconVariantClasses = {
@@ -77,7 +77,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   const renderedSecondaryAction = renderAction(secondaryAction, 'outline');
 
   const resolvedIcon =
-    icon === undefined ? <Icon name="inventory_2" className="w-full h-full" /> : icon;
+    icon === undefined ? <AppIcon name="package" size={size === 'sm' ? 'xl' : '2xl'} /> : icon;
 
   return (
     <div

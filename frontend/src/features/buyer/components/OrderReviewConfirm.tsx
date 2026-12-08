@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Button, Card, Icon } from '@/components/ui';
+import { Alert, AppIcon, Button, Card } from '@/components/ui';
 import { formatCurrencyINR } from '@/lib/utils';
 import {
   PAYMENT_OPTIONS,
@@ -105,7 +105,7 @@ export const OrderReviewConfirm: React.FC<OrderReviewConfirmProps> = ({
           size="sm"
           onClick={onBackToBasket}
           disabled={isSubmitting}
-          leftIcon={<Icon name="arrow_back" size="sm" />}
+          leftIcon={<AppIcon name="arrow-left" size="sm" />}
         >
           Back to Basket
         </Button>
@@ -117,7 +117,7 @@ export const OrderReviewConfirm: React.FC<OrderReviewConfirmProps> = ({
           size="md"
           isLoading={isSubmitting}
           disabled={isSubmitting || !isAddressReady || hasOutOfStockItem}
-          leftIcon={<Icon name="check_circle" size="sm" />}
+          leftIcon={<AppIcon name="check-circle" size="sm" />}
         >
           Confirm &amp; Place Order · {formattedTotal}
         </Button>

@@ -6,7 +6,7 @@ import {
   useRejectReservationMutation,
 } from '../cropsApi';
 import { toast } from 'sonner';
-import { Badge, Button, ConfirmDialog, EmptyState, Icon, StatusBadge } from '@/components/ui';
+import { AppIcon, Badge, Button, ConfirmDialog, EmptyState, StatusBadge } from '@/components/ui';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { cn, extractApiErrorMessage, formatDate } from '@/lib/utils';
 
@@ -71,7 +71,7 @@ export const ReservationManagement: React.FC = () => {
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-              <Icon name="people" size="sm" />
+              <AppIcon name="users" size="sm" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -94,11 +94,11 @@ export const ReservationManagement: React.FC = () => {
             <span className="type-caption font-medium hidden min-[600px]:inline text-on-surface-variant">
               {isExpanded ? 'Hide Queue' : 'Review Requests'}
             </span>
-            <Icon
-              name="expand_more"
+            <AppIcon
+              name="chevron-down"
               size="sm"
               className={cn(
-                'transition-transform duration-[var(--motion-normal)]',
+                'transition-transform duration-[var(--motion-normal)] motion-reduce:transition-none',
                 isExpanded && 'rotate-180'
               )}
             />
@@ -127,7 +127,7 @@ export const ReservationManagement: React.FC = () => {
                     className="inline-flex items-center gap-1 type-label-small text-primary hover:underline"
                   >
                     <span>Open Pre-Bookings Workspace</span>
-                    <Icon name="north_east" size="xs" />
+                    <AppIcon name="arrow-up-right" size="xs" />
                   </Link>
                 </div>
 
@@ -136,7 +136,7 @@ export const ReservationManagement: React.FC = () => {
                   <div className="space-y-3">
                     <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-1">
                       <h4 className="type-overline text-warning flex items-center gap-1.5 tabular-nums">
-                        <Icon name="schedule" size="sm" /> Action Required ({pendingReservations.length})
+                        <AppIcon name="clock" size="sm" /> Action Required ({pendingReservations.length})
                       </h4>
                       <span className="type-caption text-on-surface-variant">
                         Confirm allocations before harvest completion
@@ -161,7 +161,7 @@ export const ReservationManagement: React.FC = () => {
                                   Pending
                                 </Badge>
                                 <span className="type-caption font-medium text-primary inline-flex items-center gap-1">
-                                  <Icon name="inventory_2" size="sm" />
+                                  <AppIcon name="package" size="sm" />
                                   {res.crop_name}
                                 </span>
                               </div>
@@ -177,7 +177,7 @@ export const ReservationManagement: React.FC = () => {
                                   ·
                                 </span>
                                 <span className="inline-flex items-center gap-1 text-on-surface-variant">
-                                  <Icon name="calendar_month" size="sm" />
+                                  <AppIcon name="calendar" size="sm" />
                                   {formatDate(res.reserved_at)}
                                 </span>
                               </p>
@@ -192,7 +192,7 @@ export const ReservationManagement: React.FC = () => {
                                   setRejectTarget({ id: res.id, buyerName: res.buyer_name })
                                 }
                                 disabled={isThisProcessing || isRejecting || isApproving}
-                                leftIcon={<Icon name="cancel" size="sm" />}
+                                leftIcon={<AppIcon name="x-circle" size="sm" />}
                                 className="flex-1 min-[600px]:flex-none text-error border-error/40 hover:bg-error-container/40"
                               >
                                 Reject
@@ -204,7 +204,7 @@ export const ReservationManagement: React.FC = () => {
                                 onClick={() => handleApprove(res.id, res.buyer_name)}
                                 disabled={isThisProcessing || isRejecting || isApproving}
                                 isLoading={isThisProcessing && isApproving}
-                                leftIcon={<Icon name="check_circle" size="sm" />}
+                                leftIcon={<AppIcon name="check-circle" size="sm" />}
                                 className="flex-1 min-[600px]:flex-none"
                               >
                                 Approve
@@ -221,7 +221,7 @@ export const ReservationManagement: React.FC = () => {
                 {processedReservations.length > 0 && (
                   <div className="space-y-3">
                     <h4 className="type-overline text-on-surface-variant flex items-center gap-1.5 tabular-nums">
-                      <Icon name="check_circle" size="sm" className="text-primary" /> Recent Pre-booking History ({processedReservations.length})
+                      <AppIcon name="check-circle" size="sm" className="text-primary" /> Recent Pre-booking History ({processedReservations.length})
                     </h4>
 
                     <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant overflow-hidden divide-y divide-outline-variant">
@@ -265,7 +265,7 @@ export const ReservationManagement: React.FC = () => {
                 {/* 3. Empty State if no reservations */}
                 {totalCount === 0 && (
                   <EmptyState
-                    icon={<Icon name="inventory_2" size="lg" />}
+                    icon={<AppIcon name="package" size="xl" />}
                     iconVariant="brand"
                     size="sm"
                     title="No pre-booking requests yet"

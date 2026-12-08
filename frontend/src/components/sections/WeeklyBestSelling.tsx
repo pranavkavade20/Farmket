@@ -8,9 +8,9 @@ import {
   type Variants,
 } from 'framer-motion';
 import {
+  AppIcon,
   Button,
   EmptyState,
-  Icon,
   ProductCardSkeleton,
   Tabs,
   TabsList,
@@ -111,7 +111,7 @@ export const WeeklyBestSelling = ({
           className="state touch-target focus-ring self-start min-[840px]:self-auto inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline type-label text-primary whitespace-nowrap shrink-0"
         >
           <span>View Full Marketplace</span>
-          <Icon name="chevron_right" size="sm" />
+          <AppIcon name="chevron-right" size="sm" />
         </Link>
       </div>
 
@@ -174,7 +174,7 @@ export const WeeklyBestSelling = ({
         </AnimatePresence>
       ) : (
         <EmptyState
-          icon={<Icon name="inventory_2" className="w-12 h-12" />}
+          icon={<AppIcon name="package" size="2xl" />}
           title={
             currentTab !== ALL_PRODUCE_TAB
               ? `No featured listings in "${currentTab}" right now`
@@ -191,7 +191,7 @@ export const WeeklyBestSelling = ({
               <Button
                 variant="filled"
                 onClick={() => setActiveTab(ALL_PRODUCE_TAB)}
-                leftIcon={<Icon name="refresh" size="sm" />}
+                leftIcon={<AppIcon name="refresh" size="sm" />}
               >
                 Show All Produce
               </Button>
@@ -201,7 +201,7 @@ export const WeeklyBestSelling = ({
                 className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label whitespace-nowrap"
               >
                 <span>Browse Marketplace</span>
-                <Icon name="chevron_right" size="sm" />
+                <AppIcon name="chevron-right" size="sm" />
               </Link>
             )
           }
@@ -212,7 +212,7 @@ export const WeeklyBestSelling = ({
                 className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] border border-outline text-primary type-label whitespace-nowrap"
               >
                 <span>Browse Marketplace</span>
-                <Icon name="chevron_right" size="sm" />
+                <AppIcon name="chevron-right" size="sm" />
               </Link>
             ) : undefined
           }

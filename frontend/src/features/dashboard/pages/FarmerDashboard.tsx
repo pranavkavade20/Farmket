@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, authService } from '@/features/auth';
 import { useSEO } from '@/hooks';
 import {
+  AppIcon,
   Badge,
   ErrorState,
-  Icon,
   PageHeader,
   RoleBadge,
   StatCardSkeleton,
@@ -32,25 +32,25 @@ const FARMER_QUICK_ACTIONS: DashboardQuickAction[] = [
   {
     to: '/farmer/crops',
     label: 'Crop Tracking',
-    icon: 'eco',
+    icon: 'leaf',
     toneClass: 'bg-primary-container text-on-primary-container',
   },
   {
     to: '/farmer/prebookings',
     label: 'Pre-Bookings',
-    icon: 'event_available',
+    icon: 'calendar-check',
     toneClass: 'bg-secondary-container text-on-secondary-container',
   },
   {
     to: '/dashboard/analytics',
     label: 'Analytics',
-    icon: 'trending_up',
+    icon: 'trending-up',
     toneClass: 'bg-warning-container text-warning',
   },
   {
     to: '/farmer/posts',
     label: 'Community Posts',
-    icon: 'newspaper',
+    icon: 'feed',
     toneClass: 'bg-surface-variant text-on-surface-variant',
   },
 ];
@@ -169,7 +169,7 @@ const FarmerDashboard = () => {
                 to="/dashboard/products/new"
                 className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label state focus-ring touch-target whitespace-nowrap"
               >
-                <Icon name="add" size="sm" />
+                <AppIcon name="plus" size="sm" />
                 <span>Add Product</span>
               </Link>
             </div>
@@ -180,12 +180,12 @@ const FarmerDashboard = () => {
       {/* Top Section: Hero Card + 4 Balanced Quick Actions */}
       <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-[var(--space-4)] min-[600px]:gap-[var(--space-6)]">
         <DashboardHeroCard
-          icon="eco"
+          icon="leaf"
           title="List Fresh Harvests"
           description="Publish produce listings with clear unit pricing, stock quantities, and harvest dates."
           ctaLabel="Add Product"
           ctaTo="/dashboard/products/new"
-          ctaIcon="add"
+          ctaIcon="plus"
         />
 
         <DashboardQuickActions
@@ -230,7 +230,7 @@ const FarmerDashboard = () => {
             <KPICard
               title="Total Orders"
               value={formatNumber(stats?.total_orders ?? 0, 0)}
-              icon={<Icon name="shopping_bag" size="sm" />}
+              icon={<AppIcon name="bag" size="md" />}
               variant="brand"
               description="Manage incoming orders"
               delay={0.04}
@@ -239,7 +239,7 @@ const FarmerDashboard = () => {
             <KPICard
               title="Revenue"
               value={formatCurrencyINR(parseNumericValue(stats?.total_revenue ?? 0))}
-              icon={<Icon name="trending_up" size="sm" />}
+              icon={<AppIcon name="trending-up" size="md" />}
               variant="emerald"
               description="Open revenue breakdown"
               delay={0.08}
@@ -248,7 +248,7 @@ const FarmerDashboard = () => {
             <KPICard
               title="Active Products"
               value={formatNumber(stats?.total_products ?? 0, 0)}
-              icon={<Icon name="inventory_2" size="sm" />}
+              icon={<AppIcon name="package" size="md" />}
               variant="purple"
               description="Manage farm listings"
               delay={0.12}
@@ -257,7 +257,7 @@ const FarmerDashboard = () => {
             <KPICard
               title="Pending Orders"
               value={formatNumber(stats?.pending_orders ?? 0, 0)}
-              icon={<Icon name="schedule" size="sm" />}
+              icon={<AppIcon name="clock" size="md" />}
               variant="warning"
               description={
                 stats?.pending_orders ? 'Needs fulfillment review' : 'Queue cleared'
@@ -282,7 +282,7 @@ const FarmerDashboard = () => {
         emptyAction={{
           label: 'Add New Product',
           to: '/dashboard/products/new',
-          icon: 'add',
+          icon: 'plus',
         }}
         delay={0.2}
       />

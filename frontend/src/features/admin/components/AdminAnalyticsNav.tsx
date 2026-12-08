@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { cn } from '@/lib/utils/cn';
-import { Icon, type IconName } from '@/components/ui';
+import { AppIcon, type AppIconName } from '@/components/ui';
 
 interface AdminAnalyticsNavProps {
   className?: string;
@@ -10,7 +10,7 @@ interface AdminAnalyticsNavProps {
 const navItems: Array<{
   to: string;
   label: string;
-  icon: IconName;
+  icon: AppIconName;
   exact?: boolean;
 }> = [
   {
@@ -22,22 +22,22 @@ const navItems: Array<{
   {
     to: '/dashboard/admin/users',
     label: 'Users & Demographics',
-    icon: 'people',
+    icon: 'users',
   },
   {
     to: '/dashboard/admin/marketplace',
     label: 'Marketplace & Orders',
-    icon: 'shopping_bag',
+    icon: 'bag',
   },
   {
     to: '/dashboard/admin/crops',
     label: 'Crop Intelligence',
-    icon: 'eco',
+    icon: 'leaf',
   },
   {
     to: '/dashboard/admin/revenue',
     label: 'Revenue & Finance',
-    icon: 'trending_up',
+    icon: 'trending-up',
   },
 ];
 
@@ -70,7 +70,7 @@ export const AdminAnalyticsNav: React.FC<AdminAnalyticsNavProps> = ({ className 
         >
           {({ isActive }) => (
             <>
-              <Icon name={item.icon} filled={isActive} size="sm" className="shrink-0" />
+              <AppIcon name={item.icon} active={isActive} size="sm" className="shrink-0" />
               <span>{item.label}</span>
             </>
           )}

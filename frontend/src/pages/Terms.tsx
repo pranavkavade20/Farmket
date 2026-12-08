@@ -87,7 +87,7 @@ const Terms = () => {
         entityReference: 'Pending formal entity details',
       }}
       sections={TERMS_SECTIONS}
-      icon="balance"
+      icon="scale"
     />
   );
 };

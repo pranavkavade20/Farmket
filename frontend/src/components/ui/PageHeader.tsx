@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils/cn';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 
 export interface PageHeaderProps {
   title: string | React.ReactNode;
@@ -43,7 +43,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
             to={backLink.to}
             className="state touch-target focus-ring inline-flex items-center gap-[var(--space-1)] type-label text-link rounded-[var(--radius-button)] py-[var(--space-1)] px-[var(--space-2)] -ml-2"
           >
-            <Icon name="arrow_back" size="sm" />
+            <AppIcon name="arrow-left" size="sm" />
             <span>{backLink.label || 'Back'}</span>
           </Link>
         </div>

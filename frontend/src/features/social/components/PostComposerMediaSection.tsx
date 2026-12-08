@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '@/components/ui';
+import { AppIcon } from '@/components/ui';
 import { formatNumber } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
 
@@ -61,7 +61,7 @@ export const PostComposerMediaSection: React.FC<PostComposerMediaSectionProps> =
                   title="Remove media"
                   aria-label="Remove attached media"
                 >
-                  <Icon name="close" className="w-3.5 h-3.5" aria-hidden="true" />
+                  <AppIcon name="close" size="xs" />
                 </button>
               </div>
             </div>
@@ -90,7 +90,7 @@ export const PostComposerMediaSection: React.FC<PostComposerMediaSectionProps> =
                 title="Remove media"
                 aria-label="Remove staged media"
               >
-                <Icon name="close" className="w-3.5 h-3.5" aria-hidden="true" />
+                <AppIcon name="close" size="xs" />
               </button>
             </div>
           </div>

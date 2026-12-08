@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Icon } from './Icon';
+import { AppIcon } from '@/components/icons';
 import { IconButton } from './IconButton';
 
 export interface AlertProps {
@@ -24,7 +24,7 @@ const variantConfig = {
     container: 'bg-success-container text-on-success-container',
     textClass: 'text-on-success-container',
     iconClass: 'text-on-success-container',
-    iconName: 'check_circle' as const,
+    iconName: 'check-circle' as const,
   },
   warning: {
     container: 'bg-warning-container text-on-warning-container',
@@ -36,7 +36,7 @@ const variantConfig = {
     container: 'bg-error-container text-on-error-container',
     textClass: 'text-on-error-container',
     iconClass: 'text-on-error-container',
-    iconName: 'error' as const,
+    iconName: 'alert-circle' as const,
   },
 };
 
@@ -63,11 +63,11 @@ export const Alert: React.FC<AlertProps> = ({
       <div
         aria-hidden="true"
         className={cn(
-          'mt-0.5 shrink-0 [&>svg]:w-5 [&>svg]:h-5',
+          'mt-0.5 shrink-0',
           config.iconClass
         )}
       >
-        {icon ?? <Icon name={config.iconName} />}
+        {icon ?? <AppIcon name={config.iconName} size="nav" />}
       </div>
       <div className="flex-1 min-w-0">
         {title && (

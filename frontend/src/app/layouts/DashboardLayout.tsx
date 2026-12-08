@@ -38,31 +38,31 @@ const DashboardLayout = () => {
     if (user?.user_type === 'farmer') {
       return [
         { to: '/dashboard', label: 'Overview', icon: 'dashboard', exact: true },
-        { to: '/dashboard/products', label: 'Products', icon: 'inventory_2' },
+        { to: '/dashboard/products', label: 'Products', icon: 'package' },
         {
           to: '/farmer/crops',
           label: 'Crops',
-          icon: 'eco',
+          icon: 'leaf',
           badgeCount: pendingReservationCount,
         },
-        { to: '/farmer/orders', label: 'Orders', icon: 'shopping_cart' },
+        { to: '/farmer/orders', label: 'Orders', icon: 'cart' },
         { to: '/messages', label: 'Messages', icon: 'chat' },
       ];
     }
     if (user?.user_type === 'admin') {
       return [
         { to: '/dashboard/admin/executive', label: 'Overview', icon: 'dashboard', exact: true },
-        { to: '/dashboard/admin/users', label: 'Users', icon: 'people' },
-        { to: '/dashboard/admin/marketplace', label: 'Market', icon: 'storefront' },
-        { to: '/dashboard/admin/revenue', label: 'Revenue', icon: 'bar_chart' },
+        { to: '/dashboard/admin/users', label: 'Users', icon: 'users' },
+        { to: '/dashboard/admin/marketplace', label: 'Market', icon: 'store' },
+        { to: '/dashboard/admin/revenue', label: 'Revenue', icon: 'chart-bar' },
         { to: '/messages', label: 'Messages', icon: 'chat' },
       ];
     }
     return [
       { to: '/dashboard', label: 'Overview', icon: 'dashboard', exact: true },
-      { to: '/marketplace', label: 'Market', icon: 'storefront' },
-      { to: '/dashboard/orders', label: 'Orders', icon: 'shopping_cart' },
-      { to: '/feed', label: 'Social', icon: 'newspaper' },
+      { to: '/marketplace', label: 'Market', icon: 'store' },
+      { to: '/dashboard/orders', label: 'Orders', icon: 'cart' },
+      { to: '/feed', label: 'Social', icon: 'feed' },
       { to: '/messages', label: 'Messages', icon: 'chat' },
     ];
   }, [user?.user_type, pendingReservationCount]);
@@ -71,34 +71,34 @@ const DashboardLayout = () => {
     if (user?.user_type === 'farmer') {
       return [
         { to: '/dashboard', label: 'Overview', icon: 'dashboard', exact: true },
-        { to: '/dashboard/products', label: 'Products', icon: 'inventory_2' },
-        { to: '/farmer/crops', label: 'Crops', icon: 'eco' },
+        { to: '/dashboard/products', label: 'Products', icon: 'package' },
+        { to: '/farmer/crops', label: 'Crops', icon: 'leaf' },
         {
           to: '/farmer/prebookings',
           label: 'Pre-Books',
-          icon: 'calendar_month',
+          icon: 'calendar',
           badgeCount: pendingReservationCount,
         },
-        { to: '/farmer/orders', label: 'Orders', icon: 'shopping_cart' },
+        { to: '/farmer/orders', label: 'Orders', icon: 'cart' },
         { to: '/messages', label: 'Messages', icon: 'chat' },
       ];
     }
     if (user?.user_type === 'admin') {
       return [
         { to: '/dashboard/admin/executive', label: 'Overview', icon: 'dashboard', exact: true },
-        { to: '/dashboard/admin/users', label: 'Users', icon: 'people' },
-        { to: '/dashboard/admin/marketplace', label: 'Market', icon: 'storefront' },
-        { to: '/dashboard/admin/crops', label: 'Crops', icon: 'eco' },
-        { to: '/dashboard/admin/revenue', label: 'Revenue', icon: 'bar_chart' },
+        { to: '/dashboard/admin/users', label: 'Users', icon: 'users' },
+        { to: '/dashboard/admin/marketplace', label: 'Market', icon: 'store' },
+        { to: '/dashboard/admin/crops', label: 'Crops', icon: 'leaf' },
+        { to: '/dashboard/admin/revenue', label: 'Revenue', icon: 'chart-bar' },
         { to: '/messages', label: 'Messages', icon: 'chat' },
       ];
     }
     return [
       { to: '/dashboard', label: 'Overview', icon: 'dashboard', exact: true },
-      { to: '/marketplace', label: 'Market', icon: 'storefront' },
-      { to: '/dashboard/orders', label: 'Orders', icon: 'shopping_cart' },
-      { to: '/dashboard/prebookings', label: 'Pre-Books', icon: 'calendar_month' },
-      { to: '/feed', label: 'Social', icon: 'newspaper' },
+      { to: '/marketplace', label: 'Market', icon: 'store' },
+      { to: '/dashboard/orders', label: 'Orders', icon: 'cart' },
+      { to: '/dashboard/prebookings', label: 'Pre-Books', icon: 'calendar' },
+      { to: '/feed', label: 'Social', icon: 'feed' },
       { to: '/messages', label: 'Messages', icon: 'chat' },
     ];
   }, [user?.user_type, pendingReservationCount]);

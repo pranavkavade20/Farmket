@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Icon, ProgressBar } from '@/components/ui';
+import { AppIcon, Button, ProgressBar } from '@/components/ui';
 import type { Product, User } from '@/types';
 import type { CropGrowth } from '@/types/crops';
 import CropTimeline from '@/features/products/components/CropTimeline';
@@ -85,7 +85,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             variant="primary"
             size="lg"
             fullWidth
-            leftIcon={<Icon name="shopping_cart" size="sm" />}
+            leftIcon={<AppIcon name="cart" size="sm" />}
             onClick={onAddToCart}
           >
             Buy Now
@@ -98,7 +98,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             variant="primary"
             size="lg"
             fullWidth
-            leftIcon={<Icon name="shopping_cart" size="sm" />}
+            leftIcon={<AppIcon name="cart" size="sm" />}
             onClick={onAddToCart}
           >
             Buy Now (Low Stock)
@@ -111,7 +111,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             variant="primary"
             size="lg"
             fullWidth
-            leftIcon={<Icon name="calendar_month" size="sm" />}
+            leftIcon={<AppIcon name="calendar" size="sm" />}
             onClick={onOpenReservation}
           >
             Reserve Harvest
@@ -124,7 +124,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             variant="primary"
             size="lg"
             fullWidth
-            leftIcon={<Icon name="calendar_month" size="sm" />}
+            leftIcon={<AppIcon name="calendar" size="sm" />}
             onClick={onOpenReservation}
           >
             Priority Harvest Reservation
@@ -166,7 +166,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
         <div className="flex flex-wrap items-center gap-[var(--space-2)] mb-[var(--space-5)]">
           {avgRating ? (
             <div className="inline-flex items-center gap-[var(--space-1)] bg-warning-container text-on-warning-container border border-warning/20 px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] type-label tabular-nums">
-              <Icon name="star" filled size="sm" className="text-warning" />
+              <AppIcon name="star" filled size="sm" className="text-warning" />
               <span>
                 {avgRating} ({formatNumber(reviewsCount, 0)} review
                 {reviewsCount !== 1 ? 's' : ''})
@@ -174,7 +174,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             </div>
           ) : (
             <div className="inline-flex items-center gap-[var(--space-1)] bg-primary-container text-on-primary-container border border-primary/20 px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] type-label">
-              <Icon name="eco" size="sm" />
+              <AppIcon name="leaf" size="sm" />
               <span>Fresh Harvest</span>
             </div>
           )}
@@ -185,15 +185,15 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               className="state focus-ring inline-flex items-center gap-[var(--space-1)] text-on-surface hover:text-primary type-label bg-surface-container border border-outline-variant hover:border-outline px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] transition-colors"
               title={`Visit ${product.farmer_name || 'grower'}'s storefront`}
             >
-              <Icon name="storefront" size="sm" className="text-primary shrink-0" />
+              <AppIcon name="store" size="sm" className="text-primary shrink-0" />
               <span className="truncate max-w-[220px]">
                 {product.farmer_name || 'Farmket Grower'}
               </span>
-              <Icon name="north_east" size="sm" className="text-on-surface-variant shrink-0" />
+              <AppIcon name="arrow-up-right" size="sm" className="text-on-surface-variant shrink-0" />
             </Link>
           ) : (
             <div className="inline-flex items-center gap-[var(--space-1)] text-on-surface type-label bg-surface-container border border-outline-variant px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)]">
-              <Icon name="storefront" size="sm" className="text-primary shrink-0" />
+              <AppIcon name="store" size="sm" className="text-primary shrink-0" />
               <span>{product.farmer_name || 'Farmket Grower'}</span>
             </div>
           )}
@@ -237,7 +237,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
         </p>
         {product.harvest_date && (
           <p className="inline-flex items-center gap-[var(--space-1)] type-caption text-on-surface-variant tabular-nums m-0">
-            <Icon name="calendar_month" size="sm" className="text-primary shrink-0" />
+            <AppIcon name="calendar" size="sm" className="text-primary shrink-0" />
             <span>Harvest date: {formatDate(product.harvest_date)}</span>
           </p>
         )}
@@ -331,7 +331,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
                 className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full bg-surface-container text-on-surface flex items-center justify-center state focus-ring cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 aria-label="Decrease quantity"
               >
-                <Icon name="remove" size="sm" />
+                <AppIcon name="minus" size="sm" />
               </button>
               <span className="w-12 text-center type-label tabular-nums text-on-surface">
                 {formatNumber(quantity, 0)}
@@ -343,7 +343,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
                 className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full bg-surface-container text-on-surface flex items-center justify-center state focus-ring cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 aria-label="Increase quantity"
               >
-                <Icon name="add" size="sm" />
+                <AppIcon name="plus" size="sm" />
               </button>
             </div>
 
@@ -361,8 +361,8 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               size="md"
               fullWidth
               leftIcon={
-                <Icon
-                  name="favorite"
+                <AppIcon
+                  name="heart"
                   filled={isFollowing}
                   size="sm"
                   className={isFollowing ? 'text-error' : undefined}
@@ -383,7 +383,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               variant="outline"
               size="md"
               fullWidth
-              leftIcon={<Icon name="chat" size="sm" className="text-primary" />}
+              leftIcon={<AppIcon name="chat" size="sm" className="text-primary" />}
               onClick={onMessageFarmer}
             >
               Message Farmer
@@ -396,7 +396,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
       <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)] mt-[var(--space-8)] pt-[var(--space-6)] border-t border-outline-variant">
         <div className="flex items-center gap-[var(--space-3)] min-w-0">
           <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-            <Icon name="storefront" size="sm" />
+            <AppIcon name="store" size="nav" />
           </div>
           <div className="min-w-0">
             <h4 className="type-label text-on-surface m-0">Direct from Grower</h4>
@@ -408,7 +408,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
 
         <div className="flex items-center gap-[var(--space-3)] min-w-0">
           <div className="h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-[var(--radius-sm)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-            <Icon name="chat" size="sm" />
+            <AppIcon name="chat" size="nav" />
           </div>
           <div className="min-w-0">
             <h4 className="type-label text-on-surface m-0">Direct Coordination</h4>

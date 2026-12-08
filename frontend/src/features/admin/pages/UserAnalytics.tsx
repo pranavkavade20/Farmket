@@ -25,11 +25,11 @@ import {
   KPICard,
 } from '@/components/charts';
 import {
+  AppIcon,
   Badge,
   Button,
   DataTable,
   ErrorState,
-  Icon,
   PageHeader,
   PageSkeleton,
   WorkspacePage,
@@ -268,7 +268,7 @@ export const UserAnalytics: React.FC = () => {
             type="button"
             variant="tonal"
             size="sm"
-            leftIcon={<Icon name="download" size="sm" />}
+            leftIcon={<AppIcon name="download" size="sm" />}
             onClick={handleExport}
             isLoading={exporting}
           >
@@ -285,7 +285,7 @@ export const UserAnalytics: React.FC = () => {
         <KPICard
           title="Total Producers"
           value={formatNumber(summary.totalFarmers, 0)}
-          icon={<Icon name="eco" size="sm" />}
+          icon={<AppIcon name="leaf" size="md" />}
           deltaLabel={data?.new_farmers_month ? `+${data.new_farmers_month} this month` : undefined}
           description="Registered active farmers"
           variant="emerald"
@@ -294,7 +294,7 @@ export const UserAnalytics: React.FC = () => {
         <KPICard
           title="Total Buyers"
           value={formatNumber(summary.totalBuyers, 0)}
-          icon={<Icon name="shopping_bag" size="sm" />}
+          icon={<AppIcon name="bag" size="md" />}
           deltaLabel={data?.new_buyers_month ? `+${data.new_buyers_month} this month` : undefined}
           description="Registered buyer accounts"
           variant="info"
@@ -303,7 +303,7 @@ export const UserAnalytics: React.FC = () => {
         <KPICard
           title="Buyer / Farmer Ratio"
           value={`${summary.buyerRatio} : 1`}
-          icon={<Icon name="trending_up" size="sm" />}
+          icon={<AppIcon name="trending-up" size="md" />}
           description="Demand-to-supply ratio"
           variant="brand"
           delay={0.1}
@@ -311,7 +311,7 @@ export const UserAnalytics: React.FC = () => {
         <KPICard
           title="Active Users (7d)"
           value={formatNumber(summary.activeUsers, 0)}
-          icon={<Icon name="people" size="sm" />}
+          icon={<AppIcon name="users" size="md" />}
           deltaLabel={
             summary.totalUsers > 0 ? `${summary.activeSharePct}% of total accounts` : undefined
           }
@@ -325,7 +325,7 @@ export const UserAnalytics: React.FC = () => {
       <div className="grid grid-cols-1 min-[1200px]:grid-cols-12 gap-4 min-[600px]:gap-6">
         <ChartCard
           className="min-[1200px]:col-span-8"
-          icon="bar_chart"
+          icon="chart-bar"
           title="Monthly Registration Trajectory"
           description="Monthly onboarding comparing producers versus retail and commercial buyers."
           loading={loading}
@@ -417,7 +417,7 @@ export const UserAnalytics: React.FC = () => {
 
         <ChartCard
           className="min-[1200px]:col-span-4"
-          icon="people"
+          icon="users"
           title="Role Demographics"
           description="Aggregate ecosystem participant proportion."
           loading={loading}
@@ -505,7 +505,7 @@ export const UserAnalytics: React.FC = () => {
         toolbar={
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Icon name="layers" size="md" className="text-primary shrink-0" />
+              <AppIcon name="layers" size="md" className="text-primary shrink-0" />
               <h3 className="type-subtitle text-on-surface">Historical Monthly Inflow</h3>
             </div>
             <span className="type-caption font-medium text-on-surface-variant tabular-nums">
@@ -519,7 +519,7 @@ export const UserAnalytics: React.FC = () => {
         skeletonRows={6}
         renderMobileRow={renderMobileRow}
         emptyState={{
-          icon: <Icon name="people" size="lg" className="text-on-surface-variant" />,
+          icon: <AppIcon name="users" size="xl" className="text-on-surface-variant" />,
           title: 'No historical cohorts recorded yet',
           description: 'Monthly sign-up metrics appear here once registrations are aggregated.',
         }}

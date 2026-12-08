@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Badge, Button, Icon, IconButton } from '@/components/ui';
+import { AppIcon, Badge, Button, IconButton } from '@/components/ui';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import type { ChatMessage, ChatUser } from '../services/chatService';
 import { ChatAvatar } from './ChatAvatar';
@@ -104,7 +104,7 @@ export const ChatInfoDrawer: React.FC<ChatInfoDrawerProps> = ({
                   size="sm"
                   fullWidth
                   onClick={() => onVisitFarmerProfile(otherParticipant.id)}
-                  leftIcon={<Icon name="north_east" size="sm" />}
+                  leftIcon={<AppIcon name="arrow-up-right" size="sm" />}
                   className="mt-3"
                 >
                   Visit Farmer Storefront
@@ -150,7 +150,7 @@ export const ChatInfoDrawer: React.FC<ChatInfoDrawerProps> = ({
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-on-surface-variant">
-                            <Icon name={msg.message_type === 'image' ? 'image' : 'description'} />
+                            <AppIcon name={msg.message_type === 'image' ? 'image' : 'file-text'} />
                           </div>
                         )}
                       </button>

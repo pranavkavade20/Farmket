@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { Container, Icon, type IconName } from '@/components/ui';
+import { AppIcon, Container, type AppIconName } from '@/components/ui';
 import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 
 interface JourneyStep {
@@ -7,7 +7,7 @@ interface JourneyStep {
   label: string;
   title: string;
   description: string;
-  icon: IconName;
+  icon: AppIconName;
   labelClassName: string;
   tintClassName: string;
 }
@@ -18,7 +18,7 @@ const steps: JourneyStep[] = [
     label: 'For farmers',
     title: 'List what you grow',
     description: 'Share available produce, quantity, and harvest details in one place.',
-    icon: 'eco',
+    icon: 'leaf',
     labelClassName: 'text-primary',
     tintClassName: 'bg-primary-container text-on-primary-container',
   },
@@ -28,7 +28,7 @@ const steps: JourneyStep[] = [
     title: 'Get discovered',
     description:
       'Relevant listings are easier to find with clear product details and category filtering.',
-    icon: 'storefront',
+    icon: 'store',
     labelClassName: 'text-primary',
     tintClassName: 'bg-secondary-container text-on-secondary-container',
   },
@@ -37,7 +37,7 @@ const steps: JourneyStep[] = [
     label: 'For buyers',
     title: 'Source farm-direct',
     description: 'Explore fresh options, compare what matters, and connect with growers.',
-    icon: 'manage_search',
+    icon: 'search-filter',
     labelClassName: 'text-warning',
     tintClassName: 'bg-warning-container text-warning',
   },
@@ -103,7 +103,7 @@ export const MarketplaceFlow = () => {
                 <span
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] ${tintClassName}`}
                 >
-                  <Icon name={icon} size="md" />
+                  <AppIcon name={icon} size="lg" />
                 </span>
               </div>
               <p className={`mb-[var(--space-2)] type-label ${labelClassName}`}>
@@ -120,7 +120,7 @@ export const MarketplaceFlow = () => {
                   aria-hidden="true"
                   className="pointer-events-none hidden min-[840px]:flex absolute -right-6 top-1/2 z-10 h-6 w-6 -translate-y-1/2 items-center justify-center text-outline"
                 >
-                  <Icon name="arrow_forward" size="sm" />
+                  <AppIcon name="arrow-right" size="sm" />
                 </span>
               )}
             </motion.li>

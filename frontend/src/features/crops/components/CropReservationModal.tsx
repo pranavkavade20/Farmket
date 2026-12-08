@@ -3,7 +3,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { Alert, Button, ErrorState, Icon, Input, Modal } from '@/components/ui';
+import { Alert, AppIcon, Button, ErrorState, Input, Modal } from '@/components/ui';
 import {
   extractApiErrorMessage,
   formatCurrencyINR,
@@ -101,7 +101,7 @@ export const CropReservationModal: React.FC = () => {
         />
       ) : isLoadingCrop || !crop ? (
         <div className="p-10 flex flex-col items-center justify-center space-y-3">
-          <Icon name="progress_activity" size="md" className="h-8 w-8 animate-spin text-primary" />
+          <AppIcon name="loader" size="xl" className="text-primary" />
           <p className="type-caption text-on-surface-variant font-medium">
             Loading crop harvest details...
           </p>
@@ -115,7 +115,7 @@ export const CropReservationModal: React.FC = () => {
           )}
 
           {/* Crop Overview Banner */}
-          <Alert variant="info" icon={<Icon name="eco" size="sm" />}>
+          <Alert variant="info" icon={<AppIcon name="leaf" size="sm" />}>
             <div className="space-y-1">
               <p className="type-label text-on-secondary-container">{cropName}</p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-caption text-on-secondary-container/90">
@@ -129,7 +129,7 @@ export const CropReservationModal: React.FC = () => {
                   ·
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Icon name="calendar_month" size="sm" />
+                  <AppIcon name="calendar" size="sm" />
                   <strong className="font-medium text-on-secondary-container">Expected:</strong>{' '}
                   {formatDate(crop.expected_harvest_date)}
                 </span>
@@ -147,7 +147,7 @@ export const CropReservationModal: React.FC = () => {
             step="0.1"
             inputMode="decimal"
             placeholder={`Up to ${maxAvailable} ${unit}`}
-            icon={<Icon name="inventory_2" size="sm" />}
+            icon={<AppIcon name="package" size="sm" />}
             error={errors.quantity?.message}
             helperText={`Farmer confirmation required. Maximum order: ${maxAvailable} ${unit}`}
             disabled={isReserving}
@@ -177,7 +177,7 @@ export const CropReservationModal: React.FC = () => {
               variant="primary"
               disabled={isReserving || maxAvailable <= 0}
               isLoading={isReserving}
-              leftIcon={<Icon name="auto_awesome" size="sm" />}
+              leftIcon={<AppIcon name="sparkles" size="sm" />}
             >
               Confirm Pre-booking
             </Button>

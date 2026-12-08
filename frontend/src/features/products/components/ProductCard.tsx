@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useCart } from '@/features/buyer';
 import { useAuth } from '@/features/auth';
-import { Button, Badge, Icon } from '@/components/ui';
+import { AppIcon, Button, Badge } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { formatCurrencyINR, formatNumber, parseNumericValue } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
@@ -111,7 +111,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
         {/* Top Priority Badges (max 2 for calm scannability) */}
         <div className="absolute left-[var(--space-3)] top-[var(--space-3)] z-10 flex flex-wrap gap-[var(--space-1)] max-w-[calc(100%-24px)]">
           {product.is_organic && (
-            <Badge variant="success" size="sm" icon={<Icon name="eco" size="sm" />}>
+            <Badge variant="success" size="sm" icon={<AppIcon name="leaf" size="xs" />}>
               Organic
             </Badge>
           )}
@@ -150,7 +150,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
               />
             ) : (
               <div className="flex flex-col items-center justify-center gap-[var(--space-1)] text-on-surface-variant p-[var(--space-4)]">
-                <Icon name="eco" className="w-10 h-10" />
+                <AppIcon name="leaf" size="2xl" />
                 <span className="type-caption">Farm Harvest</span>
               </div>
             )}
@@ -167,7 +167,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
             {ratingText ? (
               <div className="flex items-center gap-[var(--space-1)] text-warning shrink-0 tabular-nums">
-                <Icon name="star" filled className="w-3.5 h-3.5" />
+                <AppIcon name="star" filled size="xs" />
                 <span className="type-caption font-medium text-on-surface">
                   {ratingText}
                 </span>
@@ -195,10 +195,10 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
           {/* Farmer Storefront Attribution */}
           <div className="flex items-center gap-[var(--space-1)] mt-[var(--space-1)] min-w-0">
-            <Icon
-              name="storefront"
-              size="sm"
-              className="w-3.5 h-3.5 text-on-surface-variant shrink-0"
+            <AppIcon
+              name="store"
+              size="xs"
+              className="text-on-surface-variant shrink-0"
             />
             {product.farmer ? (
               <Link
@@ -218,7 +218,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
           {/* Harvest Countdown if growing */}
           {product.harvest_countdown > 0 && isGrowing && (
             <div className="flex items-center gap-[var(--space-1)] mt-[var(--space-2)] type-caption font-medium text-primary tabular-nums">
-              <Icon name="schedule" className="w-3.5 h-3.5 shrink-0" />
+              <AppIcon name="clock" size="xs" className="shrink-0" />
               <span>
                 Ready in {formatNumber(product.harvest_countdown, 0)}{' '}
                 {product.harvest_countdown === 1 ? 'day' : 'days'}
@@ -254,7 +254,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                     }
                     className="relative flex h-8 w-8 items-center justify-center rounded-full bg-surface text-primary transition-colors state focus-ring cursor-pointer"
                   >
-                    <Icon name={cartItem.quantity <= 1 ? 'delete' : 'remove'} size="sm" />
+                    <AppIcon name={cartItem.quantity <= 1 ? 'trash' : 'minus'} size="sm" />
                   </button>
                   <span className="type-label text-on-secondary-container tabular-nums">
                     {formatNumber(cartItem.quantity, 0)}
@@ -267,7 +267,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                     title={reachedMaxStock ? 'Maximum available quantity reached' : undefined}
                     className="relative flex h-8 w-8 items-center justify-center rounded-full bg-surface text-primary transition-colors state focus-ring cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    <Icon name="add" size="sm" />
+                    <AppIcon name="plus" size="sm" />
                   </button>
                 </div>
               ) : isAvailable ? (
@@ -277,7 +277,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                   size="md"
                   fullWidth
                   onClick={() => (onAddToCart ? onAddToCart(product) : handleDefaultAdd())}
-                  leftIcon={<Icon name="shopping_cart" size="sm" />}
+                  leftIcon={<AppIcon name="cart" size="sm" />}
                 >
                   Add to Cart
                 </Button>
@@ -286,7 +286,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                   to={`/marketplace/${product.slug}`}
                   className="relative w-full inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] type-label transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
                 >
-                  <Icon name="schedule" size="sm" className="text-warning" />
+                  <AppIcon name="clock" size="sm" className="text-warning" />
                   <span>Pre-order Harvest</span>
                 </Link>
               ) : (
