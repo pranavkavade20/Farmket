@@ -35,7 +35,7 @@ import {
   Avatar,
   EmptyState,
   ErrorState,
-  IconButton,
+  HeaderIconButton,
   LoadingState,
   PrimaryButton,
   SecondaryButton,
@@ -174,8 +174,8 @@ export default function FarmerProfileScreen() {
         subtitle={farmer.location || fullName}
         showBack
         rightActions={
-          <IconButton
-            icon={<Share2 size={18} color={colors.text.primary} />}
+          <HeaderIconButton
+            icon={<Share2 size={21} color={colors.text.primary} strokeWidth={2} />}
             accessibilityLabel="Share farm"
             onPress={handleShareFarm}
           />

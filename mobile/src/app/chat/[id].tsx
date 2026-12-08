@@ -12,7 +12,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft,
   Check,
   Pencil,
   Reply,
@@ -35,18 +34,19 @@ import {
 } from '../../api/chat';
 import {
   AppChatBubble,
+  AppHeader,
   AppText,
   Avatar,
   BottomSheet,
   ConfirmationDialog,
   EmptyState,
   ErrorState,
+  HeaderIconButton,
   LoadingState,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useChatWebSocket } from '../../hooks/useChatWebSocket';
-import { useSafeTopInset } from '../../hooks/useSafeTopInset';
 import { formatDate } from '../../utils/format';
 
 const REACTION_EMOJIS = ['👍', '❤️', '😂', '🌾', '🍅', '🙏'];
@@ -85,7 +85,6 @@ export default function ChatRoomScreen() {
   const convId = Number(id);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const safeTopInset = useSafeTopInset();
   const queryClient = useQueryClient();
   const { colors, radius, shadows } = useTheme();
   const { user } = useAuth();
@@ -314,90 +313,50 @@ export default function ChatRoomScreen() {
       style={[styles.screen, { backgroundColor: colors.background.main }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {/* Latest WhatsApp-Style Top App Bar */}
-      <View
-        style={[
-          styles.chatHeader,
-          {
-            paddingTop: safeTopInset + 4,
-            backgroundColor: colors.background.surface,
-            borderBottomColor: colors.border.subtle,
-          },
-        ]}
-      >
-        <View style={styles.headerLeftCluster}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Back to chats"
-            style={styles.backBtn}
-          >
-            <ArrowLeft size={22} color={colors.text.primary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={isPeerFarmer ? 0.75 : 1}
-            disabled={!isPeerFarmer}
-            onPress={() => {
-              if (peer?.id && isPeerFarmer) {
-                router.push(`/farmer/${peer.id}`);
-              }
-            }}
-            style={styles.peerIdentityTap}
-          >
-            <Avatar
-              src={
-                conversation?.is_group
-                  ? conversation.group_icon_url
-                  : peer?.profile_picture
-              }
-              name={peerTitle}
-              size={38}
-              isOnline={isPeerOnline}
+      <AppHeader
+        title={peerTitle}
+        subtitle={
+          peerTyping
+            ? 'typing...'
+            : isPeerOnline
+            ? 'online'
+            : isPeerFarmer
+            ? 'Verified Farmer • tap for storefront'
+            : peer?.user_type === 'buyer'
+            ? 'Farmket Buyer'
+            : 'Direct conversation'
+        }
+        subtitleTone={peerTyping || isPeerOnline ? 'brand' : 'default'}
+        showBack
+        avatar={
+          <Avatar
+            src={
+              conversation?.is_group
+                ? conversation.group_icon_url
+                : peer?.profile_picture
+            }
+            name={peerTitle}
+            size={36}
+            isOnline={isPeerOnline}
+          />
+        }
+        onTitlePress={
+          isPeerFarmer && peer?.id
+            ? () => router.push(`/farmer/${peer.id}`)
+            : undefined
+        }
+        titlePressAccessibilityLabel="Visit farmer storefront"
+        rightActions={
+          isPeerFarmer && peer?.id ? (
+            <HeaderIconButton
+              icon={<Store size={20} color={colors.brand.text} strokeWidth={2} />}
+              onPress={() => router.push(`/farmer/${peer.id}`)}
+              accessibilityLabel="Visit farmer storefront"
+              tinted
             />
-
-            <View style={styles.peerTitleCol}>
-              <AppText variant="body" weight="bold" numberOfLines={1}>
-                {peerTitle}
-              </AppText>
-              <AppText
-                variant="caption"
-                color={
-                  peerTyping || isPeerOnline
-                    ? colors.brand.text
-                    : colors.text.secondary
-                }
-                weight={peerTyping ? 'semibold' : 'normal'}
-                numberOfLines={1}
-              >
-                {peerTyping
-                  ? 'typing...'
-                  : isPeerOnline
-                  ? 'online'
-                  : isPeerFarmer
-                  ? 'Verified Farmer • tap for storefront'
-                  : peer?.user_type === 'buyer'
-                  ? 'Farmket Buyer'
-                  : 'Direct conversation'}
-              </AppText>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        {isPeerFarmer && peer?.id ? (
-          <TouchableOpacity
-            onPress={() => router.push(`/farmer/${peer.id}`)}
-            accessibilityRole="button"
-            accessibilityLabel="Visit farmer storefront"
-            style={[
-              styles.storeBtn,
-              { backgroundColor: colors.background.container, borderRadius: radius.full },
-            ]}
-          >
-            <Store size={18} color={colors.brand.text} />
-          </TouchableOpacity>
-        ) : null}
-      </View>
+          ) : undefined
+        }
+      />
 
       {/* Message Canvas */}
       {isLoading && messages.length === 0 ? (
@@ -735,45 +694,6 @@ export default function ChatRoomScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-  },
-  chatHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    gap: 8,
-  },
-  headerLeftCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    gap: 2,
-  },
-  backBtn: {
-    width: 40,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  peerIdentityTap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    gap: 10,
-    minHeight: 44,
-  },
-  peerTitleCol: {
-    flex: 1,
-    gap: 1,
-  },
-  storeBtn: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 4,
   },
   messagesList: {
     paddingHorizontal: 10,

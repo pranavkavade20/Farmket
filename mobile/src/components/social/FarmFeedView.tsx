@@ -18,7 +18,6 @@ import {
   MessageCircle,
   Newspaper,
   Pin,
-  Plus,
   Share2,
   ShoppingBag,
 } from 'lucide-react-native';
@@ -45,7 +44,6 @@ import {
   EmptyState,
   ErrorState,
   FeedPostSkeleton,
-  IconButton,
   SearchBar,
   SegmentedControl,
 } from '../ui';
@@ -165,17 +163,12 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
         showBack={showBack}
         includeSafeTop
         rightActions={
-          <View style={styles.headerRight}>
-            {isFarmer ? (
-              <IconButton
-                icon={<Plus size={20} color={colors.text.onPrimary} />}
-                variant="primary"
-                accessibilityLabel="Create new farm post"
-                onPress={() => setComposerOpen(true)}
-              />
-            ) : null}
-            <TopBarActions showCart={!isFarmer} showNotifications />
-          </View>
+          <TopBarActions
+            showCart={!isFarmer}
+            showNotifications
+            onAddPress={isFarmer ? () => setComposerOpen(true) : undefined}
+            addAccessibilityLabel="Create new farm post"
+          />
         }
       />
 
@@ -495,11 +488,6 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   listContent: {
     paddingHorizontal: 16,

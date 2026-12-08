@@ -13,7 +13,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
   CheckCircle2,
-  Plus,
   Sprout,
   TrendingUp,
   XCircle,
@@ -39,7 +38,6 @@ import {
   ConfirmationDialog,
   EmptyState,
   ErrorState,
-  IconButton,
   LoadingState,
   PrimaryButton,
   SearchBar,
@@ -167,7 +165,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
   if (!user || !isFarmer) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Crop Lifecycle" showBack={showBack} includeSafeTop={!showBack} />
+        <AppHeader title="Crop Lifecycle" showBack={showBack} includeSafeTop />
         <EmptyState
           icon={<Sprout size={36} color={colors.brand.text} />}
           title="Farmer Crop Tracker Only"
@@ -187,15 +185,12 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
         showBack={showBack}
         includeSafeTop
         rightActions={
-          <View style={styles.headerRight}>
-            <IconButton
-              icon={<Plus size={20} color={colors.text.onPrimary} />}
-              variant="primary"
-              accessibilityLabel="Add new crop batch"
-              onPress={() => router.push('/farmer/add-crop')}
-            />
-            <TopBarActions showCart={false} showNotifications />
-          </View>
+          <TopBarActions
+            showCart={false}
+            showNotifications
+            onAddPress={() => router.push('/farmer/add-crop')}
+            addAccessibilityLabel="Add new crop batch"
+          />
         }
       />
 
@@ -565,11 +560,6 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   topControls: {
     paddingHorizontal: 16,

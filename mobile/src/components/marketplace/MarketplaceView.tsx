@@ -10,7 +10,6 @@ import {
   RefreshControl,
   Alert,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
@@ -39,7 +38,6 @@ interface MarketplaceViewProps {
 }
 
 export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{
     category?: string;
@@ -177,37 +175,16 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
       style={[
         styles.container,
         { backgroundColor: colors.background.main },
-        !showBack && { paddingTop: insets.top },
       ]}
     >
-      {showBack ? (
-        <AppHeader
-          title="Marketplace"
-          subtitle="Direct harvest from verified farms"
-          showBack
-          rightActions={<TopBarActions showCart={!isFarmer} showNotifications />}
-        />
-      ) : (
-        <View
-          style={[
-            styles.topBar,
-            {
-              backgroundColor: colors.background.surface,
-              borderBottomColor: colors.border.subtle,
-            },
-          ]}
-        >
-          <View>
-            <AppText variant="h2" weight="bold">
-              Marketplace
-            </AppText>
-            <AppText variant="caption" color={colors.text.muted}>
-              Direct harvest from verified farms
-            </AppText>
-          </View>
-          <TopBarActions showCart={!isFarmer} showNotifications />
-        </View>
-      )}
+      <AppHeader
+        title="Marketplace"
+        subtitle="Direct harvest from verified farms"
+        showBack={showBack}
+        showDivider={false}
+        includeSafeTop
+        rightActions={<TopBarActions showCart={!isFarmer} showNotifications />}
+      />
 
       {/* Search & Controls */}
       <View
@@ -580,14 +557,6 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
   },
   controlsHeader: {
     paddingHorizontal: 16,

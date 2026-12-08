@@ -42,7 +42,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useChatWebSocket } from '../../hooks/useChatWebSocket';
 import { useDebounce } from '../../hooks/useDebounce';
-import { useSafeTopInset } from '../../hooks/useSafeTopInset';
 import { formatDate, formatTime } from '../../utils/format';
 
 type InboxFilter = 'all' | 'unread' | 'farmers' | 'buyers';
@@ -67,7 +66,6 @@ function formatInboxTimestamp(iso?: string): string {
 export default function ChatInboxScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const safeTopInset = useSafeTopInset();
   const queryClient = useQueryClient();
   const { colors, isDark, radius, shadows } = useTheme();
   const { user } = useAuth();
@@ -206,29 +204,19 @@ export default function ChatInboxScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: headerBg }]}>
-      {/* Latest WhatsApp-Style Top Header */}
-      <View
-        style={[
-          styles.topBar,
-          {
-            paddingTop: safeTopInset + 8,
-            backgroundColor: headerBg,
-          },
-        ]}
-      >
-        <AppText
-          variant="h1"
-          weight="bold"
-          color={isDark ? colors.text.primary : colors.brand.text}
-          style={styles.brandHeaderTitle}
-        >
-          Chats
-        </AppText>
-
-        <View style={styles.topActions}>
-          <TopBarActions showCart={false} showNotifications />
-        </View>
-      </View>
+      <AppHeader
+        title="Chats"
+        includeSafeTop
+        showDivider={false}
+        backgroundColor={headerBg}
+        rightActions={
+          <TopBarActions
+            showCart={false}
+            showNotifications
+            badgeCutoutColor={headerBg}
+          />
+        }
+      />
 
       {isLoading && conversations.length === 0 ? (
         <LoadingState message="Loading conversations..." />
@@ -598,21 +586,6 @@ export default function ChatInboxScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingBottom: 8,
-  },
-  brandHeaderTitle: {
-    fontSize: 25,
-    lineHeight: 30,
-  },
-  topActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   listContent: {
     flexGrow: 1,

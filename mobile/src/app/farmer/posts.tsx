@@ -14,7 +14,7 @@ import {
   Heart,
   MessageCircle,
   Newspaper,
-  Plus,
+  PlusCircle,
   Share2,
   Trash2,
 } from 'lucide-react-native';
@@ -29,6 +29,7 @@ import {
   ConfirmationDialog,
   EmptyState,
   ErrorState,
+  HeaderIconButton,
   IconButton,
   LoadingState,
   SecondaryButton,
@@ -116,9 +117,8 @@ export default function FarmerPostsScreen() {
         subtitle={`${posts.length} published & draft stories`}
         showBack
         rightActions={
-          <IconButton
-            icon={<Plus size={20} color={colors.text.onPrimary} />}
-            variant="primary"
+          <HeaderIconButton
+            icon={<PlusCircle size={22} color={colors.text.primary} strokeWidth={2} />}
             accessibilityLabel="Create new post"
             onPress={() => {
               setEditingPost(null);

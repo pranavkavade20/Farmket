@@ -1,25 +1,34 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
+import { ShoppingBag, Bell, MessageSquare, PlusCircle } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { AppText } from '../ui/AppText';
+import { HeaderIconButton } from '../ui/AppHeader';
 import { NotificationsModal } from '../ui/NotificationsModal';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { fetchNotifications } from '../../api/notifications';
-import { ShoppingBag, Bell, MessageSquare } from 'lucide-react-native';
+import { fetchConversations } from '../../api/chat';
 
 export interface TopBarActionsProps {
   showCart?: boolean;
   showNotifications?: boolean;
   showChat?: boolean;
+  onAddPress?: () => void;
+  addAccessibilityLabel?: string;
+  badgeCutoutColor?: string;
+  rightExtra?: React.ReactNode;
 }
 
 export function TopBarActions({
   showCart = true,
   showNotifications = true,
   showChat = false,
+  onAddPress,
+  addAccessibilityLabel = 'Create new',
+  badgeCutoutColor,
+  rightExtra,
 }: TopBarActionsProps) {
   const router = useRouter();
   const { user } = useAuth();
@@ -32,110 +41,83 @@ export function TopBarActions({
   const { data: notifications = [] } = useQuery({
     queryKey: ['notifications'],
     queryFn: fetchNotifications,
-    enabled: Boolean(user),
+    enabled: Boolean(user && showNotifications),
     staleTime: 30000,
   });
 
+  const { data: conversations = [] } = useQuery({
+    queryKey: ['conversations'],
+    queryFn: fetchConversations,
+    enabled: Boolean(user && showChat),
+    staleTime: 20000,
+  });
+
   const unreadNotificationsCount = notifications.filter((n) => !n.is_read).length;
+  const unreadChatCount = conversations.reduce(
+    (sum, c) => sum + (Number(c.unread_count) || 0),
+    0
+  );
 
   return (
     <>
       <View style={styles.container}>
-        {showChat && (
-          <TouchableOpacity
-            style={[
-              styles.iconButton,
-              {
-                backgroundColor: colors.background.container,
-                borderColor: colors.border.subtle,
-              },
-            ]}
-            onPress={() => router.push('/(tabs)/chat')}
-            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            activeOpacity={0.75}
-            accessibilityLabel="Messages"
-            accessibilityRole="button"
-          >
-            <MessageSquare size={20} color={colors.text.primary} strokeWidth={2} />
-          </TouchableOpacity>
-        )}
+        {onAddPress ? (
+          <HeaderIconButton
+            icon={<PlusCircle size={22} color={colors.text.primary} strokeWidth={2} />}
+            onPress={onAddPress}
+            accessibilityLabel={addAccessibilityLabel}
+          />
+        ) : null}
 
-        {showNotifications && (
-          <TouchableOpacity
-            style={[
-              styles.iconButton,
-              {
-                backgroundColor: colors.background.container,
-                borderColor: colors.border.subtle,
-              },
-            ]}
+        {showChat ? (
+          <HeaderIconButton
+            icon={<MessageSquare size={22} color={colors.text.primary} strokeWidth={2} />}
+            onPress={() => router.push('/(tabs)/chat')}
+            accessibilityLabel={
+              unreadChatCount > 0
+                ? `Messages, ${unreadChatCount} unread`
+                : 'Messages'
+            }
+            badgeCount={unreadChatCount}
+            badgeColor={colors.status.danger}
+            badgeCutoutColor={badgeCutoutColor}
+          />
+        ) : null}
+
+        {showNotifications ? (
+          <HeaderIconButton
+            icon={<Bell size={22} color={colors.text.primary} strokeWidth={2} />}
             onPress={() => setNotificationsVisible(true)}
-            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            activeOpacity={0.75}
             accessibilityLabel={
               unreadNotificationsCount > 0
                 ? `Notifications, ${unreadNotificationsCount} unread`
                 : 'Notifications'
             }
-            accessibilityRole="button"
-          >
-            <Bell size={20} color={colors.text.primary} strokeWidth={2} />
-            {unreadNotificationsCount > 0 && (
-              <View
-                style={[
-                  styles.badge,
-                  {
-                    backgroundColor: colors.status.danger,
-                    borderColor: colors.background.surface,
-                  },
-                ]}
-              >
-                <AppText variant="label" weight="bold" color="#FFFFFF" style={styles.badgeText}>
-                  {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
-                </AppText>
-              </View>
-            )}
-          </TouchableOpacity>
-        )}
+            badgeCount={unreadNotificationsCount}
+            badgeColor={colors.status.danger}
+            badgeCutoutColor={badgeCutoutColor}
+          />
+        ) : null}
 
-        {showCart && isBuyer && (
-          <TouchableOpacity
-            style={[
-              styles.iconButton,
-              {
-                backgroundColor: colors.brand.soft,
-                borderColor: colors.brand.greenSoft,
-              },
-            ]}
+        {showCart && isBuyer ? (
+          <HeaderIconButton
+            icon={
+              <ShoppingBag
+                size={22}
+                color={itemCount > 0 ? colors.brand.text : colors.text.primary}
+                strokeWidth={itemCount > 0 ? 2.2 : 2}
+              />
+            }
             onPress={() => router.push('/cart')}
-            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            activeOpacity={0.75}
             accessibilityLabel={`Shopping cart with ${itemCount} items`}
-            accessibilityRole="button"
-          >
-            <ShoppingBag size={20} color={colors.brand.deep} strokeWidth={2.2} />
-            {itemCount > 0 && (
-              <View
-                style={[
-                  styles.badge,
-                  {
-                    backgroundColor: colors.brand.primary,
-                    borderColor: colors.background.surface,
-                  },
-                ]}
-              >
-                <AppText
-                  variant="label"
-                  weight="bold"
-                  color={colors.text.onPrimary}
-                  style={styles.badgeText}
-                >
-                  {itemCount > 99 ? '99+' : itemCount}
-                </AppText>
-              </View>
-            )}
-          </TouchableOpacity>
-        )}
+            badgeCount={itemCount}
+            badgeColor={colors.brand.primary}
+            badgeTextColor={colors.text.onPrimary}
+            badgeCutoutColor={badgeCutoutColor}
+          />
+        ) : null}
+
+        {rightExtra ? <View style={styles.extraWrap}>{rightExtra}</View> : null}
       </View>
 
       <NotificationsModal
@@ -150,32 +132,11 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 2,
   },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  extraWrap: {
+    marginLeft: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    position: 'relative',
-    borderWidth: 1,
-  },
-  badge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    borderWidth: 1.5,
-  },
-  badgeText: {
-    fontSize: 9,
-    lineHeight: 11,
-    letterSpacing: 0,
   },
 });

@@ -8,13 +8,13 @@ import {
   Dimensions,
   Alert,
 } from 'react-native';
-import { useSafeTopInset } from '../../hooks/useSafeTopInset';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   AppText,
   AppCard,
   AppButton,
+  AppHeader,
   AppProductCard,
   CategoryCard,
   ProductCardSkeleton,
@@ -69,7 +69,6 @@ export default function RoleHomeScreen() {
 }
 
 function BuyerHomeContent() {
-  const safeTopInset = useSafeTopInset();
   const router = useRouter();
   const { user } = useAuth();
   const { addToCart } = useCart();
@@ -165,42 +164,48 @@ function BuyerHomeContent() {
   const popularProducts = featuredProducts.slice(0, 4);
 
   return (
-    <View
-      style={[
-        styles.container,
-        { backgroundColor: colors.background.main, paddingTop: safeTopInset },
-      ]}
-    >
-      {/* Top Bar */}
-      <View
-        style={[
-          styles.topBar,
-          { backgroundColor: colors.background.main },
-        ]}
-      >
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={() => router.push('/(tabs)')}
-        >
-          <FarmketLogo size={28} wordmarkSize="md" />
-        </TouchableOpacity>
-
-        <View style={styles.topRightActions}>
-          <TopBarActions showCart showNotifications />
-
+    <View style={[styles.container, { backgroundColor: colors.background.main }]}>
+      <AppHeader
+        leftElement={
           <TouchableOpacity
-            onPress={() => router.push('/(tabs)/profile')}
             activeOpacity={0.8}
-            accessibilityLabel="View Profile"
+            onPress={() => router.push('/(tabs)')}
+            accessibilityRole="button"
+            accessibilityLabel="Farmket Home"
           >
-            <Avatar
-              src={user?.profile_picture}
-              name={displayName || 'Guest'}
-              size={38}
-            />
+            <FarmketLogo size={28} wordmarkSize="md" />
           </TouchableOpacity>
-        </View>
-      </View>
+        }
+        includeSafeTop
+        rightActions={
+          <TopBarActions
+            showCart
+            showNotifications
+            rightExtra={
+              <TouchableOpacity
+                onPress={() => router.push('/(tabs)/profile')}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="View Profile"
+                style={[
+                  styles.avatarRing,
+                  {
+                    borderColor: user
+                      ? colors.brand.primary
+                      : colors.border.subtle,
+                  },
+                ]}
+              >
+                <Avatar
+                  src={user?.profile_picture}
+                  name={displayName || 'Guest'}
+                  size={32}
+                />
+              </TouchableOpacity>
+            }
+          />
+        }
+      />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -599,20 +604,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 10,
-  },
-  topRightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+  avatarRing: {
+    padding: 2,
+    borderRadius: 20,
+    borderWidth: 1.5,
   },
   scrollContent: {
+    paddingTop: 14,
     paddingBottom: 32,
   },
   searchWrap: {

@@ -1,10 +1,10 @@
 import React from 'react';
 import {
   Modal,
+  Pressable,
   View,
   StyleSheet,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   KeyboardAvoidingView,
   Platform,
   DimensionValue,
@@ -42,96 +42,98 @@ export function BottomSheet({
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType="slide"
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
         style={styles.keyboardRoot}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <TouchableWithoutFeedback onPress={onClose}>
-          <View style={[styles.overlay, { backgroundColor: colors.state.scrim }]}>
-            <TouchableWithoutFeedback>
+        <View style={[styles.overlay, { backgroundColor: colors.state.scrim }]}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={onClose}
+            accessibilityLabel="Dismiss sheet"
+          />
+          <View
+            style={[
+              styles.sheet,
+              {
+                maxHeight,
+                backgroundColor: colors.background.surface,
+                borderTopLeftRadius: radius.sheet,
+                borderTopRightRadius: radius.sheet,
+                paddingBottom: Math.max(insets.bottom, 16),
+                borderTopColor: colors.border.subtle,
+              },
+              shadows.e3,
+            ]}
+          >
+            <View style={styles.handleRow}>
               <View
                 style={[
-                  styles.sheet,
-                  {
-                    maxHeight,
-                    backgroundColor: colors.background.surface,
-                    borderTopLeftRadius: radius.sheet,
-                    borderTopRightRadius: radius.sheet,
-                    paddingBottom: Math.max(insets.bottom, 16),
-                    borderTopColor: colors.border.subtle,
-                  },
-                  shadows.e3,
+                  styles.handle,
+                  { backgroundColor: colors.border.strong },
+                ]}
+              />
+            </View>
+
+            {(title || headerLeft) && (
+              <View
+                style={[
+                  styles.header,
+                  { borderBottomColor: colors.border.subtle },
                 ]}
               >
-                <View style={styles.handleRow}>
-                  <View
-                    style={[
-                      styles.handle,
-                      { backgroundColor: colors.border.strong },
-                    ]}
-                  />
+                <View style={styles.headerLeft}>
+                  {headerLeft}
+                  <View style={{ flex: 1 }}>
+                    {title ? (
+                      <AppText variant="h3" weight="bold" numberOfLines={1}>
+                        {title}
+                      </AppText>
+                    ) : null}
+                    {subtitle ? (
+                      <AppText
+                        variant="caption"
+                        color={colors.text.muted}
+                        numberOfLines={1}
+                      >
+                        {subtitle}
+                      </AppText>
+                    ) : null}
+                  </View>
                 </View>
 
-                {(title || headerLeft) && (
-                  <View
-                    style={[
-                      styles.header,
-                      { borderBottomColor: colors.border.subtle },
-                    ]}
-                  >
-                    <View style={styles.headerLeft}>
-                      {headerLeft}
-                      <View style={{ flex: 1 }}>
-                        {title ? (
-                          <AppText variant="h3" weight="bold" numberOfLines={1}>
-                            {title}
-                          </AppText>
-                        ) : null}
-                        {subtitle ? (
-                          <AppText
-                            variant="caption"
-                            color={colors.text.muted}
-                            numberOfLines={1}
-                          >
-                            {subtitle}
-                          </AppText>
-                        ) : null}
-                      </View>
-                    </View>
-
-                    <TouchableOpacity
-                      onPress={onClose}
-                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                      accessibilityLabel="Close sheet"
-                      style={[
-                        styles.closeBtn,
-                        { backgroundColor: colors.background.container },
-                      ]}
-                    >
-                      <X size={18} color={colors.text.secondary} />
-                    </TouchableOpacity>
-                  </View>
-                )}
-
-                <View style={styles.body}>{children}</View>
-
-                {footer ? (
-                  <View
-                    style={[
-                      styles.footer,
-                      { borderTopColor: colors.border.subtle },
-                    ]}
-                  >
-                    {footer}
-                  </View>
-                ) : null}
+                <TouchableOpacity
+                  onPress={onClose}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityLabel="Close sheet"
+                  style={[
+                    styles.closeBtn,
+                    { backgroundColor: colors.background.container },
+                  ]}
+                >
+                  <X size={18} color={colors.text.secondary} />
+                </TouchableOpacity>
               </View>
-            </TouchableWithoutFeedback>
+            )}
+
+            <View style={styles.body}>{children}</View>
+
+            {footer ? (
+              <View
+                style={[
+                  styles.footer,
+                  { borderTopColor: colors.border.subtle },
+                ]}
+              >
+                {footer}
+              </View>
+            ) : null}
           </View>
-        </TouchableWithoutFeedback>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -146,6 +148,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
+    width: '100%',
     borderTopWidth: 1,
     overflow: 'hidden',
   },
@@ -184,6 +187,7 @@ const styles = StyleSheet.create({
   },
   body: {
     flexShrink: 1,
+    width: '100%',
   },
   footer: {
     paddingHorizontal: 20,

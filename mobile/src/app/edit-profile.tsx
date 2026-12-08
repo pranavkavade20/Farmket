@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
@@ -50,6 +50,7 @@ const GENDERS: { id: 'male' | 'female' | 'others'; label: string }[] = [
 
 export default function EditProfileScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ tab?: string }>();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { colors, radius } = useTheme();
@@ -57,7 +58,18 @@ export default function EditProfileScreen() {
 
   const isFarmer = user?.user_type === 'farmer';
 
-  const [tab, setTab] = useState<ProfileTab>('personal');
+  const resolveTab = (raw?: string): ProfileTab =>
+    raw === 'workspace' || raw === 'email' ? raw : 'personal';
+
+  const [tab, setTab] = useState<ProfileTab>(() => resolveTab(params.tab));
+  const [lastParamTab, setLastParamTab] = useState(params.tab);
+
+  if (params.tab !== lastParamTab) {
+    setLastParamTab(params.tab);
+    if (params.tab) {
+      setTab(resolveTab(params.tab));
+    }
+  }
   const [firstName, setFirstName] = useState(user?.first_name || '');
   const [lastName, setLastName] = useState(user?.last_name || '');
   const [phone, setPhone] = useState(user?.phone_number || '');
@@ -261,37 +273,58 @@ export default function EditProfileScreen() {
           { paddingBottom: Math.max(insets.bottom, 16) + 36 },
         ]}
       >
-        {/* Avatar Card */}
-        <AppCard variant="elevated" padding="md" style={styles.avatarCard}>
-          <View style={styles.avatarRow}>
-            <Avatar src={user.profile_picture} name={displayName} size={64} />
-            <View style={styles.flexOne}>
-              <AppText variant="bodyLarge" weight="bold">
-                {displayName}
-              </AppText>
-              <AppText variant="caption" color={colors.text.secondary}>
-                {user.email}
-              </AppText>
-            </View>
-            <TouchableOpacity
-              onPress={handlePickAvatar}
-              disabled={uploadingAvatar}
+        {/* Instagram-Style Centered Profile Picture Header */}
+        <View style={styles.avatarHeaderBlock}>
+          <TouchableOpacity
+            onPress={handlePickAvatar}
+            disabled={uploadingAvatar}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Change profile picture"
+            style={styles.avatarTapTarget}
+          >
+            <View
               style={[
-                styles.photoBtn,
-                {
-                  backgroundColor: colors.brand.soft,
-                  borderColor: colors.brand.primary,
-                  borderRadius: radius.full,
-                },
+                styles.avatarRing,
+                { borderColor: colors.brand.primary },
               ]}
             >
-              <Camera size={16} color={colors.brand.text} />
-              <AppText variant="label" weight="bold" color={colors.brand.text}>
-                {uploadingAvatar ? 'Uploading...' : 'Change Photo'}
-              </AppText>
-            </TouchableOpacity>
-          </View>
-        </AppCard>
+              <Avatar
+                src={user.profile_picture}
+                name={displayName}
+                size={80}
+                badge={
+                  <View
+                    style={[
+                      styles.cameraBadge,
+                      {
+                        backgroundColor: colors.brand.primary,
+                        borderColor: colors.background.main,
+                      },
+                    ]}
+                  >
+                    <Camera size={13} color={colors.text.onPrimary} strokeWidth={2.3} />
+                  </View>
+                }
+              />
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={handlePickAvatar}
+            disabled={uploadingAvatar}
+            activeOpacity={0.7}
+            hitSlop={{ top: 6, bottom: 6, left: 12, right: 12 }}
+          >
+            <AppText variant="bodySmall" weight="bold" color={colors.brand.text}>
+              {uploadingAvatar ? 'Uploading photo...' : 'Edit picture or avatar'}
+            </AppText>
+          </TouchableOpacity>
+
+          <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
+            {displayName} • {user.email}
+          </AppText>
+        </View>
 
         <SegmentedControl
           tabs={[
@@ -625,25 +658,29 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 14,
   },
-  avatarCard: {
-    gap: 8,
-  },
-  avatarRow: {
-    flexDirection: 'row',
+  avatarHeaderBlock: {
     alignItems: 'center',
-    gap: 12,
+    paddingVertical: 6,
+    gap: 6,
+  },
+  avatarTapTarget: {
+    marginBottom: 2,
+  },
+  avatarRing: {
+    padding: 3,
+    borderRadius: 48,
+    borderWidth: 2,
+  },
+  cameraBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   flexOne: {
     flex: 1,
-  },
-  photoBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderWidth: 1,
-    minHeight: 38,
   },
   banner: {
     padding: 12,

@@ -18,6 +18,7 @@ export * from './AppCropCard';
 export * from './AppChatBubble';
 export * from './AppBadge';
 export * from './SectionHeader';
+export * from './SettingsList';
 export * from './SegmentedControl';
 export * from './NotificationsModal';
 export * from './CategoryCard';

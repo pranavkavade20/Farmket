@@ -17,7 +17,6 @@ import {
   Eye,
   Leaf,
   Package,
-  Plus,
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react-native';
@@ -201,15 +200,12 @@ export default function FarmerProductsScreen() {
         subtitle={`${counts.active} live • ${counts.total} total listings`}
         includeSafeTop
         rightActions={
-          <View style={styles.headerRight}>
-            <IconButton
-              icon={<Plus size={20} color={colors.text.onPrimary} />}
-              variant="primary"
-              accessibilityLabel="Add new product"
-              onPress={() => router.push('/farmer/product-form')}
-            />
-            <TopBarActions showCart={false} showNotifications />
-          </View>
+          <TopBarActions
+            showCart={false}
+            showNotifications
+            onAddPress={() => router.push('/farmer/product-form')}
+            addAccessibilityLabel="Add new product"
+          />
         }
       />
 
@@ -541,11 +537,6 @@ export default function FarmerProductsScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   listContent: {
     paddingHorizontal: 16,
