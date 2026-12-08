@@ -9,8 +9,13 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import axios from 'axios';
+import {
+  AuthCard,
+  AuthCompanionCard,
+  AuthDivider,
+  AuthTrustFooter,
+} from '../components/AuthCard';
 import { AuthCardHeader } from '../components/AuthCardHeader';
-import { BackToSignInLink } from '../components/BackToSignInLink';
 import {
   forgotPasswordSchema,
   type ForgotPasswordFormValues,
@@ -54,85 +59,105 @@ const ForgotPassword = () => {
   };
 
   return (
-    <motion.div {...getFadeUpMotion(shouldReduceMotion)} className="w-full">
-      <AuthCardHeader
-        badgeLabel="Account Recovery"
-        badgeIcon="key"
-        heroIcon="mail"
-        title={submittedEmail ? 'Check Your Email' : 'Forgot Password?'}
-        description={
-          submittedEmail ? (
-            <>
-              If an account exists for{' '}
-              <span className="font-medium text-on-surface">{submittedEmail}</span>, we sent
-              a secure reset link. Check your inbox and spam folders.
-            </>
-          ) : (
-            "Enter the email associated with your Farmket account and we'll send you a single-use link to reset your password."
-          )
-        }
-      />
+    <motion.div
+      {...getFadeUpMotion(shouldReduceMotion)}
+      className="w-full max-w-[420px] mx-auto"
+    >
+      <AuthCard showLogo>
+        <AuthCardHeader
+          heroIcon={submittedEmail ? 'mail' : 'key'}
+          heroTone={submittedEmail ? 'success' : 'primary'}
+          badgeLabel={submittedEmail ? 'Link Sent' : undefined}
+          badgeIcon={submittedEmail ? 'check-circle' : undefined}
+          badgeVariant={submittedEmail ? 'success' : 'brand'}
+          title={submittedEmail ? 'Check your email' : 'Trouble signing in?'}
+          description={
+            submittedEmail ? (
+              <>
+                If an account exists for{' '}
+                <span className="font-semibold text-on-surface">{submittedEmail}</span>, we sent
+                a reset link. Check your inbox and spam folder.
+              </>
+            ) : (
+              "Enter your email and we'll send you a secure single-use link to get back into your account."
+            )
+          }
+        />
 
-      {submittedEmail ? (
-        <div className="space-y-[var(--space-4)] text-left">
-          <Alert variant="success">
-            The reset link will expire in 1 hour. For security reasons, each link can only be used
-            once.
-          </Alert>
+        {submittedEmail ? (
+          <div className="space-y-4 text-left">
+            <Alert variant="success">
+              The reset link expires in 1 hour. For your security, each link can only be used once.
+            </Alert>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            fullWidth
-            onClick={() => setSubmittedEmail(null)}
-          >
-            Resend or try another email
-          </Button>
-
-          <BackToSignInLink />
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-[var(--space-5)] text-left" noValidate>
-          {formError && <Alert variant="danger">{formError}</Alert>}
-
-          <Input
-            id="email"
-            label="Email Address"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            {...register('email')}
-            error={errors.email?.message}
-            leftElement={<AppIcon name="mail" size="sm" />}
-          />
-
-          <div className="pt-[var(--space-1)]">
             <Button
-              type="submit"
-              variant="primary"
+              type="button"
+              variant="outline"
               size="lg"
               fullWidth
-              isLoading={isSubmitting}
-              rightIcon={!isSubmitting ? <AppIcon name="arrow-right" size="sm" /> : undefined}
+              className="rounded-[14px]"
+              onClick={() => setSubmittedEmail(null)}
             >
-              Send Reset Link
+              Resend or try another email
             </Button>
-          </div>
 
-          <div className="text-center type-caption text-on-surface-variant">
-            Remembered it?{' '}
-            <Link
-              to="/login"
-              className="text-link font-medium hover:underline underline-offset-4 rounded-[var(--radius-xs)] focus-ring"
+            <AuthTrustFooter text="Single-use encrypted recovery link" />
+          </div>
+        ) : (
+          <>
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              className="space-y-4 text-left"
+              noValidate
             >
-              Sign in here
-            </Link>
-          </div>
+              {formError && <Alert variant="danger">{formError}</Alert>}
 
-          <BackToSignInLink />
-        </form>
-      )}
+              <Input
+                id="email"
+                label="Email address"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                className="h-12 text-[15px] rounded-[14px] bg-surface-container-low"
+                {...register('email')}
+                error={errors.email?.message}
+                leftElement={<AppIcon name="mail" size="sm" />}
+              />
+
+              <div className="pt-1">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  className="rounded-[14px] font-semibold"
+                  isLoading={isSubmitting}
+                  rightIcon={!isSubmitting ? <AppIcon name="arrow-right" size="sm" /> : undefined}
+                >
+                  Send reset link
+                </Button>
+              </div>
+            </form>
+
+            <AuthDivider label="OR" />
+
+            <div className="text-center">
+              <Link
+                to="/register"
+                className="inline-flex items-center justify-center min-h-9 px-3 rounded-full type-label text-on-surface hover:text-brand-text hover:underline underline-offset-4 focus-ring transition-standard"
+              >
+                Create new account
+              </Link>
+            </div>
+          </>
+        )}
+      </AuthCard>
+
+      <AuthCompanionCard
+        prompt="Remembered your password?"
+        actionLabel="Back to sign in"
+        to="/login"
+      />
     </motion.div>
   );
 };

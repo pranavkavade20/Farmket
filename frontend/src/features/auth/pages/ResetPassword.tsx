@@ -9,9 +9,13 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import axios from 'axios';
+import {
+  AuthCard,
+  AuthCompanionCard,
+  AuthTrustFooter,
+} from '../components/AuthCard';
 import { AuthCardHeader } from '../components/AuthCardHeader';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
-import { BackToSignInLink } from '../components/BackToSignInLink';
 import {
   resetPasswordSchema,
   type ResetPasswordFormValues,
@@ -80,96 +84,121 @@ const ResetPassword = () => {
   };
 
   return (
-    <motion.div {...getFadeUpMotion(shouldReduceMotion)} className="w-full">
-      <AuthCardHeader
-        badgeLabel="Set New Password"
-        badgeIcon="lock"
-        heroIcon="lock"
-        title={success ? 'Password Reset Complete' : 'Create New Password'}
-        description={
-          success
-            ? 'Your password has been securely updated. You can now sign in with your new credentials.'
-            : 'Please create a strong new password that you have not recently used on Farmket.'
-        }
-      />
+    <motion.div
+      {...getFadeUpMotion(shouldReduceMotion)}
+      className="w-full max-w-[420px] mx-auto"
+    >
+      <AuthCard showLogo>
+        <AuthCardHeader
+          heroIcon={success ? 'check-circle' : 'lock'}
+          heroTone={success ? 'success' : 'primary'}
+          badgeLabel={success ? 'Updated' : undefined}
+          badgeIcon={success ? 'shield-check' : undefined}
+          badgeVariant={success ? 'success' : 'brand'}
+          title={success ? 'Password updated' : 'Create a strong password'}
+          description={
+            success
+              ? 'Your password has been securely updated. You can now sign in with your new credentials.'
+              : "Choose a new password you haven't recently used on Farmket."
+          }
+        />
 
-      {success ? (
-        <div className="space-y-[var(--space-4)] text-left">
-          <Alert variant="success">
-            You are all set! For your security, any other active sessions have been safely logged
-            out.
-          </Alert>
+        {success ? (
+          <div className="space-y-4 text-left">
+            <Alert variant="success">
+              You are all set! For your protection, any other active sessions have been safely
+              signed out.
+            </Alert>
 
-          <Button
-            type="button"
-            variant="primary"
-            size="lg"
-            fullWidth
-            onClick={() => navigate('/login')}
-            rightIcon={<AppIcon name="arrow-right" size="sm" />}
-          >
-            Sign In Now
-          </Button>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-[var(--space-4)] text-left" noValidate>
-          {formError && <Alert variant="danger">{formError}</Alert>}
-
-          {!urlToken && (
-            <Input
-              id="token"
-              label="Reset Token"
-              type="text"
-              placeholder="Paste token from email link"
-              {...register('token')}
-              error={errors.token?.message}
-              leftElement={<AppIcon name="key" size="sm" />}
-              className="font-mono"
-            />
-          )}
-
-          <div>
-            <Input
-              id="new_password"
-              label="New Password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="Min. 8 characters"
-              {...register('new_password')}
-              error={errors.new_password?.message}
-              leftElement={<AppIcon name="lock" size="sm" />}
-              showPasswordToggle
-            />
-            <PasswordStrengthMeter password={watchedNewPassword ?? ''} />
-          </div>
-
-          <Input
-            id="confirm_password"
-            label="Confirm New Password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Re-enter your new password"
-            {...register('confirm_password')}
-            error={errors.confirm_password?.message}
-            leftElement={<AppIcon name="lock" size="sm" />}
-            showPasswordToggle
-          />
-
-          <div className="pt-[var(--space-2)]">
             <Button
-              type="submit"
+              type="button"
               variant="primary"
               size="lg"
               fullWidth
-              isLoading={isSubmitting}
-              rightIcon={!isSubmitting ? <AppIcon name="arrow-right" size="sm" /> : undefined}
+              className="rounded-[14px] font-semibold"
+              onClick={() => navigate('/login')}
+              rightIcon={<AppIcon name="arrow-right" size="sm" />}
             >
-              Update Password
+              Sign in now
             </Button>
           </div>
+        ) : (
+          <>
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              className="space-y-4 text-left"
+              noValidate
+            >
+              {formError && <Alert variant="danger">{formError}</Alert>}
 
-          <BackToSignInLink />
-        </form>
+              {!urlToken && (
+                <Input
+                  id="token"
+                  label="Reset token"
+                  type="text"
+                  placeholder="Paste token from email link"
+                  {...register('token')}
+                  error={errors.token?.message}
+                  leftElement={<AppIcon name="key" size="sm" />}
+                  className="h-12 text-[15px] rounded-[14px] bg-surface-container-low font-mono"
+                />
+              )}
+
+              <div>
+                <Input
+                  id="new_password"
+                  label="New password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="At least 8 characters"
+                  className="h-12 text-[15px] rounded-[14px] bg-surface-container-low"
+                  {...register('new_password')}
+                  error={errors.new_password?.message}
+                  leftElement={<AppIcon name="lock" size="sm" />}
+                  showPasswordToggle
+                />
+                <PasswordStrengthMeter password={watchedNewPassword ?? ''} />
+              </div>
+
+              <Input
+                id="confirm_password"
+                label="Confirm new password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="Re-enter your new password"
+                className="h-12 text-[15px] rounded-[14px] bg-surface-container-low"
+                {...register('confirm_password')}
+                error={errors.confirm_password?.message}
+                leftElement={<AppIcon name="lock" size="sm" />}
+                showPasswordToggle
+              />
+
+              <div className="pt-1.5">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  className="rounded-[14px] font-semibold"
+                  isLoading={isSubmitting}
+                  rightIcon={!isSubmitting ? <AppIcon name="arrow-right" size="sm" /> : undefined}
+                >
+                  Update password
+                </Button>
+              </div>
+            </form>
+
+            <AuthTrustFooter text="Other active sessions will be signed out" />
+          </>
+        )}
+      </AuthCard>
+
+      {!success && (
+        <AuthCompanionCard
+          prompt="Need to sign in?"
+          actionLabel="Back to sign in"
+          to="/login"
+        />
       )}
     </motion.div>
   );

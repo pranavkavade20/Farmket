@@ -1,15 +1,24 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { AppIcon } from '@/components/ui';
+import { cn } from '@/lib/utils/cn';
 
-export const BackToSignInLink: React.FC = () => (
-  <div className="pt-[var(--space-2)] text-center">
+export interface BackToSignInLinkProps {
+  label?: string;
+  className?: string;
+}
+
+export const BackToSignInLink: React.FC<BackToSignInLinkProps> = ({
+  label = 'Back to sign in',
+  className,
+}) => (
+  <div className={cn('pt-1 text-center', className)}>
     <Link
       to="/login"
-      className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target"
+      className="relative inline-flex items-center justify-center gap-1.5 min-h-[var(--size-control-h)] px-4 rounded-full type-label text-brand-text hover:text-primary state focus-ring touch-target transition-standard"
     >
       <AppIcon name="arrow-left" size="sm" />
-      <span>Back to Sign In</span>
+      <span>{label}</span>
     </Link>
   </div>
 );
