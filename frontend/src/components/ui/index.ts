@@ -51,7 +51,7 @@ export {
   type ListItemProps,
 } from './ListItem';
 export { Input, type InputProps } from './Input';
-export { Select, type SelectProps } from './Select';
+export { Select, type SelectProps, type SelectOption } from './Select';
 export {
   Skeleton,
   ProductCardSkeleton,
@@ -70,6 +70,7 @@ export {
   type PaginationConfig,
 } from './DataTable';
 export { Calendar, type CalendarEvent, type CalendarProps } from './Calendar';
+export { DatePicker, type DatePickerProps } from './DatePicker';
 export { Tooltip, type TooltipProps } from './Tooltip';
 export { Toaster, Snackbar, type SnackbarProps } from './Toaster';
 export { PageSkeleton, type PageSkeletonProps } from './PageSkeleton';

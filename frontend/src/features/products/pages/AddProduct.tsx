@@ -12,6 +12,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  DatePicker,
   ErrorState,
   Input,
   PageHeader,
@@ -464,13 +465,21 @@ const AddProduct: React.FC = () => {
                   {...register('minimum_order')}
                 />
 
-                <Input
-                  label="Harvest Date (Optional)"
-                  type="date"
-                  error={errors.harvest_date?.message}
-                  helperText="Leave blank if always in season"
-                  disabled={isSubmitting}
-                  {...register('harvest_date')}
+                <Controller
+                  name="harvest_date"
+                  control={control}
+                  render={({ field }) => (
+                    <DatePicker
+                      label="Harvest Date (Optional)"
+                      placeholder="Select harvest date"
+                      error={errors.harvest_date?.message}
+                      helperText="Leave blank if always in season"
+                      disabled={isSubmitting}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                    />
+                  )}
                 />
               </div>
             </Card>

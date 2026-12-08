@@ -8,7 +8,7 @@ export interface FloatingPositionOptions {
   placement?: 'top' | 'bottom';
   gap?: number;
   margin?: number;
-  widthMode?: 'auto' | 'popover';
+  widthMode?: 'auto' | 'popover' | 'trigger';
   maxWidthPx?: number;
 }
 
@@ -35,7 +35,13 @@ export function useFloatingPosition({
       const vw = document.documentElement.clientWidth || window.innerWidth;
       const vh = window.innerHeight || document.documentElement.clientHeight;
 
-      if (widthMode === 'popover') {
+      if (widthMode === 'trigger') {
+        const triggerRectNow = triggerRef.current?.getBoundingClientRect();
+        const desiredWidth = triggerRectNow ? triggerRectNow.width : 240;
+        const clampedWidth = Math.max(160, Math.min(desiredWidth, vw - margin * 2));
+        el.style.width = `${clampedWidth}px`;
+        el.style.maxHeight = `${Math.max(180, Math.min(320, vh - margin * 2))}px`;
+      } else if (widthMode === 'popover') {
         const resolvedWidth =
           vw < 600
             ? Math.max(240, vw - margin * 2)

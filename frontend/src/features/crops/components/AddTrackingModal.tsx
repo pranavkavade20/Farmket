@@ -12,6 +12,7 @@ import {
   AppIcon,
   Button,
   Checkbox,
+  DatePicker,
   Input,
   Modal,
   Select,
@@ -62,7 +63,15 @@ export const AddTrackingModal: React.FC = () => {
   });
 
   const selectedProductId = useWatch({ control, name: 'product' });
+  const sowingDateValue = useWatch({ control, name: 'sowing_date' });
   const selectedProduct = loadState.products.find((p) => String(p.id) === selectedProductId);
+
+  const minExpectedHarvestDate = (() => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(sowingDateValue?.trim() ?? '');
+    if (!match) return undefined;
+    const next = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + 1);
+    return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+  })();
 
   const fetchKey =
     isAddTrackingModalOpen && user ? `${user.id}|${reloadTick}` : 'closed';
@@ -279,20 +288,37 @@ export const AddTrackingModal: React.FC = () => {
           </span>
 
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
-            <Input
-              type="date"
-              label="Sowing / Planting Date *"
-              error={errors.sowing_date?.message}
-              disabled={isSubmitting}
-              {...register('sowing_date')}
+            <Controller
+              name="sowing_date"
+              control={control}
+              render={({ field }) => (
+                <DatePicker
+                  label="Sowing / Planting Date *"
+                  placeholder="Select sowing date"
+                  error={errors.sowing_date?.message}
+                  disabled={isSubmitting}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                />
+              )}
             />
 
-            <Input
-              type="date"
-              label="Expected Harvest Date *"
-              error={errors.expected_harvest_date?.message}
-              disabled={isSubmitting}
-              {...register('expected_harvest_date')}
+            <Controller
+              name="expected_harvest_date"
+              control={control}
+              render={({ field }) => (
+                <DatePicker
+                  label="Expected Harvest Date *"
+                  placeholder="Select harvest date"
+                  min={minExpectedHarvestDate}
+                  error={errors.expected_harvest_date?.message}
+                  disabled={isSubmitting}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                />
+              )}
             />
           </div>
         </div>
