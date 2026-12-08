@@ -75,11 +75,22 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
   };
 
   return (
-    <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
-      <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-5)]">
-        <div className="flex flex-col min-[480px]:flex-row min-[480px]:items-center gap-[var(--space-4)] min-w-0">
-          <div className="relative w-20 h-20 shrink-0">
-            <div className="w-20 h-20 rounded-full overflow-hidden border border-outline-variant bg-primary-container flex items-center justify-center">
+    <Card
+      variant="outline"
+      className="bg-surface-container-lowest overflow-hidden"
+    >
+      {/* Top Identity Block (Instagram / WhatsApp Web Profile Style) */}
+      <div className="p-[var(--space-5)] flex flex-col min-[600px]:flex-row min-[840px]:flex-col items-start min-[600px]:items-center min-[840px]:items-start gap-[var(--space-4)]">
+        <div className="flex items-center gap-[var(--space-4)] min-w-0 w-full">
+          <label
+            htmlFor={uploadInputId}
+            title="Change profile photo"
+            className={cn(
+              'group relative w-[76px] h-[76px] shrink-0 rounded-full cursor-pointer select-none focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-surface',
+              isUploadingAvatar && 'opacity-[var(--state-disabled)] pointer-events-none'
+            )}
+          >
+            <div className="w-full h-full rounded-full overflow-hidden ring-2 ring-primary/20 ring-offset-2 ring-offset-surface bg-primary-container flex items-center justify-center">
               {showAvatarImage && resolvedAvatarUrl ? (
                 <img
                   src={resolvedAvatarUrl}
@@ -94,90 +105,109 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
               )}
             </div>
 
-            <label
-              htmlFor={uploadInputId}
-              title="Upload profile photo"
-              className={cn(
-                'absolute -bottom-1 -right-1 w-9 h-9 rounded-full border border-outline-variant bg-surface text-on-surface shadow-e1 flex items-center justify-center cursor-pointer transition-standard state focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-surface',
-                isUploadingAvatar && 'opacity-[var(--state-disabled)] pointer-events-none'
-              )}
+            {/* WhatsApp-style Hover Scrim */}
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-scrim/60 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex flex-col items-center justify-center gap-0.5"
+            >
+              <AppIcon name={isUploadingAvatar ? 'loader' : 'camera'} size="sm" />
+              <span className="text-[10px] font-medium uppercase tracking-wider">
+                {isUploadingAvatar ? 'Saving' : 'Photo'}
+              </span>
+            </span>
+
+            {/* Floating Camera Action Pill */}
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-primary text-on-primary ring-2 ring-surface shadow-e1 flex items-center justify-center"
             >
               {isUploadingAvatar ? (
-                <AppIcon name="loader" size="sm" className="text-primary" />
+                <AppIcon name="loader" size="xs" />
               ) : (
-                <AppIcon name="camera" size="sm" className="text-on-surface" />
+                <AppIcon name="camera" size="xs" />
               )}
-              <input
-                id={uploadInputId}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                onChange={handleAvatarChange}
-                disabled={isUploadingAvatar}
-                aria-label="Upload profile photo"
-                className="sr-only"
-              />
-            </label>
-          </div>
+            </span>
 
-          <div className="min-w-0 flex flex-col gap-[var(--space-1)]">
-            <div className="flex flex-wrap items-center gap-[var(--space-2)] min-w-0">
-              <h2 className="type-headline text-on-surface m-0 break-words">{displayName}</h2>
-              <RoleBadge role={user.user_type} size="sm" />
-              {user.is_verified ? (
-                <Badge
-                  variant="success"
-                  size="sm"
-                  icon={<AppIcon name="verified" size="sm" filled />}
-                >
-                  Verified Email
-                </Badge>
-              ) : (
-                <Badge
-                  variant="pending"
-                  size="sm"
-                  icon={<AppIcon name="warning" size="sm" />}
-                >
-                  Email Unverified
-                </Badge>
+            <input
+              id={uploadInputId}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handleAvatarChange}
+              disabled={isUploadingAvatar}
+              aria-label="Upload profile photo"
+              className="sr-only"
+            />
+          </label>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <h2 className="type-title font-semibold text-on-surface m-0 truncate">
+                {displayName}
+              </h2>
+              {user.is_verified && (
+                <AppIcon
+                  name="verified"
+                  size="md"
+                  filled
+                  className="text-primary shrink-0"
+                  aria-label="Verified account"
+                />
               )}
             </div>
+            <p className="type-body-small text-on-surface-variant m-0 mt-0.5 truncate">
+              @{user.username}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <RoleBadge role={user.user_type} size="sm" />
+              <Badge
+                variant={user.is_verified ? 'success' : 'pending'}
+                size="sm"
+              >
+                {user.is_verified ? 'Verified' : 'Unverified'}
+              </Badge>
+            </div>
+          </div>
+        </div>
+      </div>
 
-            <div className="flex flex-wrap items-center gap-x-[var(--space-4)] gap-y-[var(--space-1)] type-body text-on-surface-variant">
-              <span className="inline-flex items-center gap-[var(--space-1)] min-w-0 break-all">
-                <AppIcon name="mail" size="sm" className="shrink-0" />
-                <span>{user.email}</span>
-              </span>
-              <span className="inline-flex items-center gap-[var(--space-1)]">
-                <AppIcon name="user" size="sm" className="shrink-0" />
-                <span>@{user.username}</span>
-              </span>
-              <span className="inline-flex items-center gap-[var(--space-1)]">
-                <AppIcon name="calendar" size="sm" className="shrink-0" />
-                <span>Member since {formatDate(user.created_at)}</span>
-              </span>
+      {/* Hairline-Divided Account Meta Rows (Meta Accounts Center Style) */}
+      <div className="border-t border-outline-variant divide-y divide-outline-variant bg-surface-container-low/50">
+        <div className="px-[var(--space-5)] py-[var(--space-3)] flex items-center gap-[var(--space-3)] min-w-0">
+          <AppIcon name="mail" size="sm" className="text-on-surface-variant shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="type-caption text-on-surface-variant">Email</div>
+            <div className="type-body-small font-medium text-on-surface truncate">
+              {user.email}
             </div>
           </div>
         </div>
 
-        <div className="shrink-0 flex flex-wrap items-center gap-[var(--space-2)]">
-          <Badge
-            variant="info"
-            size="md"
-            icon={<AppIcon name="shield-check" size="sm" />}
+        <div className="px-[var(--space-5)] py-[var(--space-3)] flex items-center justify-between gap-[var(--space-3)]">
+          <div className="flex items-center gap-[var(--space-3)] min-w-0">
+            <AppIcon name="calendar" size="sm" className="text-on-surface-variant shrink-0" />
+            <div className="min-w-0">
+              <div className="type-caption text-on-surface-variant">Member since</div>
+              <div className="type-body-small font-medium text-on-surface">
+                {formatDate(user.created_at)}
+              </div>
+            </div>
+          </div>
+          <span
+            title="Protected by JWT Sessions"
+            className="inline-flex items-center gap-1 rounded-full bg-info-container px-2.5 py-1 type-caption font-medium text-on-info-container shrink-0"
           >
-            Protected by JWT Sessions
-          </Badge>
+            <AppIcon name="shield-check" size="xs" />
+            <span>JWT</span>
+          </span>
         </div>
       </div>
 
       {uploadError && (
-        <Alert
-          variant="danger"
-          className="mt-[var(--space-4)]"
-          onClose={() => setUploadError(null)}
-        >
-          {uploadError}
-        </Alert>
+        <div className="p-[var(--space-4)] border-t border-outline-variant">
+          <Alert variant="danger" onClose={() => setUploadError(null)}>
+            {uploadError}
+          </Alert>
+        </div>
       )}
     </Card>
   );

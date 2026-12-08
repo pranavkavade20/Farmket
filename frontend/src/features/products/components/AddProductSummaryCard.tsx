@@ -105,7 +105,7 @@ export const AddProductSummaryCard: React.FC<AddProductSummaryCardProps> = ({
   ];
 
   return (
-    <div className="space-y-[var(--space-5)] min-[840px]:sticky min-[840px]:top-24">
+    <div className="space-y-[var(--space-5)] min-[840px]:sticky min-[840px]:top-[var(--space-2)]">
       {/* Live Marketplace Card Preview */}
       <Card variant="outline" className="overflow-hidden bg-surface-container-lowest">
         <div className="border-b border-outline-variant bg-surface-container-low px-[var(--space-4)] py-[var(--space-3)] flex items-center justify-between gap-2">

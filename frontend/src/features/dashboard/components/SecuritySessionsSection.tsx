@@ -90,7 +90,10 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
 
   return (
     <div className="flex flex-col gap-[var(--space-5)]">
-      <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+      <Card
+        variant="outline"
+        className="bg-surface-container-lowest p-[var(--space-5)] min-[600px]:p-[var(--space-6)]"
+      >
         <ProfileSectionHeader
           icon="lock"
           title="Change Password"
@@ -141,7 +144,7 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
             {...register('confirm_password')}
           />
 
-          <div className="flex justify-end pt-[var(--space-3)] border-t border-outline-variant">
+          <div className="flex justify-end pt-[var(--space-4)] border-t border-outline-variant">
             <Button
               type="submit"
               variant="primary"
@@ -155,32 +158,51 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
         </form>
       </Card>
 
-      <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+      <Card
+        variant="outline"
+        className="bg-surface-container-lowest p-[var(--space-5)] min-[600px]:p-[var(--space-6)]"
+      >
         <ProfileSectionHeader
           icon="shield-check"
           title="Account Protection Overview"
           description="Authentication safeguards currently active on your account."
         />
 
-        <div className="mt-[var(--space-4)] grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)]">
-          <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-4)] flex items-start justify-between gap-[var(--space-3)]">
-            <div className="min-w-0">
-              <div className="type-label text-on-surface">Session Authentication</div>
-              <p className="type-caption text-on-surface-variant m-0 mt-1">
-                Signed JWT access and rotating refresh tokens protect API requests.
-              </p>
+        <div className="mt-[var(--space-4)] rounded-2xl border border-outline-variant bg-surface-container-low/40 divide-y divide-outline-variant overflow-hidden">
+          <div className="p-[var(--space-4)] flex items-center justify-between gap-[var(--space-3)]">
+            <div className="flex items-start gap-[var(--space-3)] min-w-0">
+              <div
+                aria-hidden="true"
+                className="w-9 h-9 rounded-full bg-info-container text-on-info-container flex items-center justify-center shrink-0 mt-0.5"
+              >
+                <AppIcon name="shield-check" size="sm" />
+              </div>
+              <div className="min-w-0">
+                <div className="type-label text-on-surface">Session Authentication</div>
+                <p className="type-caption text-on-surface-variant m-0 mt-0.5">
+                  Signed JWT access and rotating refresh tokens protect API requests.
+                </p>
+              </div>
             </div>
             <Badge variant="info" size="sm" className="shrink-0">
               JWT Active
             </Badge>
           </div>
 
-          <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-4)] flex items-start justify-between gap-[var(--space-3)]">
-            <div className="min-w-0">
-              <div className="type-label text-on-surface">Recovery Email</div>
-              <p className="type-caption text-on-surface-variant m-0 mt-1 break-all">
-                {user.email}
-              </p>
+          <div className="p-[var(--space-4)] flex items-center justify-between gap-[var(--space-3)]">
+            <div className="flex items-start gap-[var(--space-3)] min-w-0">
+              <div
+                aria-hidden="true"
+                className="w-9 h-9 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0 mt-0.5"
+              >
+                <AppIcon name="mail" size="sm" />
+              </div>
+              <div className="min-w-0">
+                <div className="type-label text-on-surface">Recovery Email</div>
+                <p className="type-caption text-on-surface-variant m-0 mt-0.5 break-all">
+                  {user.email}
+                </p>
+              </div>
             </div>
             <Badge
               variant={user.is_verified ? 'success' : 'pending'}
@@ -229,37 +251,45 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
   return (
     <>
       <div className="flex flex-col gap-[var(--space-5)]">
-        <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+        <Card
+          variant="outline"
+          className="bg-surface-container-lowest p-[var(--space-5)] min-[600px]:p-[var(--space-6)]"
+        >
           <ProfileSectionHeader
             icon="smartphone"
-            title="Current Active Session"
+            title="Where You're Logged In"
             description="Details of the authenticated web session currently in use."
           />
 
-          <div className="mt-[var(--space-4)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-4)] flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-4)]">
+          <div className="mt-[var(--space-4)] rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-4)]">
             <div className="flex items-start gap-[var(--space-3)] min-w-0">
               <div
                 aria-hidden="true"
-                className="w-10 h-10 rounded-[var(--radius-sm)] bg-success-container text-success flex items-center justify-center shrink-0"
+                className="w-10 h-10 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0"
               >
                 <AppIcon name="globe" size="sm" />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-[var(--space-2)]">
                   <span className="type-label text-on-surface">Web Browser Session</span>
-                  <Badge variant="success" size="sm">
-                    Active Now
-                  </Badge>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success-container px-2.5 py-0.5 type-caption font-medium text-on-success-container">
+                    <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                    Active now
+                  </span>
                 </div>
-                <p className="type-caption text-on-surface-variant m-0 mt-1">
-                  Signed in as @{user.username} ({user.email}). Account created {formatDate(user.created_at)}.
+                <p className="type-caption text-on-surface-variant m-0 mt-1 break-all">
+                  Signed in as @{user.username} ({user.email}) · Member since{' '}
+                  {formatDate(user.created_at)}
                 </p>
               </div>
             </div>
           </div>
         </Card>
 
-        <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)] border-error/25">
+        <Card
+          variant="outline"
+          className="bg-surface-container-lowest p-[var(--space-5)] min-[600px]:p-[var(--space-6)] border-error/25"
+        >
           <ProfileSectionHeader
             icon="logout"
             tone="danger"
@@ -268,7 +298,7 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
           />
 
           <div className="mt-[var(--space-4)] flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-4)]">
-            <p className="type-body text-on-surface-variant m-0 max-w-2xl">
+            <p className="type-body-small text-on-surface-variant m-0 max-w-2xl">
               Use this option if you notice unfamiliar activity, updated your password after sharing a device, or signed in on a public terminal.
             </p>
             <Button
@@ -276,7 +306,7 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
               variant="danger"
               leftIcon={<AppIcon name="logout" size="sm" />}
               onClick={() => setIsConfirmOpen(true)}
-              className="shrink-0"
+              className="shrink-0 self-start min-[600px]:self-center"
             >
               Revoke All Active Sessions
             </Button>

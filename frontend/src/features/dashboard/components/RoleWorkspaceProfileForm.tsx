@@ -123,10 +123,13 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
   };
 
   return (
-    <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+    <Card
+      variant="outline"
+      className="bg-surface-container-lowest p-[var(--space-5)] min-[600px]:p-[var(--space-6)]"
+    >
       <ProfileSectionHeader
         icon="leaf"
-        title="Farm & Grower Profile"
+        title="Farm &amp; Grower Profile"
         description="Showcase your farm location, acreage, and certification status to buyers on Farmket."
       />
 
@@ -141,44 +144,48 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
           </Alert>
         )}
 
-        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)]">
-          <Input
-            label="Farm Name"
-            placeholder="e.g., Sahyadri Organic Farms"
-            leftElement={<AppIcon name="leaf" size="sm" />}
-            error={errors.farm_name?.message}
-            {...register('farm_name')}
-          />
+        <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:p-[var(--space-5)] flex flex-col gap-[var(--space-4)]">
+          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)]">
+            <Input
+              label="Farm Name"
+              placeholder="e.g., Sahyadri Organic Farms"
+              leftElement={<AppIcon name="leaf" size="sm" />}
+              error={errors.farm_name?.message}
+              {...register('farm_name')}
+            />
+
+            <Input
+              label="Farm Size (Acres)"
+              type="number"
+              step="0.1"
+              min="0"
+              placeholder="0.0"
+              helperText="Total cultivated or harvestable land in acres."
+              error={errors.farm_size?.message}
+              {...register('farm_size')}
+            />
+          </div>
 
           <Input
-            label="Farm Size (Acres)"
-            type="number"
-            step="0.1"
-            min="0"
-            placeholder="0.0"
-            helperText="Total cultivated or harvestable land in acres."
-            error={errors.farm_size?.message}
-            {...register('farm_size')}
+            label="Farm Location"
+            placeholder="District, region, or town"
+            leftElement={<AppIcon name="map-pin" size="sm" />}
+            error={errors.location?.message}
+            {...register('location')}
           />
         </div>
 
-        <Input
-          label="Farm Location"
-          placeholder="District, region, or town"
-          leftElement={<AppIcon name="map-pin" size="sm" />}
-          error={errors.location?.message}
-          {...register('location')}
-        />
+        <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:p-[var(--space-5)]">
+          <Textarea
+            label="Farm Story & Crop Specialties"
+            placeholder="Describe your growing practices, seasonal crops, and harvest quality."
+            rows={4}
+            error={errors.description?.message}
+            {...register('description')}
+          />
+        </div>
 
-        <Textarea
-          label="Farm Story & Crop Specialties"
-          placeholder="Describe your growing practices, seasonal crops, and harvest quality."
-          rows={4}
-          error={errors.description?.message}
-          {...register('description')}
-        />
-
-        <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-4)]">
+        <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:px-[var(--space-5)]">
           <Controller
             name="organic_certified"
             control={control}
@@ -193,29 +200,42 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-[var(--space-3)] pt-[var(--space-3)] border-t border-outline-variant">
-          {isDirty && (
+        <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)] pt-[var(--space-4)] border-t border-outline-variant">
+          <div className="type-caption text-on-surface-variant">
+            {isDirty ? (
+              <span className="inline-flex items-center gap-1.5 text-primary font-medium">
+                <span className="w-2 h-2 rounded-full bg-primary" />
+                You have unsaved changes
+              </span>
+            ) : (
+              <span>All changes saved</span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-[var(--space-2)] ml-auto">
+            {isDirty && (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={isSubmitting}
+                onClick={() => {
+                  setSubmitError(null);
+                  reset(syncedValues);
+                }}
+              >
+                Discard
+              </Button>
+            )}
             <Button
-              type="button"
-              variant="tonal"
-              disabled={isSubmitting}
-              onClick={() => {
-                setSubmitError(null);
-                reset(syncedValues);
-              }}
+              type="submit"
+              variant="primary"
+              isLoading={isSubmitting}
+              disabled={isSubmitting || !isDirty}
+              leftIcon={<AppIcon name="check" size="sm" />}
             >
-              Discard Changes
+              Save Farm Profile
             </Button>
-          )}
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isSubmitting}
-            disabled={isSubmitting}
-            leftIcon={<AppIcon name="check" size="sm" />}
-          >
-            Save Farm Profile
-          </Button>
+          </div>
         </div>
       </form>
     </Card>
@@ -277,10 +297,13 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
   };
 
   return (
-    <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+    <Card
+      variant="outline"
+      className="bg-surface-container-lowest p-[var(--space-5)] min-[600px]:p-[var(--space-6)]"
+    >
       <ProfileSectionHeader
         icon="truck"
-        title="Buyer & Delivery Preferences"
+        title="Buyer &amp; Delivery Preferences"
         description="Configure your default delivery destination, business name, and produce sourcing preferences."
       />
 
@@ -295,54 +318,71 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
           </Alert>
         )}
 
-        <Input
-          label="Company or Household Name"
-          placeholder="Optional for personal buyers"
-          leftElement={<AppIcon name="building" size="sm" />}
-          error={errors.company_name?.message}
-          {...register('company_name')}
-        />
+        <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:p-[var(--space-5)]">
+          <Input
+            label="Company or Household Name"
+            placeholder="Optional for personal buyers"
+            leftElement={<AppIcon name="building" size="sm" />}
+            error={errors.company_name?.message}
+            {...register('company_name')}
+          />
+        </div>
 
-        <Textarea
-          label="Default Delivery Address"
-          placeholder="Receiving dock, apartment, landmarks, and contact instructions"
-          rows={3}
-          error={errors.delivery_address?.message}
-          {...register('delivery_address')}
-        />
+        <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:p-[var(--space-5)] flex flex-col gap-[var(--space-4)]">
+          <Textarea
+            label="Default Delivery Address"
+            placeholder="Receiving dock, apartment, landmarks, and contact instructions"
+            rows={3}
+            error={errors.delivery_address?.message}
+            {...register('delivery_address')}
+          />
 
-        <Textarea
-          label="Sourcing & Produce Preferences"
-          placeholder="Preferred organic crops, ripeness windows, or recurring volume notes"
-          helperText="Helps farmers understand your quality and scheduling preferences."
-          rows={3}
-          error={errors.preferences?.message}
-          {...register('preferences')}
-        />
+          <Textarea
+            label="Sourcing & Produce Preferences"
+            placeholder="Preferred organic crops, ripeness windows, or recurring volume notes"
+            helperText="Helps farmers understand your quality and scheduling preferences."
+            rows={3}
+            error={errors.preferences?.message}
+            {...register('preferences')}
+          />
+        </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-[var(--space-3)] pt-[var(--space-3)] border-t border-outline-variant">
-          {isDirty && (
+        <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)] pt-[var(--space-4)] border-t border-outline-variant">
+          <div className="type-caption text-on-surface-variant">
+            {isDirty ? (
+              <span className="inline-flex items-center gap-1.5 text-primary font-medium">
+                <span className="w-2 h-2 rounded-full bg-primary" />
+                You have unsaved changes
+              </span>
+            ) : (
+              <span>All changes saved</span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-[var(--space-2)] ml-auto">
+            {isDirty && (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={isSubmitting}
+                onClick={() => {
+                  setSubmitError(null);
+                  reset(syncedValues);
+                }}
+              >
+                Discard
+              </Button>
+            )}
             <Button
-              type="button"
-              variant="tonal"
-              disabled={isSubmitting}
-              onClick={() => {
-                setSubmitError(null);
-                reset(syncedValues);
-              }}
+              type="submit"
+              variant="primary"
+              isLoading={isSubmitting}
+              disabled={isSubmitting || !isDirty}
+              leftIcon={<AppIcon name="check" size="sm" />}
             >
-              Discard Changes
+              Save Buyer Profile
             </Button>
-          )}
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isSubmitting}
-            disabled={isSubmitting}
-            leftIcon={<AppIcon name="check" size="sm" />}
-          >
-            Save Buyer Profile
-          </Button>
+          </div>
         </div>
       </form>
     </Card>
@@ -431,7 +471,10 @@ export const RoleWorkspaceProfileForm: React.FC<RoleWorkspaceProfileFormProps> =
 
   if (isLoading) {
     return (
-      <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+      <Card
+        variant="outline"
+        className="bg-surface-container-lowest p-[var(--space-5)] min-[600px]:p-[var(--space-6)]"
+      >
         <div className="flex flex-col gap-[var(--space-4)]">
           <Skeleton className="h-10 w-64" />
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)]">
@@ -493,7 +536,10 @@ export const RoleWorkspaceProfileForm: React.FC<RoleWorkspaceProfileFormProps> =
   }
 
   return (
-    <Card variant="elevated" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+    <Card
+      variant="outline"
+      className="bg-surface-container-lowest p-[var(--space-5)] min-[600px]:p-[var(--space-6)]"
+    >
       <ProfileSectionHeader
         icon="shield-check"
         title="Administrator Workspace"

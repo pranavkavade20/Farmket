@@ -26,8 +26,8 @@ export const RouteLoadingSkeleton: React.FC = () => (
         aria-hidden="true"
         className="h-[var(--size-topbar-h)] px-4 flex items-center justify-between gap-3"
       >
-        <div className="h-[var(--size-search-h)] flex-1 max-w-md rounded-[var(--radius-search)] skeleton-pulse" />
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="min-[840px]:hidden h-8 w-28 rounded-[var(--radius-sm)] skeleton-pulse" />
+        <div className="ml-auto flex items-center gap-2 shrink-0">
           <div className="h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full skeleton-pulse" />
           <div className="h-8 w-8 rounded-full skeleton-pulse" />
         </div>

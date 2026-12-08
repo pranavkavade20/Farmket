@@ -273,7 +273,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
 
       {/* Grouped Navigation Links */}
       <nav
-        className="flex-1 overflow-y-auto custom-scrollbar px-3 py-2 flex flex-col gap-4"
+        className="flex-1 overflow-y-auto scrollbar-none px-3 py-2 flex flex-col gap-4"
         aria-label="Sidebar Navigation"
       >
         {navigationGroups.map((group) => (

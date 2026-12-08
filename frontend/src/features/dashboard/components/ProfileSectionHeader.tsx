@@ -12,13 +12,13 @@ export interface ProfileSectionHeaderProps {
 }
 
 const toneStyles: Record<NonNullable<ProfileSectionHeaderProps['tone']>, string> = {
-  primary: 'bg-primary-container text-primary',
-  danger: 'bg-error-container text-error',
+  primary: 'bg-primary-container text-on-primary-container',
+  danger: 'bg-error-container text-on-error-container',
   neutral: 'bg-surface-container-high text-on-surface-variant',
 };
 
 /**
- * Shared header row for account and profile settings cards.
+ * Shared header row for Meta-inspired account and profile settings sections.
  */
 export const ProfileSectionHeader: React.FC<ProfileSectionHeaderProps> = ({
   icon,
@@ -35,20 +35,22 @@ export const ProfileSectionHeader: React.FC<ProfileSectionHeaderProps> = ({
         className
       )}
     >
-      <div className="flex items-start gap-[var(--space-3)] min-w-0">
+      <div className="flex items-center gap-[var(--space-3)] min-w-0">
         <div
           aria-hidden="true"
           className={cn(
-            'w-10 h-10 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0',
+            'w-10 h-10 rounded-full flex items-center justify-center shrink-0',
             toneStyles[tone]
           )}
         >
-          <AppIcon name={icon} size="sm" />
+          <AppIcon name={icon} size="md" />
         </div>
         <div className="min-w-0">
-          <h2 className="type-title text-on-surface m-0 break-words">{title}</h2>
+          <h2 className="type-title font-semibold tracking-[-0.01em] text-on-surface m-0 break-words">
+            {title}
+          </h2>
           {description && (
-            <p className="type-body text-on-surface-variant m-0 mt-0.5 break-words">
+            <p className="type-body-small text-on-surface-variant m-0 mt-0.5 break-words">
               {description}
             </p>
           )}

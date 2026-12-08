@@ -97,7 +97,7 @@ export const NavRail: React.FC<NavRailProps> = ({
 }) => (
   <nav
     className={cn(
-      'hidden min-[600px]:flex min-[840px]:hidden flex-col items-center gap-[var(--space-3)] w-[var(--size-rail-w)] py-[var(--space-3)] bg-background shrink-0 overflow-y-auto',
+      'hidden min-[600px]:flex min-[840px]:hidden flex-col items-center gap-[var(--space-3)] w-[var(--size-rail-w)] py-[var(--space-3)] bg-background shrink-0 overflow-y-auto scrollbar-none',
       sticky ? 'sticky top-[var(--size-topbar-h)] h-[calc(100dvh-var(--size-topbar-h))]' : 'h-full',
       className
     )}

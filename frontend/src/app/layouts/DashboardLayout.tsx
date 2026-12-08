@@ -104,7 +104,7 @@ const DashboardLayout = () => {
   }, [user?.user_type, pendingReservationCount]);
 
   return (
-    <div className="flex min-h-[100dvh] h-[100dvh] w-full bg-background text-on-surface overflow-hidden">
+    <div className="relative flex min-h-[100dvh] h-[100dvh] w-full bg-background text-on-surface overflow-hidden">
       {/* Accessibility Skip Link */}
       <a href="#dashboard-main-content" className="skip-link">
         Skip to main content
@@ -131,7 +131,7 @@ const DashboardLayout = () => {
             role="main"
             tabIndex={-1}
             className={cn(
-              'h-full w-full focus:outline-none',
+              'relative h-full w-full focus:outline-none',
               isChat
                 ? 'p-0 pb-[calc(var(--size-navbar-h)+env(safe-area-inset-bottom))] min-[600px]:p-0 overflow-hidden min-[840px]:bg-surface min-[840px]:rounded-[var(--radius-panel)]'
                 : 'overflow-y-auto custom-scrollbar bg-background px-[var(--space-4)] pt-[var(--space-4)] pb-[calc(var(--size-navbar-h)+var(--space-6)+env(safe-area-inset-bottom))] min-[600px]:px-[var(--space-6)] min-[600px]:pt-[var(--space-6)] min-[600px]:pb-[var(--space-10)] min-[1200px]:px-[var(--space-8)] min-[1200px]:pt-[var(--space-8)] min-[1200px]:pb-[var(--space-12)] min-[840px]:bg-surface min-[840px]:rounded-[var(--radius-panel)]'

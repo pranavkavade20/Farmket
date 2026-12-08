@@ -507,7 +507,7 @@ const AddProduct: React.FC = () => {
                   handleSelectImageFile(e.dataTransfer.files?.[0]);
                 }}
                 className={cn(
-                  'rounded-[var(--radius-card)] border-2 border-dashed p-[var(--space-5)] text-center transition-standard',
+                  'relative rounded-[var(--radius-card)] border-2 border-dashed p-[var(--space-5)] text-center transition-standard',
                   isDraggingOver
                     ? 'border-primary bg-primary/5'
                     : imageError
