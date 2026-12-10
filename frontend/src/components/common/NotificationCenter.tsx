@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
 import { useAuth } from '@/features/auth';
+import {
+  useNotificationWebSocket,
+  type NotificationItem,
+  type NotificationWsEvent,
+} from '@/hooks/useNotificationWebSocket';
 import { cn } from '@/lib/utils/cn';
 import { formatDate, formatRelativeTime } from '@/lib/utils/format';
 import {
@@ -17,15 +22,6 @@ import {
   type AppIconName,
 } from '@/components/ui';
 import { toast } from 'sonner';
-
-interface Notification {
-  id: number;
-  title: string;
-  message: string;
-  is_read: boolean;
-  created_at: string;
-  notification_type?: string;
-}
 
 const POLL_INTERVAL_MS = 60_000;
 const MIN_OPEN_REFETCH_INTERVAL_MS = 10_000;
@@ -49,6 +45,21 @@ const getNotificationVisual = (
         icon: 'warning',
         containerClass: 'bg-warning-container text-warning',
       };
+    case 'order_update':
+      return {
+        icon: 'package',
+        containerClass: 'bg-primary-container text-primary',
+      };
+    case 'payment_update':
+      return {
+        icon: 'credit-card',
+        containerClass: 'bg-success-container text-success',
+      };
+    case 'refund_update':
+      return {
+        icon: 'refresh',
+        containerClass: 'bg-warning-container text-warning',
+      };
     case 'system':
     default:
       return {
@@ -58,24 +69,110 @@ const getNotificationVisual = (
   }
 };
 
-function getNotificationTarget(notif: Notification, userType?: string): string | null {
-  const titleLower = notif.title.toLowerCase();
+const SAFE_SEGMENT_RE = /^[A-Za-z0-9_-]+$/;
+
+function toSafePositiveId(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+function toSafeRouteSegment(value: unknown): string | null {
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) {
+    return String(value);
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (SAFE_SEGMENT_RE.test(trimmed)) {
+      return trimmed;
+    }
+  }
+  return null;
+}
+
+function resolveOrderDestination(orderId: number | null, userType?: string): string {
+  if (userType === 'admin') {
+    return orderId ? `/dashboard/admin/orders/${orderId}` : '/dashboard/admin/orders';
+  }
+  if (userType === 'farmer') {
+    return orderId ? `/farmer/orders/${orderId}` : '/farmer/orders';
+  }
+  return orderId ? `/dashboard/orders/${orderId}` : '/dashboard/orders';
+}
+
+function resolvePrebookingDestination(userType?: string): string | null {
+  if (userType === 'farmer') return '/farmer/prebookings';
+  if (userType === 'buyer') return '/dashboard/prebookings';
+  return null;
+}
+
+function getNotificationTarget(notif: NotificationItem, userType?: string): string | null {
+  const data = notif.data || {};
+  const kind = typeof data.kind === 'string' ? data.kind.trim().toLowerCase() : null;
+  const orderId = toSafePositiveId(data.order_id);
+  const productSlugOrId =
+    toSafeRouteSegment(data.product_slug) ?? toSafeRouteSegment(data.product_id);
+
+  // 1. Prefer structured metadata (data.kind + validated IDs) over title text
+  if (kind) {
+    switch (kind) {
+      case 'chat_message':
+        return '/messages';
+      case 'order_placed':
+      case 'order_cancelled':
+      case 'item_status':
+      case 'item_delivered':
+      case 'item_cancelled':
+      case 'reservation_cancelled':
+      case 'payment_pending':
+      case 'payment_verified':
+      case 'payment_failed':
+      case 'cod_collected':
+      case 'cod_collected_by_admin':
+      case 'refund_processed':
+      case 'refund_failed':
+      case 'late_capture_refund':
+        return resolveOrderDestination(orderId, userType);
+      case 'reservation':
+        return resolvePrebookingDestination(userType);
+      case 'harvest_reminder':
+        return userType === 'farmer'
+          ? '/farmer/crops'
+          : productSlugOrId
+          ? `/marketplace/${productSlugOrId}`
+          : '/marketplace';
+      case 'waitlist':
+      case 'crop_stage':
+      case 'harvest_alert':
+        if (userType === 'buyer') {
+          return productSlugOrId ? `/marketplace/${productSlugOrId}` : '/marketplace';
+        }
+        return userType === 'farmer' ? '/farmer/crops' : null;
+      default:
+        break;
+    }
+  }
+
+  // 2. Fallback by notification_type for legacy notifications lacking structured kind
   switch (notif.notification_type) {
     case 'chat_message':
       return '/messages';
+    case 'order_update':
+    case 'payment_update':
+    case 'refund_update':
+      return resolveOrderDestination(orderId, userType);
     case 'harvest_reminder':
       return userType === 'farmer' ? '/farmer/crops' : '/marketplace';
     case 'buyer_alert':
-      return userType === 'buyer' ? '/marketplace' : '/farmer/crops';
-    case 'system':
+      if (userType === 'buyer') {
+        return productSlugOrId ? `/marketplace/${productSlugOrId}` : '/marketplace';
+      }
+      return userType === 'farmer' ? '/farmer/crops' : null;
+    case 'system': {
+      const titleLower = notif.title.toLowerCase();
       if (titleLower.includes('pre-booking') || titleLower.includes('reservation')) {
-        return userType === 'farmer'
-          ? '/farmer/prebookings'
-          : userType === 'buyer'
-          ? '/dashboard/prebookings'
-          : null;
+        return resolvePrebookingDestination(userType);
       }
       return null;
+    }
     default:
       return null;
   }
@@ -83,9 +180,14 @@ function getNotificationTarget(notif: Notification, userType?: string): string |
 
 export default function NotificationCenter() {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const navigate = useNavigate();
 
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifState, setNotifState] = useState<{
+    ownerId: number | null;
+    items: NotificationItem[];
+    unread: number;
+  }>({ ownerId: null, items: [], unread: 0 });
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -97,15 +199,28 @@ export default function NotificationCenter() {
   const requestSeqRef = useRef(0);
   const hasLoadedOnceRef = useRef(false);
   const lastFetchAtRef = useRef(0);
+  const isOpenRef = useRef(false);
+
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
 
   const fetchLatestNotifications = useCallback(async () => {
-    const res = await api.get('/notifications/');
-    return (res.data?.results || res.data || []) as Notification[];
+    const [listRes, unreadRes] = await Promise.all([
+      api.get('/notifications/'),
+      api.get('/notifications/unread-count/'),
+    ]);
+    const items = (listRes.data?.results || listRes.data || []) as NotificationItem[];
+    const count =
+      typeof unreadRes.data?.unread_count === 'number'
+        ? unreadRes.data.unread_count
+        : items.filter((n) => !n.is_read).length;
+    return { items, count };
   }, []);
 
   const refreshNotifications = useCallback(
     async ({ silent = false, force = false }: { silent?: boolean; force?: boolean } = {}) => {
-      if (!user?.id) return;
+      if (!userId) return;
       if (
         !force &&
         hasLoadedOnceRef.current &&
@@ -126,11 +241,11 @@ export default function NotificationCenter() {
       }
 
       try {
-        const items = await fetchLatestNotifications();
+        const { items, count } = await fetchLatestNotifications();
         if (requestId !== requestSeqRef.current) return;
         hasLoadedOnceRef.current = true;
         lastFetchAtRef.current = Date.now();
-        setNotifications(items);
+        setNotifState({ ownerId: userId, items, unread: count });
         setError(null);
       } catch (err) {
         console.error('Failed to fetch notifications', err);
@@ -147,20 +262,91 @@ export default function NotificationCenter() {
         }
       }
     },
-    [user?.id, fetchLatestNotifications]
+    [userId, fetchLatestNotifications]
   );
 
+  const handleWsEvent = useCallback(
+    (event: NotificationWsEvent) => {
+      if (!userId) return;
+      if (event.type === 'notification.created') {
+        const incoming = event.notification;
+        setNotifState((prev) => {
+          const baseItems = prev.ownerId === userId ? prev.items : [];
+          if (baseItems.some((n) => n.id === incoming.id)) {
+            return { ownerId: userId, items: baseItems, unread: event.unread_count };
+          }
+          return {
+            ownerId: userId,
+            items: [incoming, ...baseItems],
+            unread: event.unread_count,
+          };
+        });
+        const shouldToast =
+          !isOpenRef.current &&
+          (incoming.notification_type === 'order_update' ||
+            incoming.notification_type === 'payment_update' ||
+            incoming.notification_type === 'refund_update' ||
+            incoming.data?.kind === 'waitlist');
+        if (shouldToast) {
+          toast.info(incoming.title, {
+            description: incoming.message,
+          });
+        }
+        return;
+      }
+
+      if (event.type === 'notification.read') {
+        setNotifState((prev) => {
+          const baseItems = prev.ownerId === userId ? prev.items : [];
+          return {
+            ownerId: userId,
+            items: baseItems.map((n) =>
+              n.id === event.notification_id ? { ...n, is_read: true } : n
+            ),
+            unread: event.unread_count,
+          };
+        });
+        return;
+      }
+
+      if (event.type === 'notification.all_read') {
+        setNotifState((prev) => {
+          const baseItems = prev.ownerId === userId ? prev.items : [];
+          return {
+            ownerId: userId,
+            items: baseItems.map((n) => ({ ...n, is_read: true })),
+            unread: event.unread_count,
+          };
+        });
+      }
+    },
+    [userId]
+  );
+
+  const handleWsReconnectSync = useCallback(() => {
+    void refreshNotifications({ silent: true, force: true });
+  }, [refreshNotifications]);
+
+  const { isConnected: isWsConnected } = useNotificationWebSocket({
+    enabled: Boolean(userId),
+    onEvent: handleWsEvent,
+    onOpenSync: handleWsReconnectSync,
+  });
+
   useEffect(() => {
-    if (!user?.id) return;
+    if (!userId) {
+      hasLoadedOnceRef.current = false;
+      return;
+    }
     let active = true;
     const requestId = ++requestSeqRef.current;
 
     fetchLatestNotifications()
-      .then((items) => {
+      .then(({ items, count }) => {
         if (!active || requestId !== requestSeqRef.current) return;
         hasLoadedOnceRef.current = true;
         lastFetchAtRef.current = Date.now();
-        setNotifications(items);
+        setNotifState({ ownerId: userId, items, unread: count });
         setError(null);
       })
       .catch((err) => {
@@ -175,21 +361,26 @@ export default function NotificationCenter() {
         }
       });
 
+    return () => {
+      active = false;
+    };
+  }, [userId, fetchLatestNotifications]);
+
+  // Fallback polling only while WebSocket is disconnected
+  useEffect(() => {
+    if (!userId || isWsConnected) return;
     const intervalId = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void refreshNotifications({ silent: true, force: true });
       }
     }, POLL_INTERVAL_MS);
-
-    return () => {
-      active = false;
-      window.clearInterval(intervalId);
-    };
-  }, [user?.id, fetchLatestNotifications, refreshNotifications]);
+    return () => window.clearInterval(intervalId);
+  }, [userId, isWsConnected, refreshNotifications]);
 
   if (!user) return null;
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length;
+  const notifications = notifState.ownerId === user.id ? notifState.items : [];
+  const unreadCount = notifState.ownerId === user.id ? notifState.unread : 0;
 
   const handleOpenChange = (nextOpen: boolean) => {
     setIsOpen(nextOpen);
@@ -210,9 +401,15 @@ export default function NotificationCenter() {
     setMarkingIds((prev) => [...prev, id]);
     try {
       await api.patch(`/notifications/${id}/`, { is_read: true });
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
-      );
+      setNotifState((prev) => {
+        const baseItems = prev.ownerId === user.id ? prev.items : [];
+        const baseUnread = prev.ownerId === user.id ? prev.unread : 0;
+        return {
+          ownerId: user.id,
+          items: baseItems.map((n) => (n.id === id ? { ...n, is_read: true } : n)),
+          unread: Math.max(0, baseUnread - 1),
+        };
+      });
     } catch (err) {
       console.error('Failed to mark notification as read', err);
       toast.error('Could not mark notification as read.');
@@ -226,7 +423,14 @@ export default function NotificationCenter() {
     setIsMarkingAll(true);
     try {
       await api.post('/notifications/mark_all_read/');
-      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+      setNotifState((prev) => {
+        const baseItems = prev.ownerId === user.id ? prev.items : [];
+        return {
+          ownerId: user.id,
+          items: baseItems.map((n) => ({ ...n, is_read: true })),
+          unread: 0,
+        };
+      });
     } catch (err) {
       console.error('Failed to mark all notifications as read', err);
       toast.error('Failed to mark all notifications as read.');
@@ -235,7 +439,7 @@ export default function NotificationCenter() {
     }
   };
 
-  const handleNotificationClick = (notif: Notification) => {
+  const handleNotificationClick = (notif: NotificationItem) => {
     if (!notif.is_read) {
       void markAsRead(notif.id);
     }

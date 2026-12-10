@@ -46,10 +46,21 @@ def invalidate_user_sessions(user, keep_token_str: str = None) -> int:
     Invalidates all active sessions for a user:
     1. Increments user.token_version so any outstanding access token is immediately rejected by VersionedJWTAuthentication.
     2. Blacklists all outstanding refresh tokens for the user in SimpleJWT blacklist.
+    3. Deactivates all PushDeviceToken records for the user.
+    4. Schedules force-disconnect for open notification WebSockets on commit.
     Returns the number of blacklisted tokens.
     """
+    from notifications.models import PushDeviceToken
+    from services.notification_service import NotificationService
+
     user.token_version += 1
     user.save(update_fields=['token_version'])
+
+    PushDeviceToken.objects.filter(user=user, is_active=True).update(
+        is_active=False,
+        last_error='session_invalidated',
+    )
+    NotificationService.broadcast_force_disconnect(user.id, reason='session_revoked')
 
     # Blacklist outstanding refresh tokens
     outstanding_tokens = OutstandingToken.objects.filter(user=user)

@@ -86,10 +86,14 @@ class Waitlist(models.Model):
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
     created_at = models.DateTimeField(auto_now_add=True)
     notified = models.BooleanField(default=False)
+    notified_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['created_at']
         unique_together = ('buyer', 'crop_growth')
+        indexes = [
+            models.Index(fields=['crop_growth', 'notified', 'created_at']),
+        ]
 
     def __str__(self):
         return f"{self.buyer.username} waiting for {self.crop_growth}"

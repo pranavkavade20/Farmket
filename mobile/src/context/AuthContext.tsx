@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { storage } from '../utils/storage';
 import { getCurrentUserApi, logoutApi, User } from '../api/auth';
+import { subscribeMobileAuthInvalidated } from '../api/client';
 import { resolveMediaUrl } from '../api/config';
+import { unregisterDevicePushTokenAsync } from '../services/pushNotifications';
 import { useQueryClient } from '@tanstack/react-query';
 
 export { User };
@@ -15,6 +17,7 @@ interface AuthContextType {
   login: (access: string, refresh: string, initialUser?: User) => Promise<User | null>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
+  clearLocalSession: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -99,10 +102,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loadUser().catch(() => {});
       }
     });
+    const unsubscribeInvalidated = subscribeMobileAuthInvalidated(() => {
+      if (isCancelled) return;
+      storage.clearPushToken().catch(() => {});
+      queryClient.clear();
+      setUser(null);
+      setAuthStatus('unauthenticated');
+    });
     return () => {
       isCancelled = true;
+      unsubscribeInvalidated();
     };
-  }, [loadUser]);
+  }, [loadUser, queryClient]);
 
   const login = async (
     access: string,
@@ -135,13 +146,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return loadUser(initialUser);
   };
 
-  const logout = async () => {
-    const refreshToken = await storage.getRefreshToken();
-    await logoutApi(refreshToken);
+  const clearLocalSession = useCallback(async () => {
+    await storage.clearPushToken();
     await storage.clearTokens();
-    queryClient.clear(); // Clear all user cached data to prevent cache leakage across users
+    queryClient.clear();
     setUser(null);
     setAuthStatus('unauthenticated');
+  }, [queryClient]);
+
+  const logout = async () => {
+    const [refreshToken, pushToken] = await Promise.all([
+      storage.getRefreshToken(),
+      storage.getPushToken(),
+    ]);
+    await unregisterDevicePushTokenAsync();
+    await logoutApi(refreshToken, pushToken);
+    await clearLocalSession();
   };
 
   const logoutAll = async () => {
@@ -151,10 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Proceed with local logout
     }
-    await storage.clearTokens();
-    queryClient.clear();
-    setUser(null);
-    setAuthStatus('unauthenticated');
+    await clearLocalSession();
   };
 
   const refreshProfile = async () => {
@@ -164,7 +181,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isLoading = authStatus === 'initializing';
 
   return (
-    <AuthContext.Provider value={{ user, authStatus, isLoading, login, logout, logoutAll, refreshProfile }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        authStatus,
+        isLoading,
+        login,
+        logout,
+        logoutAll,
+        clearLocalSession,
+        refreshProfile,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -67,6 +67,16 @@ export const getWsUrl = (token?: string | null): string => {
 };
 
 /**
+ * Returns the isolated real-time notification WebSocket URL (/ws/notifications/).
+ */
+export const getNotificationsWsUrl = (token?: string | null): string => {
+  const root = getBackendRootUrl();
+  const wsBase = root.replace(/^https?:\/\//, (match) => match.startsWith('https') ? 'wss://' : 'ws://');
+  const path = `${wsBase}/ws/notifications/`;
+  return token ? `${path}?token=${encodeURIComponent(token)}` : path;
+};
+
+/**
  * Resolves media and image URLs returned from Django:
  * - If backend returns relative "/media/...", prepends backend root URL.
  * - If backend returns "http://localhost:8000/media/..." on a physical device,

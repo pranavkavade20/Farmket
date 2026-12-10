@@ -146,6 +146,17 @@ class LogoutView(APIView):
         responses={200: OpenApiResponse(description="Logged out"), 400: OpenApiResponse(description="Invalid token")},
     )
     def post(self, request):
+        push_token = (request.data.get('push_token') or request.data.get('device_token') or '').strip()
+        if push_token:
+            from notifications.models import PushDeviceToken
+
+            # Deactivate caller's own device token independently of refresh token blacklisting
+            PushDeviceToken.objects.filter(
+                user=request.user,
+                token=push_token,
+                is_active=True,
+            ).update(is_active=False, last_error='user_logout')
+
         refresh_token = request.data.get('refresh_token') or request.data.get('refresh')
         if not refresh_token:
             return Response({'detail': 'Refresh token is required.'}, status=status.HTTP_400_BAD_REQUEST)

@@ -8,7 +8,7 @@ import { HeaderIconButton } from '../ui/AppHeader';
 import { NotificationsModal } from '../ui/NotificationsModal';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
-import { fetchNotifications } from '../../api/notifications';
+import { fetchNotifications, fetchUnreadNotificationCount } from '../../api/notifications';
 import { fetchConversations } from '../../api/chat';
 
 export interface TopBarActionsProps {
@@ -45,6 +45,13 @@ export function TopBarActions({
     staleTime: 30000,
   });
 
+  const { data: unreadCountFromApi } = useQuery({
+    queryKey: ['notifications-unread-count'],
+    queryFn: fetchUnreadNotificationCount,
+    enabled: Boolean(user && showNotifications),
+    staleTime: 30000,
+  });
+
   const { data: conversations = [] } = useQuery({
     queryKey: ['conversations'],
     queryFn: fetchConversations,
@@ -52,7 +59,10 @@ export function TopBarActions({
     staleTime: 20000,
   });
 
-  const unreadNotificationsCount = notifications.filter((n) => !n.is_read).length;
+  const unreadNotificationsCount =
+    typeof unreadCountFromApi === 'number'
+      ? unreadCountFromApi
+      : notifications.filter((n) => !n.is_read).length;
   const unreadChatCount = conversations.reduce(
     (sum, c) => sum + (Number(c.unread_count) || 0),
     0

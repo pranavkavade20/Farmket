@@ -119,10 +119,16 @@ export const createBuyerProfileApi = async (data: {
   return response.data;
 };
 
-export const logoutApi = async (refreshToken?: string | null): Promise<void> => {
+export const logoutApi = async (
+  refreshToken?: string | null,
+  pushToken?: string | null
+): Promise<void> => {
   if (refreshToken) {
     try {
-      await apiClient.post('accounts/logout/', { refresh_token: refreshToken });
+      await apiClient.post('accounts/logout/', {
+        refresh_token: refreshToken,
+        ...(pushToken ? { push_token: pushToken } : {}),
+      });
     } catch {
       // Ignore logout blacklist errors if expired
     }

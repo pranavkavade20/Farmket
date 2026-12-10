@@ -7,10 +7,25 @@ from crops.models import CropGrowth, CropReservation
 from orders.models import Cart, OrderItem, PaymentTransaction
 from products.models import Product
 from services.invoice_service import InvoiceService
+from services.notification_service import NotificationService
 from services.payment_service import PaymentService
 
 
 class OrderService:
+    @staticmethod
+    def _farmers_notified_for_order(order) -> bool:
+        """
+        Farmers are notified on creation for COD orders, and only after verified payment
+        for online/UPI orders (plus legacy historical records). Unpaid/failed digital
+        orders never expose pending checkout creation or cancellation to Farmers.
+        """
+        return order.payment_method == 'cod' or order.payment_status in (
+            'paid',
+            'partially_refunded',
+            'refunded',
+            'legacy_unverified',
+        )
+
     @staticmethod
     @transaction.atomic
     def create_order_from_cart(user, serializer):
@@ -108,6 +123,56 @@ class OrderService:
         if order.payment_method in ('online', 'upi'):
             tx = PaymentService.create_gateway_attempt_for_order(order, user)
             order._payment_tx = tx
+            NotificationService.notify_user(
+                user=user,
+                notification_type='payment_update',
+                title=f"Complete Payment: {order.order_number}",
+                message="Your order has been reserved. Complete payment to notify the farmer and confirm fulfillment.",
+                content_object=order,
+                data={
+                    'kind': 'payment_pending',
+                    'order_id': order.id,
+                    'order_number': order.order_number,
+                },
+                dedupe_key=f'order_pending_pay_{order.id}_u{user.id}',
+                send_push=False,
+            )
+        else:
+            distinct_farmers = {ci.product.farmer_id: ci.product.farmer for ci in cart_items}
+            bulk_entries = [
+                {
+                    'user': user,
+                    'notification_type': 'order_update',
+                    'title': f"Order Placed: {order.order_number}",
+                    'message': "Your Cash on Delivery order has been placed and sent to the farmer(s).",
+                    'content_object': order,
+                    'data': {
+                        'kind': 'order_placed',
+                        'order_id': order.id,
+                        'order_number': order.order_number,
+                    },
+                    'dedupe_key': f'order_created_{order.id}_u{user.id}',
+                }
+            ]
+            for farmer in distinct_farmers.values():
+                if farmer.id == user.id:
+                    continue
+                bulk_entries.append(
+                    {
+                        'user': farmer,
+                        'notification_type': 'order_update',
+                        'title': f"New COD Order: {order.order_number}",
+                        'message': "You have a new Cash on Delivery order waiting to be processed.",
+                        'content_object': order,
+                        'data': {
+                            'kind': 'order_placed',
+                            'order_id': order.id,
+                            'order_number': order.order_number,
+                        },
+                        'dedupe_key': f'order_created_{order.id}_u{farmer.id}',
+                    }
+                )
+            NotificationService.notify_users_bulk(bulk_entries)
 
         return order
 
@@ -120,6 +185,8 @@ class OrderService:
         from crops.models import CropGrowth, CropReservation
 
         if item.is_prebooking and item.crop_growth_id:
+            from crops.tasks import schedule_waitlist_notification
+
             crop = CropGrowth.objects.select_for_update().get(pk=item.crop_growth_id)
             linked_reservations = list(
                 CropReservation.objects.select_for_update().filter(
@@ -134,17 +201,32 @@ class OrderService:
             if active_reservations:
                 restore_qty = sum(r.quantity_reserved for r in active_reservations)
                 for res in active_reservations:
+                    res._skip_reservation_notification = True
                     res.reservation_status = 'CANCELLED'
                     res.save(update_fields=['reservation_status'])
                 crop.available_quantity += restore_qty
                 crop.save(update_fields=['available_quantity', 'last_updated'])
+                if restore_qty > 0:
+                    schedule_waitlist_notification(crop.pk)
             elif not linked_reservations:
                 crop.available_quantity += Decimal(str(item.quantity))
                 crop.save(update_fields=['available_quantity', 'last_updated'])
+                if item.quantity > 0:
+                    schedule_waitlist_notification(crop.pk)
         else:
+            from crops.models import Waitlist
+            from crops.tasks import schedule_waitlist_notification
+
             product = Product.objects.select_for_update().get(pk=item.product_id)
             product.stock_quantity += item.quantity
             product.save(update_fields=['stock_quantity', 'updated_at'])
+            if item.quantity > 0 and product.is_available:
+                for growth_id in (
+                    Waitlist.objects.filter(crop_growth__product_id=product.pk, notified=False)
+                    .values_list('crop_growth_id', flat=True)
+                    .distinct()
+                ):
+                    schedule_waitlist_notification(growth_id)
 
     @staticmethod
     def cancel_order(order_id, actor):
@@ -177,6 +259,37 @@ class OrderService:
                 cancelled_items.append(item)
 
             order.update_status_based_on_items()
+
+            if cancelled_items and OrderService._farmers_notified_for_order(order):
+                farmer_item_counts: dict[int, tuple] = {}
+                for cancelled_item in cancelled_items:
+                    farmer_obj, prev_count = farmer_item_counts.get(
+                        cancelled_item.farmer_id,
+                        (cancelled_item.farmer, 0),
+                    )
+                    farmer_item_counts[cancelled_item.farmer_id] = (farmer_obj, prev_count + 1)
+
+                farmer_entries = [
+                    {
+                        'user': farmer_obj,
+                        'notification_type': 'order_update',
+                        'title': f"Order Cancelled: {order.order_number}",
+                        'message': (
+                            f"Buyer cancelled {item_count} item(s) in order {order.order_number}."
+                        ),
+                        'content_object': order,
+                        'data': {
+                            'kind': 'order_cancelled',
+                            'order_id': order.id,
+                            'order_number': order.order_number,
+                        },
+                        'dedupe_key': f'order_cancelled_{order.id}_u{farmer_obj.id}',
+                    }
+                    for farmer_obj, item_count in farmer_item_counts.values()
+                    if farmer_obj.id != actor.id
+                ]
+                if farmer_entries:
+                    NotificationService.notify_users_bulk(farmer_entries)
 
             if order.payment_status in ('paid', 'partially_refunded') and cancelled_items:
                 refund_ids = PaymentService.prepare_pending_refunds_for_items(
@@ -228,7 +341,7 @@ class OrderService:
                     'Buyer online payment must be completed before accepting or shipping this order.'
                 )
 
-            OrderStatusHistory.objects.create(
+            history = OrderStatusHistory.objects.create(
                 order_item=item,
                 previous_status=item.status,
                 new_status=new_status,
@@ -246,6 +359,74 @@ class OrderService:
                         actor,
                         reason=f'Order item #{item.id} cancelled',
                     )
+                counterparty = item.farmer if actor.id == order.buyer_id else order.buyer
+                should_notify_counterparty = counterparty.id != actor.id and (
+                    counterparty.id != item.farmer_id
+                    or OrderService._farmers_notified_for_order(order)
+                )
+                if should_notify_counterparty:
+                    actor_label = 'Buyer' if actor.id == order.buyer_id else 'Farmer'
+                    NotificationService.notify_user(
+                        user=counterparty,
+                        notification_type='order_update',
+                        title=f"Item Cancelled: {item.product.name}",
+                        message=(
+                            f"{actor_label} cancelled {item.quantity} x {item.product.name} "
+                            f"in order {order.order_number}."
+                        ),
+                        content_object=order,
+                        data={
+                            'kind': 'item_cancelled',
+                            'order_id': order.id,
+                            'item_id': item.id,
+                            'status': 'cancelled',
+                        },
+                        dedupe_key=f'item_{item.id}_cancelled_u{counterparty.id}',
+                    )
+            elif new_status in ('processing', 'shipped') and order.buyer_id != actor.id:
+                status_label = 'accepted and is processing' if new_status == 'processing' else 'shipped'
+                NotificationService.notify_user(
+                    user=order.buyer,
+                    notification_type='order_update',
+                    title=f"Order Update: {item.product.name}",
+                    message=(
+                        f"Your item {item.product.name} in order {order.order_number} "
+                        f"has {status_label}."
+                    ),
+                    content_object=order,
+                    data={
+                        'kind': 'item_status',
+                        'order_id': order.id,
+                        'item_id': item.id,
+                        'status': new_status,
+                    },
+                    dedupe_key=f'item_{item.id}_status_{new_status}_{history.id}',
+                )
+            elif new_status == 'delivered' and item.farmer_id != actor.id:
+                cod_pending = order.payment_method == 'cod' and not item.cod_collected
+                extra = (
+                    ' Please confirm cash collection once cash is received.'
+                    if cod_pending
+                    else ''
+                )
+                NotificationService.notify_user(
+                    user=item.farmer,
+                    notification_type='order_update',
+                    title=f"Delivery Confirmed: {item.product.name}",
+                    message=(
+                        f"Buyer confirmed physical delivery of {item.product.name} "
+                        f"({order.order_number}).{extra}"
+                    ),
+                    content_object=order,
+                    data={
+                        'kind': 'item_delivered',
+                        'order_id': order.id,
+                        'item_id': item.id,
+                        'status': 'delivered',
+                        'cod_collection_pending': cod_pending,
+                    },
+                    dedupe_key=f'item_{item.id}_delivered',
+                )
 
             order.update_status_based_on_items()
 
@@ -333,13 +514,88 @@ class OrderService:
             )
 
         now = timezone.now()
+        newly_collected_items = []
         for it in delivered_targets:
             if not it.cod_collected:
                 it.cod_collected = True
                 it.cod_collected_at = now
                 it.cod_collected_by = actor
                 it.save(update_fields=['cod_collected', 'cod_collected_at', 'cod_collected_by'])
+                newly_collected_items.append(it)
 
         order.update_status_based_on_items()
         OrderService._sync_cod_settlement_status(order, actor)
+
+        if newly_collected_items:
+            cod_entries = []
+            if order.payment_status == 'paid':
+                cod_entries.append(
+                    {
+                        'user': order.buyer,
+                        'notification_type': 'payment_update',
+                        'title': f"COD Payment Confirmed: {order.order_number}",
+                        'message': (
+                            f"Cash collection for order {order.order_number} has been confirmed "
+                            f"and your invoice is ready."
+                        ),
+                        'content_object': order,
+                        'data': {
+                            'kind': 'cod_collected',
+                            'order_id': order.id,
+                            'fully_paid': True,
+                        },
+                        'dedupe_key': f'cod_paid_{order.id}_u{order.buyer_id}',
+                    }
+                )
+            else:
+                item_slug = '_'.join(str(i.id) for i in newly_collected_items)
+                cod_entries.append(
+                    {
+                        'user': order.buyer,
+                        'notification_type': 'payment_update',
+                        'title': f"Partial COD Collection Recorded: {order.order_number}",
+                        'message': (
+                            f"Cash collection was confirmed for {len(newly_collected_items)} delivered "
+                            f"item(s) in order {order.order_number}; remaining items are pending collection."
+                        ),
+                        'content_object': order,
+                        'data': {
+                            'kind': 'cod_collected',
+                            'order_id': order.id,
+                            'fully_paid': False,
+                        },
+                        'dedupe_key': f'cod_partial_{order.id}_{item_slug}_u{order.buyer_id}',
+                    }
+                )
+
+            if admin:
+                farmers_map: dict[int, tuple] = {}
+                for col_item in newly_collected_items:
+                    f_obj, f_items = farmers_map.get(col_item.farmer_id, (col_item.farmer, []))
+                    f_items.append(col_item.id)
+                    farmers_map[col_item.farmer_id] = (f_obj, f_items)
+                for farmer_obj, f_item_ids in farmers_map.values():
+                    if farmer_obj.id == actor.id:
+                        continue
+                    f_slug = '_'.join(str(i) for i in f_item_ids)
+                    cod_entries.append(
+                        {
+                            'user': farmer_obj,
+                            'notification_type': 'payment_update',
+                            'title': f"Admin Confirmed COD Collection: {order.order_number}",
+                            'message': (
+                                f"An administrator confirmed cash collection for your delivered "
+                                f"item(s) in order {order.order_number}."
+                            ),
+                            'content_object': order,
+                            'data': {
+                                'kind': 'cod_collected_by_admin',
+                                'order_id': order.id,
+                            },
+                            'dedupe_key': f'cod_admin_{order.id}_{f_slug}_u{farmer_obj.id}',
+                        }
+                    )
+
+            NotificationService.notify_users_bulk(cod_entries)
+
         return order

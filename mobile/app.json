@@ -41,6 +41,12 @@
       ],
       "expo-font",
       "expo-image",
+      [
+        "expo-notifications",
+        {
+          "color": "#16C85A"
+        }
+      ],
       "expo-secure-store",
       "expo-status-bar",
       "expo-web-browser"

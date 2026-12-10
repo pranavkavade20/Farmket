@@ -56,9 +56,11 @@ class ProductService:
         waitlist, created = Waitlist.objects.get_or_create(
             buyer=user,
             crop_growth=growth,
-            defaults={'quantity': qty},
+            defaults={'quantity': qty, 'notified': False, 'notified_at': None},
         )
         if not created:
             waitlist.quantity = qty
-            waitlist.save(update_fields=['quantity'])
+            waitlist.notified = False
+            waitlist.notified_at = None
+            waitlist.save(update_fields=['quantity', 'notified', 'notified_at'])
         return waitlist

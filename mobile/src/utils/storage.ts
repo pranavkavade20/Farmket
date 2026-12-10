@@ -5,6 +5,7 @@ const TOKEN_KEY = 'farmket_access_token';
 const REFRESH_TOKEN_KEY = 'farmket_refresh_token';
 const THEME_MODE_KEY = 'farmket_theme_mode';
 const ONBOARDING_COMPLETED_KEY = 'farmket_onboarding_completed';
+const PUSH_TOKEN_KEY = 'farmket_push_token';
 
 export type StoredThemeMode = 'system' | 'light' | 'dark';
 
@@ -159,5 +160,38 @@ export const storage = {
 
   async resetOnboarding(): Promise<void> {
     await this.setOnboardingCompleted(false);
+  },
+
+  async getPushToken(): Promise<string | null> {
+    try {
+      if (isWeb) {
+        return null;
+      }
+      return await SecureStore.getItemAsync(PUSH_TOKEN_KEY);
+    } catch {
+      return null;
+    }
+  },
+
+  async setPushToken(token: string): Promise<void> {
+    try {
+      if (isWeb) {
+        return;
+      }
+      await SecureStore.setItemAsync(PUSH_TOKEN_KEY, token);
+    } catch {
+      // Ignore storage persistence errors
+    }
+  },
+
+  async clearPushToken(): Promise<void> {
+    try {
+      if (isWeb) {
+        return;
+      }
+      await SecureStore.deleteItemAsync(PUSH_TOKEN_KEY);
+    } catch {
+      // Ignore storage persistence errors
+    }
   },
 };

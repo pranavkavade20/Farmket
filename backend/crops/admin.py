@@ -45,8 +45,8 @@ class CropFollowerAdmin(admin.ModelAdmin):
 
 @admin.register(Waitlist)
 class WaitlistAdmin(admin.ModelAdmin):
-    list_display = ['buyer', 'crop_growth', 'quantity', 'notified', 'created_at']
-    list_filter = ['notified', 'created_at']
+    list_display = ['buyer', 'crop_growth', 'quantity', 'notified', 'notified_at', 'created_at']
+    list_filter = ['notified', 'notified_at', 'created_at']
     search_fields = ['buyer__username', 'crop_growth__product__name']
     autocomplete_fields = ['buyer', 'crop_growth']
     date_hierarchy = 'created_at'

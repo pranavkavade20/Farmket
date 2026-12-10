@@ -4,6 +4,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useFonts } from 'expo-font';
+import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -21,22 +22,58 @@ import { AuthProvider, useAuth } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
 import { AppSplashScreen } from '../components/startup/AppSplashScreen';
+import { markNotificationAsRead, type NotificationDataPayload } from '../api/notifications';
+import { useNotificationWebSocket } from '../hooks/useNotificationWebSocket';
+import {
+  configureNotificationBehavior,
+  registerDeviceForPushNotificationsAsync,
+  resolveNotificationRoute,
+} from '../services/pushNotifications';
 import { storage } from '../utils/storage';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+configureNotificationBehavior();
 
 const queryClient = new QueryClient();
 
 function RootNavigator() {
-  const { authStatus, user } = useAuth();
+  const { authStatus, user, clearLocalSession } = useAuth();
   const { colors, isDark } = useTheme();
   const router = useRouter();
   const segments = useSegments();
 
   const didInitialRouteRef = useRef(false);
+  const registeredPushUserRef = useRef<number | null>(null);
+  const handledInitialNotifRef = useRef(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
+
+  const isEligibleMobileRole = Boolean(
+    authStatus === 'authenticated' &&
+      user &&
+      (user.user_type === 'buyer' || user.user_type === 'farmer')
+  );
+
+  useNotificationWebSocket({
+    enabled: isEligibleMobileRole,
+    onForceDisconnect: () => {
+      void clearLocalSession();
+    },
+  });
+
+  // Register Expo push token once per authenticated Farmer/Buyer session
+  useEffect(() => {
+    if (!isEligibleMobileRole || !user) {
+      registeredPushUserRef.current = null;
+      return;
+    }
+    if (registeredPushUserRef.current === user.id) {
+      return;
+    }
+    registeredPushUserRef.current = user.id;
+    void registerDeviceForPushNotificationsAsync(user.user_type);
+  }, [isEligibleMobileRole, user]);
 
   // Check persisted first-time onboarding status in parallel with auth initialization
   useEffect(() => {
@@ -100,6 +137,57 @@ function RootNavigator() {
       }
     }
   }, [hasCompletedOnboarding, isStartupReady, router, segments, user]);
+
+  // Handle notification tap & cold-start deep links for authenticated Farmer/Buyer sessions
+  useEffect(() => {
+    if (Platform.OS === 'web' || !isStartupReady || !isEligibleMobileRole || !user) {
+      return;
+    }
+
+    const handleNotificationResponse = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return;
+      const content = response.notification.request.content;
+      const payload = (content.data || {}) as NotificationDataPayload & {
+        notification_id?: number;
+        notification_type?: string;
+      };
+
+      if (typeof payload.notification_id === 'number') {
+        void markNotificationAsRead(payload.notification_id)
+          .then(() => {
+            queryClient.invalidateQueries({ queryKey: ['notifications'] });
+            queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] });
+          })
+          .catch(() => {});
+      }
+
+      const route = resolveNotificationRoute(
+        payload.notification_type,
+        payload,
+        content.title ?? undefined,
+        user.user_type
+      );
+      if (route) {
+        router.push(route as any);
+      }
+    };
+
+    if (!handledInitialNotifRef.current) {
+      handledInitialNotifRef.current = true;
+      Notifications.getLastNotificationResponseAsync()
+        .then((lastResponse) => {
+          handleNotificationResponse(lastResponse);
+        })
+        .catch(() => {});
+    }
+
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      handleNotificationResponse(response);
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [isEligibleMobileRole, isStartupReady, router, user]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background.main }}>

@@ -178,6 +178,22 @@ class ProductViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(farmer=self.request.user)
 
+    def perform_update(self, serializer):
+        from django.db import transaction
+        from crops.models import Waitlist
+        from crops.tasks import schedule_waitlist_notification
+
+        old_stock = serializer.instance.stock_quantity
+        with transaction.atomic():
+            product = serializer.save()
+            if product.is_available and product.stock_quantity > old_stock:
+                for growth_id in (
+                    Waitlist.objects.filter(crop_growth__product_id=product.pk, notified=False)
+                    .values_list('crop_growth_id', flat=True)
+                    .distinct()
+                ):
+                    schedule_waitlist_notification(growth_id)
+
     @action(detail=False, methods=['get'], permission_classes=[permissions.AllowAny])
     def featured(self, request):
         """Return top 8 products ordered by views."""

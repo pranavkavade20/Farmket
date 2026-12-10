@@ -20,6 +20,63 @@ export const apiClient = axiosCreate({
 
 let isRefreshing = false;
 let failedQueue: { resolve: (value?: unknown) => void; reject: (reason?: any) => void }[] = [];
+let activeMobileRefreshPromise: Promise<string | null> | null = null;
+const authInvalidatedListeners = new Set<() => void>();
+
+export const subscribeMobileAuthInvalidated = (listener: () => void): (() => void) => {
+  authInvalidatedListeners.add(listener);
+  return () => {
+    authInvalidatedListeners.delete(listener);
+  };
+};
+
+const emitMobileAuthInvalidated = () => {
+  authInvalidatedListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch {
+      // Ignore subscriber errors
+    }
+  });
+};
+
+export const refreshMobileAccessToken = async (): Promise<string | null> => {
+  if (activeMobileRefreshPromise) {
+    return activeMobileRefreshPromise;
+  }
+
+  activeMobileRefreshPromise = (async () => {
+    const refreshToken = await storage.getRefreshToken();
+    if (!refreshToken) {
+      await storage.clearTokens();
+      emitMobileAuthInvalidated();
+      return null;
+    }
+
+    try {
+      const { data } = await axiosCreate({ timeout: 15000 }).post<{
+        access: string;
+        refresh?: string;
+      }>(`${API_URL}token/refresh/`, {
+        refresh: refreshToken,
+      });
+      const newAccessToken = data.access;
+      const newRefreshToken = data.refresh || refreshToken;
+      await storage.setToken(newAccessToken);
+      await storage.setRefreshToken(newRefreshToken);
+      apiClient.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
+      return newAccessToken;
+    } catch {
+      await storage.clearTokens();
+      emitMobileAuthInvalidated();
+      return null;
+    } finally {
+      activeMobileRefreshPromise = null;
+    }
+  })();
+
+  return activeMobileRefreshPromise;
+};
 
 const processQueue = (error: any, token: string | null = null) => {
   failedQueue.forEach((prom) => {

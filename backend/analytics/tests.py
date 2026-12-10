@@ -804,10 +804,72 @@ class FinancialAnalyticsPaymentAndRefundTests(TestCase):
         self.assertEqual(mkt_res.data['refunded_amount'], 600.0)
         self.assertEqual(mkt_res.data['gross_order_value'], expected_gross)
 
-        # Snapshot task obeys same verified revenue policy
+        # Snapshot task covers previous IST day and obeys verified revenue policy
+        from datetime import datetime, time as dt_time
+        from zoneinfo import ZoneInfo
         from analytics.models import AnalyticsSnapshot
         from analytics.tasks import generate_daily_snapshot
-        generate_daily_snapshot()
+
+        ist_tz = ZoneInfo('Asia/Kolkata')
+        ist_today = timezone.localdate(timezone=ist_tz)
+        yesterday_ist_dt = datetime.combine(ist_today - timedelta(days=1), dt_time(14, 0), tzinfo=ist_tz)
+        Order.objects.all().update(created_at=yesterday_ist_dt)
+
+        generate_daily_snapshot.delay()
         snap = AnalyticsSnapshot.objects.order_by('-date').first()
         self.assertIsNotNone(snap)
+        self.assertEqual(snap.date, ist_today - timedelta(days=1))
         self.assertEqual(float(snap.total_revenue), 750.0)
+
+
+class DailySnapshotTaskTests(TestCase):
+    def test_daily_snapshot_ist_midnight_window_and_idempotency(self):
+        from datetime import datetime, time as dt_time
+        from zoneinfo import ZoneInfo
+        from analytics.models import AnalyticsSnapshot
+        from analytics.tasks import generate_daily_snapshot
+
+        ist_tz = ZoneInfo('Asia/Kolkata')
+        buyer = User.objects.create_user(
+            username='snap_buyer',
+            email='snap_buyer@analytics.test',
+            password='Password123!',
+            first_name='Snap',
+            last_name='Buyer',
+            user_type='buyer',
+            gender='female',
+        )
+        # Simulated Beat fire at 2026-12-11 00:05 IST (still 2026-12-10 18:35 UTC)
+        dec_10_late_ist = datetime(2026, 12, 10, 23, 55, tzinfo=ist_tz)
+        dec_11_early_ist = datetime(2026, 12, 11, 0, 2, tzinfo=ist_tz)
+
+        o_prev = Order.objects.create(
+            buyer=buyer,
+            payment_method='online',
+            payment_status='paid',
+            total_amount=Decimal('250.00'),
+            delivery_address='1 IST Rd',
+            status='delivered',
+        )
+        o_curr = Order.objects.create(
+            buyer=buyer,
+            payment_method='online',
+            payment_status='paid',
+            total_amount=Decimal('900.00'),
+            delivery_address='1 IST Rd',
+            status='delivered',
+        )
+        Order.objects.filter(pk=o_prev.pk).update(created_at=dec_10_late_ist)
+        Order.objects.filter(pk=o_curr.pk).update(created_at=dec_11_early_ist)
+
+        from datetime import date as dt_date
+        with patch('analytics.tasks.timezone.localdate', return_value=dt_date(2026, 12, 11)):
+            msg1 = generate_daily_snapshot.delay().get()
+            msg2 = generate_daily_snapshot.delay().get()
+
+        self.assertEqual(AnalyticsSnapshot.objects.filter(date=dt_date(2026, 12, 10)).count(), 1)
+        snap = AnalyticsSnapshot.objects.get(date=dt_date(2026, 12, 10))
+        self.assertEqual(float(snap.total_revenue), 250.0)
+        self.assertEqual(snap.total_orders, 1)
+        self.assertIn('Created snapshot', msg1)
+        self.assertIn('already exists', msg2)

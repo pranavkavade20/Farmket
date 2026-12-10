@@ -1,5 +1,7 @@
 import os
+import sys
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -17,8 +19,17 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-m+l@_2&k^q3_e*@t!y*&q_w*&q
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
+TESTING = 'test' in sys.argv or ('pytest' in sys.argv[0] if sys.argv else False)
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
+_raw_allowed_hosts = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '').split(',') if h.strip()]
+if not DEBUG and not TESTING:
+    if not _raw_allowed_hosts or '*' in _raw_allowed_hosts:
+        raise ImproperlyConfigured(
+            "ALLOWED_HOSTS must be explicitly configured without wildcard '*' when DEBUG=False."
+        )
+    ALLOWED_HOSTS = _raw_allowed_hosts
+else:
+    ALLOWED_HOSTS = _raw_allowed_hosts or ['*']
 
 
 # Application definition
@@ -298,17 +309,41 @@ LOGGING = {
 }
 
 # Celery Configuration
-import sys
-TESTING = 'test' in sys.argv or 'pytest' in sys.argv[0] if sys.argv else False
+from celery.schedules import crontab
 
 CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://127.0.0.1:6379/0')
 CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://127.0.0.1:6379/0')
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
-CELERY_TIMEZONE = TIME_ZONE
+CELERY_TIMEZONE = os.getenv('CELERY_TIMEZONE', 'Asia/Kolkata')
+CELERY_ENABLE_UTC = True
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TASK_ALWAYS_EAGER = TESTING or os.getenv('CELERY_TASK_ALWAYS_EAGER', 'False').lower() in ('true', '1')
 CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_BEAT_SCHEDULE = {
+    'check-upcoming-harvests-daily': {
+        'task': 'crops.tasks.check_upcoming_harvests',
+        'schedule': crontab(hour=8, minute=0),
+    },
+    'generate-daily-analytics-snapshot': {
+        'task': 'analytics.tasks.generate_daily_snapshot',
+        'schedule': crontab(hour=0, minute=5),
+    },
+    'recover-pending-push-deliveries': {
+        'task': 'notifications.tasks.recover_pending_push_deliveries',
+        'schedule': crontab(minute='*/2'),
+    },
+    'check-expo-push-receipts': {
+        'task': 'notifications.tasks.check_expo_push_receipts',
+        'schedule': crontab(minute='*/15'),
+    },
+}
+
+# Expo Push Notification Configuration (P4-PUSH-01)
+EXPO_PUSH_API_URL = os.getenv('EXPO_PUSH_API_URL', 'https://exp.host/--/api/v2/push').rstrip('/')
+EXPO_PUSH_ACCESS_TOKEN = os.getenv('EXPO_PUSH_ACCESS_TOKEN', '').strip()
+EXPO_PUSH_ENABLED = os.getenv('EXPO_PUSH_ENABLED', 'True').lower() in ('true', '1', 't')
 
 if TESTING:
     EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'

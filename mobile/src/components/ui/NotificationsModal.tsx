@@ -19,6 +19,7 @@ import {
   markNotificationAsRead,
   type Notification,
 } from '../../api/notifications';
+import { resolveNotificationRoute } from '../../services/pushNotifications';
 import { formatDate } from '../../utils/format';
 import {
   Bell,
@@ -28,6 +29,8 @@ import {
   Tag,
   CheckCheck,
   MessageSquare,
+  CreditCard,
+  RotateCcw,
 } from 'lucide-react-native';
 
 interface NotificationsModalProps {
@@ -43,7 +46,6 @@ export function NotificationsModal({
   const queryClient = useQueryClient();
   const { colors, radius } = useTheme();
   const { user } = useAuth();
-  const isFarmer = user?.user_type === 'farmer';
 
   const { data: notifications = [], isLoading } = useQuery({
     queryKey: ['notifications'],
@@ -55,6 +57,7 @@ export function NotificationsModal({
     mutationFn: markAllNotificationsAsRead,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.setQueryData<number>(['notifications-unread-count'], 0);
     },
   });
 
@@ -62,6 +65,7 @@ export function NotificationsModal({
     mutationFn: markNotificationAsRead,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] });
     },
   });
 
@@ -70,26 +74,31 @@ export function NotificationsModal({
       markReadMutation.mutate(item.id);
     }
     onClose();
-    const type = item.notification_type?.toLowerCase();
-    if (type === 'chat_message') {
-      router.push('/(tabs)/chat');
-    } else if (type === 'order') {
-      router.push('/(tabs)/orders');
-    } else if (type === 'reservation' || item.title?.toLowerCase().includes('pre-book')) {
-      router.push('/prebookings' as any);
-    } else if (type === 'harvest_reminder' || type === 'stage_update' || type === 'buyer_alert') {
-      router.push(isFarmer ? ('/farmer/crops' as any) : '/(tabs)/search');
+    const targetRoute = resolveNotificationRoute(
+      item.notification_type,
+      item.data,
+      item.title,
+      user?.user_type
+    );
+    if (targetRoute) {
+      router.push(targetRoute as any);
     }
   };
 
   const getNotificationIcon = (type: string) => {
     switch (type.toLowerCase()) {
+      case 'order_update':
       case 'order':
         return <Package size={18} color={colors.accent.coral} />;
+      case 'payment_update':
+        return <CreditCard size={18} color={colors.status.successText} />;
+      case 'refund_update':
+        return <RotateCcw size={18} color={colors.status.warningText} />;
       case 'reservation':
         return <Calendar size={18} color={colors.brand.text} />;
       case 'stage_update':
       case 'harvest_reminder':
+      case 'buyer_alert':
         return <Sprout size={18} color={colors.status.successText} />;
       case 'chat_message':
         return <MessageSquare size={18} color={colors.status.infoText} />;

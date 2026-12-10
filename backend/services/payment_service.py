@@ -505,6 +505,7 @@ class PaymentService:
         order.save(update_fields=['payment_status', 'paid_at', 'updated_at'])
 
         invoice = InvoiceService.ensure_invoice_for_order(order)
+        PaymentService._notify_payment_verified(order)
         return order, tx, invoice
 
     @staticmethod
@@ -538,6 +539,24 @@ class PaymentService:
 
         order.payment_status = 'failed'
         order.save(update_fields=['payment_status', 'updated_at'])
+        if not cancelled_by_user:
+            from services.notification_service import NotificationService
+
+            NotificationService.notify_user(
+                user=order.buyer,
+                notification_type='payment_update',
+                title=f"Payment Failed: {order.order_number}",
+                message=(
+                    f"Payment for order {order.order_number} could not be completed. "
+                    f"Open your order to retry payment."
+                ),
+                content_object=order,
+                data={
+                    'kind': 'payment_failed',
+                    'order_id': order.id,
+                },
+                dedupe_key=f'pay_failed_{tx.id}',
+            )
         return order, tx
 
     @staticmethod
@@ -689,6 +708,23 @@ class PaymentService:
                                 None,
                                 reason='Late capture received for already-cancelled order',
                             )
+                            from services.notification_service import NotificationService
+
+                            NotificationService.notify_user(
+                                user=order.buyer,
+                                notification_type='refund_update',
+                                title=f"Refund Initiated: {order.order_number}",
+                                message=(
+                                    f"A late payment was captured for cancelled order {order.order_number}; "
+                                    f"an automatic refund has been initiated."
+                                ),
+                                content_object=order,
+                                data={
+                                    'kind': 'late_capture_refund',
+                                    'order_id': order.id,
+                                },
+                                dedupe_key=f'late_cap_{order.id}',
+                            )
                     else:
                         # Never downgrade partially_refunded or refunded orders back to paid
                         if order.payment_status not in ('paid', 'partially_refunded', 'refunded'):
@@ -697,6 +733,7 @@ class PaymentService:
                                 order.paid_at = timezone.now()
                             order.save(update_fields=['payment_status', 'paid_at', 'updated_at'])
                         InvoiceService.ensure_invoice_for_order(order)
+                        PaymentService._notify_payment_verified(order)
 
             elif event_type == 'payment.failed' and provider_order_id:
                 PaymentService.mark_payment_failed(
@@ -718,6 +755,7 @@ class PaymentService:
                             refund.failure_reason = ''
                             refund.save(update_fields=['status', 'failure_reason', 'updated_at'])
                         PaymentService._recompute_order_refund_totals(order)
+                        PaymentService._notify_refund_processed(order, refund)
 
             webhook_event.signature_valid = True
             webhook_event.processed = True
@@ -842,15 +880,135 @@ class PaymentService:
                     refund.failure_reason = ''
                     refund.save(update_fields=['provider_refund_id', 'status', 'failure_reason', 'updated_at'])
                 PaymentService._recompute_order_refund_totals(order)
+                PaymentService._notify_refund_processed(order, refund)
                 return refund
         except (PaymentGatewayError, ImproperlyConfigured, PermissionDenied, ValidationError) as exc:
             with transaction.atomic():
-                refund = Refund.objects.select_for_update().get(pk=refund_snapshot.pk)
+                refund = Refund.objects.select_for_update().select_related('order', 'order__buyer').get(pk=refund_snapshot.pk)
                 if refund.status != 'processed':
                     refund.status = 'failed'
                     refund.failure_reason = str(exc)[:500]
                     refund.save(update_fields=['status', 'failure_reason', 'updated_at'])
+                    PaymentService._notify_refund_failed(refund.order, refund)
                 return refund
+
+    @staticmethod
+    def _notify_payment_verified(order):
+        from services.notification_service import NotificationService
+
+        entries = [
+            {
+                'user': order.buyer,
+                'notification_type': 'payment_update',
+                'title': f"Payment Verified: {order.order_number}",
+                'message': (
+                    f"Payment for order {order.order_number} is verified and your invoice is ready."
+                ),
+                'content_object': order,
+                'data': {
+                    'kind': 'payment_verified',
+                    'order_id': order.id,
+                    'order_number': order.order_number,
+                },
+                'dedupe_key': f'pay_verified_{order.id}_u{order.buyer_id}',
+            }
+        ]
+        farmers = {item.farmer_id: item.farmer for item in order.items.select_related('farmer').all()}
+        for farmer in farmers.values():
+            if farmer.id == order.buyer_id:
+                continue
+            entries.append(
+                {
+                    'user': farmer,
+                    'notification_type': 'order_update',
+                    'title': f"New Paid Order: {order.order_number}",
+                    'message': (
+                        f"Payment is verified for order {order.order_number}. "
+                        f"Your item(s) are ready to process."
+                    ),
+                    'content_object': order,
+                    'data': {
+                        'kind': 'payment_verified',
+                        'order_id': order.id,
+                        'order_number': order.order_number,
+                    },
+                    'dedupe_key': f'pay_verified_{order.id}_u{farmer.id}',
+                }
+            )
+        NotificationService.notify_users_bulk(entries)
+
+    @staticmethod
+    def _notify_refund_processed(order, refund):
+        from services.notification_service import NotificationService
+
+        scope_label = 'full' if order.payment_status == 'refunded' else 'partial'
+        NotificationService.notify_user(
+            user=order.buyer,
+            notification_type='refund_update',
+            title=f"Refund Processed: {order.order_number}",
+            message=(
+                f"A {scope_label} refund of INR {refund.amount} has been processed "
+                f"for order {order.order_number}."
+            ),
+            content_object=order,
+            data={
+                'kind': 'refund_processed',
+                'order_id': order.id,
+                'refund_id': refund.id,
+                'status': order.payment_status,
+            },
+            dedupe_key=f'refund_{refund.id}_processed',
+        )
+
+    @staticmethod
+    def _notify_refund_failed(order, refund):
+        from services.notification_service import NotificationService
+
+        attempt_stamp = int(refund.updated_at.timestamp() * 1_000_000) if refund.updated_at else refund.id
+        entries = [
+            {
+                'user': order.buyer,
+                'notification_type': 'refund_update',
+                'title': f"Refund Delayed: {order.order_number}",
+                'message': (
+                    f"Your refund of INR {refund.amount} for order {order.order_number} "
+                    f"encountered a gateway issue. An administrator has been alerted to retry it."
+                ),
+                'content_object': order,
+                'data': {
+                    'kind': 'refund_failed',
+                    'order_id': order.id,
+                    'refund_id': refund.id,
+                    'status': 'failed',
+                },
+                'dedupe_key': f'refund_{refund.id}_failed_{attempt_stamp}_u{order.buyer_id}',
+                'send_push': True,
+            }
+        ]
+        for admin_user in NotificationService.get_active_admin_users():
+            if admin_user.id == order.buyer_id:
+                continue
+            entries.append(
+                {
+                    'user': admin_user,
+                    'notification_type': 'refund_update',
+                    'title': f"Refund Retry Needed: {order.order_number}",
+                    'message': (
+                        f"Refund #{refund.id} (INR {refund.amount}) for order {order.order_number} "
+                        f"failed on the gateway and requires Admin retry."
+                    ),
+                    'content_object': order,
+                    'data': {
+                        'kind': 'refund_failed',
+                        'order_id': order.id,
+                        'refund_id': refund.id,
+                        'status': 'failed',
+                    },
+                    'dedupe_key': f'refund_{refund.id}_failed_{attempt_stamp}_u{admin_user.id}',
+                    'send_push': False,
+                }
+            )
+        NotificationService.notify_users_bulk(entries)
 
     @staticmethod
     def execute_pending_refunds(refund_ids: list[int]):

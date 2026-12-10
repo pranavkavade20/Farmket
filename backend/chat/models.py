@@ -152,16 +152,32 @@ class MessageReaction(models.Model):
 @receiver(post_save, sender=Message)
 def create_chat_notification(sender, instance, created, **kwargs):
     if created:
-        from notifications.models import Notification
-        participants = instance.conversation.participants.exclude(id=instance.sender.id)
-        message_preview = instance.content[:50] + "..." if instance.content and len(instance.content) > 50 else instance.content
+        from services.notification_service import NotificationService
+
+        participants = list(instance.conversation.participants.exclude(id=instance.sender.id))
+        if not participants:
+            return
+        message_preview = (
+            instance.content[:50] + "..."
+            if instance.content and len(instance.content) > 50
+            else instance.content
+        )
         if not message_preview:
             message_preview = f"Sent a {instance.message_type}"
-            
-        for participant in participants:
-            Notification.objects.create(
-                user=participant,
-                notification_type='chat_message',
-                title=f"New message from {instance.sender.username}",
-                message=message_preview,
-            )
+
+        entries = [
+            {
+                'user': participant,
+                'notification_type': 'chat_message',
+                'title': f"New message from {instance.sender.username}",
+                'message': message_preview,
+                'content_object': instance,
+                'data': {
+                    'kind': 'chat_message',
+                    'conversation_id': instance.conversation_id,
+                },
+                'dedupe_key': f'chat_msg_{instance.id}_u{participant.id}',
+            }
+            for participant in participants
+        ]
+        NotificationService.notify_users_bulk(entries)

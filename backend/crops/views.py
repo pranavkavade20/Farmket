@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from accounts.permissions import is_admin_user
 from .models import CropGrowth, CropReservation, CropFollower
 from .serializers import CropGrowthSerializer, CropReservationSerializer, CropFollowerSerializer
+from .tasks import schedule_waitlist_notification
 from products.models import Product
 from products.permissions import IsFarmerOwnerOrReadOnly, IsBuyerOwnerOrReadOnly
 
@@ -64,6 +65,8 @@ class CropGrowthViewSet(viewsets.ModelViewSet):
                 product = Product.objects.select_for_update().get(pk=crop.product_id)
                 product.stock_quantity += int(crop.available_quantity)
                 product.save(update_fields=['stock_quantity', 'updated_at'])
+                if product.stock_quantity > 0:
+                    schedule_waitlist_notification(crop.pk)
 
             from orders.models import OrderItem
             reservations = crop.reservations.select_for_update().filter(reservation_status__in=['PENDING', 'CONFIRMED'])
@@ -178,11 +181,15 @@ class CropReservationViewSet(viewsets.ReadOnlyModelViewSet):
         pending refunds if the linked Order was already paid.
         """
         crop = CropGrowth.objects.select_for_update().get(pk=reservation.crop_growth_id)
+        if reservation.order_id:
+            reservation._skip_reservation_notification = True
         reservation.reservation_status = 'CANCELLED'
         reservation.save(update_fields=['reservation_status'])
 
         crop.available_quantity += reservation.quantity_reserved
         crop.save(update_fields=['available_quantity', 'last_updated'])
+        if reservation.quantity_reserved > 0:
+            schedule_waitlist_notification(crop.pk)
 
         refund_ids: list[int] = []
         if reservation.order_id:
@@ -209,6 +216,36 @@ class CropReservationViewSet(viewsets.ReadOnlyModelViewSet):
                 item.save(update_fields=['status'])
 
             order.update_status_based_on_items()
+
+            if linked_items:
+                from services.notification_service import NotificationService
+                from services.order_service import OrderService
+
+                recipient = reservation.buyer if actor.id == crop.farmer_id else crop.farmer
+                should_notify_recipient = recipient.id != actor.id and (
+                    recipient.id != crop.farmer_id
+                    or OrderService._farmers_notified_for_order(order)
+                )
+                if should_notify_recipient:
+                    actor_role = 'Farmer' if actor.id == crop.farmer_id else 'Buyer'
+                    crop_name = crop.product.name if crop.product else 'crop pre-booking'
+                    NotificationService.notify_user(
+                        user=recipient,
+                        notification_type='order_update',
+                        title=f"Pre-Booking Cancelled: {crop_name}",
+                        message=(
+                            f"{actor_role} cancelled the pre-booking reservation for "
+                            f"{crop_name} in order {order.order_number}."
+                        ),
+                        content_object=order,
+                        data={
+                            'kind': 'reservation_cancelled',
+                            'order_id': order.id,
+                            'reservation_id': reservation.id,
+                            'crop_growth_id': crop.pk,
+                        },
+                        dedupe_key=f'res_{reservation.id}_cancelled_u{recipient.id}',
+                    )
 
             if linked_items and order.payment_status in ('paid', 'partially_refunded'):
                 refund_ids = PaymentService.prepare_pending_refunds_for_items(

@@ -1,42 +1,64 @@
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
 from celery import shared_task
-from django.utils import timezone
-from datetime import timedelta
-from accounts.models import User
-from products.models import Product
-from orders.models import Order
+from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import Sum
+from django.utils import timezone
+
+from accounts.models import User
+from orders.models import Order
+from products.models import Product
 from .models import AnalyticsSnapshot
 from .services import get_net_order_revenue_expression, get_verified_collected_orders_queryset
 
-@shared_task
-def generate_daily_snapshot():
-    now = timezone.now()
-    yesterday = (now - timedelta(days=1)).date()
-    
-    # Check if snapshot already exists
-    if AnalyticsSnapshot.objects.filter(date=yesterday).exists():
-        return f"Snapshot for {yesterday} already exists."
-        
-    total_farmers = User.objects.filter(user_type='farmer', created_at__lte=now).count()
-    total_buyers = User.objects.filter(user_type='buyer', created_at__lte=now).count()
-    active_users = User.objects.filter(last_login__gte=now - timedelta(days=7)).count()
-    
-    total_products = Product.objects.filter(created_at__lte=now).count()
-    total_orders = Order.objects.filter(created_at__lte=now).count()
-    
-    revenue_dict = get_verified_collected_orders_queryset(
-        Order.objects.filter(created_at__lte=now)
-    ).aggregate(total=Sum(get_net_order_revenue_expression()))
-    total_revenue = float(revenue_dict['total'] or 0)
-    
-    snapshot = AnalyticsSnapshot.objects.create(
-        date=yesterday,
-        total_farmers=total_farmers,
-        total_buyers=total_buyers,
-        active_users=active_users,
-        total_products=total_products,
-        total_orders=total_orders,
-        total_revenue=total_revenue
-    )
-    
-    return f"Created snapshot for {yesterday} with revenue {total_revenue}"
+IST_TZ = ZoneInfo('Asia/Kolkata')
+
+
+@shared_task(bind=True, autoretry_for=(OperationalError,), retry_backoff=True, max_retries=3)
+def generate_daily_snapshot(self):
+    """
+    Create an idempotent daily platform snapshot covering the previous Asia/Kolkata calendar day.
+    """
+    ist_today = timezone.localdate(timezone=IST_TZ)
+    target_date = ist_today - timedelta(days=1)
+    cutoff = datetime.combine(ist_today, time.min, tzinfo=IST_TZ)
+
+    with transaction.atomic():
+        if AnalyticsSnapshot.objects.select_for_update().filter(date=target_date).exists():
+            return f"Snapshot for {target_date} already exists."
+
+        total_farmers = User.objects.filter(user_type='farmer', created_at__lt=cutoff).count()
+        total_buyers = User.objects.filter(user_type='buyer', created_at__lt=cutoff).count()
+        active_users = User.objects.filter(
+            last_login__gte=cutoff - timedelta(days=7),
+            last_login__lt=cutoff,
+        ).count()
+
+        total_products = Product.objects.filter(created_at__lt=cutoff).count()
+        total_orders = Order.objects.filter(created_at__lt=cutoff).count()
+
+        revenue_dict = get_verified_collected_orders_queryset(
+            Order.objects.filter(created_at__lt=cutoff)
+        ).aggregate(total=Sum(get_net_order_revenue_expression()))
+        total_revenue = float(revenue_dict['total'] or 0)
+
+        try:
+            _, created = AnalyticsSnapshot.objects.get_or_create(
+                date=target_date,
+                defaults={
+                    'total_farmers': total_farmers,
+                    'total_buyers': total_buyers,
+                    'active_users': active_users,
+                    'total_products': total_products,
+                    'total_orders': total_orders,
+                    'total_revenue': total_revenue,
+                },
+            )
+        except IntegrityError:
+            return f"Snapshot for {target_date} already exists."
+
+    if not created:
+        return f"Snapshot for {target_date} already exists."
+
+    return f"Created snapshot for {target_date} with revenue {total_revenue}"
