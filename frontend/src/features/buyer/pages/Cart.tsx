@@ -15,8 +15,9 @@ import {
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { buyerService, useCart } from '@/features/buyer';
-import { orderService, type PlaceOrderPayload } from '@/features/orders';
+import { orderService, PaymentGatewayModal, type PlaceOrderPayload } from '@/features/orders';
 import { useSEO } from '@/hooks';
+import type { PaymentSession } from '@/types';
 import { extractApiErrorMessage } from '@/lib/utils';
 import { cn } from '@/lib/utils/cn';
 import { CartItemList } from '../components/CartItemList';
@@ -84,6 +85,8 @@ const Cart = () => {
   const [updatingItemId, setUpdatingItemId] = useState<number | null>(null);
   const [buyerDeliveryAddress, setBuyerDeliveryAddress] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [activePaymentSession, setActivePaymentSession] = useState<PaymentSession | null>(null);
+  const [createdOrderId, setCreatedOrderId] = useState<number | null>(null);
 
   useEffect(() => {
     if (user?.user_type === 'buyer') {
@@ -204,8 +207,14 @@ const Cart = () => {
       };
       const order = await orderService.placeOrder(payload);
       clearCartLocal();
-      toast.success('Order placed successfully.');
-      navigate(`/dashboard/orders/${order.id}`);
+      if (order.payment_session) {
+        setCreatedOrderId(order.id);
+        setActivePaymentSession(order.payment_session);
+        toast.info('Order created. Complete payment to confirm your order.');
+      } else {
+        toast.success('Order placed successfully.');
+        navigate(`/dashboard/orders/${order.id}`);
+      }
     } catch (err) {
       const message = extractApiErrorMessage(
         err,
@@ -239,7 +248,7 @@ const Cart = () => {
     );
   }
 
-  if (items.length === 0 && step === 'cart') {
+  if (items.length === 0 && step === 'cart' && !activePaymentSession) {
     return (
       <WorkspacePage>
         <WorkspaceState className="text-center">
@@ -455,6 +464,24 @@ const Cart = () => {
           onProceedToCheckout={handleProceedToCheckout}
         />
       </div>
+
+      <PaymentGatewayModal
+        session={activePaymentSession}
+        onClose={() => {
+          const targetId = createdOrderId ?? activePaymentSession?.order_id;
+          setActivePaymentSession(null);
+          if (targetId) navigate(`/dashboard/orders/${targetId}`);
+        }}
+        onSuccess={(updatedOrder) => {
+          setActivePaymentSession(null);
+          navigate(`/dashboard/orders/${updatedOrder.id}`);
+        }}
+        onFailureOrCancel={(updatedOrder) => {
+          const targetId = updatedOrder?.id ?? createdOrderId ?? activePaymentSession?.order_id;
+          setActivePaymentSession(null);
+          if (targetId) navigate(`/dashboard/orders/${targetId}`);
+        }}
+      />
     </WorkspacePage>
   );
 };

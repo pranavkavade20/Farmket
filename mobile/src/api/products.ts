@@ -32,6 +32,9 @@ export interface Product {
   id: number;
   farmer: number | { id: number; first_name?: string; last_name?: string; farm_name?: string };
   farmer_name: string;
+  farm_name?: string;
+  farm_location?: string;
+  distance_km?: number | null;
   category: number | Category | null;
   category_name?: string;
   name: string;
@@ -75,6 +78,10 @@ export interface FetchProductsParams {
   pageParam?: string;
   page?: number;
   search?: string;
+  location?: string;
+  lat?: number;
+  lng?: number;
+  radius_km?: number;
   category__slug?: string;
   is_organic?: boolean;
   is_available?: boolean;
@@ -126,6 +133,10 @@ export const fetchProducts = async (params: FetchProductsParams = {}): Promise<P
     pageParam = 'products/products/',
     page,
     search,
+    location,
+    lat,
+    lng,
+    radius_km,
     category__slug,
     is_organic,
     is_available,
@@ -150,6 +161,15 @@ export const fetchProducts = async (params: FetchProductsParams = {}): Promise<P
   }
   if (search && !url.includes('search=')) {
     queryParams.push(`search=${encodeURIComponent(search.trim())}`);
+  }
+  if (location && !url.includes('location=')) {
+    queryParams.push(`location=${encodeURIComponent(location.trim())}`);
+  }
+  if (typeof lat === 'number' && typeof lng === 'number' && !url.includes('lat=')) {
+    queryParams.push(`lat=${lat}&lng=${lng}`);
+    if (typeof radius_km === 'number' && radius_km > 0 && !url.includes('radius_km=')) {
+      queryParams.push(`radius_km=${radius_km}`);
+    }
   }
   if (category__slug && !url.includes('category__slug=')) {
     queryParams.push(`category__slug=${encodeURIComponent(category__slug)}`);

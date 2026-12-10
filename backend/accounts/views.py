@@ -1,14 +1,24 @@
 import logging
 from rest_framework import viewsets, permissions, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import update_last_login
 from django.db import transaction
 from drf_spectacular.utils import extend_schema, OpenApiResponse
 
 from .models import FarmerProfile, BuyerProfile
+from .permissions import (
+    IsAdminUser,
+    IsBuyer,
+    IsFarmer,
+    IsOwnerOrAdmin,
+    IsProfileOwnerOrAdminOrReadOnly,
+    is_admin_user,
+)
 from .serializers import (
     UserSerializer, RegisterSerializer, UserUpdateSerializer,
     FarmerProfileSerializer, BuyerProfileSerializer,
@@ -62,7 +72,11 @@ class LoginView(TokenObtainPairView):
         tags=['Authentication'],
         summary="User Login",
         description="Authenticate with email and password. Returns access and refresh JWT tokens and user profile.",
-        responses={200: CustomTokenObtainPairSerializer, 401: OpenApiResponse(description="Invalid credentials")},
+        responses={
+            200: CustomTokenObtainPairSerializer,
+            401: OpenApiResponse(description="Invalid credentials"),
+            403: OpenApiResponse(description="Role not supported on requesting client platform"),
+        },
     )
     def post(self, request, *args, **kwargs):
         return super().post(request, *args, **kwargs)
@@ -88,6 +102,7 @@ class RegisterView(APIView):
         if serializer.is_valid():
             user = serializer.save()
             tokens = get_tokens_for_user(user)
+            update_last_login(None, user)
 
             # Generate and send email verification token
             try:
@@ -527,18 +542,24 @@ class VerifyEmailChangeView(APIView):
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = UserSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsAdminUser]
 
     def get_queryset(self):
-        if self.request.user.is_staff:
+        if is_admin_user(self.request.user):
             return User.objects.all()
-        return User.objects.filter(id=self.request.user.id)
+        return User.objects.none()
 
 
 class FarmerProfileViewSet(viewsets.ModelViewSet):
     queryset = FarmerProfile.objects.all().order_by('id')
     serializer_class = FarmerProfileSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_permissions(self):
+        if self.action == 'create':
+            return [permissions.IsAuthenticated(), IsFarmer()]
+        if self.action in ['update', 'partial_update', 'destroy']:
+            return [permissions.IsAuthenticated(), IsProfileOwnerOrAdminOrReadOnly()]
+        return [permissions.IsAuthenticatedOrReadOnly()]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -547,6 +568,11 @@ class FarmerProfileViewSet(viewsets.ModelViewSet):
             qs = qs.filter(user_id=user_id)
         return qs
 
+    def perform_create(self, serializer):
+        if FarmerProfile.objects.filter(user=self.request.user).exists():
+            raise ValidationError({'detail': 'Farmer profile already exists for this user.'})
+        serializer.save(user=self.request.user)
+
     def get_object(self):
         queryset = self.filter_queryset(self.get_queryset())
         lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
@@ -554,13 +580,17 @@ class FarmerProfileViewSet(viewsets.ModelViewSet):
 
         # 1. Try matching by FarmerProfile primary key
         try:
-            return queryset.get(pk=lookup_val)
+            obj = queryset.get(pk=lookup_val)
+            self.check_object_permissions(self.request, obj)
+            return obj
         except (FarmerProfile.DoesNotExist, ValueError):
             pass
 
         # 2. Try matching by User ID (fallback for user-centric navigation)
         try:
-            return queryset.get(user_id=lookup_val)
+            obj = queryset.get(user_id=lookup_val)
+            self.check_object_permissions(self.request, obj)
+            return obj
         except (FarmerProfile.DoesNotExist, ValueError):
             from django.http import Http404
             raise Http404("No FarmerProfile matches the given query.")
@@ -569,12 +599,21 @@ class FarmerProfileViewSet(viewsets.ModelViewSet):
 class BuyerProfileViewSet(viewsets.ModelViewSet):
     queryset = BuyerProfile.objects.all()
     serializer_class = BuyerProfileSerializer
-    permission_classes = [permissions.IsAuthenticated]
+
+    def get_permissions(self):
+        if self.action == 'create':
+            return [permissions.IsAuthenticated(), IsBuyer()]
+        return [permissions.IsAuthenticated(), IsOwnerOrAdmin()]
 
     def get_queryset(self):
-        if self.request.user.is_staff:
+        if is_admin_user(self.request.user):
             return BuyerProfile.objects.all()
         return BuyerProfile.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        if BuyerProfile.objects.filter(user=self.request.user).exists():
+            raise ValidationError({'detail': 'Buyer profile already exists for this user.'})
+        serializer.save(user=self.request.user)
 
 
 class DashboardStatsView(APIView):
@@ -585,9 +624,14 @@ class DashboardStatsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        from analytics.services import (
+            get_net_order_revenue_expression,
+            get_verified_collected_orders_queryset,
+            get_verified_farmer_items_queryset,
+        )
         from orders.models import Order, OrderItem
         from products.models import Product
-        from django.db.models import Sum, F
+        from django.db.models import DecimalField, ExpressionWrapper, Sum, F
 
         user = request.user
 
@@ -596,8 +640,12 @@ class DashboardStatsView(APIView):
             farmer_order_items = OrderItem.objects.filter(farmer=user)
             total_orders = farmer_order_items.values('order').distinct().count()
             pending_orders = farmer_order_items.filter(status='pending').values('order').distinct().count()
-            total_revenue = farmer_order_items.filter(status='delivered').aggregate(
-                total=Sum(F('quantity') * F('price'))
+            revenue_expr = ExpressionWrapper(
+                F('quantity') * F('price'),
+                output_field=DecimalField(max_digits=14, decimal_places=2),
+            )
+            total_revenue = get_verified_farmer_items_queryset(farmer_order_items).aggregate(
+                total=Sum(revenue_expr)
             )['total'] or 0.0
             return Response({
                 'total_orders': total_orders,
@@ -609,12 +657,12 @@ class DashboardStatsView(APIView):
             buyer_orders = Order.objects.filter(buyer=user)
             total_orders = buyer_orders.count()
             pending_orders = buyer_orders.filter(status__in=['pending', 'processing']).count()
-            total_spent = buyer_orders.filter(status='delivered').aggregate(
-                total=Sum('total_amount')
+            total_spent = get_verified_collected_orders_queryset(buyer_orders).aggregate(
+                total=Sum(get_net_order_revenue_expression())
             )['total'] or 0.0
             return Response({
                 'total_orders': total_orders,
                 'pending_orders': pending_orders,
-                'total_revenue': total_spent,
+                'total_revenue': float(total_spent),
                 'total_products': 0,
             })

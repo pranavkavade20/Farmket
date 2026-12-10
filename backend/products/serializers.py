@@ -25,6 +25,9 @@ class ReviewSerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     category_name = serializers.ReadOnlyField(source='category.name')
     farmer_name = serializers.SerializerMethodField()
+    farm_name = serializers.SerializerMethodField()
+    farm_location = serializers.SerializerMethodField()
+    distance_km = serializers.SerializerMethodField()
     images = ProductImageSerializer(many=True, read_only=True)
     reviews = ReviewSerializer(many=True, read_only=True)
     market_state = serializers.ReadOnlyField()
@@ -41,9 +44,10 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = [
-            'id', 'farmer', 'farmer_name', 'category', 'category_name', 
-            'name', 'slug', 'description', 'price', 'unit', 'stock_quantity', 
-            'minimum_order', 'is_organic', 'harvest_date', 'is_available', 
+            'id', 'farmer', 'farmer_name', 'farm_name', 'farm_location', 'distance_km',
+            'category', 'category_name',
+            'name', 'slug', 'description', 'price', 'unit', 'stock_quantity',
+            'minimum_order', 'is_organic', 'harvest_date', 'is_available',
             'views', 'created_at', 'updated_at', 'images', 'reviews', 'in_stock',
             'market_state', 'crop_stage', 'progress_percentage', 'harvest_countdown',
             'reservation_count', 'reserved_quantity', 'available_quantity', 'is_prebookable',
@@ -54,6 +58,22 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_farmer_name(self, obj):
         name = obj.farmer.get_full_name()
         return name if name else obj.farmer.username
+
+    def get_farm_name(self, obj):
+        profile = getattr(obj.farmer, 'farmer_profile', None)
+        if profile and profile.farm_name:
+            return profile.farm_name
+        return self.get_farmer_name(obj)
+
+    def get_farm_location(self, obj):
+        profile = getattr(obj.farmer, 'farmer_profile', None)
+        return profile.location if profile and profile.location else ''
+
+    def get_distance_km(self, obj):
+        distance = getattr(obj, 'distance_km', None)
+        if distance is None:
+            return None
+        return round(float(distance), 2)
 
     def get_crop_stage(self, obj):
         growth = obj.active_crop_growth

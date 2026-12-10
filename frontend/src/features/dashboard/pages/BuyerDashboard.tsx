@@ -231,7 +231,16 @@ const BuyerDashboard = () => {
           {...getFadeUpMotion(shouldReduceMotion, 0.12)}
           className="flex flex-col gap-[var(--space-3)] min-w-0"
         >
-          <h2 className="type-subtitle text-on-surface m-0">Order Statistics</h2>
+          <div className="flex items-center justify-between gap-[var(--space-2)]">
+            <h2 className="type-subtitle text-on-surface m-0">Order Statistics</h2>
+            <Link
+              to="/buyer/analytics"
+              className="relative inline-flex items-center gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-2)] rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target whitespace-nowrap"
+            >
+              <span>Spend Analytics</span>
+              <AppIcon name="arrow-right" size="sm" />
+            </Link>
+          </div>
 
           {statsLoading ? (
             <div className="flex flex-col gap-[var(--space-3)]" aria-busy="true">

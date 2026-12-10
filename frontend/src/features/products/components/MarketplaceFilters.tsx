@@ -1,9 +1,10 @@
 import React from 'react';
-import { AppIcon, Button, Checkbox } from '@/components/ui';
+import { AppIcon, Button, Checkbox, Input } from '@/components/ui';
 import type { Category } from '@/types';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
+import { RADIUS_OPTIONS } from '../utils/marketplaceQuery';
 
 export interface MarketplaceFiltersProps {
   idPrefix: string;
@@ -15,6 +16,14 @@ export interface MarketplaceFiltersProps {
   onToggleOrganic: (checked: boolean) => void;
   prebookOnly: boolean;
   onTogglePrebook: (checked: boolean) => void;
+  locationFilter: string;
+  onLocationFilterChange: (value: string) => void;
+  hasGeoCoords: boolean;
+  isLocating: boolean;
+  radiusKm: number | null;
+  onRadiusChange: (radius: number | null) => void;
+  onUseMyLocation: () => void;
+  onClearGeoLocation: () => void;
   activeFilterCount: number;
   onResetFilters: () => void;
 }
@@ -29,6 +38,14 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
   onToggleOrganic,
   prebookOnly,
   onTogglePrebook,
+  locationFilter,
+  onLocationFilterChange,
+  hasGeoCoords,
+  isLocating,
+  radiusKm,
+  onRadiusChange,
+  onUseMyLocation,
+  onClearGeoLocation,
   activeFilterCount,
   onResetFilters,
 }) => (
@@ -150,6 +167,79 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
         label="Organic Only"
         description="Organically grown produce"
       />
+    </div>
+
+    {/* Location & Distance */}
+    <div className="pt-[var(--space-4)] border-t border-outline-variant px-[var(--space-2)] space-y-[var(--space-3)]">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider m-0">
+          Location &amp; Distance
+        </h3>
+        {(hasGeoCoords || locationFilter.trim()) && (
+          <button
+            type="button"
+            onClick={() => {
+              onLocationFilterChange('');
+              onClearGeoLocation();
+            }}
+            className="type-caption font-medium text-primary hover:underline rounded-[var(--radius-xs)] focus-ring cursor-pointer"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
+      <Input
+        id={`${idPrefix}-location-filter`}
+        type="text"
+        inputSize="sm"
+        aria-label="Filter by farm city or district"
+        placeholder="District or city..."
+        value={locationFilter}
+        onChange={(e) => onLocationFilterChange(e.target.value)}
+        leftElement={<AppIcon name="map-pin" size="sm" />}
+      />
+
+      <Button
+        type="button"
+        variant={hasGeoCoords ? 'tonal' : 'outline'}
+        size="sm"
+        fullWidth
+        isLoading={isLocating}
+        onClick={hasGeoCoords ? onClearGeoLocation : onUseMyLocation}
+        leftIcon={<AppIcon name="map-pin" size="sm" />}
+      >
+        {hasGeoCoords ? 'GPS Active (Clear)' : 'Use My Location'}
+      </Button>
+
+      {hasGeoCoords && (
+        <div className="space-y-1.5">
+          <span className="type-caption text-on-surface-variant block">
+            Within radius
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {RADIUS_OPTIONS.map((opt) => {
+              const selected = radiusKm === opt.value;
+              return (
+                <button
+                  key={opt.label}
+                  type="button"
+                  onClick={() => onRadiusChange(opt.value)}
+                  aria-pressed={selected}
+                  className={cn(
+                    'px-2.5 py-1 rounded-[var(--radius-chip)] type-caption font-medium border transition-colors state focus-ring cursor-pointer',
+                    selected
+                      ? 'bg-secondary-container text-on-secondary-container border-primary'
+                      : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-on-surface'
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
 
     {/* Clear all active filters */}

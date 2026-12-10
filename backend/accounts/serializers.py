@@ -1,6 +1,9 @@
 from rest_framework import serializers
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework.exceptions import PermissionDenied
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenObtainSerializer
+from rest_framework_simplejwt.settings import api_settings as jwt_api_settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from .models import FarmerProfile, BuyerProfile
@@ -22,7 +25,7 @@ class UserSerializer(serializers.ModelSerializer):
             'full_name', 'gender', 'user_type', 'phone_number', 'address',
             'profile_picture', 'is_verified', 'created_at', 'is_online'
         ]
-        read_only_fields = ['id', 'created_at', 'is_verified']
+        read_only_fields = ['id', 'user_type', 'created_at', 'is_verified']
 
     def get_full_name(self, obj):
         return f"{obj.first_name} {obj.last_name}".strip() or obj.username
@@ -57,11 +60,26 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         return token
 
     def validate(self, attrs):
-        data = super().validate(attrs)
+        data = super(TokenObtainPairSerializer, self).validate(attrs)
+
+        request = self.context.get('request')
+        client_platform = (
+            request.headers.get('X-Client-Platform', '') if request else ''
+        ).strip().lower()
+        if client_platform == 'mobile' and (
+            self.user.user_type not in ('buyer', 'farmer') or self.user.is_staff
+        ):
+            raise PermissionDenied(
+                'Farmket Mobile supports Buyer and Farmer accounts only. '
+                'Please use the Farmket web console for Admin access.'
+            )
 
         # Embed version in access token payload explicitly
         refresh = self.get_token(self.user)
         access = refresh.access_token
+
+        if jwt_api_settings.UPDATE_LAST_LOGIN:
+            update_last_login(None, self.user)
 
         data['refresh'] = str(refresh)
         data['access'] = str(access)
@@ -74,8 +92,14 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     """Used for user registration."""
+    ALLOWED_ROLE_CHOICES = (
+        ('farmer', 'Farmer'),
+        ('buyer', 'Buyer'),
+    )
+
     password = serializers.CharField(write_only=True, required=True, validators=[validate_password])
     confirm_password = serializers.CharField(write_only=True, required=True)
+    user_type = serializers.ChoiceField(choices=ALLOWED_ROLE_CHOICES, required=True)
 
     class Meta:
         model = User
@@ -190,6 +214,41 @@ class FarmerProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = FarmerProfile
         fields = '__all__'
+
+    def validate_latitude(self, value):
+        if value is not None and (value < -90 or value > 90):
+            raise serializers.ValidationError('Latitude must be between -90 and 90 degrees.')
+        return value
+
+    def validate_longitude(self, value):
+        if value is not None and (value < -180 or value > 180):
+            raise serializers.ValidationError('Longitude must be between -180 and 180 degrees.')
+        return value
+
+    def validate(self, attrs):
+        lat = attrs.get('latitude', getattr(self.instance, 'latitude', None))
+        lng = attrs.get('longitude', getattr(self.instance, 'longitude', None))
+        if (lat is None) != (lng is None):
+            raise serializers.ValidationError(
+                'Both latitude and longitude must be provided together.'
+            )
+        return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get('request')
+        from accounts.permissions import is_admin_user
+
+        is_owner_or_admin = bool(
+            request
+            and request.user
+            and request.user.is_authenticated
+            and (request.user == instance.user or is_admin_user(request.user))
+        )
+        if not is_owner_or_admin:
+            data.pop('latitude', None)
+            data.pop('longitude', None)
+        return data
 
 
 class BuyerProfileSerializer(serializers.ModelSerializer):

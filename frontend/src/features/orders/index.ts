@@ -4,3 +4,4 @@ export { OrderStatsStrip, type OrderStatItem, type OrderStatsStripProps } from '
 export { OrdersFilterBar, type FilterTabOption, type OrdersFilterBarProps } from './components/OrdersFilterBar';
 export { OrderTable, type OrderTableProps } from './components/OrderTable';
 export { OrderTimeline, type OrderTimelineProps } from './components/OrderTimeline';
+export { PaymentGatewayModal, type PaymentGatewayModalProps } from './components/PaymentGatewayModal';

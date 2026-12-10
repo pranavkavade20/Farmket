@@ -32,23 +32,44 @@ export const personalProfileSchema = z.object({
 
 export type PersonalProfileFormValues = z.infer<typeof personalProfileSchema>;
 
-export const farmerProfileSchema = z.object({
-  farm_name: z.string().trim().min(1, 'Farm name is required').max(200, 'Farm name is too long'),
-  farm_size: z
-    .string()
-    .trim()
-    .refine((value) => {
-      if (!value) return false;
-      const numeric = Number(value);
-      return Number.isFinite(numeric) && numeric >= 0;
-    }, 'Enter a valid farm size (0 or greater)'),
-  location: z.string().trim().min(1, 'Farm location is required').max(255, 'Location is too long'),
-  organic_certified: z.boolean(),
-  description: z
-    .string()
-    .trim()
-    .max(1000, 'Farm bio must be 1,000 characters or fewer'),
-});
+export const farmerProfileSchema = z
+  .object({
+    farm_name: z.string().trim().min(1, 'Farm name is required').max(200, 'Farm name is too long'),
+    farm_size: z
+      .string()
+      .trim()
+      .refine((value) => {
+        if (!value) return false;
+        const numeric = Number(value);
+        return Number.isFinite(numeric) && numeric >= 0;
+      }, 'Enter a valid farm size (0 or greater)'),
+    location: z.string().trim().min(1, 'Farm location is required').max(255, 'Location is too long'),
+    latitude: z
+      .string()
+      .trim()
+      .refine((value) => {
+        if (!value) return true;
+        const n = Number(value);
+        return Number.isFinite(n) && n >= -90 && n <= 90;
+      }, 'Latitude must be between -90 and 90'),
+    longitude: z
+      .string()
+      .trim()
+      .refine((value) => {
+        if (!value) return true;
+        const n = Number(value);
+        return Number.isFinite(n) && n >= -180 && n <= 180;
+      }, 'Longitude must be between -180 and 180'),
+    organic_certified: z.boolean(),
+    description: z
+      .string()
+      .trim()
+      .max(1000, 'Farm bio must be 1,000 characters or fewer'),
+  })
+  .refine((data) => Boolean(data.latitude) === Boolean(data.longitude), {
+    message: 'Enter both latitude and longitude together, or leave both blank',
+    path: ['longitude'],
+  });
 
 export type FarmerProfileFormValues = z.infer<typeof farmerProfileSchema>;
 

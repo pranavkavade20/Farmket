@@ -24,6 +24,7 @@ class CropReservationSerializer(serializers.ModelSerializer):
     expected_harvest_date = serializers.ReadOnlyField(source='crop_growth.expected_harvest_date')
     product_slug = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
+    order_number = serializers.ReadOnlyField(source='order.order_number')
 
     class Meta:
         model = CropReservation
@@ -32,9 +33,9 @@ class CropReservationSerializer(serializers.ModelSerializer):
             'crop_growth', 'crop_name', 'farmer_name', 'farmer_id', 'farmer_phone',
             'unit', 'price', 'crop_stage', 'expected_harvest_date', 'product_slug',
             'image', 'quantity_reserved', 'reservation_status', 'reserved_at',
-            'expected_delivery_date'
+            'expected_delivery_date', 'order', 'order_number'
         ]
-        read_only_fields = ['buyer', 'reserved_at']
+        read_only_fields = ['buyer', 'reserved_at', 'order', 'order_number']
 
     def get_crop_name(self, obj):
         if obj.crop_growth and obj.crop_growth.product:

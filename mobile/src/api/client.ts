@@ -14,6 +14,7 @@ export const apiClient = axiosCreate({
   timeout: 15000, // 15s timeout
   headers: {
     'Content-Type': 'application/json',
+    'X-Client-Platform': 'mobile',
   },
 });
 

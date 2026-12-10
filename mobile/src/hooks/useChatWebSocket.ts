@@ -28,6 +28,7 @@ export function useChatWebSocket({ onEvent, enabled = true }: UseChatWebSocketPr
     if (!isMountedRef.current || !enabled) return;
 
     if (wsRef.current) {
+      wsRef.current.onclose = null;
       wsRef.current.close();
     }
 
@@ -53,8 +54,8 @@ export function useChatWebSocket({ onEvent, enabled = true }: UseChatWebSocketPr
         }
       };
 
-      ws.onclose = () => {
-        if (!isMountedRef.current) return;
+      ws.onclose = (event) => {
+        if (!isMountedRef.current || event.code === 1000 || event.code === 4001) return;
         console.log('[WebSocket] Connection closed');
 
         // Exponential backoff reconnect: 1s, 2s, 4s, 8s, up to max 15s

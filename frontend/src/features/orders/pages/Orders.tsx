@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AppIcon, Badge, ErrorState, PageHeader, WorkspacePage } from '@/components/ui';
+import { AppIcon, Badge, Button, ErrorState, PageHeader, WorkspacePage } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { chatService } from '@/features/chat/services/chatService';
 import { orderService } from '@/features/orders';
 import { useSEO } from '@/hooks';
-import { extractApiErrorMessage, formatCurrencyINR } from '@/lib/utils';
+import { extractApiErrorMessage, formatCurrencyINR, parseNumericValue } from '@/lib/utils';
 import type { Order } from '@/types';
 import { OrderStatsStrip, type OrderStatItem } from '../components/OrderStatsStrip';
 import { OrdersFilterBar } from '../components/OrdersFilterBar';
@@ -32,10 +32,17 @@ const Orders: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isFarmer = user?.user_type === 'farmer';
+  const isAdmin = user?.user_type === 'admin';
 
   useSEO({
-    title: isFarmer ? 'Received Orders | Farmket' : 'My Orders | Farmket',
-    description: isFarmer
+    title: isAdmin
+      ? 'Platform Orders & Refunds | Farmket'
+      : isFarmer
+      ? 'Received Orders | Farmket'
+      : 'My Orders | Farmket',
+    description: isAdmin
+      ? 'Monitor platform orders, COD settlement status, and failed refund retries.'
+      : isFarmer
       ? 'Manage, accept, and fulfill incoming orders from your buyers on Farmket.'
       : 'Track your Farmket purchases and delivery status.',
   });
@@ -49,9 +56,10 @@ const Orders: React.FC = () => {
     message: string;
   } | null>(null);
   const [activeTab, setActiveTab] = useState<OrderFilterTab>('all');
+  const [failedRefundsOnly, setFailedRefundsOnly] = useState(false);
   const [updatingItemId, setUpdatingItemId] = useState<number | null>(null);
 
-  const requestKey = `orders:${user?.id ?? 'guest'}:${retryCount}`;
+  const requestKey = `orders:${user?.id ?? 'guest'}:${failedRefundsOnly ? 'rf_failed' : 'all'}:${retryCount}`;
   const loading = settledKey !== requestKey;
   const fetchError =
     fetchErrorState?.key === requestKey ? fetchErrorState.message : null;
@@ -77,7 +85,9 @@ const Orders: React.FC = () => {
 
     const loadOrders = async () => {
       try {
-        const res = await orderService.getOrders();
+        const res = await orderService.getOrders(
+          isAdmin && failedRefundsOnly ? { refund_status: 'failed' } : undefined
+        );
         if (!cancelled) {
           setOrders(res.results || []);
           setFetchErrorState(null);
@@ -99,7 +109,7 @@ const Orders: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [requestKey]);
+  }, [requestKey, isAdmin, failedRefundsOnly]);
 
   const handleItemTransition = async (
     itemId: number,
@@ -182,6 +192,64 @@ const Orders: React.FC = () => {
     [stats]
   );
 
+  const failedRefundOrdersCount = useMemo(
+    () => orders.filter((o) => o.refunds?.some((r) => r.status === 'failed')).length,
+    [orders]
+  );
+
+  const settledRevenueTotal = useMemo(
+    () =>
+      orders.reduce((sum, o) => {
+        if (
+          o.status === 'delivered' &&
+          ['paid', 'partially_refunded'].includes(
+            (o.payment_status || '').toLowerCase()
+          )
+        ) {
+          return sum + Math.max(0, parseNumericValue(o.total_amount) - parseNumericValue(o.refunded_amount));
+        }
+        return sum;
+      }, 0),
+    [orders]
+  );
+
+  const adminMetricItems = useMemo<OrderStatItem[]>(
+    () => [
+      {
+        title: 'Loaded Orders',
+        value: orders.length,
+        icon: 'bag',
+        variant: 'brand',
+        onClick: () => {
+          setFailedRefundsOnly(false);
+          setActiveTab('all');
+        },
+      },
+      {
+        title: 'Failed Refunds',
+        value: failedRefundOrdersCount,
+        icon: 'alert-circle',
+        variant: 'warning',
+        onClick: () => setFailedRefundsOnly((prev) => !prev),
+      },
+      {
+        title: 'Awaiting Payment',
+        value: orders.filter((o) => ['pending_payment', 'failed'].includes(o.payment_status || '')).length,
+        icon: 'credit-card',
+        variant: 'info',
+        onClick: () => setActiveTab('pending'),
+      },
+      {
+        title: 'Verified Net Revenue',
+        value: formatCurrencyINR(settledRevenueTotal),
+        icon: 'trending-up',
+        variant: 'emerald',
+        onClick: () => setActiveTab('delivered'),
+      },
+    ],
+    [orders, failedRefundOrdersCount, settledRevenueTotal]
+  );
+
   const filterTabs = useMemo(
     () =>
       ORDER_FILTER_TABS.map((tab) => ({
@@ -192,24 +260,48 @@ const Orders: React.FC = () => {
     [tabCounts]
   );
 
-  const detailUrlPrefix = isFarmer ? '/farmer/orders' : '/dashboard/orders';
+  const detailUrlPrefix = isAdmin
+    ? '/dashboard/admin/orders'
+    : isFarmer
+    ? '/farmer/orders'
+    : '/dashboard/orders';
 
   return (
     <WorkspacePage>
       <PageHeader
-        title={isFarmer ? 'Received Orders' : 'My Orders'}
+        title={isAdmin ? 'Platform Orders & Refunds' : isFarmer ? 'Received Orders' : 'My Orders'}
         description={
-          isFarmer
+          isAdmin
+            ? 'Inspect buyer orders, verified payment statuses, COD cash collection, and retry failed refunds.'
+            : isFarmer
             ? 'Review incoming buyer requests, accept items for harvest packing, and advance shipment milestones.'
             : 'Track your Farmket produce orders, monitor fulfillment progress, and contact growers.'
         }
         badge={
-          <Badge variant={isFarmer ? 'brand' : 'default'} size="sm" autoIcon={false}>
-            {isFarmer ? 'Farmer Portal' : 'Buyer Account'}
+          <Badge variant={isAdmin ? 'info' : isFarmer ? 'brand' : 'default'} size="sm" autoIcon={false}>
+            {isAdmin ? 'Admin Console' : isFarmer ? 'Farmer Portal' : 'Buyer Account'}
           </Badge>
         }
         actions={
-          isFarmer ? (
+          isAdmin ? (
+            <div className="flex items-center gap-[var(--space-2)] flex-wrap">
+              <Button
+                variant={failedRefundsOnly ? 'danger' : 'outline'}
+                size="md"
+                onClick={() => setFailedRefundsOnly((prev) => !prev)}
+                leftIcon={<AppIcon name="alert-circle" size="sm" />}
+              >
+                {failedRefundsOnly ? 'Showing Failed Refunds' : 'Filter Failed Refunds'}
+              </Button>
+              <Link
+                to="/dashboard/admin/revenue"
+                className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline bg-transparent text-primary type-label transition-standard state focus-ring touch-target whitespace-nowrap"
+              >
+                <AppIcon name="chart-bar" size="sm" />
+                <span>Revenue Analytics</span>
+              </Link>
+            </div>
+          ) : isFarmer ? (
             <Link
               to="/farmer/crops"
               className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline bg-transparent text-primary type-label transition-standard state focus-ring touch-target whitespace-nowrap"
@@ -229,6 +321,7 @@ const Orders: React.FC = () => {
         }
       />
 
+      {isAdmin && <OrderStatsStrip items={adminMetricItems} loading={loading} />}
       {isFarmer && <OrderStatsStrip items={farmerMetricItems} loading={loading} />}
 
       <OrdersFilterBar
@@ -258,6 +351,7 @@ const Orders: React.FC = () => {
           orders={filteredOrders}
           loading={loading}
           isFarmer={isFarmer}
+          isAdmin={isAdmin}
           detailUrlPrefix={detailUrlPrefix}
           updatingItemId={updatingItemId}
           onItemTransition={handleItemTransition}

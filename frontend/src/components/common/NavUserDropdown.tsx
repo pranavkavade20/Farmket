@@ -87,6 +87,7 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
           { to: '/dashboard/admin/users', label: 'Manage Users', icon: 'users' },
           { to: '/dashboard/admin/marketplace', label: 'Marketplace Health', icon: 'store' },
           { to: '/dashboard/admin/revenue', label: 'Revenue Overview', icon: 'chart-bar' },
+          { to: '/dashboard/admin/orders', label: 'Orders & Refunds', icon: 'bag' },
         ]
       : user.user_type === 'farmer'
       ? [

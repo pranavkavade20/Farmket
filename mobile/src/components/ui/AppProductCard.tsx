@@ -240,7 +240,11 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
           numberOfLines={1}
           style={styles.farmer}
         >
-          {farmerName}
+          {typeof product.distance_km === 'number'
+            ? `${farmerName} • ${product.distance_km.toFixed(1)} km`
+            : product.farm_location
+              ? `${farmerName} • ${product.farm_location}`
+              : farmerName}
         </AppText>
 
         <View style={styles.bottomRow}>

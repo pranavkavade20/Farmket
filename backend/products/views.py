@@ -1,27 +1,40 @@
+import math
+from django.db.models import Count, ExpressionWrapper, FloatField, Value
+from django.db.models.functions import ACos, Cast, Cos, Greatest, Least, Radians, Sin
 from rest_framework import viewsets, permissions, filters, status
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
+from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
+from accounts.permissions import IsAdminUser, is_admin_user
 from .models import Category, Product, ProductImage, Review
 from .serializers import CategorySerializer, ProductSerializer, ProductImageSerializer, ReviewSerializer
 from .permissions import IsFarmerOwnerOrReadOnly, IsBuyerOwnerOrReadOnly
 
-
-from django.db.models import Count
+EARTH_RADIUS_KM = 6371.0
 
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.filter(is_active=True).annotate(product_count=Count('products'))
     serializer_class = CategorySerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     lookup_field = 'slug'
+
+    def get_permissions(self):
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            return [IsAdminUser()]
+        return [permissions.AllowAny()]
 
 
 class ProductViewSet(viewsets.ModelViewSet):
-    queryset = Product.objects.select_related('farmer', 'category').prefetch_related('images', 'reviews')
+    queryset = (
+        Product.objects
+        .select_related('farmer', 'farmer__farmer_profile', 'category')
+        .prefetch_related('images', 'reviews')
+    )
     serializer_class = ProductSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['category__slug', 'is_organic', 'is_available', 'farmer']
-    search_fields = ['name', 'description', 'farmer__username']
+    search_fields = ['name', 'description', 'farmer__username', 'farmer__farmer_profile__location', 'farmer__farmer_profile__farm_name']
     ordering_fields = ['price', 'created_at', 'views']
     lookup_field = 'slug'
 
@@ -32,6 +45,36 @@ class ProductViewSet(viewsets.ModelViewSet):
         elif self.action in ['follow', 'unfollow', 'reserve', 'waitlist', 'reservations', 'followed']:
             return [permissions.IsAuthenticated(), IsBuyer()]
         return [permissions.IsAuthenticatedOrReadOnly()]
+
+    def _parse_geo_params(self):
+        raw_lat = self.request.query_params.get('lat', '').strip()
+        raw_lng = self.request.query_params.get('lng', '').strip()
+        raw_radius = self.request.query_params.get('radius_km', '').strip()
+
+        if bool(raw_lat) != bool(raw_lng):
+            raise ValidationError({'detail': 'Both lat and lng query parameters must be provided together.'})
+
+        lat = lng = radius_km = None
+        if raw_lat and raw_lng:
+            try:
+                lat = float(raw_lat)
+                lng = float(raw_lng)
+            except (TypeError, ValueError):
+                raise ValidationError({'detail': 'Invalid lat or lng coordinate value.'})
+            if not (math.isfinite(lat) and math.isfinite(lng)) or not (-90.0 <= lat <= 90.0) or not (-180.0 <= lng <= 180.0):
+                raise ValidationError({'detail': 'Coordinates out of range (lat -90..90, lng -180..180).'})
+
+        if raw_radius:
+            if lat is None or lng is None:
+                raise ValidationError({'detail': 'lat and lng query parameters are required when filtering by radius_km.'})
+            try:
+                radius_km = float(raw_radius)
+            except (TypeError, ValueError):
+                raise ValidationError({'detail': 'Invalid radius_km value.'})
+            if not math.isfinite(radius_km) or radius_km <= 0:
+                raise ValidationError({'detail': 'radius_km must be greater than 0.'})
+
+        return lat, lng, radius_km
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -62,27 +105,56 @@ class ProductViewSet(viewsets.ModelViewSet):
         )
         
         if not user or not user.is_authenticated:
-            return qs.filter(is_available=True)
-            
-        if user.is_staff:
-            return qs
-            
-        qs = qs.filter(Q(is_available=True) | Q(farmer=user))
-        
-        # Farmer specific location filtering
-        if hasattr(user, 'user_type') and user.user_type == 'farmer':
-            try:
-                user_location = user.farmer_profile.location
-                if user_location:
-                    qs = qs.exclude(~Q(farmer=user) & Q(farmer__farmer_profile__location__iexact=user_location))
-            except Exception:
-                pass
-                
+            qs = qs.filter(is_available=True)
+        elif not is_admin_user(user):
+            qs = qs.filter(Q(is_available=True) | Q(farmer=user))
+
+        location_q = self.request.query_params.get('location', '').strip()
+        if location_q:
+            qs = qs.filter(farmer__farmer_profile__location__icontains=location_q)
+
+        lat, lng, radius_km = self._parse_geo_params()
+        if lat is not None and lng is not None:
+            lat_rad = math.radians(lat)
+            lng_rad = math.radians(lng)
+            farm_lat_rad = Radians(Cast('farmer__farmer_profile__latitude', FloatField()))
+            farm_lng_rad = Radians(Cast('farmer__farmer_profile__longitude', FloatField()))
+            cos_arg = (
+                Value(math.sin(lat_rad)) * Sin(farm_lat_rad)
+                + Value(math.cos(lat_rad)) * Cos(farm_lat_rad) * Cos(farm_lng_rad - Value(lng_rad))
+            )
+            clamped_cos = Least(Value(1.0), Greatest(Value(-1.0), cos_arg))
+            distance_expr = ExpressionWrapper(
+                Value(EARTH_RADIUS_KM) * ACos(clamped_cos),
+                output_field=FloatField(),
+            )
+            qs = qs.annotate(distance_km=distance_expr)
+            if radius_km is not None:
+                qs = qs.filter(
+                    farmer__farmer_profile__latitude__isnull=False,
+                    farmer__farmer_profile__longitude__isnull=False,
+                    distance_km__lte=radius_km,
+                )
+
         prebookable = self.request.query_params.get('prebookable')
         if prebookable == 'true':
             prebook_product_ids = CropGrowth.objects.exclude(stage__in=['HARVESTED']).filter(available_quantity__gt=0).values_list('product_id', flat=True)
             qs = qs.filter(id__in=prebook_product_ids)
 
+        return qs
+
+    def filter_queryset(self, queryset):
+        qs = super().filter_queryset(queryset)
+        ordering = self.request.query_params.get('ordering', '').strip()
+        if ordering in ('distance', '-distance'):
+            lat, lng, _ = self._parse_geo_params()
+            if lat is None or lng is None:
+                raise ValidationError({'detail': 'lat and lng query parameters are required to sort by distance.'})
+            order_field = 'distance_km' if ordering == 'distance' else '-distance_km'
+            qs = qs.filter(
+                farmer__farmer_profile__latitude__isnull=False,
+                farmer__farmer_profile__longitude__isnull=False,
+            ).order_by(order_field, '-created_at')
         return qs
 
     def get_object(self):
@@ -201,7 +273,9 @@ class ProductImageViewSet(viewsets.ModelViewSet):
         return ProductImage.objects.filter(product__slug=self.kwargs.get('product_slug'))
 
     def perform_create(self, serializer):
-        product = Product.objects.get(slug=self.kwargs.get('product_slug'))
+        product = get_object_or_404(Product, slug=self.kwargs.get('product_slug'))
+        if product.farmer != self.request.user and not is_admin_user(self.request.user):
+            raise PermissionDenied("You can only upload images to your own products.")
         serializer.save(product=product)
 
 
@@ -218,7 +292,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
         return Review.objects.filter(product__slug=self.kwargs.get('product_slug'))
 
     def perform_create(self, serializer):
-        product = Product.objects.get(slug=self.kwargs.get('product_slug'))
+        product = get_object_or_404(Product, slug=self.kwargs.get('product_slug'))
         if product.farmer == self.request.user:
             from rest_framework.exceptions import ValidationError
             raise ValidationError("You cannot review your own product.")

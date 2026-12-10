@@ -73,9 +73,9 @@ const STATUS_COLOR_MAP: Record<
     label: 'In Transit / Shipped',
     badgeVariant: 'brand',
   },
-  confirmed: {
+  processing: {
     color: CHART_SERIES_COLORS[3],
-    label: 'Confirmed / Processing',
+    label: 'Processing',
     badgeVariant: 'info',
   },
   pending: {
@@ -329,7 +329,7 @@ export const MarketplaceAnalytics: React.FC = () => {
           value={formatNumber(summary.activePipelineCount, 0)}
           icon={<AppIcon name="clock" size="md" />}
           deltaLabel={`${summary.pendingCount} awaiting processing`}
-          description="Pending, confirmed, or in-transit"
+          description="Pending, processing, or in-transit"
           variant="info"
           delay={0.1}
         />

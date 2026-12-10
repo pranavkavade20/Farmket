@@ -76,7 +76,7 @@ const ProductDetails = () => {
         if (prod.active_crop_growth_id) {
           try {
             const res = await api.get<CropGrowth>(
-              `/crops/crop-growths/${prod.active_crop_growth_id}/`
+              `/crops/${prod.active_crop_growth_id}/`
             );
             if (isMounted) setGrowthDetails(res.data);
           } catch {
@@ -239,7 +239,10 @@ const ProductDetails = () => {
   }
 
   const minOrder = Math.max(1, product.minimum_order || 1);
-  const maxAvailable = product.available_quantity || 0;
+  const maxAvailable =
+    product.is_available && product.in_stock
+      ? product.stock_quantity || 0
+      : product.available_quantity || 0;
 
   return (
     <Container maxWidth="wide" className="py-[var(--space-6)] min-[600px]:py-[var(--space-10)] min-h-dvh">

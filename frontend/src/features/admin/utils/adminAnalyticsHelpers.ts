@@ -70,7 +70,7 @@ export function computeMarketplaceOrderSummary(
   const cancelledCount = findCount('cancelled') ?? 0;
 
   const activePipelineCount = orderStatuses
-    .filter((s) => ['confirmed', 'shipped', 'pending'].includes(s.status.toLowerCase()))
+    .filter((s) => ['processing', 'shipped', 'pending'].includes(s.status.toLowerCase()))
     .reduce((acc, curr) => acc + (curr.count || 0), 0);
 
   const fulfillmentRate =

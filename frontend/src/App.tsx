@@ -26,8 +26,10 @@ const Register       = lazy(() => import('@/features/auth/pages/Register'));
 const ForgotPassword = lazy(() => import('@/features/auth/pages/ForgotPassword'));
 const ResetPassword  = lazy(() => import('@/features/auth/pages/ResetPassword'));
 const VerifyEmail    = lazy(() => import('@/features/auth/pages/VerifyEmail'));
+const VerifyEmailChange = lazy(() => import('@/features/auth/pages/VerifyEmailChange'));
 const Dashboard      = lazy(() => import('@/features/dashboard/pages/Dashboard'));
 const Cart           = lazy(() => import('@/features/buyer/pages/Cart'));
+const BuyerAnalytics = lazy(() => import('@/features/buyer/pages/BuyerAnalytics'));
 const Orders         = lazy(() => import('@/features/orders/pages/Orders'));
 const OrderDetail    = lazy(() => import('@/features/orders/pages/OrderDetail'));
 const Chat           = lazy(() => import('@/features/chat/pages/Chat'));
@@ -85,7 +87,8 @@ function App() {
                       <Route path="register"        element={<Register />} />
                       <Route path="forgot-password" element={<ForgotPassword />} />
                       <Route path="reset-password"  element={<ResetPassword />} />
-                      <Route path="verify-email"    element={<VerifyEmail />} />
+                      <Route path="verify-email"        element={<VerifyEmail />} />
+                      <Route path="verify-email-change" element={<VerifyEmailChange />} />
                     </Route>
 
 
@@ -102,6 +105,7 @@ function App() {
                         {/* ── Buyer Routes ── */}
                         <Route element={<RoleRoute allowedRoles={['buyer']} />}>
                           <Route path="cart"                 element={<Cart />} />
+                          <Route path="buyer/analytics"      element={<BuyerAnalytics />} />
                           <Route path="dashboard/orders"     element={<Orders />} />
                           <Route path="dashboard/orders/:id" element={<OrderDetail />} />
                           <Route path="dashboard/prebookings" element={<PreBookings />} />
@@ -128,6 +132,8 @@ function App() {
                           <Route path="dashboard/admin/marketplace" element={<AdminMarketplaceAnalytics />} />
                           <Route path="dashboard/admin/crops" element={<AdminCropAnalytics />} />
                           <Route path="dashboard/admin/revenue" element={<AdminRevenueAnalytics />} />
+                          <Route path="dashboard/admin/orders" element={<Orders />} />
+                          <Route path="dashboard/admin/orders/:id" element={<OrderDetail />} />
                         </Route>
                       </Route>
                     </Route>

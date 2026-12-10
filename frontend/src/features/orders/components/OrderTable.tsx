@@ -22,13 +22,16 @@ import {
   formatRelativeHoursOrDays,
   getOrderDisplayNumber,
   getPaymentMethodLabel,
+  getPaymentStatusMeta,
   getPrimaryFarmerUserId,
+  isFarmerAcceptBlocked,
 } from '../utils/orderHelpers';
 
 export interface OrderTableProps {
   orders: Order[];
   loading: boolean;
   isFarmer: boolean;
+  isAdmin?: boolean;
   detailUrlPrefix: string;
   updatingItemId: number | null;
   onItemTransition: (itemId: number, newStatus: string, e?: React.MouseEvent) => void;
@@ -88,6 +91,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
   orders,
   loading,
   isFarmer,
+  isAdmin = false,
   detailUrlPrefix,
   updatingItemId,
   onItemTransition,
@@ -222,16 +226,30 @@ export const OrderTable: React.FC<OrderTableProps> = ({
       key: 'total_amount',
       header: isFarmer ? 'Earnings' : 'Total',
       align: 'right',
-      render: (order) => (
-        <div className="text-right">
-          <p className="type-label text-on-surface tabular-nums m-0">
-            {formatCurrencyINR(order.total_amount)}
-          </p>
-          <p className="type-caption text-on-surface-variant m-0 uppercase">
-            {order.payment_method || 'COD'}
-          </p>
-        </div>
-      ),
+      render: (order) => {
+        const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method);
+        const hasFailedRefund = Boolean(order.refunds?.some((r) => r.status === 'failed'));
+        return (
+          <div className="text-right space-y-1">
+            <p className="type-label text-on-surface tabular-nums m-0">
+              {formatCurrencyINR(order.total_amount)}
+            </p>
+            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+              <span className="type-caption text-on-surface-variant uppercase">
+                {order.payment_method || 'COD'}
+              </span>
+              <Badge variant={paymentMeta.variant} size="sm" autoIcon={false}>
+                {paymentMeta.label}
+              </Badge>
+              {hasFailedRefund && (
+                <Badge variant="danger" size="sm" autoIcon={false}>
+                  Refund Failed
+                </Badge>
+              )}
+            </div>
+          </div>
+        );
+      },
     },
     {
       key: 'status',
@@ -256,6 +274,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
           ? order.buyer_details?.id || order.buyer
           : getPrimaryFarmerUserId(order);
 
+        const acceptBlocked = isFarmer && isFarmerAcceptBlocked(order);
         return (
           <div
             className="flex items-center justify-end gap-[var(--space-2)]"
@@ -266,6 +285,12 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 type="button"
                 size="sm"
                 variant="primary"
+                disabled={acceptBlocked}
+                title={
+                  acceptBlocked
+                    ? 'Awaiting verified buyer digital payment before acceptance'
+                    : undefined
+                }
                 isLoading={updatingItemId === pendingItem.id}
                 onClick={(e) => onItemTransition(pendingItem.id, 'processing', e)}
                 leftIcon={<AppIcon name="check" size="sm" />}
@@ -287,7 +312,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
               </Button>
             )}
 
-            {!isFarmer && shippedItem && (
+            {!isFarmer && !isAdmin && shippedItem && (
               <Button
                 type="button"
                 size="sm"
@@ -433,6 +458,12 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                       type="button"
                       size="sm"
                       variant="primary"
+                      disabled={isFarmerAcceptBlocked(order)}
+                      title={
+                        isFarmerAcceptBlocked(order)
+                          ? 'Awaiting verified buyer digital payment before acceptance'
+                          : undefined
+                      }
                       isLoading={updatingItemId === item.id}
                       onClick={(e) => onItemTransition(item.id, 'processing', e)}
                     >
@@ -452,7 +483,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                     </Button>
                   )}
 
-                  {!isFarmer && item.status === 'shipped' && (
+                  {!isFarmer && !isAdmin && item.status === 'shipped' && (
                     <Button
                       type="button"
                       size="sm"
@@ -483,10 +514,19 @@ export const OrderTable: React.FC<OrderTableProps> = ({
             <p className="type-caption text-on-surface-variant m-0">
               {getPaymentMethodLabel(order.payment_method)}
             </p>
+            <div className="mt-1">
+              <Badge
+                variant={getPaymentStatusMeta(order.payment_status, order.payment_method).variant}
+                size="sm"
+                autoIcon={false}
+              >
+                {getPaymentStatusMeta(order.payment_status, order.payment_method).label}
+              </Badge>
+            </div>
           </div>
 
           <div className="flex items-center gap-[var(--space-2)]">
-            {!isFarmer && chatTargetId && (
+            {!isFarmer && !isAdmin && chatTargetId && (
               <Button
                 type="button"
                 size="sm"

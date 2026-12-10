@@ -97,7 +97,9 @@ export const ProductTable: React.FC<ProductTableProps> = ({
             </div>
             <p className="mt-0.5 truncate type-caption text-on-surface-variant">
               {product.category_name || 'Uncategorized'}
-              {product.stage ? ` · ${product.stage}` : ''}
+              {product.crop_stage || product.stage
+                ? ` · ${product.crop_stage || product.stage}`
+                : ''}
               <span aria-hidden="true"> · </span>
               <span className="tabular-nums">{product.views} views</span>
             </p>

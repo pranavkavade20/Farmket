@@ -31,7 +31,10 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
     const hasValidImage = Boolean(primaryImage && failedImageUrl !== primaryImage);
 
     const cartItem = cart?.items.find((item) => item.product === product.id);
-    const maxStock = product.available_quantity || 0;
+    const isAvailable = product.is_available && product.in_stock;
+    const maxStock = isAvailable
+      ? product.stock_quantity || 0
+      : product.available_quantity || 0;
     const minOrder = Math.max(1, product.minimum_order || 1);
 
     const handleDefaultAdd = async () => {
@@ -81,10 +84,14 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
       [product.price]
     );
 
-    const isAvailable = product.is_available && product.in_stock;
     const isPrebookable =
       product.is_prebookable || product.market_state === 'READY_FOR_PREBOOKING';
-    const isGrowing = product.market_state === 'GROWING';
+    const cropStage = product.crop_stage ?? product.stage ?? null;
+    const cropProgress = product.progress_percentage ?? product.progress ?? 0;
+    const isGrowing =
+      cropStage === 'PLANTED' ||
+      cropStage === 'GROWING' ||
+      cropStage === 'NEAR_HARVEST';
     const reachedMaxStock = maxStock > 0 && Boolean(cartItem && cartItem.quantity >= maxStock);
 
     const showActionControl =
@@ -124,9 +131,9 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             <Badge variant="submitted" size="sm">
               Pre-book
             </Badge>
-          ) : isGrowing && product.progress > 0 ? (
+          ) : isGrowing && cropProgress > 0 ? (
             <Badge variant="in-progress" size="sm">
-              {formatNumber(product.progress, 0)}% Grown
+              {formatNumber(cropProgress, 0)}% Grown
             </Badge>
           ) : null}
         </div>
@@ -193,26 +200,40 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             </h3>
           </Link>
 
-          {/* Farmer Storefront Attribution */}
-          <div className="flex items-center gap-[var(--space-1)] mt-[var(--space-1)] min-w-0">
-            <AppIcon
-              name="store"
-              size="xs"
-              className="text-on-surface-variant shrink-0"
-            />
-            {product.farmer ? (
-              <Link
-                to={`/farmers/${product.farmer}`}
-                className="type-caption text-on-surface-variant hover:text-primary transition-colors truncate focus-ring rounded-[var(--radius-xs)]"
-                title={`Visit ${product.farmer_name || 'farmer'}'s storefront`}
-              >
-                {product.farmer_name || 'Farmket Grower'}
-              </Link>
-            ) : (
-              <span className="type-caption text-on-surface-variant truncate">
-                {product.farmer_name || 'Farmket Grower'}
+          {/* Farmer Storefront Attribution & Location/Distance */}
+          <div className="flex items-center justify-between gap-[var(--space-2)] mt-[var(--space-1)] min-w-0">
+            <div className="flex items-center gap-[var(--space-1)] min-w-0">
+              <AppIcon
+                name="store"
+                size="xs"
+                className="text-on-surface-variant shrink-0"
+              />
+              {product.farmer ? (
+                <Link
+                  to={`/farmers/${product.farmer}`}
+                  className="type-caption text-on-surface-variant hover:text-primary transition-colors truncate focus-ring rounded-[var(--radius-xs)]"
+                  title={`Visit ${product.farmer_name || 'farmer'}'s storefront`}
+                >
+                  {product.farmer_name || 'Farmket Grower'}
+                </Link>
+              ) : (
+                <span className="type-caption text-on-surface-variant truncate">
+                  {product.farmer_name || 'Farmket Grower'}
+                </span>
+              )}
+            </div>
+
+            {typeof product.distance_km === 'number' ? (
+              <span className="inline-flex items-center gap-0.5 type-caption font-medium text-brand-text shrink-0 tabular-nums">
+                <AppIcon name="map-pin" size="xs" className="shrink-0" />
+                <span>{formatNumber(product.distance_km, 1)} km</span>
               </span>
-            )}
+            ) : product.farm_location ? (
+              <span className="inline-flex items-center gap-0.5 type-caption text-on-surface-variant truncate max-w-[110px]">
+                <AppIcon name="map-pin" size="xs" className="shrink-0" />
+                <span className="truncate">{product.farm_location}</span>
+              </span>
+            ) : null}
           </div>
 
           {/* Harvest Countdown if growing */}

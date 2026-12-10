@@ -6,10 +6,10 @@ import {
   ScrollView,
   Switch,
 } from 'react-native';
-import { AppText, AppButton, BottomSheet } from '../ui';
+import { AppInput, AppText, AppButton, BottomSheet } from '../ui';
 import { useTheme } from '../../context/ThemeContext';
 import type { Category } from '../../api/products';
-import { Check, ArrowDownUp, Filter as FilterIcon, Sparkles } from 'lucide-react-native';
+import { Check, ArrowDownUp, Filter as FilterIcon, MapPin, Sparkles } from 'lucide-react-native';
 
 interface FilterModalProps {
   visible: boolean;
@@ -21,11 +21,28 @@ interface FilterModalProps {
   onToggleOrganic: (val: boolean) => void;
   prebookableOnly?: boolean;
   onTogglePrebookable?: (val: boolean) => void;
+  locationFilter?: string;
+  onChangeLocationFilter?: (val: string) => void;
+  latInput?: string;
+  lngInput?: string;
+  onChangeLatInput?: (val: string) => void;
+  onChangeLngInput?: (val: string) => void;
+  radiusKm?: number | null;
+  onSelectRadiusKm?: (val: number | null) => void;
+  hasValidCoords?: boolean;
   sortBy: string;
   onSelectSort: (val: string) => void;
   onClearFilters: () => void;
   activeFilterCount: number;
 }
+
+const RADIUS_CHOICES: { label: string; value: number | null }[] = [
+  { label: 'Any', value: null },
+  { label: '25 km', value: 25 },
+  { label: '50 km', value: 50 },
+  { label: '100 km', value: 100 },
+  { label: '250 km', value: 250 },
+];
 
 export const FilterModal: React.FC<FilterModalProps> = ({
   visible,
@@ -37,6 +54,15 @@ export const FilterModal: React.FC<FilterModalProps> = ({
   onToggleOrganic,
   prebookableOnly = false,
   onTogglePrebookable,
+  locationFilter = '',
+  onChangeLocationFilter,
+  latInput = '',
+  lngInput = '',
+  onChangeLatInput,
+  onChangeLngInput,
+  radiusKm = null,
+  onSelectRadiusKm,
+  hasValidCoords = false,
   sortBy,
   onSelectSort,
   onClearFilters,
@@ -45,10 +71,11 @@ export const FilterModal: React.FC<FilterModalProps> = ({
   const { colors, radius } = useTheme();
 
   const sortOptions = [
-    { label: 'Newest First', value: '-created_at' },
-    { label: 'Most Popular', value: '-views' },
-    { label: 'Price: Low to High', value: 'price' },
-    { label: 'Price: High to Low', value: '-price' },
+    { label: 'Newest First', value: '-created_at', disabled: false },
+    { label: 'Nearest First (requires coordinates)', value: 'distance', disabled: !hasValidCoords },
+    { label: 'Most Popular', value: '-views', disabled: false },
+    { label: 'Price: Low to High', value: 'price', disabled: false },
+    { label: 'Price: High to Low', value: '-price', disabled: false },
   ];
 
   return (
@@ -113,10 +140,12 @@ export const FilterModal: React.FC<FilterModalProps> = ({
               return (
                 <TouchableOpacity
                   key={opt.value}
+                  disabled={opt.disabled}
                   style={[
                     styles.sortItem,
                     {
                       borderRadius: radius.md,
+                      opacity: opt.disabled ? 0.5 : 1,
                       backgroundColor: isSelected
                         ? colors.semantic.primaryContainer
                         : colors.background.container,
@@ -208,6 +237,103 @@ export const FilterModal: React.FC<FilterModalProps> = ({
             </View>
           )}
         </View>
+
+        {/* Location & Proximity */}
+        {onChangeLocationFilter ? (
+          <View
+            style={[styles.section, { borderBottomColor: colors.border.subtle }]}
+          >
+            <View style={styles.sectionHeader}>
+              <MapPin
+                size={15}
+                color={colors.text.secondary}
+                style={{ marginRight: 6 }}
+              />
+              <AppText
+                variant="label"
+                weight="bold"
+                color={colors.text.secondary}
+                style={styles.sectionTitle}
+              >
+                LOCATION & DISTANCE
+              </AppText>
+            </View>
+
+            <AppInput
+              label="District or City"
+              value={locationFilter}
+              onChangeText={onChangeLocationFilter}
+              placeholder="e.g., Nashik, Pune"
+            />
+
+            {onChangeLatInput && onChangeLngInput ? (
+              <View style={styles.coordRow}>
+                <View style={styles.coordField}>
+                  <AppInput
+                    label="Latitude (Optional)"
+                    value={latInput}
+                    onChangeText={onChangeLatInput}
+                    keyboardType="numeric"
+                    placeholder="19.9975"
+                  />
+                </View>
+                <View style={styles.coordField}>
+                  <AppInput
+                    label="Longitude (Optional)"
+                    value={lngInput}
+                    onChangeText={onChangeLngInput}
+                    keyboardType="numeric"
+                    placeholder="73.7898"
+                  />
+                </View>
+              </View>
+            ) : null}
+
+            {hasValidCoords && onSelectRadiusKm ? (
+              <View style={{ marginTop: 10 }}>
+                <AppText variant="caption" color={colors.text.secondary}>
+                  Search radius
+                </AppText>
+                <View style={styles.categoryWrap}>
+                  {RADIUS_CHOICES.map((opt) => {
+                    const selected = radiusKm === opt.value;
+                    return (
+                      <TouchableOpacity
+                        key={opt.label}
+                        style={[
+                          styles.catChip,
+                          {
+                            borderRadius: radius.pill,
+                            backgroundColor: selected
+                              ? colors.semantic.primaryContainer
+                              : colors.background.container,
+                            borderColor: selected
+                              ? colors.brand.primary
+                              : colors.border.subtle,
+                          },
+                        ]}
+                        onPress={() => onSelectRadiusKm(opt.value)}
+                        activeOpacity={0.75}
+                      >
+                        <AppText
+                          variant="caption"
+                          weight={selected ? 'bold' : 'medium'}
+                          color={
+                            selected
+                              ? colors.semantic.onPrimaryContainer
+                              : colors.text.primary
+                          }
+                        >
+                          {opt.label}
+                        </AppText>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
         {/* Category Filter */}
         <View style={styles.sectionLast}>
@@ -338,5 +464,13 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: 'row',
+  },
+  coordRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 10,
+  },
+  coordField: {
+    flex: 1,
   },
 });

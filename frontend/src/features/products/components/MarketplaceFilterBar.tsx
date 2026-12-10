@@ -100,6 +100,9 @@ export interface MarketplaceCatalogToolbarProps {
   total: number;
   selectedCategoryName: string | null;
   search: string;
+  locationFilter: string;
+  hasGeoCoords: boolean;
+  radiusKm: number | null;
   organicOnly: boolean;
   prebookOnly: boolean;
   sortBy: SortOption;
@@ -107,6 +110,8 @@ export interface MarketplaceCatalogToolbarProps {
   onSortChange: (val: SortOption) => void;
   onRemoveCategory: () => void;
   onRemoveSearch: () => void;
+  onRemoveLocation: () => void;
+  onClearGeoLocation: () => void;
   onRemoveOrganic: () => void;
   onRemovePrebook: () => void;
   onClearAll: () => void;
@@ -117,6 +122,9 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
   total,
   selectedCategoryName,
   search,
+  locationFilter,
+  hasGeoCoords,
+  radiusKm,
   organicOnly,
   prebookOnly,
   sortBy,
@@ -124,13 +132,21 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
   onSortChange,
   onRemoveCategory,
   onRemoveSearch,
+  onRemoveLocation,
+  onClearGeoLocation,
   onRemoveOrganic,
   onRemovePrebook,
   onClearAll,
 }) => {
   const trimmedSearch = search.trim();
+  const trimmedLocation = locationFilter.trim();
   const hasActiveFilters = Boolean(
-    selectedCategoryName || trimmedSearch || organicOnly || prebookOnly
+    selectedCategoryName ||
+      trimmedSearch ||
+      trimmedLocation ||
+      hasGeoCoords ||
+      organicOnly ||
+      prebookOnly
   );
 
   return (
@@ -222,6 +238,30 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
             >
               <AppIcon name="leaf" size="xs" className="text-primary" />
               <span>Organic Only</span>
+              <AppIcon name="close" size="xs" />
+            </button>
+          )}
+
+          {trimmedLocation && (
+            <button
+              type="button"
+              onClick={onRemoveLocation}
+              className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-surface-container text-on-surface border border-outline-variant type-caption font-medium transition-colors state focus-ring cursor-pointer"
+            >
+              <AppIcon name="map-pin" size="xs" className="text-primary" />
+              <span className="max-w-[160px] truncate">{trimmedLocation}</span>
+              <AppIcon name="close" size="xs" />
+            </button>
+          )}
+
+          {hasGeoCoords && (
+            <button
+              type="button"
+              onClick={onClearGeoLocation}
+              className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
+            >
+              <AppIcon name="map-pin" size="xs" className="text-primary" />
+              <span>{radiusKm ? `Within ${formatNumber(radiusKm, 0)} km` : 'Near Me'}</span>
               <AppIcon name="close" size="xs" />
             </button>
           )}

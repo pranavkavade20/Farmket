@@ -1,3 +1,4 @@
+from decimal import Decimal
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -6,6 +7,9 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
+
+from orders.models import Order, OrderItem, PaymentTransaction, Refund
+from products.models import Category, Product
 
 User = get_user_model()
 
@@ -174,3 +178,636 @@ class AdminUserAnalyticsAPITests(TestCase):
         ):
             response = self.client.get(endpoint)
             self.assertEqual(response.status_code, status.HTTP_200_OK, msg=f'Failed on {endpoint}')
+
+    def test_jwt_login_updates_last_login_for_active_users_count(self):
+        # Initially no users have logged in
+        self.client.force_authenticate(user=self.admin_user)
+        res_before = self.client.get(self.url)
+        self.assertEqual(res_before.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_before.data['active_users'], 0)
+
+        # Rejected Mobile admin login must NOT mark last_login
+        self.client.force_authenticate(user=None)
+        res_blocked = self.client.post(
+            '/api/accounts/login/',
+            {'email': self.admin_user.email, 'password': 'AdminPassword123!'},
+            HTTP_X_CLIENT_PLATFORM='mobile',
+        )
+        self.assertEqual(res_blocked.status_code, status.HTTP_403_FORBIDDEN)
+        self.admin_user.refresh_from_db()
+        self.assertIsNone(self.admin_user.last_login)
+
+        # Valid farmer JWT login updates last_login and increments active_users
+        res_login = self.client.post(
+            '/api/accounts/login/',
+            {'email': self.farmer_user.email, 'password': 'FarmerPassword123!'},
+        )
+        self.assertEqual(res_login.status_code, status.HTTP_200_OK)
+        self.farmer_user.refresh_from_db()
+        self.assertIsNotNone(self.farmer_user.last_login)
+
+        self.client.force_authenticate(user=self.admin_user)
+        res_after = self.client.get(self.url)
+        self.assertEqual(res_after.data['active_users'], 1)
+
+        res_exec = self.client.get('/api/analytics/admin/executive/')
+        self.assertEqual(res_exec.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_exec.data['kpis']['active_users'], 1)
+
+
+class FarmerAnalyticsAPITests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.url = '/api/analytics/farmer/'
+        self.farmer = User.objects.create_user(
+            username='fa_farmer',
+            email='fa_farmer@analytics.test',
+            password='Password123!',
+            first_name='Farm',
+            last_name='Grower',
+            user_type='farmer',
+            gender='male',
+        )
+        self.buyer = User.objects.create_user(
+            username='fa_buyer',
+            email='fa_buyer@analytics.test',
+            password='Password123!',
+            first_name='Buy',
+            last_name='Er',
+            user_type='buyer',
+            gender='female',
+        )
+        self.category = Category.objects.create(name='Produce', slug='produce')
+        self.product_a = Product.objects.create(
+            farmer=self.farmer,
+            category=self.category,
+            name='Carrots',
+            description='Fresh carrots',
+            price=Decimal('40.00'),
+            stock_quantity=100,
+        )
+        self.product_b = Product.objects.create(
+            farmer=self.farmer,
+            category=self.category,
+            name='Mangoes',
+            description='Sweet mangoes',
+            price=Decimal('100.00'),
+            stock_quantity=100,
+        )
+
+    def test_farmer_monthly_revenue_multiplies_price_by_quantity(self):
+        order_delivered = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='cod',
+            payment_status='paid',
+            total_amount=Decimal('400.00'),
+            delivery_address='12 Market St',
+            status='delivered',
+        )
+        OrderItem.objects.create(
+            order=order_delivered,
+            product=self.product_a,
+            farmer=self.farmer,
+            quantity=5,
+            price=Decimal('40.00'),
+            status='delivered',
+            cod_collected=True,
+        )
+        OrderItem.objects.create(
+            order=order_delivered,
+            product=self.product_b,
+            farmer=self.farmer,
+            quantity=2,
+            price=Decimal('100.00'),
+            status='delivered',
+            cod_collected=True,
+        )
+
+        # Pending item must NOT count toward delivered revenue
+        order_pending = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='cod',
+            total_amount=Decimal('200.00'),
+            delivery_address='12 Market St',
+            status='pending',
+        )
+        OrderItem.objects.create(
+            order=order_pending,
+            product=self.product_b,
+            farmer=self.farmer,
+            quantity=2,
+            price=Decimal('100.00'),
+            status='pending',
+        )
+
+        # Non-farmer forbidden
+        self.client.force_authenticate(user=self.buyer)
+        self.assertEqual(self.client.get(self.url).status_code, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=self.farmer)
+        res = self.client.get(self.url)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['kpis']['total_revenue'], 400.0)
+
+        current_month_label = timezone.now().strftime('%b')
+        current_month_entry = next(
+            (m for m in res.data['revenue_trend'] if m['month'] == current_month_label),
+            None,
+        )
+        self.assertIsNotNone(current_month_entry)
+        self.assertEqual(current_month_entry['revenue'], 400.0)
+
+
+class BuyerAnalyticsAPITests(TestCase):
+    """Tests for GET /api/analytics/buyer/ preserving existing response contract."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.url = '/api/analytics/buyer/'
+        self.farmer = User.objects.create_user(
+            username='ba_farmer',
+            email='ba_farmer@analytics.test',
+            password='Password123!',
+            first_name='Farm',
+            last_name='Seller',
+            user_type='farmer',
+            gender='male',
+        )
+        self.buyer = User.objects.create_user(
+            username='ba_buyer',
+            email='ba_buyer@analytics.test',
+            password='Password123!',
+            first_name='Main',
+            last_name='Buyer',
+            user_type='buyer',
+            gender='female',
+        )
+        self.other_buyer = User.objects.create_user(
+            username='ba_other_buyer',
+            email='ba_other@analytics.test',
+            password='Password123!',
+            first_name='Other',
+            last_name='Buyer',
+            user_type='buyer',
+            gender='female',
+        )
+        self.admin = User.objects.create_user(
+            username='ba_admin',
+            email='ba_admin@analytics.test',
+            password='Password123!',
+            first_name='Site',
+            last_name='Admin',
+            user_type='admin',
+            gender='others',
+        )
+
+    def test_requires_authentication_and_blocks_farmer(self):
+        self.assertEqual(self.client.get(self.url).status_code, status.HTTP_401_UNAUTHORIZED)
+
+        self.client.force_authenticate(user=self.farmer)
+        self.assertEqual(self.client.get(self.url).status_code, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=self.admin)
+        self.assertEqual(self.client.get(self.url).status_code, status.HTTP_200_OK)
+
+    def test_buyer_analytics_empty_state_contract(self):
+        self.client.force_authenticate(user=self.buyer)
+        res = self.client.get(self.url)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(set(res.data.keys()), {'kpis', 'spend_trend'})
+        self.assertEqual(
+            res.data['kpis'],
+            {'total_orders': 0, 'pending_orders': 0, 'total_spent': 0},
+        )
+        self.assertEqual(len(res.data['spend_trend']), 6)
+        self.assertTrue(all(pt['spent'] == 0 for pt in res.data['spend_trend']))
+
+    def test_buyer_analytics_scopes_orders_and_computes_spend_trend(self):
+        Order.objects.create(
+            buyer=self.buyer,
+            payment_method='cod',
+            payment_status='paid',
+            total_amount=Decimal('250.50'),
+            delivery_address='10 Green Rd',
+            status='delivered',
+        )
+        Order.objects.create(
+            buyer=self.buyer,
+            payment_method='upi',
+            payment_status='paid',
+            total_amount=Decimal('149.50'),
+            delivery_address='10 Green Rd',
+            status='delivered',
+        )
+        Order.objects.create(
+            buyer=self.buyer,
+            payment_method='cod',
+            total_amount=Decimal('500.00'),
+            delivery_address='10 Green Rd',
+            status='pending',
+        )
+        Order.objects.create(
+            buyer=self.buyer,
+            payment_method='cod',
+            total_amount=Decimal('300.00'),
+            delivery_address='10 Green Rd',
+            status='processing',
+        )
+        Order.objects.create(
+            buyer=self.buyer,
+            payment_method='cod',
+            total_amount=Decimal('999.00'),
+            delivery_address='10 Green Rd',
+            status='cancelled',
+        )
+        # Other buyer's order must NOT affect this buyer's metrics
+        Order.objects.create(
+            buyer=self.other_buyer,
+            payment_method='cod',
+            total_amount=Decimal('1200.00'),
+            delivery_address='99 Other Ave',
+            status='delivered',
+        )
+
+        self.client.force_authenticate(user=self.buyer)
+        res = self.client.get(self.url)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(set(res.data.keys()), {'kpis', 'spend_trend'})
+        self.assertEqual(res.data['kpis']['total_orders'], 5)
+        self.assertEqual(res.data['kpis']['pending_orders'], 2)
+        self.assertEqual(res.data['kpis']['total_spent'], 400.0)
+
+        current_month_label = timezone.now().strftime('%b')
+        current_month_entry = next(
+            (m for m in res.data['spend_trend'] if m['month'] == current_month_label),
+            None,
+        )
+        self.assertIsNotNone(current_month_entry)
+        self.assertEqual(current_month_entry['spent'], 400.0)
+
+
+class FinancialAnalyticsPaymentAndRefundTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = User.objects.create_user(
+            username='fin_admin',
+            email='fin_admin@analytics.test',
+            password='Password123!',
+            first_name='Fin',
+            last_name='Admin',
+            user_type='admin',
+            gender='others',
+        )
+        self.farmer = User.objects.create_user(
+            username='fin_farmer',
+            email='fin_farmer@analytics.test',
+            password='Password123!',
+            first_name='Fin',
+            last_name='Farmer',
+            user_type='farmer',
+            gender='male',
+        )
+        self.buyer = User.objects.create_user(
+            username='fin_buyer',
+            email='fin_buyer@analytics.test',
+            password='Password123!',
+            first_name='Fin',
+            last_name='Buyer',
+            user_type='buyer',
+            gender='female',
+        )
+        self.cat = Category.objects.create(name='Analytics Veg', slug='analytics-veg')
+        self.prod = Product.objects.create(
+            farmer=self.farmer,
+            category=self.cat,
+            name='Onions',
+            description='Red onions',
+            price=Decimal('100.00'),
+            stock_quantity=50,
+        )
+
+    def test_analytics_excludes_unpaid_digital_and_subtracts_refunds(self):
+        # Paid delivered order (300)
+        o_paid = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='online',
+            payment_status='paid',
+            total_amount=Decimal('300.00'),
+            refunded_amount=Decimal('0.00'),
+            delivery_address='1 Road',
+            status='delivered',
+        )
+        OrderItem.objects.create(
+            order=o_paid, product=self.prod, farmer=self.farmer, quantity=3, price=Decimal('100.00'), status='delivered'
+        )
+
+        # Partially refunded delivered order (500 - 200 = 300 net)
+        o_partial = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='online',
+            payment_status='partially_refunded',
+            total_amount=Decimal('500.00'),
+            refunded_amount=Decimal('200.00'),
+            delivery_address='1 Road',
+            status='delivered',
+        )
+        OrderItem.objects.create(
+            order=o_partial, product=self.prod, farmer=self.farmer, quantity=3, price=Decimal('100.00'), status='delivered'
+        )
+        OrderItem.objects.create(
+            order=o_partial, product=self.prod, farmer=self.farmer, quantity=2, price=Decimal('100.00'), status='cancelled'
+        )
+
+        # Unpaid digital & uncollected COD orders -> MUST NOT count as collected revenue
+        o_unpaid = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='online',
+            payment_status='pending_payment',
+            total_amount=Decimal('400.00'),
+            delivery_address='1 Road',
+            status='delivered',
+        )
+        OrderItem.objects.create(
+            order=o_unpaid, product=self.prod, farmer=self.farmer, quantity=4, price=Decimal('100.00'), status='delivered'
+        )
+
+        o_cod_uncollected = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='cod',
+            payment_status='cod_pending',
+            total_amount=Decimal('250.00'),
+            delivery_address='1 Road',
+            status='delivered',
+        )
+        OrderItem.objects.create(
+            order=o_cod_uncollected, product=self.prod, farmer=self.farmer, quantity=2, price=Decimal('100.00'), status='delivered', cod_collected=False
+        )
+
+        # Buyer spend = 300 + 300 = 600.0 (unpaid 400 and uncollected COD 250 excluded)
+        self.client.force_authenticate(user=self.buyer)
+        buyer_res = self.client.get('/api/analytics/buyer/')
+        self.assertEqual(buyer_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(buyer_res.data['kpis']['total_spent'], 600.0)
+
+        # Farmer verified collected revenue = 300 + 300 = 600.0
+        self.client.force_authenticate(user=self.farmer)
+        farmer_res = self.client.get('/api/analytics/farmer/')
+        self.assertEqual(farmer_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(farmer_res.data['kpis']['total_revenue'], 600.0)
+        self.assertEqual(farmer_res.data['kpis']['collected_revenue'], 600.0)
+
+        # Admin executive revenue = 600.0 net, refunded_amount = 200.0
+        self.client.force_authenticate(user=self.admin)
+        exec_res = self.client.get('/api/analytics/admin/executive/')
+        self.assertEqual(exec_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(exec_res.data['kpis']['total_revenue'], 600.0)
+        self.assertEqual(exec_res.data['kpis']['collected_revenue'], 600.0)
+        self.assertEqual(exec_res.data['kpis']['refunded_amount'], 200.0)
+        self.assertGreater(exec_res.data['kpis']['gross_order_value'], 600.0)
+
+    def test_legacy_unverified_refunded_and_cod_collection_across_buyer_farmer_admin(self):
+        other_farmer = User.objects.create_user(
+            username='fin_farmer_2',
+            email='fin_farmer_2@analytics.test',
+            password='Password123!',
+            first_name='Second',
+            last_name='Farmer',
+            user_type='farmer',
+            gender='female',
+        )
+        other_prod = Product.objects.create(
+            farmer=other_farmer,
+            category=self.cat,
+            name='Potatoes',
+            description='Fresh potatoes',
+            price=Decimal('150.00'),
+            stock_quantity=50,
+        )
+
+        # 1. Paid online delivered order -> counts (300)
+        o_paid = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='online',
+            payment_status='paid',
+            paid_at=timezone.now(),
+            total_amount=Decimal('300.00'),
+            delivery_address='1 Road',
+            status='delivered',
+        )
+        OrderItem.objects.create(
+            order=o_paid, product=self.prod, farmer=self.farmer, quantity=3, price=Decimal('100.00'), status='delivered'
+        )
+
+        # 2. Partially refunded delivered order -> net collected 300 (500 gross - 200 refunded)
+        o_partial = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='upi',
+            payment_status='partially_refunded',
+            paid_at=timezone.now(),
+            total_amount=Decimal('500.00'),
+            refunded_amount=Decimal('200.00'),
+            delivery_address='1 Road',
+            status='delivered',
+        )
+        OrderItem.objects.create(
+            order=o_partial, product=self.prod, farmer=self.farmer, quantity=3, price=Decimal('100.00'), status='delivered'
+        )
+        cancelled_partial_item = OrderItem.objects.create(
+            order=o_partial, product=self.prod, farmer=self.farmer, quantity=2, price=Decimal('100.00'), status='cancelled'
+        )
+        partial_txn = PaymentTransaction.objects.create(
+            order=o_partial,
+            buyer=self.buyer,
+            provider='sandbox',
+            payment_method='upi',
+            provider_order_id='sbx_ord_partial',
+            provider_payment_id='sbx_pay_partial',
+            amount=Decimal('500.00'),
+            status='paid',
+            idempotency_key='idem_fin_partial',
+        )
+        Refund.objects.create(
+            order=o_partial,
+            order_item=cancelled_partial_item,
+            payment_transaction=partial_txn,
+            amount=Decimal('200.00'),
+            reason='Item unavailable',
+            status='processed',
+            idempotency_key='ref_idem_fin_partial',
+        )
+
+        # 3. Fully refunded order -> MUST NOT contribute positive net revenue (0)
+        o_refunded = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='online',
+            payment_status='refunded',
+            total_amount=Decimal('400.00'),
+            refunded_amount=Decimal('400.00'),
+            delivery_address='1 Road',
+            status='delivered',
+        )
+        full_ref_item = OrderItem.objects.create(
+            order=o_refunded, product=self.prod, farmer=self.farmer, quantity=4, price=Decimal('100.00'), status='delivered'
+        )
+        full_txn = PaymentTransaction.objects.create(
+            order=o_refunded,
+            buyer=self.buyer,
+            provider='sandbox',
+            payment_method='online',
+            provider_order_id='sbx_ord_refunded',
+            provider_payment_id='sbx_pay_refunded',
+            amount=Decimal('400.00'),
+            status='paid',
+            idempotency_key='idem_fin_refunded',
+        )
+        Refund.objects.create(
+            order=o_refunded,
+            order_item=full_ref_item,
+            payment_transaction=full_txn,
+            amount=Decimal('400.00'),
+            reason='Damaged in transit',
+            status='processed',
+            idempotency_key='ref_idem_fin_refunded',
+        )
+
+        # 4. Historical legacy_unverified online & upi orders -> MUST NOT count as collected revenue
+        o_legacy_online = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='online',
+            payment_status='legacy_unverified',
+            total_amount=Decimal('700.00'),
+            delivery_address='1 Road',
+            status='delivered',
+        )
+        OrderItem.objects.create(
+            order=o_legacy_online, product=self.prod, farmer=self.farmer, quantity=7, price=Decimal('100.00'), status='delivered'
+        )
+        o_legacy_upi = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='upi',
+            payment_status='legacy_unverified',
+            total_amount=Decimal('250.00'),
+            delivery_address='1 Road',
+            status='delivered',
+        )
+        OrderItem.objects.create(
+            order=o_legacy_upi, product=self.prod, farmer=self.farmer, quantity=2, price=Decimal('125.00'), status='delivered'
+        )
+
+        # 5. Explicitly confirmed COD delivered order -> counts (150)
+        o_cod_confirmed = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='cod',
+            payment_status='paid',
+            paid_at=timezone.now(),
+            cod_collected_at=timezone.now(),
+            cod_collected_by=self.farmer,
+            total_amount=Decimal('150.00'),
+            delivery_address='1 Road',
+            status='delivered',
+        )
+        OrderItem.objects.create(
+            order=o_cod_confirmed,
+            product=self.prod,
+            farmer=self.farmer,
+            quantity=1,
+            price=Decimal('150.00'),
+            status='delivered',
+            cod_collected=True,
+            cod_collected_at=timezone.now(),
+            cod_collected_by=self.farmer,
+        )
+
+        # 6. Delivered COD pending cash collection + multi-farmer partial COD collection
+        o_cod_unconfirmed = Order.objects.create(
+            buyer=self.buyer,
+            payment_method='cod',
+            payment_status='cod_pending',
+            total_amount=Decimal('350.00'),
+            delivery_address='1 Road',
+            status='delivered',
+        )
+        OrderItem.objects.create(
+            order=o_cod_unconfirmed,
+            product=self.prod,
+            farmer=self.farmer,
+            quantity=2,
+            price=Decimal('100.00'),
+            status='delivered',
+            cod_collected=True,
+            cod_collected_at=timezone.now(),
+            cod_collected_by=self.farmer,
+        )
+        OrderItem.objects.create(
+            order=o_cod_unconfirmed,
+            product=other_prod,
+            farmer=other_farmer,
+            quantity=1,
+            price=Decimal('150.00'),
+            status='delivered',
+            cod_collected=False,
+        )
+
+        # Buyer: 300 (o_paid) + 300 (o_partial net) + 150 (o_cod_confirmed) = 750.0
+        # Excludes: o_refunded (0), o_legacy_online (0), o_legacy_upi (0), o_cod_unconfirmed (0)
+        self.client.force_authenticate(user=self.buyer)
+        buyer_res = self.client.get('/api/analytics/buyer/')
+        self.assertEqual(buyer_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(buyer_res.data['kpis']['total_orders'], 7)
+        self.assertEqual(buyer_res.data['kpis']['total_spent'], 750.0)
+        current_month_label = timezone.now().strftime('%b')
+        buyer_month = next(m for m in buyer_res.data['spend_trend'] if m['month'] == current_month_label)
+        self.assertEqual(buyer_month['spent'], 750.0)
+
+        buyer_stats_res = self.client.get('/api/accounts/dashboard-stats/')
+        self.assertEqual(buyer_stats_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(buyer_stats_res.data['total_revenue'], 750.0)
+
+        # Farmer 1: 300 (o_paid) + 300 (o_partial) + 150 (o_cod_confirmed) + 200 (o_cod_unconfirmed item confirmed) = 950.0
+        # Excludes: o_refunded, o_legacy_online, o_legacy_upi
+        self.client.force_authenticate(user=self.farmer)
+        farmer_res = self.client.get('/api/analytics/farmer/')
+        self.assertEqual(farmer_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(farmer_res.data['kpis']['total_revenue'], 950.0)
+        self.assertEqual(farmer_res.data['kpis']['collected_revenue'], 950.0)
+        self.assertEqual(farmer_res.data['kpis']['refunded_amount'], 600.0)
+        # Gross across all 7 non-cancelled orders for farmer 1: 300 + 500 + 400 + 700 + 250 + 150 + 200 = 2500.0
+        self.assertEqual(farmer_res.data['kpis']['gross_order_value'], 2500.0)
+        farmer_month = next(m for m in farmer_res.data['revenue_trend'] if m['month'] == current_month_label)
+        self.assertEqual(farmer_month['revenue'], 950.0)
+
+        farmer_stats_res = self.client.get('/api/accounts/dashboard-stats/')
+        self.assertEqual(farmer_stats_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(farmer_stats_res.data['total_revenue'], 950.0)
+
+        # Farmer 2 (only has uncollected COD item): must be 0.0
+        self.client.force_authenticate(user=other_farmer)
+        other_farmer_res = self.client.get('/api/analytics/farmer/')
+        self.assertEqual(other_farmer_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(other_farmer_res.data['kpis']['total_revenue'], 0.0)
+        self.assertEqual(other_farmer_res.data['kpis']['gross_order_value'], 150.0)
+
+        # Admin executive & marketplace: collected_revenue = 750.0, refunded_amount = 600.0, gross = 2650.0
+        expected_gross = 300.0 + 500.0 + 400.0 + 700.0 + 250.0 + 150.0 + 350.0
+        self.client.force_authenticate(user=self.admin)
+        exec_res = self.client.get('/api/analytics/admin/executive/')
+        self.assertEqual(exec_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(exec_res.data['kpis']['total_revenue'], 750.0)
+        self.assertEqual(exec_res.data['kpis']['collected_revenue'], 750.0)
+        self.assertEqual(exec_res.data['kpis']['refunded_amount'], 600.0)
+        self.assertEqual(exec_res.data['kpis']['gross_order_value'], expected_gross)
+
+        mkt_res = self.client.get('/api/analytics/admin/marketplace/')
+        self.assertEqual(mkt_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(mkt_res.data['total_revenue'], 750.0)
+        self.assertEqual(mkt_res.data['collected_revenue'], 750.0)
+        self.assertEqual(mkt_res.data['refunded_amount'], 600.0)
+        self.assertEqual(mkt_res.data['gross_order_value'], expected_gross)
+
+        # Snapshot task obeys same verified revenue policy
+        from analytics.models import AnalyticsSnapshot
+        from analytics.tasks import generate_daily_snapshot
+        generate_daily_snapshot()
+        snap = AnalyticsSnapshot.objects.order_by('-date').first()
+        self.assertIsNotNone(snap)
+        self.assertEqual(float(snap.total_revenue), 750.0)

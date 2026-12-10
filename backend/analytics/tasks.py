@@ -6,6 +6,7 @@ from products.models import Product
 from orders.models import Order
 from django.db.models import Sum
 from .models import AnalyticsSnapshot
+from .services import get_net_order_revenue_expression, get_verified_collected_orders_queryset
 
 @shared_task
 def generate_daily_snapshot():
@@ -23,7 +24,9 @@ def generate_daily_snapshot():
     total_products = Product.objects.filter(created_at__lte=now).count()
     total_orders = Order.objects.filter(created_at__lte=now).count()
     
-    revenue_dict = Order.objects.filter(status='delivered', created_at__lte=now).aggregate(total=Sum('total_amount'))
+    revenue_dict = get_verified_collected_orders_queryset(
+        Order.objects.filter(created_at__lte=now)
+    ).aggregate(total=Sum(get_net_order_revenue_expression()))
     total_revenue = float(revenue_dict['total'] or 0)
     
     snapshot = AnalyticsSnapshot.objects.create(

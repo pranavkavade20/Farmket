@@ -56,6 +56,11 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
   const [organicOnly, setOrganicOnly] = useState(false);
   const [prebookableOnly, setPrebookableOnly] = useState(params.prebookable === 'true');
   const [sortBy, setSortBy] = useState('-created_at');
+  const [locationFilter, setLocationFilter] = useState('');
+  const debouncedLocation = useDebounce(locationFilter, 350);
+  const [latInput, setLatInput] = useState('');
+  const [lngInput, setLngInput] = useState('');
+  const [radiusKm, setRadiusKm] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -88,11 +93,34 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
     queryFn: fetchCategories,
   });
 
+  const parsedGeo = React.useMemo(() => {
+    const latStr = latInput.trim();
+    const lngStr = lngInput.trim();
+    if (!latStr || !lngStr) return null;
+    const lat = Number(latStr);
+    const lng = Number(lngStr);
+    if (
+      !Number.isFinite(lat) ||
+      lat < -90 ||
+      lat > 90 ||
+      !Number.isFinite(lng) ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      return null;
+    }
+    return { lat, lng };
+  }, [latInput, lngInput]);
+
+  const effectiveSortBy = sortBy === 'distance' && !parsedGeo ? '-created_at' : sortBy;
+
   const activeFilterCount =
     (selectedCategory ? 1 : 0) +
     (organicOnly ? 1 : 0) +
     (prebookableOnly ? 1 : 0) +
-    (sortBy !== '-created_at' ? 1 : 0);
+    (locationFilter.trim() ? 1 : 0) +
+    (parsedGeo ? 1 : 0) +
+    (effectiveSortBy !== '-created_at' ? 1 : 0);
 
   const {
     data: productsData,
@@ -107,19 +135,27 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
       'products',
       'marketplace',
       debouncedQuery,
+      debouncedLocation,
+      parsedGeo?.lat ?? null,
+      parsedGeo?.lng ?? null,
+      parsedGeo ? radiusKm : null,
       selectedCategory,
       organicOnly,
       prebookableOnly,
-      sortBy,
+      effectiveSortBy,
     ],
     queryFn: ({ pageParam }) =>
       fetchProducts({
         pageParam: pageParam as string,
         search: debouncedQuery,
+        location: debouncedLocation.trim() || undefined,
+        lat: parsedGeo?.lat,
+        lng: parsedGeo?.lng,
+        radius_km: parsedGeo ? radiusKm ?? undefined : undefined,
         category__slug: selectedCategory || undefined,
         is_organic: organicOnly || undefined,
         prebookable: prebookableOnly || undefined,
-        ordering: sortBy,
+        ordering: effectiveSortBy,
       }),
     getNextPageParam: (lastPage) => lastPage.next,
     initialPageParam: 'products/products/',
@@ -166,6 +202,10 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
     setSelectedCategory('');
     setOrganicOnly(false);
     setPrebookableOnly(false);
+    setLocationFilter('');
+    setLatInput('');
+    setLngInput('');
+    setRadiusKm(null);
     setSortBy('-created_at');
     setQuery('');
   };
@@ -543,7 +583,16 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
         onToggleOrganic={setOrganicOnly}
         prebookableOnly={prebookableOnly}
         onTogglePrebookable={setPrebookableOnly}
-        sortBy={sortBy}
+        locationFilter={locationFilter}
+        onChangeLocationFilter={setLocationFilter}
+        latInput={latInput}
+        lngInput={lngInput}
+        onChangeLatInput={setLatInput}
+        onChangeLngInput={setLngInput}
+        radiusKm={radiusKm}
+        onSelectRadiusKm={setRadiusKm}
+        hasValidCoords={Boolean(parsedGeo)}
+        sortBy={effectiveSortBy}
         onSelectSort={setSortBy}
         onClearFilters={clearAllFilters}
         activeFilterCount={activeFilterCount}

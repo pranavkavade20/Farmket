@@ -128,6 +128,7 @@ function RootNavigator() {
         <Stack.Screen name="farmer/add-crop" />
         <Stack.Screen name="farmer/product-form" />
         <Stack.Screen name="farmer/analytics" />
+        <Stack.Screen name="buyer-analytics" />
         <Stack.Screen name="farmer/posts" />
         <Stack.Screen name="prebookings" />
         <Stack.Screen name="feed" />

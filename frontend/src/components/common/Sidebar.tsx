@@ -164,6 +164,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                 icon: 'calendar' as AppIconName,
               },
               {
+                to: '/buyer/analytics',
+                label: 'Spend Analytics',
+                icon: 'chart-bar' as AppIconName,
+              },
+              {
                 to: '/feed',
                 label: 'Farmer Community',
                 icon: 'feed' as AppIconName,
@@ -202,6 +207,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                 to: '/dashboard/admin/revenue',
                 label: 'Revenue Analytics',
                 icon: 'chart-bar' as AppIconName,
+              },
+              {
+                to: '/dashboard/admin/orders',
+                label: 'Orders & Refunds',
+                icon: 'bag' as AppIconName,
               },
             ],
           },

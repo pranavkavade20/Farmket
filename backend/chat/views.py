@@ -1,5 +1,6 @@
 from rest_framework import viewsets, permissions, status, filters
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.db.models import Q
@@ -104,6 +105,9 @@ class MessageViewSet(viewsets.ModelViewSet):
         return ctx
 
     def perform_create(self, serializer):
+        conversation = serializer.validated_data.get('conversation')
+        if not conversation or not conversation.participants.filter(id=self.request.user.id).exists():
+            raise PermissionDenied('You are not a participant in this conversation.')
         serializer.save(sender=self.request.user)
 
     @action(detail=True, methods=['post'])
@@ -182,4 +186,7 @@ class MessageReactionViewSet(viewsets.ModelViewSet):
         return MessageReaction.objects.filter(message__conversation__participants=self.request.user)
 
     def perform_create(self, serializer):
+        message = serializer.validated_data.get('message')
+        if not message or not message.conversation.participants.filter(id=self.request.user.id).exists():
+            raise PermissionDenied('You are not a participant in this conversation.')
         serializer.save(user=self.request.user)

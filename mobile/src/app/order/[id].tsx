@@ -9,13 +9,20 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import {
+  AlertTriangle,
+  Banknote,
   CheckCircle2,
   CreditCard,
+  Download,
+  FileText,
   Leaf,
   MapPin,
   MessageCircle,
   Package,
+  RefreshCw,
   StickyNote,
   Truck,
   XCircle,
@@ -23,8 +30,13 @@ import {
 import { getOrCreateConversation } from '../../api/chat';
 import {
   cancelOrder,
+  confirmCodPayment,
   fetchOrderDetail,
+  getInvoiceDownloadLink,
+  getPaymentStatusMeta,
+  isFarmerAcceptBlocked,
   OrderItem,
+  retryOrderPayment,
   updateOrderItemStatus,
 } from '../../api/orders';
 import {
@@ -64,6 +76,9 @@ export default function OrderDetailScreen() {
     destructive?: boolean;
   } | null>(null);
   const [messaging, setMessaging] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
+  const [confirmingCod, setConfirmingCod] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
@@ -145,6 +160,76 @@ export default function OrderDetailScreen() {
     }
   };
 
+  const handlePayNow = async () => {
+    if (!order) return;
+    setPaying(true);
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const updated = await retryOrderPayment(order.id);
+      if (updated.payment_session?.hosted_checkout_url) {
+        const redirectUrl = Linking.createURL(`order/${order.id}`);
+        const sep = updated.payment_session.hosted_checkout_url.includes('?') ? '&' : '?';
+        const targetUrl = `${updated.payment_session.hosted_checkout_url}${sep}redirect_uri=${encodeURIComponent(redirectUrl)}`;
+        await WebBrowser.openAuthSessionAsync(targetUrl, redirectUrl);
+      }
+      await refreshOrderState();
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
+      setActionError(
+        apiErr?.response?.data?.detail ||
+          apiErr?.response?.data?.error ||
+          'Unable to start payment session.'
+      );
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const handleDownloadInvoice = async () => {
+    if (!order) return;
+    setDownloadingInvoice(true);
+    setActionError(null);
+    try {
+      const res = await getInvoiceDownloadLink(order.id);
+      await WebBrowser.openBrowserAsync(res.download_url);
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
+      setActionError(
+        apiErr?.response?.data?.detail ||
+          apiErr?.response?.data?.error ||
+          'Unable to download invoice right now.'
+      );
+    } finally {
+      setDownloadingInvoice(false);
+    }
+  };
+
+  const handleConfirmCod = async (itemIds?: number[]) => {
+    if (!order) return;
+    setConfirmingCod(true);
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const updated = await confirmCodPayment(order.id, itemIds);
+      await refreshOrderState();
+      setActionNotice(
+        updated.payment_status === 'paid'
+          ? 'Cash collection confirmed. Final invoice issued.'
+          : 'Cash collection confirmed for your delivered items.'
+      );
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
+      setActionError(
+        apiErr?.response?.data?.detail ||
+          apiErr?.response?.data?.error ||
+          'Unable to confirm COD collection right now.'
+      );
+    } finally {
+      setConfirmingCod(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
@@ -178,6 +263,30 @@ export default function OrderDetailScreen() {
   const buyerName =
     order.buyer_details?.full_name || order.buyer_details?.username || 'Farmket Buyer';
   const statusHistory = items[0]?.status_history ?? [];
+  const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method);
+  const paymentMethodNormalized = (order.payment_method || 'cod').toLowerCase();
+  const paymentStatusNormalized = (order.payment_status || 'unpaid').toLowerCase();
+  const canPayOnline =
+    !isFarmer &&
+    (paymentMethodNormalized === 'online' || paymentMethodNormalized === 'upi') &&
+    ['pending_payment', 'failed', 'unpaid'].includes(paymentStatusNormalized) &&
+    orderStatus !== 'cancelled' &&
+    orderStatus !== 'delivered';
+  const canDownloadInvoice =
+    !isFarmer && ['paid', 'partially_refunded', 'refunded'].includes(paymentStatusNormalized);
+  const farmerAcceptBlocked = isFarmer && isFarmerAcceptBlocked(order);
+  const refundedAmount = Number(order.refunded_amount || 0);
+  const transactions = order.transactions ?? [];
+  const refunds = order.refunds ?? [];
+  const hasFailedRefund = refunds.some((r) => r.status === 'failed');
+  const uncollectedDeliveredItems = items.filter(
+    (it) => it.status === 'delivered' && !it.cod_collected
+  );
+  const canConfirmCod =
+    isFarmer &&
+    paymentMethodNormalized === 'cod' &&
+    paymentStatusNormalized === 'cod_pending' &&
+    uncollectedDeliveredItems.length > 0;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
@@ -376,13 +485,108 @@ export default function OrderDetailScreen() {
             <CreditCard size={17} color={colors.brand.text} />
             <View style={styles.flexOne}>
               <AppText variant="caption" color={colors.text.muted}>
-                Payment Method
+                Payment Method &amp; Status
               </AppText>
-              <AppText variant="bodySmall" weight="medium">
-                {(order.payment_method || 'cod').toUpperCase()}
+              <View style={styles.paymentRow}>
+                <AppText variant="bodySmall" weight="medium">
+                  {(order.payment_method || 'cod').toUpperCase()}
+                </AppText>
+                <AppBadge label={paymentMeta.label} variant={paymentMeta.badgeVariant} size="xs" />
+              </View>
+              <AppText variant="caption" color={colors.text.secondary} style={styles.paymentDesc}>
+                {paymentMeta.description}
               </AppText>
             </View>
           </View>
+
+          {!isFarmer && order.invoice_number ? (
+            <View style={styles.infoLine}>
+              <FileText size={17} color={colors.brand.text} />
+              <View style={styles.flexOne}>
+                <AppText variant="caption" color={colors.text.muted}>
+                  Invoice Number
+                </AppText>
+                <AppText variant="bodySmall" weight="semibold">
+                  {order.invoice_number}
+                </AppText>
+              </View>
+            </View>
+          ) : null}
+
+          {!isFarmer && refundedAmount > 0 ? (
+            <View style={styles.infoLine}>
+              <RefreshCw size={17} color={colors.brand.text} />
+              <View style={styles.flexOne}>
+                <AppText variant="caption" color={colors.text.muted}>
+                  Refunded Amount
+                </AppText>
+                <AppText variant="bodySmall" weight="semibold" color={colors.brand.text}>
+                  {formatCurrency(refundedAmount)}
+                </AppText>
+              </View>
+            </View>
+          ) : null}
+
+          {isFarmer && farmerAcceptBlocked ? (
+            <View
+              style={[
+                styles.cancelledPill,
+                { backgroundColor: colors.status.warningMuted, borderRadius: radius.md },
+              ]}
+            >
+              <AlertTriangle size={16} color={colors.status.warningText} />
+              <AppText variant="caption" color={colors.status.warningText} weight="semibold" style={styles.flexOne}>
+                Buyer digital payment is awaiting verification. Accept &amp; Ship unlock once Paid.
+              </AppText>
+            </View>
+          ) : null}
+
+          {canPayOnline ? (
+            <PrimaryButton
+              title={paymentStatusNormalized === 'failed' ? 'Retry Payment' : 'Complete Payment'}
+              size="md"
+              loading={paying}
+              leftIcon={<CreditCard size={16} color={colors.text.onPrimary} />}
+              onPress={handlePayNow}
+              fullWidth
+            />
+          ) : null}
+
+          {!isFarmer && hasFailedRefund ? (
+            <View
+              style={[
+                styles.cancelledPill,
+                { backgroundColor: colors.status.dangerMuted, borderRadius: radius.md },
+              ]}
+            >
+              <AlertTriangle size={16} color={colors.status.dangerText} />
+              <AppText variant="caption" color={colors.status.dangerText} weight="semibold" style={styles.flexOne}>
+                An automatic payment refund failed transiently. Support retry is queued — see the Refunds ledger below.
+              </AppText>
+            </View>
+          ) : null}
+
+          {canConfirmCod ? (
+            <PrimaryButton
+              title="Confirm Cash Collected"
+              size="md"
+              loading={confirmingCod}
+              leftIcon={<Banknote size={16} color={colors.text.onPrimary} />}
+              onPress={() => handleConfirmCod()}
+              fullWidth
+            />
+          ) : null}
+
+          {canDownloadInvoice ? (
+            <SecondaryButton
+              title="Download Invoice (PDF)"
+              size="md"
+              loading={downloadingInvoice}
+              leftIcon={<Download size={16} color={colors.brand.text} />}
+              onPress={handleDownloadInvoice}
+              fullWidth
+            />
+          ) : null}
 
           {order.notes ? (
             <View style={styles.infoLine}>
@@ -486,6 +690,20 @@ export default function OrderDetailScreen() {
                           {formatCurrency(item.subtotal)}
                         </AppText>
                       </View>
+                      {paymentMethodNormalized === 'cod' && itemSt === 'delivered' ? (
+                        item.cod_collected ? (
+                          <AppBadge label="Cash Collected" variant="success" size="xs" />
+                        ) : isFarmer ? (
+                          <SecondaryButton
+                            title="Confirm Cash"
+                            size="sm"
+                            loading={confirmingCod}
+                            onPress={() => handleConfirmCod([item.id])}
+                          />
+                        ) : (
+                          <AppBadge label="Cash Collection Pending" variant="info" size="xs" />
+                        )
+                      ) : null}
                     </View>
                   </View>
 
@@ -517,6 +735,7 @@ export default function OrderDetailScreen() {
                             title="Accept Order"
                             size="sm"
                             loading={isBusy}
+                            disabled={isBusy || farmerAcceptBlocked}
                             leftIcon={<Package size={15} color={colors.text.onPrimary} />}
                             onPress={() => handleTransitionItem(item.id, 'processing')}
                             style={styles.flexOne}
@@ -580,6 +799,83 @@ export default function OrderDetailScreen() {
           </View>
         </AppCard>
 
+        {!isFarmer && (transactions.length > 0 || refunds.length > 0) ? (
+          <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
+            <AppText variant="h3" weight="bold">
+              Payment Attempts &amp; Refunds
+            </AppText>
+
+            {transactions.map((tx) => (
+              <View
+                key={`tx-${tx.id}`}
+                style={[
+                  styles.ledgerRow,
+                  { backgroundColor: colors.background.container, borderColor: colors.border.subtle, borderRadius: radius.md },
+                ]}
+              >
+                <View style={styles.flexOne}>
+                  <View style={styles.paymentRow}>
+                    <AppText variant="bodySmall" weight="bold">
+                      {tx.provider.toUpperCase()} · {tx.payment_method.toUpperCase()}
+                    </AppText>
+                    <AppBadge
+                      label={tx.status.toUpperCase()}
+                      variant={tx.status === 'paid' ? 'success' : tx.status === 'failed' ? 'danger' : 'neutral'}
+                      size="xs"
+                    />
+                  </View>
+                  <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
+                    Ref: {tx.provider_payment_id || tx.provider_order_id}
+                  </AppText>
+                  {tx.failure_reason ? (
+                    <AppText variant="caption" color={colors.status.dangerText}>
+                      {tx.failure_reason}
+                    </AppText>
+                  ) : null}
+                </View>
+                <AppText variant="bodySmall" weight="bold" tabularNums>
+                  {formatCurrency(Number(tx.amount))}
+                </AppText>
+              </View>
+            ))}
+
+            {refunds.map((rf) => (
+              <View
+                key={`rf-${rf.id}`}
+                style={[
+                  styles.ledgerRow,
+                  { backgroundColor: colors.background.container, borderColor: colors.border.subtle, borderRadius: radius.md },
+                ]}
+              >
+                <View style={styles.flexOne}>
+                  <View style={styles.paymentRow}>
+                    <AppText variant="bodySmall" weight="bold">
+                      Refund
+                    </AppText>
+                    <AppBadge
+                      label={rf.status.toUpperCase()}
+                      variant={rf.status === 'processed' ? 'success' : rf.status === 'failed' ? 'danger' : 'warning'}
+                      size="xs"
+                    />
+                  </View>
+                  <AppText variant="caption" color={colors.text.muted}>
+                    {rf.reason || 'Cancellation refund'}
+                    {rf.provider_refund_id ? ` • ${rf.provider_refund_id}` : ''}
+                  </AppText>
+                  {rf.failure_reason ? (
+                    <AppText variant="caption" color={colors.status.dangerText}>
+                      {rf.failure_reason}
+                    </AppText>
+                  ) : null}
+                </View>
+                <AppText variant="bodySmall" weight="bold" color={colors.brand.text} tabularNums>
+                  {formatCurrency(Number(rf.amount))}
+                </AppText>
+              </View>
+            ))}
+          </AppCard>
+        ) : null}
+
         {statusHistory.length > 0 ? (
           <AppCard variant="default" padding="lg" style={styles.sectionCard}>
             <AppText variant="h3" weight="bold">
@@ -609,7 +905,7 @@ export default function OrderDetailScreen() {
           </AppCard>
         ) : null}
 
-        {!isFarmer && orderStatus === 'pending' ? (
+        {!isFarmer && (orderStatus === 'pending' || orderStatus === 'processing') ? (
           <SecondaryButton
             title="Cancel Entire Order"
             size="lg"
@@ -621,7 +917,7 @@ export default function OrderDetailScreen() {
       <ConfirmationDialog
         visible={confirmCancelOrder}
         title="Cancel this order?"
-        description="Are you sure you want to cancel this pending order? Reserved quantities will be released."
+        description="Are you sure you want to cancel this order? Unshipped reserved quantities will be restored, and any already-paid items will be queued for refund."
         confirmLabel="Cancel Order"
         destructive
         loading={cancellingOrder}
@@ -714,6 +1010,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
+  },
+  paymentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 2,
+  },
+  paymentDesc: {
+    marginTop: 4,
+  },
+  ledgerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    padding: 10,
+    borderWidth: 1,
   },
   itemsStack: {
     gap: 12,

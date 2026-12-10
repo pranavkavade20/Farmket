@@ -55,6 +55,7 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
   onProfileSaved,
 }) => {
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [detectingGps, setDetectingGps] = useState(false);
 
   const syncedValues = useMemo<FarmerProfileFormValues>(
     () => ({
@@ -64,6 +65,14 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
           ? '0'
           : String(profile.farm_size),
       location: profile.location ?? '',
+      latitude:
+        profile.latitude === null || profile.latitude === undefined
+          ? ''
+          : String(profile.latitude),
+      longitude:
+        profile.longitude === null || profile.longitude === undefined
+          ? ''
+          : String(profile.longitude),
       organic_certified: Boolean(profile.organic_certified),
       description: profile.description ?? '',
     }),
@@ -71,7 +80,9 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
       profile.description,
       profile.farm_name,
       profile.farm_size,
+      profile.latitude,
       profile.location,
+      profile.longitude,
       profile.organic_certified,
     ]
   );
@@ -79,6 +90,7 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
   const {
     register,
     control,
+    setValue,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting, isDirty },
@@ -97,6 +109,8 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
         farm_name: values.farm_name,
         farm_size: Number(values.farm_size),
         location: values.location,
+        latitude: values.latitude ? Number(values.latitude) : null,
+        longitude: values.longitude ? Number(values.longitude) : null,
         organic_certified: values.organic_certified,
         description: values.description,
       });
@@ -108,6 +122,14 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
             ? values.farm_size
             : String(updated.farm_size),
         location: updated.location ?? values.location,
+        latitude:
+          updated.latitude === null || updated.latitude === undefined
+            ? ''
+            : String(updated.latitude),
+        longitude:
+          updated.longitude === null || updated.longitude === undefined
+            ? ''
+            : String(updated.longitude),
         organic_certified: Boolean(updated.organic_certified),
         description: updated.description ?? values.description,
       });
@@ -173,6 +195,61 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
             error={errors.location?.message}
             {...register('location')}
           />
+
+          <div className="space-y-[var(--space-2)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="type-caption text-on-surface-variant">
+                Optional GPS coordinates for buyer distance discovery (never shown publicly as exact coords)
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                isLoading={detectingGps}
+                leftIcon={<AppIcon name="map-pin" size="xs" />}
+                onClick={() => {
+                  if (!navigator.geolocation) {
+                    toast.error('Browser geolocation is unavailable. Enter latitude & longitude manually.');
+                    return;
+                  }
+                  setDetectingGps(true);
+                  navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                      setDetectingGps(false);
+                      setValue('latitude', pos.coords.latitude.toFixed(6), { shouldDirty: true, shouldValidate: true });
+                      setValue('longitude', pos.coords.longitude.toFixed(6), { shouldDirty: true, shouldValidate: true });
+                      toast.success('Farm coordinates populated.');
+                    },
+                    () => {
+                      setDetectingGps(false);
+                      toast.error('Could not read GPS position. Enter coordinates manually if needed.');
+                    },
+                    { enableHighAccuracy: false, timeout: 10000 }
+                  );
+                }}
+              >
+                Use Current GPS
+              </Button>
+            </div>
+            <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)]">
+              <Input
+                label="Latitude (Optional)"
+                type="number"
+                step="0.000001"
+                placeholder="e.g., 19.997500"
+                error={errors.latitude?.message}
+                {...register('latitude')}
+              />
+              <Input
+                label="Longitude (Optional)"
+                type="number"
+                step="0.000001"
+                placeholder="e.g., 73.789800"
+                error={errors.longitude?.message}
+                {...register('longitude')}
+              />
+            </div>
+          </div>
         </div>
 
         <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:p-[var(--space-5)]">

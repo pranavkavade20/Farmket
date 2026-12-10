@@ -98,16 +98,18 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
         </div>
 
         {/* Crop growth strip when linked */}
-        {(product.stage || product.active_crop_growth_id) && (
+        {(product.crop_stage || product.stage || product.active_crop_growth_id) && (
           <div className="mt-[var(--space-3)] rounded-[var(--radius-md)] border border-outline-variant bg-surface-container-low p-2.5">
             <ProgressBar
-              value={product.progress ?? 0}
+              value={product.progress_percentage ?? product.progress ?? 0}
               size="sm"
               showValue
               label={
                 <span className="inline-flex items-center gap-1.5 text-primary truncate">
                   <AppIcon name="leaf" size="xs" />
-                  <span className="truncate">{product.stage || 'Crop Stage Active'}</span>
+                  <span className="truncate">
+                    {product.crop_stage || product.stage || 'Crop Stage Active'}
+                  </span>
                 </span>
               }
             />

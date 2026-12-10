@@ -201,8 +201,14 @@ FRONTEND_BASE_URL = os.getenv('FRONTEND_BASE_URL', 'http://localhost:5173')
 BACKEND_BASE_URL = os.getenv('BACKEND_BASE_URL', 'http://localhost:8000')
 
 # CORS Settings
+from corsheaders.defaults import default_headers
+
 CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', f"{FRONTEND_BASE_URL},http://127.0.0.1:5173,{BACKEND_BASE_URL},http://127.0.0.1:8000,http://localhost:8081,http://127.0.0.1:8081").split(',')
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = [
+    *default_headers,
+    'x-client-platform',
+]
 if DEBUG:
     CORS_ALLOW_ALL_ORIGINS = True
 
@@ -231,6 +237,8 @@ REST_FRAMEWORK = {
         'password_reset': '15/hour',
         'email_verification': '15/hour',
         'user_security': '30/minute',
+        'payment_action': '30/minute',
+        'webhook': '120/minute',
     },
 }
 
@@ -249,6 +257,7 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
+    'UPDATE_LAST_LOGIN': True,
     'AUTH_HEADER_TYPES': ('Bearer',),
     'TOKEN_OBTAIN_SERIALIZER': 'accounts.serializers.CustomTokenObtainPairSerializer',
 }
@@ -303,4 +312,17 @@ CELERY_TASK_EAGER_PROPAGATES = True
 
 if TESTING:
     EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
+
+# Payment Gateway & Invoice Configuration (P3-PAY-01)
+# Razorpay keys stay strictly server-side; Sandbox is strictly blocked when DEBUG=False and not TESTING.
+PAYMENT_PROVIDER = os.getenv(
+    'PAYMENT_PROVIDER',
+    'sandbox' if (DEBUG or TESTING) else 'razorpay',
+).strip().lower()
+PAYMENT_CURRENCY = os.getenv('PAYMENT_CURRENCY', 'INR').strip().upper()
+RAZORPAY_KEY_ID = os.getenv('RAZORPAY_KEY_ID', '')
+RAZORPAY_KEY_SECRET = os.getenv('RAZORPAY_KEY_SECRET', '')
+RAZORPAY_WEBHOOK_SECRET = os.getenv('RAZORPAY_WEBHOOK_SECRET', '')
+SANDBOX_PAYMENT_SECRET = os.getenv('SANDBOX_PAYMENT_SECRET', f'sandbox-dev-{SECRET_KEY}')
+
 

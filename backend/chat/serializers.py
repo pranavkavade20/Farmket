@@ -10,6 +10,7 @@ class MessageReactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = MessageReaction
         fields = ['id', 'message', 'user', 'reaction', 'created_at']
+        read_only_fields = ['user', 'created_at']
 
 
 class MessageReceiptSerializer(serializers.ModelSerializer):

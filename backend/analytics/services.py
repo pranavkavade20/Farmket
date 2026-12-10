@@ -1,13 +1,70 @@
 import csv
 import io
 from datetime import timedelta, date
+from decimal import Decimal
 from django.utils import timezone
-from django.db.models import Count, Sum, Avg, Q, F
-from django.db.models.functions import TruncMonth, TruncDay
+from django.db.models import Count, DecimalField, Exists, ExpressionWrapper, OuterRef, Sum, Avg, Q, F, Value
+from django.db.models.functions import Greatest, TruncMonth, TruncDay
 from accounts.models import User
 from products.models import Product, Category
 from orders.models import Order, OrderItem
 from analytics.models import AnalyticsSnapshot, BusinessInsight
+
+
+VERIFIED_REVENUE_PAYMENT_STATUSES = ('paid', 'partially_refunded')
+
+
+def get_net_order_revenue_expression():
+    """Return non-negative net collected revenue expression (total_amount - refunded_amount)."""
+    return Greatest(
+        ExpressionWrapper(
+            F('total_amount') - F('refunded_amount'),
+            output_field=DecimalField(max_digits=14, decimal_places=2),
+        ),
+        Value(Decimal('0.00'), output_field=DecimalField(max_digits=14, decimal_places=2)),
+    )
+
+
+def get_verified_collected_orders_queryset(orders_qs):
+    """Filter orders to delivered orders with verified digital payment or explicitly confirmed COD collection."""
+    uncollected_cod_items = OrderItem.objects.filter(
+        order=OuterRef('pk'),
+        cod_collected=False,
+    ).exclude(status='cancelled')
+    return (
+        orders_qs.filter(
+            status='delivered',
+            payment_status__in=VERIFIED_REVENUE_PAYMENT_STATUSES,
+        )
+        .filter(
+            Q(payment_method__in=('online', 'upi'))
+            | (Q(payment_method='cod') & ~Exists(uncollected_cod_items))
+        )
+    )
+
+
+def get_verified_farmer_items_queryset(items_qs):
+    """Filter farmer OrderItems to delivered items with verified digital payment or explicit COD cash collection."""
+    return (
+        items_qs.filter(status='delivered')
+        .filter(
+            Q(
+                order__payment_method__in=('online', 'upi'),
+                order__payment_status__in=VERIFIED_REVENUE_PAYMENT_STATUSES,
+            )
+            | Q(order__payment_method='cod', cod_collected=True)
+        )
+        .exclude(
+            order__payment_status__in=(
+                'unpaid',
+                'legacy_unverified',
+                'pending_payment',
+                'failed',
+                'cancelled',
+                'refunded',
+            )
+        )
+    )
 
 
 class DashboardAnalyticsService:
@@ -21,9 +78,17 @@ class DashboardAnalyticsService:
         total_buyers = User.objects.filter(user_type='buyer').count()
         total_products = Product.objects.count()
         total_orders = Order.objects.count()
-        
-        revenue_dict = Order.objects.filter(status='delivered').aggregate(total=Sum('total_amount'))
+
+        net_revenue_expr = get_net_order_revenue_expression()
+        verified_delivered = get_verified_collected_orders_queryset(Order.objects.all())
+        revenue_dict = verified_delivered.aggregate(total=Sum(net_revenue_expr))
         total_revenue = float(revenue_dict['total'] or 0)
+        gross_order_value = float(
+            Order.objects.exclude(status='cancelled').aggregate(total=Sum('total_amount'))['total'] or 0
+        )
+        refunded_amount = float(
+            Order.objects.aggregate(total=Sum('refunded_amount'))['total'] or 0
+        )
         
         # New in last 30 days
         new_farmers = User.objects.filter(user_type='farmer', created_at__gte=thirty_days_ago).count()
@@ -60,6 +125,9 @@ class DashboardAnalyticsService:
                 'total_products': total_products,
                 'total_orders': total_orders,
                 'total_revenue': total_revenue,
+                'collected_revenue': total_revenue,
+                'gross_order_value': gross_order_value,
+                'refunded_amount': refunded_amount,
                 'new_farmers_month': new_farmers,
                 'new_buyers_month': new_buyers,
                 'new_products_month': new_products,
@@ -140,8 +208,17 @@ class DashboardAnalyticsService:
         total_orders = Order.objects.count()
         delivered_orders = Order.objects.filter(status='delivered').count()
         pending_orders = Order.objects.filter(status='pending').count()
-        revenue_dict = Order.objects.filter(status='delivered').aggregate(total=Sum('total_amount'))
+        net_revenue_expr = get_net_order_revenue_expression()
+        revenue_dict = get_verified_collected_orders_queryset(Order.objects.all()).aggregate(
+            total=Sum(net_revenue_expr)
+        )
         total_revenue = float(revenue_dict['total'] or 0)
+        gross_order_value = float(
+            Order.objects.exclude(status='cancelled').aggregate(total=Sum('total_amount'))['total'] or 0
+        )
+        refunded_amount = float(
+            Order.objects.aggregate(total=Sum('refunded_amount'))['total'] or 0
+        )
         
         return {
             'order_status': order_status,
@@ -150,6 +227,9 @@ class DashboardAnalyticsService:
             'delivered_orders': delivered_orders,
             'pending_orders': pending_orders,
             'total_revenue': total_revenue,
+            'collected_revenue': total_revenue,
+            'gross_order_value': gross_order_value,
+            'refunded_amount': refunded_amount,
         }
 
     @staticmethod
@@ -196,8 +276,14 @@ class DashboardAnalyticsService:
             for user in User.objects.all().values_list('id', 'username', 'email', 'user_type', 'created_at'):
                 writer.writerow(user)
         elif model_name == 'orders':
-            writer.writerow(['ID', 'Order Number', 'Total Amount', 'Status', 'Date'])
-            for order in Order.objects.all().values_list('id', 'order_number', 'total_amount', 'status', 'created_at'):
+            writer.writerow([
+                'ID', 'Order Number', 'Total Amount', 'Refunded Amount',
+                'Status', 'Payment Method', 'Payment Status', 'Date',
+            ])
+            for order in Order.objects.all().values_list(
+                'id', 'order_number', 'total_amount', 'refunded_amount',
+                'status', 'payment_method', 'payment_status', 'created_at',
+            ):
                 writer.writerow(order)
                 
         return output.getvalue()

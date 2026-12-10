@@ -1,9 +1,13 @@
+from decimal import Decimal, InvalidOperation
+from django.db import transaction
+from django.utils import timezone
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.utils import timezone
+from accounts.permissions import is_admin_user
 from .models import CropGrowth, CropReservation, CropFollower
 from .serializers import CropGrowthSerializer, CropReservationSerializer, CropFollowerSerializer
+from products.models import Product
 from products.permissions import IsFarmerOwnerOrReadOnly, IsBuyerOwnerOrReadOnly
 
 class CropGrowthViewSet(viewsets.ModelViewSet):
@@ -18,7 +22,7 @@ class CropGrowthViewSet(viewsets.ModelViewSet):
         if not user or not user.is_authenticated:
             return qs.exclude(stage='HARVESTED')
             
-        if user.is_staff:
+        if is_admin_user(user):
             return qs
             
         if hasattr(user, 'is_farmer') and user.is_farmer:
@@ -39,62 +43,82 @@ class CropGrowthViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(qs, many=True)
         return Response(serializer.data)
 
+    @transaction.atomic
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated, IsFarmerOwnerOrReadOnly])
     def update_stage(self, request, pk=None):
-        crop = self.get_object()
+        crop_obj = self.get_object()
+        crop = CropGrowth.objects.select_for_update().get(pk=crop_obj.pk)
         new_stage = request.data.get('stage')
         remarks = request.data.get('remarks', '')
-        
+
         if not new_stage or new_stage not in ['PLANTED', 'GROWING', 'NEAR_HARVEST', 'HARVESTED']:
             return Response({'error': 'Invalid stage'}, status=status.HTTP_400_BAD_REQUEST)
-            
+
         # The history creation and notification will be handled by signals
         crop.stage = new_stage
-        
+
         if new_stage == 'HARVESTED' and not crop.actual_harvest_date:
             crop.actual_harvest_date = timezone.now().date()
-            
-            if crop.product:
-                crop.product.stock_quantity += int(float(crop.available_quantity))
-                crop.product.save()
-                
-            from orders.models import OrderItem
-            reservations = crop.reservations.filter(reservation_status__in=['PENDING', 'CONFIRMED'])
-            for res in reservations:
-                order_items = OrderItem.objects.filter(
-                    order__buyer=res.buyer,
-                    crop_growth=crop,
-                    is_prebooking=True
-                )
-                for item in order_items:
-                    item.status = 'pending' # Converts to standard pending order item
-                    item.is_prebooking = False # Now it's a standard order item
-                    item.save()
-                res.reservation_status = 'COMPLETED'
-                res.save()
 
-            
+            if crop.product_id:
+                product = Product.objects.select_for_update().get(pk=crop.product_id)
+                product.stock_quantity += int(crop.available_quantity)
+                product.save(update_fields=['stock_quantity', 'updated_at'])
+
+            from orders.models import OrderItem
+            reservations = crop.reservations.select_for_update().filter(reservation_status__in=['PENDING', 'CONFIRMED'])
+            for res in reservations:
+                if res.order_id:
+                    order_items = OrderItem.objects.select_for_update().filter(
+                        order_id=res.order_id,
+                        crop_growth=crop,
+                        is_prebooking=True,
+                    ).exclude(status='cancelled')
+                else:
+                    order_items = OrderItem.objects.select_for_update().filter(
+                        order__buyer=res.buyer,
+                        crop_growth=crop,
+                        is_prebooking=True,
+                    ).exclude(status='cancelled')
+                for item in order_items:
+                    item.is_prebooking = False
+                    item.save(update_fields=['is_prebooking'])
+                res.reservation_status = 'COMPLETED'
+                res.save(update_fields=['reservation_status'])
+
+            # Also clear prebooking flag on any remaining active order items for this crop
+            OrderItem.objects.select_for_update().filter(
+                crop_growth=crop,
+                is_prebooking=True,
+            ).exclude(status='cancelled').update(is_prebooking=False)
+
         # Attach remarks so the signal can use it
         crop._stage_remarks = remarks
         crop._updated_by = request.user
         crop.save()
-        
+
         return Response({'status': 'Stage updated', 'current_stage': crop.stage})
 
+    @transaction.atomic
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def reserve(self, request, pk=None):
-        if hasattr(request.user, 'is_farmer') and request.user.is_farmer and request.user == self.get_object().farmer:
+        crop_obj = self.get_object()
+        crop = CropGrowth.objects.select_for_update().get(pk=crop_obj.pk)
+
+        if hasattr(request.user, 'is_farmer') and request.user.is_farmer and request.user == crop.farmer:
             return Response({'error': 'Farmers cannot reserve their own crops'}, status=status.HTTP_400_BAD_REQUEST)
-            
-        crop = self.get_object()
-        quantity_requested = float(request.data.get('quantity', 0))
-        
+
+        try:
+            quantity_requested = Decimal(str(request.data.get('quantity', 0)))
+        except (InvalidOperation, TypeError, ValueError):
+            return Response({'error': 'Invalid quantity'}, status=status.HTTP_400_BAD_REQUEST)
+
         if quantity_requested <= 0:
             return Response({'error': 'Quantity must be greater than 0'}, status=status.HTTP_400_BAD_REQUEST)
-            
+
         if quantity_requested > crop.available_quantity:
             return Response({'error': 'Requested quantity exceeds available quantity'}, status=status.HTTP_400_BAD_REQUEST)
-            
+
         # Create reservation
         reservation = CropReservation.objects.create(
             buyer=request.user,
@@ -102,11 +126,11 @@ class CropGrowthViewSet(viewsets.ModelViewSet):
             quantity_reserved=quantity_requested,
             expected_delivery_date=request.data.get('expected_delivery_date', crop.expected_harvest_date)
         )
-        
+
         # Deduct from available quantity
-        crop.available_quantity = float(crop.available_quantity) - quantity_requested
-        crop.save()
-        
+        crop.available_quantity -= quantity_requested
+        crop.save(update_fields=['available_quantity', 'last_updated'])
+
         serializer = CropReservationSerializer(reservation)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -124,12 +148,14 @@ class CropGrowthViewSet(viewsets.ModelViewSet):
         CropFollower.objects.filter(buyer=request.user, crop_growth=crop).delete()
         return Response({'status': 'unfollowed'}, status=status.HTTP_200_OK)
 
-class CropReservationViewSet(viewsets.ModelViewSet):
+class CropReservationViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = CropReservationSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
+        if is_admin_user(user):
+            return CropReservation.objects.all()
         if hasattr(user, 'is_farmer') and user.is_farmer:
             return CropReservation.objects.filter(crop_growth__farmer=user)
         return CropReservation.objects.filter(buyer=user)
@@ -144,38 +170,113 @@ class CropReservationViewSet(viewsets.ModelViewSet):
         reservation.save()
         return Response({'status': 'approved'})
         
+    @staticmethod
+    def _cancel_reservation_and_sync_order(reservation, actor) -> list[int]:
+        """
+        Mark a reservation CANCELLED, restore CropGrowth capacity, cancel any linked
+        unshipped OrderItem while recalculating the parent Order status, and stage
+        pending refunds if the linked Order was already paid.
+        """
+        crop = CropGrowth.objects.select_for_update().get(pk=reservation.crop_growth_id)
+        reservation.reservation_status = 'CANCELLED'
+        reservation.save(update_fields=['reservation_status'])
+
+        crop.available_quantity += reservation.quantity_reserved
+        crop.save(update_fields=['available_quantity', 'last_updated'])
+
+        refund_ids: list[int] = []
+        if reservation.order_id:
+            from orders.models import Order, OrderItem, OrderStatusHistory, PaymentTransaction
+            from services.payment_service import PaymentService
+
+            order = Order.objects.select_for_update().get(pk=reservation.order_id)
+            linked_items = list(
+                OrderItem.objects.select_for_update().filter(
+                    order=order,
+                    crop_growth_id=reservation.crop_growth_id,
+                    is_prebooking=True,
+                ).exclude(status__in=['shipped', 'delivered', 'cancelled'])
+            )
+
+            for item in linked_items:
+                OrderStatusHistory.objects.create(
+                    order_item=item,
+                    previous_status=item.status,
+                    new_status='cancelled',
+                    updated_by=actor,
+                )
+                item.status = 'cancelled'
+                item.save(update_fields=['status'])
+
+            order.update_status_based_on_items()
+
+            if linked_items and order.payment_status in ('paid', 'partially_refunded'):
+                refund_ids = PaymentService.prepare_pending_refunds_for_items(
+                    order,
+                    linked_items,
+                    actor,
+                    reason=f'Pre-booking reservation #{reservation.id} cancelled',
+                )
+            elif order.status == 'cancelled' and order.payment_status in (
+                'unpaid', 'pending_payment', 'failed', 'cod_pending', 'legacy_unverified'
+            ):
+                order.payment_status = 'cancelled'
+                order.save(update_fields=['payment_status', 'updated_at'])
+                PaymentTransaction.objects.filter(order=order, status='created').update(status='cancelled')
+            else:
+                from services.order_service import OrderService
+                OrderService._sync_cod_settlement_status(order, actor)
+
+        return refund_ids
+
     @action(detail=True, methods=['post'])
     def reject(self, request, pk=None):
-        reservation = self.get_object()
-        if request.user != reservation.crop_growth.farmer:
-            return Response({'error': 'Only the farmer can reject'}, status=status.HTTP_403_FORBIDDEN)
-            
-        reservation.reservation_status = 'CANCELLED'
-        reservation.save()
-        
-        # Restore quantity
-        crop = reservation.crop_growth
-        crop.available_quantity = float(crop.available_quantity) + float(reservation.quantity_reserved)
-        crop.save()
-        
+        res_obj = self.get_object()
+        refund_ids: list[int] = []
+        with transaction.atomic():
+            if res_obj.order_id:
+                from orders.models import Order
+                Order.objects.select_for_update().get(pk=res_obj.order_id)
+
+            reservation = CropReservation.objects.select_for_update().select_related('crop_growth').get(pk=res_obj.pk)
+            if request.user != reservation.crop_growth.farmer:
+                return Response({'error': 'Only the farmer can reject'}, status=status.HTTP_403_FORBIDDEN)
+
+            if reservation.reservation_status in ['CANCELLED', 'COMPLETED']:
+                return Response(
+                    {'error': f'Reservation is already {reservation.reservation_status.lower()}.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            refund_ids = self._cancel_reservation_and_sync_order(reservation, request.user)
+
+        if refund_ids:
+            from services.payment_service import PaymentService
+            PaymentService.execute_pending_refunds(refund_ids)
+
         return Response({'status': 'rejected'})
 
     @action(detail=True, methods=['post'])
     def cancel(self, request, pk=None):
-        reservation = self.get_object()
-        # Either the buyer who made the reservation or the farmer can cancel
-        if request.user != reservation.buyer and request.user != reservation.crop_growth.farmer:
-            return Response({'error': 'You do not have permission to cancel this reservation.'}, status=status.HTTP_403_FORBIDDEN)
-            
-        if reservation.reservation_status in ['CANCELLED', 'COMPLETED']:
-            return Response({'error': f'Reservation is already {reservation.reservation_status.lower()}.'}, status=status.HTTP_400_BAD_REQUEST)
-            
-        reservation.reservation_status = 'CANCELLED'
-        reservation.save()
-        
-        # Restore quantity to crop growth
-        crop = reservation.crop_growth
-        crop.available_quantity = float(crop.available_quantity) + float(reservation.quantity_reserved)
-        crop.save()
-        
+        res_obj = self.get_object()
+        refund_ids: list[int] = []
+        with transaction.atomic():
+            if res_obj.order_id:
+                from orders.models import Order
+                Order.objects.select_for_update().get(pk=res_obj.order_id)
+
+            reservation = CropReservation.objects.select_for_update().select_related('crop_growth').get(pk=res_obj.pk)
+            # Either the buyer who made the reservation or the farmer can cancel
+            if request.user != reservation.buyer and request.user != reservation.crop_growth.farmer:
+                return Response({'error': 'You do not have permission to cancel this reservation.'}, status=status.HTTP_403_FORBIDDEN)
+
+            if reservation.reservation_status in ['CANCELLED', 'COMPLETED']:
+                return Response({'error': f'Reservation is already {reservation.reservation_status.lower()}.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            refund_ids = self._cancel_reservation_and_sync_order(reservation, request.user)
+
+        if refund_ids:
+            from services.payment_service import PaymentService
+            PaymentService.execute_pending_refunds(refund_ids)
+
         return Response({'status': 'cancelled', 'message': 'Reservation cancelled successfully.'})

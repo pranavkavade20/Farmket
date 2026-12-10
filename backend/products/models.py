@@ -1,6 +1,6 @@
 from django.db import models
 from accounts.models import User
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils.text import slugify
 from decimal import Decimal
 
@@ -64,7 +64,15 @@ class Product(models.Model):
     
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(f"{self.name}-{self.farmer.username}")
+            base_slug = slugify(f"{self.name}-{self.farmer.username}") or f"product-{self.farmer_id}"
+            max_len = self._meta.get_field('slug').max_length or 50
+            candidate = base_slug[:max_len]
+            counter = 2
+            while Product.objects.filter(slug=candidate).exclude(pk=self.pk).exists():
+                suffix = f"-{counter}"
+                candidate = f"{base_slug[:max_len - len(suffix)]}{suffix}"
+                counter += 1
+            self.slug = candidate
         super().save(*args, **kwargs)
     
     @property
@@ -112,7 +120,7 @@ class ProductImage(models.Model):
 class Review(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews')
     buyer = models.ForeignKey(User, on_delete=models.CASCADE)
-    rating = models.IntegerField(validators=[MinValueValidator(1)])
+    rating = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
     comment = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     
@@ -124,4 +132,4 @@ class Review(models.Model):
     def __str__(self):
         return f"Review by {self.buyer.username} for {self.product.name}"
 
-
+

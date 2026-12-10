@@ -1,10 +1,14 @@
+import logging
+from urllib.parse import parse_qs
+
 from channels.db import database_sync_to_async
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from rest_framework_simplejwt.tokens import AccessToken
-from urllib.parse import parse_qs
 
+logger = logging.getLogger(__name__)
 User = get_user_model()
+
 
 @database_sync_to_async
 def get_user(user_id):
@@ -13,9 +17,12 @@ def get_user(user_id):
     except User.DoesNotExist:
         return AnonymousUser()
 
+
 class JWTAuthMiddleware:
     """
-    Custom middleware that takes a token from the query string and authenticates the user.
+    Custom ASGI middleware that authenticates WebSocket connections via JWT
+    (query string `?token=...` or `Authorization: Bearer ...`) and enforces
+    `user.is_active` and `token_version` parity with `VersionedJWTAuthentication`.
     """
     def __init__(self, inner):
         self.inner = inner
@@ -30,26 +37,35 @@ class JWTAuthMiddleware:
             if b"authorization" in headers:
                 auth_header = headers[b"authorization"].decode()
                 if auth_header.startswith("Bearer "):
-                    token = auth_header.split(" ")[1]
+                    token = auth_header.split(" ", 1)[1]
+
+        scope["token_version"] = None
 
         if token:
             try:
                 access_token = AccessToken(token)
-                user_id = access_token.payload.get('user_id')
+                user_id = access_token.payload.get("user_id")
+                token_version = access_token.payload.get("token_version")
                 user = await get_user(user_id)
-                if user.is_authenticated:
-                    scope["user"] = user
-                else:
-                    print(f"JWT Auth: User {user_id} not found")
+
+                if not user.is_authenticated or not user.is_active:
+                    logger.warning("WS Auth rejected: inactive or missing user_id=%s", user_id)
                     scope["user"] = AnonymousUser()
-            except Exception as e:
-                print(f"JWT Auth Error: {str(e)}")
+                elif token_version is not None and token_version != user.token_version:
+                    logger.warning("WS Auth rejected: invalidated token_version for user_id=%s", user_id)
+                    scope["user"] = AnonymousUser()
+                else:
+                    scope["user"] = user
+                    scope["token_version"] = token_version
+            except Exception as exc:
+                logger.warning("WS Auth rejected: invalid token (%s)", exc)
                 scope["user"] = AnonymousUser()
         else:
             if "user" not in scope or not scope["user"].is_authenticated:
                 scope["user"] = AnonymousUser()
 
         return await self.inner(scope, receive, send)
+
 
 def JWTAuthMiddlewareStack(inner):
     return JWTAuthMiddleware(inner)

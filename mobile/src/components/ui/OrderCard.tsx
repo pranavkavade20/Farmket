@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { Package, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
-import type { Order } from '../../api/orders';
+import { getPaymentStatusMeta, type Order } from '../../api/orders';
 import { formatCurrency, formatDate } from '../../utils/format';
 import { AppCard } from './AppCard';
 import { AppText } from './AppText';
@@ -24,6 +24,8 @@ export function OrderCard({
   const { colors, radius } = useTheme();
   const totalAmount = Number(order.total_amount || order.total_price || 0);
   const itemsCount = order.items?.length || 0;
+  const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method);
+  const hasFailedRefund = Boolean(order.refunds?.some((r) => r.status === 'failed'));
   const buyerLabel =
     order.buyer_details?.full_name ||
     order.buyer_details?.username ||
@@ -58,6 +60,16 @@ export function OrderCard({
           </View>
 
           <AppBadge status={order.status} size="sm" label={order.status} />
+        </View>
+
+        <View style={styles.paymentMetaRow}>
+          <AppText variant="caption" color={colors.text.muted} style={{ textTransform: 'uppercase' }}>
+            {order.payment_method || 'COD'}
+          </AppText>
+          <AppBadge label={paymentMeta.label} variant={paymentMeta.badgeVariant} size="xs" />
+          {hasFailedRefund ? (
+            <AppBadge label="Refund Failed" variant="danger" size="xs" />
+          ) : null}
         </View>
 
         <View
@@ -115,6 +127,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+  },
+  paymentMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
   },
   divider: {
     height: 1,

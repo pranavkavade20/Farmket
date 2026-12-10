@@ -57,7 +57,53 @@ export interface OrderItem {
   subtotal: string | number;
   is_prebooking?: boolean;
   crop_growth?: number | null;
+  cod_collected?: boolean;
+  cod_collected_at?: string | null;
+  cod_collected_by?: number | null;
   status_history?: OrderStatusHistoryEntry[];
+}
+
+export interface PaymentTransaction {
+  id: number;
+  order: number;
+  provider: string;
+  payment_method: string;
+  provider_order_id: string;
+  provider_payment_id?: string | null;
+  amount: string;
+  currency: string;
+  status: string;
+  failure_reason?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RefundRecord {
+  id: number;
+  order: number;
+  order_item?: number | null;
+  provider_refund_id?: string | null;
+  amount: string;
+  reason?: string;
+  status: string;
+  failure_reason?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaymentSession {
+  provider: string;
+  transaction_id: number;
+  order_id: number;
+  order_number: string;
+  provider_order_id: string;
+  amount: string;
+  amount_paise: number;
+  currency: string;
+  key_id: string;
+  sandbox_mode: boolean;
+  hosted_checkout_url: string;
+  hosted_checkout_token: string;
 }
 
 export interface Order {
@@ -71,6 +117,15 @@ export interface Order {
   delivery_address?: string;
   shipping_address?: string;
   payment_method?: string;
+  payment_status?: string;
+  paid_at?: string | null;
+  cod_collected_at?: string | null;
+  cod_collected_by?: number | null;
+  refunded_amount?: string;
+  invoice_number?: string | null;
+  transactions?: PaymentTransaction[];
+  refunds?: RefundRecord[];
+  payment_session?: PaymentSession | null;
   notes?: string;
   created_at: string;
   updated_at?: string;
@@ -156,4 +211,107 @@ export const updateOrderItemStatus = async (
 ): Promise<OrderItem> => {
   const response = await apiClient.post<OrderItem>(`orders/order-items/${itemId}/transition_status/`, { status });
   return response.data;
+};
+
+export const retryOrderPayment = async (orderId: number): Promise<Order> => {
+  const response = await apiClient.post<Order>(`orders/orders/${orderId}/retry-payment/`);
+  return response.data;
+};
+
+export const confirmCodPayment = async (orderId: number, itemIds?: number[]): Promise<Order> => {
+  const response = await apiClient.post<Order>(
+    `orders/orders/${orderId}/confirm-cod-payment/`,
+    itemIds ? { item_ids: itemIds } : {}
+  );
+  return response.data;
+};
+
+export const getInvoiceDownloadLink = async (
+  orderId: number
+): Promise<{ invoice_number: string; download_url: string; expires_in: number }> => {
+  const response = await apiClient.post<{
+    invoice_number: string;
+    download_url: string;
+    expires_in: number;
+  }>(`orders/orders/${orderId}/invoice/download-link/`);
+  return response.data;
+};
+
+export const getPaymentStatusMeta = (
+  paymentStatus?: string | null,
+  paymentMethod?: string | null
+): {
+  label: string;
+  badgeVariant: 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+  description: string;
+} => {
+  const st = (paymentStatus || '').toLowerCase();
+  const method = (paymentMethod || 'cod').toLowerCase();
+  switch (st) {
+    case 'paid':
+      return {
+        label: 'Paid',
+        badgeVariant: 'success',
+        description:
+          method === 'cod'
+            ? 'Collected on delivery and invoice issued.'
+            : 'Verified payment received and invoice issued.',
+      };
+    case 'pending_payment':
+      return {
+        label: 'Awaiting Payment',
+        badgeVariant: 'warning',
+        description: 'Complete digital payment so the farmer can accept this order.',
+      };
+    case 'failed':
+      return {
+        label: 'Payment Failed',
+        badgeVariant: 'danger',
+        description: 'Payment attempt failed. Retry payment to confirm order.',
+      };
+    case 'cod_pending':
+      return {
+        label: 'COD Pending Collection',
+        badgeVariant: 'info',
+        description:
+          'Cash collected upon delivery. Final paid status and PDF invoice issue once cash collection is confirmed by the farmer.',
+      };
+    case 'partially_refunded':
+      return {
+        label: 'Partially Refunded',
+        badgeVariant: 'info',
+        description: 'Cancelled line-item total has been refunded.',
+      };
+    case 'refunded':
+      return {
+        label: 'Refunded',
+        badgeVariant: 'neutral',
+        description: 'Order amount refunded.',
+      };
+    case 'legacy_unverified':
+      return {
+        label: 'Legacy Order',
+        badgeVariant: 'neutral',
+        description: 'Historical order prior to automated payment verification.',
+      };
+    case 'cancelled':
+      return {
+        label: 'Cancelled',
+        badgeVariant: 'danger',
+        description: 'Order cancelled prior to payment settlement.',
+      };
+    default:
+      return {
+        label: method === 'cod' ? 'COD Pending' : 'Unpaid',
+        badgeVariant: 'warning',
+        description: 'Payment verification pending.',
+      };
+  }
+};
+
+export const isFarmerAcceptBlocked = (order: Pick<Order, 'payment_method' | 'payment_status'>): boolean => {
+  const method = (order.payment_method || 'cod').toLowerCase();
+  if (method !== 'online' && method !== 'upi') return false;
+  const st = (order.payment_status || 'unpaid').toLowerCase();
+  return st !== 'paid' && st !== 'legacy_unverified' && st !== 'partially_refunded';
 };

@@ -161,6 +161,8 @@ export default function EditProfileScreen() {
     farm_name: string;
     farm_size: string;
     location: string;
+    latitude?: number | null;
+    longitude?: number | null;
     organic_certified: boolean;
     description: string;
   }) => {
@@ -518,6 +520,8 @@ function FarmerWorkspaceCard({
     farm_name: string;
     farm_size: string;
     location: string;
+    latitude?: number | null;
+    longitude?: number | null;
     organic_certified: boolean;
     description: string;
   }) => void;
@@ -526,10 +530,57 @@ function FarmerWorkspaceCard({
   const [farmName, setFarmName] = useState(initial?.farm_name || '');
   const [farmSize, setFarmSize] = useState(initial?.farm_size || '');
   const [farmLocation, setFarmLocation] = useState(initial?.location || '');
+  const [latitudeInput, setLatitudeInput] = useState(
+    initial?.latitude !== undefined && initial?.latitude !== null
+      ? String(initial.latitude)
+      : ''
+  );
+  const [longitudeInput, setLongitudeInput] = useState(
+    initial?.longitude !== undefined && initial?.longitude !== null
+      ? String(initial.longitude)
+      : ''
+  );
+  const [coordError, setCoordError] = useState<string | null>(null);
   const [organicCertified, setOrganicCertified] = useState(
     Boolean(initial?.organic_certified)
   );
   const [farmDescription, setFarmDescription] = useState(initial?.description || '');
+
+  const handlePressSave = () => {
+    const latStr = latitudeInput.trim();
+    const lngStr = longitudeInput.trim();
+    if (Boolean(latStr) !== Boolean(lngStr)) {
+      setCoordError('Enter both latitude and longitude together, or clear both.');
+      return;
+    }
+    let latVal: number | null = null;
+    let lngVal: number | null = null;
+    if (latStr && lngStr) {
+      latVal = Number(latStr);
+      lngVal = Number(lngStr);
+      if (
+        !Number.isFinite(latVal) ||
+        latVal < -90 ||
+        latVal > 90 ||
+        !Number.isFinite(lngVal) ||
+        lngVal < -180 ||
+        lngVal > 180
+      ) {
+        setCoordError('Latitude must be -90..90 and longitude -180..180.');
+        return;
+      }
+    }
+    setCoordError(null);
+    onSave({
+      farm_name: farmName.trim(),
+      farm_size: farmSize.trim(),
+      location: farmLocation.trim(),
+      latitude: latVal,
+      longitude: lngVal,
+      organic_certified: organicCertified,
+      description: farmDescription.trim(),
+    });
+  };
 
   return (
     <AppCard variant="elevated" padding="lg" style={styles.formCard}>
@@ -551,6 +602,37 @@ function FarmerWorkspaceCard({
         onChangeText={setFarmLocation}
         placeholder="District, State"
       />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={styles.flexOne}>
+          <AppInput
+            label="Latitude (Optional)"
+            value={latitudeInput}
+            onChangeText={(text) => {
+              setLatitudeInput(text);
+              if (coordError) setCoordError(null);
+            }}
+            keyboardType="numeric"
+            placeholder="e.g., 19.9975"
+          />
+        </View>
+        <View style={styles.flexOne}>
+          <AppInput
+            label="Longitude (Optional)"
+            value={longitudeInput}
+            onChangeText={(text) => {
+              setLongitudeInput(text);
+              if (coordError) setCoordError(null);
+            }}
+            keyboardType="numeric"
+            placeholder="e.g., 73.7898"
+          />
+        </View>
+      </View>
+      {coordError ? (
+        <AppText variant="caption" color={colors.status.danger}>
+          {coordError}
+        </AppText>
+      ) : null}
       <View style={styles.switchRow}>
         <View style={styles.flexOne}>
           <AppText variant="body" weight="semibold">
@@ -579,15 +661,7 @@ function FarmerWorkspaceCard({
       <PrimaryButton
         title="Save Farm Details"
         loading={saving}
-        onPress={() =>
-          onSave({
-            farm_name: farmName.trim(),
-            farm_size: farmSize.trim(),
-            location: farmLocation.trim(),
-            organic_certified: organicCertified,
-            description: farmDescription.trim(),
-          })
-        }
+        onPress={handlePressSave}
         fullWidth
       />
     </AppCard>

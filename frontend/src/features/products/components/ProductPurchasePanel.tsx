@@ -47,8 +47,12 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
   onNavigateLogin,
 }) => {
   const minOrder = Math.max(1, product.minimum_order || 1);
-  const maxAvailable = product.available_quantity || 0;
   const isAvailableNow = product.is_available && product.in_stock;
+  const maxAvailable = isAvailableNow
+    ? product.stock_quantity || 0
+    : product.available_quantity || 0;
+  const cropStage = product.crop_stage ?? product.stage ?? null;
+  const cropProgress = product.progress_percentage ?? product.progress ?? 0;
   const canAdjustQuantity =
     ['AVAILABLE_NOW', 'LOW_STOCK'].includes(product.market_state) &&
     user?.user_type !== 'farmer' &&
@@ -261,18 +265,18 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           </div>
 
           <ProgressBar
-            value={product.progress}
+            value={cropProgress}
             label={
               <span className="capitalize">
-                {product.stage
-                  ? product.stage.replace(/_/g, ' ').toLowerCase()
+                {cropStage
+                  ? cropStage.replace(/_/g, ' ').toLowerCase()
                   : 'Growth Progress'}
               </span>
             }
             showValue
             ariaLabel={
-              product.stage
-                ? `${product.stage.replace(/_/g, ' ').toLowerCase()} progress`
+              cropStage
+                ? `${cropStage.replace(/_/g, ' ').toLowerCase()} progress`
                 : 'Crop growth progress'
             }
             className="mb-[var(--space-4)]"
@@ -312,7 +316,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
       {growthDetails && growthDetails.stage_history && (
         <div className="mb-[var(--space-6)] bg-surface rounded-[var(--radius-card)] p-[var(--space-5)] border border-outline-variant">
           <CropTimeline
-            currentStage={product.stage}
+            currentStage={cropStage}
             history={growthDetails.stage_history}
           />
         </div>

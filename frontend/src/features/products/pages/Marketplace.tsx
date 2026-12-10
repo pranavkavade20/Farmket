@@ -55,6 +55,10 @@ const Marketplace = () => {
 
   const {
     search: urlSearch,
+    location: urlLocation,
+    lat,
+    lng,
+    radiusKm,
     category: selectedCategory,
     organic: organicOnly,
     prebookable: prebookOnly,
@@ -70,6 +74,15 @@ const Marketplace = () => {
   }
   const debouncedSearch = useDebounce(searchInput, 350);
 
+  const [syncedUrlLocation, setSyncedUrlLocation] = useState(urlLocation);
+  const [locationInput, setLocationInput] = useState(urlLocation);
+  if (urlLocation !== syncedUrlLocation) {
+    setSyncedUrlLocation(urlLocation);
+    setLocationInput(urlLocation);
+  }
+  const debouncedLocation = useDebounce(locationInput, 350);
+  const [isLocating, setIsLocating] = useState(false);
+
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [settledKey, setSettledKey] = useState<string>('');
@@ -82,6 +95,8 @@ const Marketplace = () => {
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(12);
 
+  const hasGeoCoords = lat !== null && lng !== null;
+
   const requestKey = useMemo(
     () =>
       JSON.stringify({
@@ -89,11 +104,15 @@ const Marketplace = () => {
         organicOnly,
         prebookOnly,
         urlSearch: urlSearch.trim(),
+        urlLocation: urlLocation.trim(),
+        lat,
+        lng,
+        radiusKm,
         sortBy,
         page,
         retryNonce,
       }),
-    [selectedCategory, organicOnly, prebookOnly, urlSearch, sortBy, page, retryNonce]
+    [selectedCategory, organicOnly, prebookOnly, urlSearch, urlLocation, lat, lng, radiusKm, sortBy, page, retryNonce]
   );
 
   const isLoading = settledKey !== requestKey;
@@ -117,6 +136,13 @@ const Marketplace = () => {
   }, [debouncedSearch, urlSearch, updateQueryParams]);
 
   useEffect(() => {
+    const trimmed = debouncedLocation.trim();
+    if (trimmed !== urlLocation) {
+      updateQueryParams({ location: trimmed || null });
+    }
+  }, [debouncedLocation, urlLocation, updateQueryParams]);
+
+  useEffect(() => {
     let active = true;
     productService
       .getCategories()
@@ -137,6 +163,9 @@ const Marketplace = () => {
       ...(organicOnly ? { is_organic: true } : {}),
       ...(prebookOnly ? { prebookable: true } : {}),
       ...(urlSearch.trim() ? { search: urlSearch.trim() } : {}),
+      ...(urlLocation.trim() ? { location: urlLocation.trim() } : {}),
+      ...(lat !== null && lng !== null ? { lat, lng } : {}),
+      ...(lat !== null && lng !== null && radiusKm !== null ? { radius_km: radiusKm } : {}),
       ordering: sortBy,
       page,
     };
@@ -169,7 +198,7 @@ const Marketplace = () => {
     return () => {
       cancelled = true;
     };
-  }, [selectedCategory, organicOnly, prebookOnly, urlSearch, sortBy, page, requestKey]);
+  }, [selectedCategory, organicOnly, prebookOnly, urlSearch, urlLocation, lat, lng, radiusKm, sortBy, page, requestKey]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -193,7 +222,54 @@ const Marketplace = () => {
   };
 
   const handleSortChange = (opt: SortOption) => {
+    if (opt === 'distance' && !hasGeoCoords) {
+      toast.info("Click 'Use My Location' under Location & Distance filters to sort nearest farms.");
+      return;
+    }
     updateQueryParams({ sort: opt === '-created_at' ? null : opt });
+  };
+
+  const handleUseMyLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error('Location lookup is unavailable in this browser. Filter by district or city instead.');
+      return;
+    }
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setIsLocating(false);
+        updateQueryParams({
+          lat: pos.coords.latitude.toFixed(6),
+          lng: pos.coords.longitude.toFixed(6),
+          sort: 'distance',
+        });
+        toast.success('Sorted harvests near your location.');
+      },
+      () => {
+        setIsLocating(false);
+        toast.error('Location access denied. You can still filter by district or city name.');
+      },
+      { enableHighAccuracy: false, timeout: 10000 }
+    );
+  };
+
+  const handleClearGeoLocation = () => {
+    updateQueryParams({
+      lat: null,
+      lng: null,
+      radius_km: null,
+      ...(sortBy === 'distance' ? { sort: null } : {}),
+    });
+  };
+
+  const handleRadiusChange = (nextRadius: number | null) => {
+    updateQueryParams({ radius_km: nextRadius === null ? null : String(nextRadius) });
+  };
+
+  const handleClearLocationFilter = () => {
+    setSyncedUrlLocation('');
+    setLocationInput('');
+    updateQueryParams({ location: null });
   };
 
   const handlePageChange = (nextPage: number) => {
@@ -210,6 +286,8 @@ const Marketplace = () => {
   const clearFilters = () => {
     setSyncedUrlSearch('');
     setSearchInput('');
+    setSyncedUrlLocation('');
+    setLocationInput('');
     setSearchParams(new URLSearchParams(), { replace: true });
   };
 
@@ -234,6 +312,8 @@ const Marketplace = () => {
     (organicOnly ? 1 : 0) +
     (prebookOnly ? 1 : 0) +
     (selectedCategory ? 1 : 0) +
+    (locationInput.trim() ? 1 : 0) +
+    (hasGeoCoords ? 1 : 0) +
     (searchInput.trim() ? 1 : 0);
 
   const selectedSortLabel = useMemo(
@@ -270,6 +350,14 @@ const Marketplace = () => {
               onToggleOrganic={handleOrganicChange}
               prebookOnly={prebookOnly}
               onTogglePrebook={handlePrebookChange}
+              locationFilter={locationInput}
+              onLocationFilterChange={setLocationInput}
+              hasGeoCoords={hasGeoCoords}
+              isLocating={isLocating}
+              radiusKm={radiusKm}
+              onRadiusChange={handleRadiusChange}
+              onUseMyLocation={handleUseMyLocation}
+              onClearGeoLocation={handleClearGeoLocation}
               activeFilterCount={activeFilterCount}
               onResetFilters={clearFilters}
             />
@@ -331,6 +419,14 @@ const Marketplace = () => {
               onToggleOrganic={handleOrganicChange}
               prebookOnly={prebookOnly}
               onTogglePrebook={handlePrebookChange}
+              locationFilter={locationInput}
+              onLocationFilterChange={setLocationInput}
+              hasGeoCoords={hasGeoCoords}
+              isLocating={isLocating}
+              radiusKm={radiusKm}
+              onRadiusChange={handleRadiusChange}
+              onUseMyLocation={handleUseMyLocation}
+              onClearGeoLocation={handleClearGeoLocation}
               activeFilterCount={activeFilterCount}
               onResetFilters={clearFilters}
             />
@@ -344,6 +440,9 @@ const Marketplace = () => {
             total={total}
             selectedCategoryName={selectedCategoryName}
             search={searchInput}
+            locationFilter={locationInput}
+            hasGeoCoords={hasGeoCoords}
+            radiusKm={radiusKm}
             organicOnly={organicOnly}
             prebookOnly={prebookOnly}
             sortBy={sortBy}
@@ -351,6 +450,8 @@ const Marketplace = () => {
             onSortChange={handleSortChange}
             onRemoveCategory={() => handleCategoryChange('')}
             onRemoveSearch={handleClearSearch}
+            onRemoveLocation={handleClearLocationFilter}
+            onClearGeoLocation={handleClearGeoLocation}
             onRemoveOrganic={() => handleOrganicChange(false)}
             onRemovePrebook={() => handlePrebookChange(false)}
             onClearAll={clearFilters}

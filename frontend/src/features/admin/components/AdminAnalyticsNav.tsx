@@ -39,6 +39,11 @@ const navItems: Array<{
     label: 'Revenue & Finance',
     icon: 'trending-up',
   },
+  {
+    to: '/dashboard/admin/orders',
+    label: 'Orders & Refunds',
+    icon: 'cart',
+  },
 ];
 
 /**

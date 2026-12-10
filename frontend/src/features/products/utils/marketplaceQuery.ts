@@ -1,16 +1,29 @@
-export type SortOption = 'price' | '-price' | '-created_at' | '-views';
+export type SortOption = 'price' | '-price' | '-created_at' | '-views' | 'distance';
 
 export const SORT_OPTIONS: { label: string; value: SortOption }[] = [
   { label: 'Newest Harvests', value: '-created_at' },
+  { label: 'Nearest First', value: 'distance' },
   { label: 'Price: Low to High', value: 'price' },
   { label: 'Price: High to Low', value: '-price' },
   { label: 'Most Popular', value: '-views' },
 ];
 
-const VALID_SORTS = new Set<SortOption>(['price', '-price', '-created_at', '-views']);
+export const RADIUS_OPTIONS: { label: string; value: number | null }[] = [
+  { label: 'Any distance', value: null },
+  { label: '25 km', value: 25 },
+  { label: '50 km', value: 50 },
+  { label: '100 km', value: 100 },
+  { label: '250 km', value: 250 },
+];
+
+const VALID_SORTS = new Set<SortOption>(['price', '-price', '-created_at', '-views', 'distance']);
 
 export interface MarketplaceQueryState {
   search: string;
+  location: string;
+  lat: number | null;
+  lng: number | null;
+  radiusKm: number | null;
   category: string;
   organic: boolean;
   prebookable: boolean;
@@ -18,18 +31,43 @@ export interface MarketplaceQueryState {
   page: number;
 }
 
+const parseFiniteCoord = (raw: string | null, min: number, max: number): number | null => {
+  if (!raw) return null;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) return null;
+  return parsed;
+};
+
 export function parseMarketplaceParams(
   searchParams: URLSearchParams
 ): MarketplaceQueryState {
   const rawSort = searchParams.get('sort') as SortOption | null;
   const parsedPage = Number.parseInt(searchParams.get('page') || '1', 10);
+  const lat = parseFiniteCoord(searchParams.get('lat'), -90, 90);
+  const lng = parseFiniteCoord(searchParams.get('lng'), -180, 180);
+  const hasValidCoords = lat !== null && lng !== null;
+
+  const rawRadius = searchParams.get('radius_km');
+  const parsedRadius = rawRadius ? Number(rawRadius) : NaN;
+  const radiusKm =
+    hasValidCoords && Number.isFinite(parsedRadius) && parsedRadius > 0
+      ? parsedRadius
+      : null;
+
+  const requestedSort = rawSort && VALID_SORTS.has(rawSort) ? rawSort : '-created_at';
+  const sort: SortOption =
+    requestedSort === 'distance' && !hasValidCoords ? '-created_at' : requestedSort;
 
   return {
     search: searchParams.get('search') || '',
+    location: searchParams.get('location') || '',
+    lat: hasValidCoords ? lat : null,
+    lng: hasValidCoords ? lng : null,
+    radiusKm,
     category: searchParams.get('category') || '',
     organic: searchParams.get('organic') === 'true',
     prebookable: searchParams.get('prebookable') === 'true',
-    sort: rawSort && VALID_SORTS.has(rawSort) ? rawSort : '-created_at',
+    sort,
     page: Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1,
   };
 }

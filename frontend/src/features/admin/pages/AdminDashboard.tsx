@@ -212,10 +212,10 @@ export const AdminDashboard: React.FC = () => {
       {/* 2. Executive KPI Bento */}
       <div className="grid grid-cols-1 sm:grid-cols-2 min-[840px]:grid-cols-3 gap-4">
         <KPICard
-          title="Gross Revenue"
-          value={formatCurrencyINR(kpis.total_revenue)}
+          title="Collected Revenue"
+          value={formatCurrencyINR(kpis.collected_revenue ?? kpis.total_revenue)}
           icon={<AppIcon name="rupee" size="md" />}
-          description="Delivered GMV"
+          description={`Gross ${formatCurrencyINR(kpis.gross_order_value ?? 0)} · Refunded ${formatCurrencyINR(kpis.refunded_amount ?? 0)}`}
           variant="brand"
           delay={0}
         />

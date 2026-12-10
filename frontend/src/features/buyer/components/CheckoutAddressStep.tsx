@@ -148,10 +148,10 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
             </div>
             <div>
               <span className="type-caption font-medium uppercase tracking-wider text-on-surface block">
-                2. Preferred Settlement Method *
+                2. Payment Method *
               </span>
               <p className="type-caption text-on-surface-variant m-0">
-                Records your payment preference on the order. No online payment gateway charge runs during checkout.
+                Choose Cash on Delivery or verified digital payment via Sandbox/Razorpay checkout.
               </p>
             </div>
           </div>

@@ -49,7 +49,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useChatWebSocket } from '../../hooks/useChatWebSocket';
 import { formatDate } from '../../utils/format';
 
-const REACTION_EMOJIS = ['👍', '❤️', '😂', '🌾', '🍅', '🙏'];
+const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 const QUICK_EMOJIS = ['👋', '🌾', '🍅', '✅', '🙏', '👍'];
 
 type ChatTimelineItem =

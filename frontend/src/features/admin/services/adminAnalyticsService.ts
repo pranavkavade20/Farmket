@@ -6,6 +6,9 @@ export interface AdminKPIs {
   total_products: number;
   total_orders: number;
   total_revenue: number;
+  collected_revenue?: number;
+  gross_order_value?: number;
+  refunded_amount?: number;
   new_farmers_month: number;
   new_buyers_month: number;
   new_products_month: number;
@@ -57,6 +60,9 @@ export interface AdminMarketplaceData {
   delivered_orders?: number;
   pending_orders?: number;
   total_revenue?: number;
+  collected_revenue?: number;
+  gross_order_value?: number;
+  refunded_amount?: number;
 }
 
 export interface TopCropData {

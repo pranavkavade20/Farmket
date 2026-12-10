@@ -5,8 +5,9 @@ from rest_framework.response import Response
 from rest_framework.pagination import CursorPagination
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.exceptions import ValidationError
-from django.db.models import Count, Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, Q
 from django.db import transaction
+from accounts.permissions import is_admin_user
 
 from .models import Post, Media, Comment, Like, Save, Share
 from .serializers import PostSerializer, CommentSerializer, MediaSerializer
@@ -27,8 +28,8 @@ class PostViewSet(viewsets.ModelViewSet):
     
     def get_permissions(self):
         if self.action in ['list', 'retrieve', 'feed', 'farmer_posts']:
-            return [permissions.IsAuthenticated()]
-        return [permissions.IsAuthenticated()] # Only authenticated users for now
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
         user = self.request.user
@@ -51,13 +52,20 @@ class PostViewSet(viewsets.ModelViewSet):
                 is_saved_by_user=Exists(saves_subquery)
             )
 
-        # For public feed listing, only show active posts
-        if self.action in ['list', 'feed']:
+        if not user.is_authenticated:
+            # Guests can only browse active public posts (GAP-06)
+            qs = qs.filter(status='active', visibility='public')
+        elif self.action in ['list', 'feed']:
             qs = qs.filter(status='active')
+            if not is_admin_user(user):
+                qs = qs.filter(Q(visibility__in=['public', 'followers']) | Q(farmer=user))
+        elif self.action == 'retrieve':
+            if not is_admin_user(user):
+                qs = qs.filter(Q(status='active', visibility__in=['public', 'followers']) | Q(farmer=user))
         elif self.action in ['my_posts']:
             qs = qs.filter(farmer=user)
         elif self.action in ['update', 'partial_update', 'destroy']:
-            if user.is_authenticated and not user.is_staff:
+            if not is_admin_user(user):
                 qs = qs.filter(farmer=user)
 
         return qs.order_by('-is_pinned', '-created_at')
@@ -94,7 +102,7 @@ class PostViewSet(viewsets.ModelViewSet):
 
     def update(self, request, *args, **kwargs):
         post = self.get_object()
-        if post.farmer != request.user and not request.user.is_staff:
+        if post.farmer != request.user and not is_admin_user(request.user):
             return Response({"error": "You don't have permission to edit this post."}, status=status.HTTP_403_FORBIDDEN)
             
         data = request.data
@@ -177,11 +185,17 @@ class PostViewSet(viewsets.ModelViewSet):
 
 class CommentViewSet(viewsets.ModelViewSet):
     serializer_class = CommentSerializer
-    permission_classes = [permissions.IsAuthenticated]
+
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve', 'replies']:
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
         post_id = self.request.query_params.get('post_id')
-        qs = Comment.objects.select_related('user').filter(parent__isnull=True)
+        qs = Comment.objects.select_related('user', 'post').filter(parent__isnull=True)
+        if not self.request.user.is_authenticated:
+            qs = qs.filter(post__status='active', post__visibility='public')
         if post_id:
             qs = qs.filter(post_id=post_id)
         return qs.order_by('-created_at')

@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -694,6 +694,20 @@ export default function ProfileScreen() {
                 />
               ),
               onPress: () => router.push('/prebookings'),
+            },
+            {
+              id: 'buyer-analytics',
+              label: 'Spend & order analytics',
+              subtitle: 'Track delivered spend & monthly trends',
+              keywords: 'analytics charts spend orders insights',
+              icon: (
+                <BarChart3
+                  size={21}
+                  color={colors.text.primary}
+                  strokeWidth={1.85}
+                />
+              ),
+              onPress: () => router.push('/buyer-analytics' as Href),
             },
             {
               id: 'messages',

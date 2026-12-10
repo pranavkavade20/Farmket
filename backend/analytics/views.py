@@ -1,7 +1,7 @@
 import logging
 from datetime import timedelta
 
-from django.db.models import Avg, Count, Q, Sum
+from django.db.models import Avg, Count, DecimalField, ExpressionWrapper, F, Sum
 from django.db.models.functions import TruncMonth
 from django.http import HttpResponse
 from django.utils import timezone
@@ -10,9 +10,15 @@ from rest_framework.exceptions import APIException
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from accounts.permissions import is_admin_user
 
 from .serializers import AdminUserAnalyticsSerializer
-from .services import DashboardAnalyticsService
+from .services import (
+    DashboardAnalyticsService,
+    get_net_order_revenue_expression,
+    get_verified_collected_orders_queryset,
+    get_verified_farmer_items_queryset,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +37,7 @@ class FarmerAnalyticsView(APIView):
 
     def get(self, request):
         from products.models import Product
-        from orders.models import Order, OrderItem
+        from orders.models import Order, OrderItem, Refund
 
         user = request.user
 
@@ -45,10 +51,22 @@ class FarmerAnalyticsView(APIView):
         total_views = products.aggregate(total=Sum('views'))['total'] or 0
 
         farmer_items = OrderItem.objects.filter(farmer=user)
-        delivered_items = farmer_items.filter(status='delivered')
+        verified_delivered_items = get_verified_farmer_items_queryset(farmer_items)
 
         # Use price * quantity for actual revenue
-        total_revenue = sum(float(item.subtotal) for item in delivered_items)
+        revenue_expr = ExpressionWrapper(
+            F('price') * F('quantity'),
+            output_field=DecimalField(max_digits=14, decimal_places=2),
+        )
+        gross_order_value = float(
+            farmer_items.exclude(order__status='cancelled').aggregate(total=Sum(revenue_expr))['total'] or 0
+        )
+        total_revenue = float(verified_delivered_items.aggregate(total=Sum(revenue_expr))['total'] or 0)
+        refunded_amount = float(
+            Refund.objects.filter(order_item__farmer=user, status='processed')
+            .aggregate(total=Sum('amount'))['total']
+            or 0
+        )
 
         total_orders = farmer_items.values('order').distinct().count()
         pending_orders = farmer_items.filter(status='pending').values('order').distinct().count()
@@ -62,11 +80,11 @@ class FarmerAnalyticsView(APIView):
         # ── Monthly revenue trend (last 6 months) ────────────────────────────
         six_months_ago = timezone.now() - timedelta(days=180)
         monthly_revenue_qs = (
-            OrderItem.objects
-            .filter(farmer=user, status='delivered', order__created_at__gte=six_months_ago)
+            verified_delivered_items
+            .filter(order__created_at__gte=six_months_ago)
             .annotate(month=TruncMonth('order__created_at'))
             .values('month')
-            .annotate(revenue=Sum('price'))
+            .annotate(revenue=Sum(revenue_expr))
             .order_by('month')
         )
         # Build a map for the last 6 calendar months
@@ -142,6 +160,9 @@ class FarmerAnalyticsView(APIView):
         return Response({
             'kpis': {
                 'total_revenue': total_revenue,
+                'collected_revenue': total_revenue,
+                'gross_order_value': gross_order_value,
+                'refunded_amount': refunded_amount,
                 'total_orders': total_orders,
                 'pending_orders': pending_orders,
                 'total_products': total_products,
@@ -174,16 +195,20 @@ class BuyerAnalyticsView(APIView):
 
         orders = Order.objects.filter(buyer=user)
         total_orders = orders.count()
-        total_spent = sum(float(o.total_amount) for o in orders.filter(status='delivered'))
+        verified_delivered = get_verified_collected_orders_queryset(orders)
+        net_spend_expr = get_net_order_revenue_expression()
+        total_spent = float(
+            verified_delivered.aggregate(total=Sum(net_spend_expr))['total'] or 0
+        )
         pending_orders = orders.filter(status__in=['pending', 'processing']).count()
 
-        # Monthly spend trend
+        # Monthly spend trend (verified collected net spend)
         six_months_ago = timezone.now() - timedelta(days=180)
         monthly_spend_qs = (
-            orders.filter(status='delivered', created_at__gte=six_months_ago)
+            verified_delivered.filter(created_at__gte=six_months_ago)
             .annotate(month=TruncMonth('created_at'))
             .values('month')
-            .annotate(total=Sum('total_amount'))
+            .annotate(total=Sum(net_spend_expr))
             .order_by('month')
         )
         spend_by_month = {
@@ -271,11 +296,10 @@ class PublicPlatformStatsView(APIView):
 
 
 class IsAdminUserType(IsAuthenticated):
-    """Allow access only to authenticated users whose user_type is 'admin'."""
+    """Allow access only to authenticated platform administrators (is_staff or user_type == 'admin')."""
 
     def has_permission(self, request, view):
-        is_authenticated = super().has_permission(request, view)
-        return bool(is_authenticated and getattr(request.user, 'user_type', None) == 'admin')
+        return bool(super().has_permission(request, view) and is_admin_user(request.user))
 
 
 class AdminExecutiveOverviewAPIView(APIView):

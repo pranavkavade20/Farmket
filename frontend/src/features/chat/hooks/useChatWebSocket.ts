@@ -113,7 +113,7 @@ export function useChatWebSocket({
         setIsConnected(false);
         wsRef.current = null;
 
-        if (isUnmountedRef.current || event.code === 1000 || !enabled) {
+        if (isUnmountedRef.current || event.code === 1000 || event.code === 4001 || !enabled) {
           return;
         }
 

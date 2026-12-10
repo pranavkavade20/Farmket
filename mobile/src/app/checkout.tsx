@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import {
   Banknote,
   CheckCircle2,
@@ -27,6 +29,7 @@ import {
   AppInput,
   AppText,
   EmptyState,
+  LoadingState,
   PrimaryButton,
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -45,18 +48,18 @@ const PAYMENT_OPTIONS: {
   {
     id: 'cod',
     label: 'Cash on Delivery',
-    subtitle: 'Pay cash directly when farm produce arrives at your doorstep',
+    subtitle: 'Pay cash on delivery; PDF invoice issued after confirmation',
     badge: 'Popular',
   },
   {
     id: 'upi',
-    label: 'UPI Instant Transfer',
-    subtitle: 'Pay directly via Google Pay, PhonePe, or Paytm at dispatch',
+    label: 'UPI Instant Payment',
+    subtitle: 'Verify via gateway checkout & receive an instant PDF invoice',
   },
   {
     id: 'online',
     label: 'Online Payment',
-    subtitle: 'Pay via digital netbanking or Farmket verified payment link',
+    subtitle: 'Pay via Farmket secure gateway (Sandbox in dev/test)',
   },
 ];
 
@@ -74,6 +77,7 @@ export default function CheckoutScreen() {
   const [addressError, setAddressError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [completingOrderId, setCompletingOrderId] = useState<number | null>(null);
 
   const items = cart?.items ?? [];
   const totalAmount = Number(cart?.total_price || 0);
@@ -124,6 +128,17 @@ export default function CheckoutScreen() {
         payment_method: paymentMethod,
         notes: notes.trim() || undefined,
       });
+      setCompletingOrderId(createdOrder.id);
+      if (createdOrder.payment_session?.hosted_checkout_url) {
+        const redirectUrl = Linking.createURL(`order/${createdOrder.id}`);
+        const sep = createdOrder.payment_session.hosted_checkout_url.includes('?') ? '&' : '?';
+        const targetUrl = `${createdOrder.payment_session.hosted_checkout_url}${sep}redirect_uri=${encodeURIComponent(redirectUrl)}`;
+        try {
+          await WebBrowser.openAuthSessionAsync(targetUrl, redirectUrl);
+        } catch {
+          // Buyer can retry from Order Details screen if browser session is closed early
+        }
+      }
       router.replace(`/order/${createdOrder.id}`);
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
@@ -136,6 +151,15 @@ export default function CheckoutScreen() {
       setSubmitting(false);
     }
   };
+
+  if (completingOrderId !== null) {
+    return (
+      <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+        <AppHeader title="Checkout" showBack={false} />
+        <LoadingState message="Completing order checkout..." />
+      </View>
+    );
+  }
 
   if (items.length === 0) {
     return (

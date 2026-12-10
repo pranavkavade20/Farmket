@@ -31,29 +31,29 @@ export const PAYMENT_OPTIONS: {
 }[] = [
   {
     id: 'cod',
-    label: 'Pay on Delivery',
-    shortLabel: 'Pay on Delivery',
-    desc: 'Settle in cash or UPI upon delivery',
+    label: 'Cash on Delivery',
+    shortLabel: 'Cash on Delivery',
+    desc: 'Pay cash on delivery; invoice generated on confirmation',
     clarification:
-      'Orders are submitted immediately and settled directly upon delivery or farm pickup.',
+      'Orders are submitted immediately and settled upon delivery. Your final PDF invoice is generated automatically once delivery and collection are confirmed.',
     icon: 'wallet',
   },
   {
     id: 'upi',
-    label: 'Direct UPI Preference',
-    shortLabel: 'Direct UPI',
-    desc: 'Coordinate UPI settlement with farmer',
+    label: 'UPI Payment',
+    shortLabel: 'UPI Payment',
+    desc: 'Instant verification with automatic PDF invoice',
     clarification:
-      'Records UPI as your preferred method. Coordinate transfer details directly with the farmer after order confirmation; no UPI gateway opens here.',
+      'Opens the Farmket payment gateway (Sandbox in dev/test, Razorpay when configured) right after order creation and issues your PDF invoice upon verification.',
     icon: 'smartphone',
   },
   {
     id: 'online',
-    label: 'Online / Bank Preference',
-    shortLabel: 'Online / Bank',
-    desc: 'Record preference for direct bank settlement',
+    label: 'Online Payment',
+    shortLabel: 'Online Payment',
+    desc: 'Card / NetBanking via verified payment gateway',
     clarification:
-      'Submits your order with online transfer noted as your settlement preference; no card form or automated payment gateway runs here.',
+      'Opens the Farmket payment gateway (Sandbox in dev/test, Razorpay when configured) right after order creation and issues your PDF invoice upon verification.',
     icon: 'credit-card',
   },
 ];

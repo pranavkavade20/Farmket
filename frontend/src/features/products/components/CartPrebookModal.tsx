@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Alert, AppIcon, Button, Input, Modal } from '@/components/ui';
 import type { Product } from '@/types';
+import { useCart } from '@/features/buyer';
 import { orderService } from '@/features/orders/services/orderService';
+import { extractApiErrorMessage } from '@/lib/utils';
 import { formatCurrencyINR, parseNumericValue } from '@/lib/utils/format';
 import { toast } from 'sonner';
 
@@ -16,6 +18,7 @@ export const CartPrebookModal: React.FC<CartPrebookModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { refreshCart } = useCart();
   const [quantity, setQuantity] = useState<number>(product.minimum_order || 1);
   const [loading, setLoading] = useState(false);
 
@@ -42,10 +45,11 @@ export const CartPrebookModal: React.FC<CartPrebookModalProps> = ({
     try {
       setLoading(true);
       await orderService.addToCart(product.id, quantity, true);
+      await refreshCart();
       toast.success(`${product.name} added to your pre-booking cart!`);
       onClose();
-    } catch {
-      toast.error('Failed to reserve harvest. Please try again.');
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, 'Failed to reserve harvest. Please try again.'));
     } finally {
       setLoading(false);
     }

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
+  Alert,
   AppIcon,
   Badge,
   Button,
@@ -18,7 +19,7 @@ import {
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { chatService } from '@/features/chat/services/chatService';
-import { orderService } from '@/features/orders';
+import { orderService, PaymentGatewayModal } from '@/features/orders';
 import { useSEO } from '@/hooks';
 import {
   extractApiErrorMessage,
@@ -28,12 +29,14 @@ import {
   resolveMediaUrl,
 } from '@/lib/utils';
 import { getFadeUpMotion } from '@/styles/motion';
-import type { Order } from '@/types';
+import type { Order, PaymentSession } from '@/types';
 import { OrderTimeline } from '../components/OrderTimeline';
 import {
   getOrderDisplayNumber,
   getPaymentMethodLabel,
+  getPaymentStatusMeta,
   getPrimaryFarmerUserId,
+  isFarmerAcceptBlocked,
 } from '../utils/orderHelpers';
 
 const DetailProductThumb: React.FC<{ src?: string | null; alt: string }> = ({
@@ -91,6 +94,7 @@ const OrderDetail: React.FC = () => {
   const shouldReduceMotion = Boolean(useReducedMotion());
   const { user } = useAuth();
   const isFarmer = user?.user_type === 'farmer';
+  const isAdmin = user?.user_type === 'admin';
 
   useSEO({ title: `Order Details #${id} | Farmket` });
 
@@ -104,6 +108,11 @@ const OrderDetail: React.FC = () => {
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [updatingItem, setUpdatingItem] = useState<number | null>(null);
+  const [activePaymentSession, setActivePaymentSession] = useState<PaymentSession | null>(null);
+  const [retryingPayment, setRetryingPayment] = useState(false);
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
+  const [retryingRefundId, setRetryingRefundId] = useState<number | null>(null);
+  const [confirmingCod, setConfirmingCod] = useState(false);
 
   const numericId = Number(id);
   const requestKey = `${id ?? 'none'}:${retryCount}`;
@@ -195,7 +204,72 @@ const OrderDetail: React.FC = () => {
     }
   };
 
-  const backLink = isFarmer ? '/farmer/orders' : '/dashboard/orders';
+  const handleRetryPayment = async () => {
+    if (!order) return;
+    setRetryingPayment(true);
+    try {
+      const updated = await orderService.retryPayment(order.id);
+      setOrder(updated);
+      if (updated.payment_session) {
+        setActivePaymentSession(updated.payment_session);
+      }
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'Unable to initiate payment session.'));
+    } finally {
+      setRetryingPayment(false);
+    }
+  };
+
+  const handleDownloadInvoice = async () => {
+    if (!order) return;
+    setDownloadingInvoice(true);
+    try {
+      await orderService.downloadInvoicePdf(order.id, order.invoice_number);
+      toast.success('Invoice PDF downloaded.');
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'Unable to download invoice PDF.'));
+    } finally {
+      setDownloadingInvoice(false);
+    }
+  };
+
+  const handleRetryRefund = async (refundId: number) => {
+    setRetryingRefundId(refundId);
+    try {
+      await orderService.retryFailedRefund(refundId);
+      toast.success('Refund retried and updated.');
+      setRetryCount((prev) => prev + 1);
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'Unable to retry refund.'));
+    } finally {
+      setRetryingRefundId(null);
+    }
+  };
+
+  const handleConfirmCodCollection = async (itemIds?: number[]) => {
+    if (!order) return;
+    setConfirmingCod(true);
+    try {
+      const updated = await orderService.confirmCodPayment(order.id, itemIds);
+      setOrder(updated);
+      toast.success(
+        updated.payment_status === 'paid'
+          ? 'Cash collection confirmed. Final invoice issued.'
+          : 'Cash collection confirmed for delivered items.'
+      );
+      setRetryCount((prev) => prev + 1);
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'Unable to confirm COD collection.'));
+    } finally {
+      setConfirmingCod(false);
+    }
+  };
+
+  const backLink = isAdmin
+    ? '/dashboard/admin/orders'
+    : isFarmer
+    ? '/farmer/orders'
+    : '/dashboard/orders';
   const buyer = order?.buyer_details;
   const primaryFarmerId = useMemo(
     () => (order ? getPrimaryFarmerUserId(order) : null),
@@ -246,13 +320,42 @@ const OrderDetail: React.FC = () => {
   const hasPrebooking = order.items.some((item) => item.is_prebooking);
   const buyerName =
     buyer?.full_name || buyer?.username || `Customer #${order.buyer}`;
+  const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method);
+  const paymentMethodNormalized = (order.payment_method || 'cod').toLowerCase();
+  const paymentStatusNormalized = (order.payment_status || 'unpaid').toLowerCase();
+  const canPayOnline =
+    !isFarmer &&
+    !isAdmin &&
+    (paymentMethodNormalized === 'online' || paymentMethodNormalized === 'upi') &&
+    ['pending_payment', 'failed', 'unpaid'].includes(paymentStatusNormalized) &&
+    !['cancelled', 'delivered'].includes(order.status);
+  const canDownloadInvoice =
+    (!isFarmer || isAdmin) &&
+    ['paid', 'partially_refunded', 'refunded'].includes(paymentStatusNormalized);
+  const farmerAcceptBlocked = isFarmer && isFarmerAcceptBlocked(order);
+  const refundedNumeric = parseNumericValue(order.refunded_amount);
+  const transactions = order.transactions ?? [];
+  const refunds = order.refunds ?? [];
+  const hasFailedRefund = refunds.some((r) => r.status === 'failed');
+  const uncollectedDeliveredItems = order.items.filter(
+    (it) => it.status === 'delivered' && !it.cod_collected
+  );
+  const canConfirmCodCollection =
+    (isFarmer || isAdmin) &&
+    paymentMethodNormalized === 'cod' &&
+    paymentStatusNormalized === 'cod_pending' &&
+    uncollectedDeliveredItems.length > 0;
 
   return (
     <WorkspacePage>
       <PageHeader
         backLink={{
           to: backLink,
-          label: isFarmer ? 'Back to Received Orders' : 'Back to My Orders',
+          label: isAdmin
+            ? 'Back to Platform Orders'
+            : isFarmer
+            ? 'Back to Received Orders'
+            : 'Back to My Orders',
         }}
         title={getOrderDisplayNumber(order)}
         description={`Placed on ${formatDate(order.created_at, {
@@ -265,6 +368,9 @@ const OrderDetail: React.FC = () => {
         badge={
           <div className="flex flex-wrap items-center gap-[var(--space-2)]">
             <OrderStatusBadge status={order.status} />
+            <Badge variant={paymentMeta.variant} size="sm" autoIcon={false}>
+              {paymentMeta.label}
+            </Badge>
             {hasPrebooking && (
               <Badge variant="submitted" size="sm" autoIcon={false}>
                 Pre-booking
@@ -274,6 +380,45 @@ const OrderDetail: React.FC = () => {
         }
         actions={
           <div className="flex items-center gap-[var(--space-2)] min-[600px]:gap-[var(--space-3)] flex-wrap">
+            {canPayOnline && (
+              <Button
+                variant="primary"
+                size="md"
+                isLoading={retryingPayment}
+                onClick={handleRetryPayment}
+                leftIcon={<AppIcon name="credit-card" size="sm" />}
+                className="print:hidden"
+              >
+                {paymentStatusNormalized === 'failed' ? 'Retry Payment' : 'Pay Now'}
+              </Button>
+            )}
+
+            {canConfirmCodCollection && (
+              <Button
+                variant="primary"
+                size="md"
+                isLoading={confirmingCod}
+                onClick={() => handleConfirmCodCollection()}
+                leftIcon={<AppIcon name="wallet" size="sm" />}
+                className="print:hidden"
+              >
+                Confirm Cash Collected
+              </Button>
+            )}
+
+            {canDownloadInvoice && (
+              <Button
+                variant="primary"
+                size="md"
+                isLoading={downloadingInvoice}
+                onClick={handleDownloadInvoice}
+                leftIcon={<AppIcon name="download" size="sm" />}
+                className="print:hidden"
+              >
+                Download Invoice (PDF)
+              </Button>
+            )}
+
             <Button
               variant="outline"
               size="md"
@@ -296,7 +441,7 @@ const OrderDetail: React.FC = () => {
               </Button>
             )}
 
-            {!isFarmer && primaryFarmerId && (
+            {!isFarmer && !isAdmin && primaryFarmerId && (
               <Button
                 variant="tonal"
                 size="md"
@@ -308,7 +453,7 @@ const OrderDetail: React.FC = () => {
               </Button>
             )}
 
-            {!isFarmer && ['pending', 'processing'].includes(order.status) && (
+            {!isFarmer && !isAdmin && ['pending', 'processing'].includes(order.status) && (
               <Button
                 variant="danger"
                 size="md"
@@ -323,6 +468,14 @@ const OrderDetail: React.FC = () => {
       />
 
       <OrderTimeline order={order} />
+
+      {(!isFarmer || isAdmin) && hasFailedRefund && (
+        <Alert variant="danger" title="Gateway Refund Failed">
+          {isAdmin
+            ? 'One or more gateway refunds failed after cancellation. Review the Refunds ledger below and click "Retry Refund" to re-process using the original idempotency key.'
+            : 'Cancelled items were restored to inventory, but the automatic payment refund failed transiently. Our team has queued this refund for manual retry; please check the Refunds ledger below.'}
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 min-[840px]:grid-cols-12 gap-[var(--space-6)] items-stretch">
         <motion.div
@@ -466,29 +619,15 @@ const OrderDetail: React.FC = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
-                        Settlement Preference
+                        Payment Method
                       </p>
                       <p className="type-label text-on-surface m-0 truncate">
                         {getPaymentMethodLabel(order.payment_method)}
                       </p>
                     </div>
                   </div>
-                  <Badge
-                    variant={
-                      order.status === 'delivered'
-                        ? 'success'
-                        : order.status === 'cancelled'
-                        ? 'failed'
-                        : 'pending'
-                    }
-                    size="sm"
-                    autoIcon={false}
-                  >
-                    {order.status === 'delivered'
-                      ? 'Delivered'
-                      : order.status === 'cancelled'
-                      ? 'Cancelled'
-                      : 'Pending Fulfillment'}
+                  <Badge variant={paymentMeta.variant} size="sm" autoIcon={false}>
+                    {paymentMeta.label}
                   </Badge>
                 </div>
 
@@ -499,6 +638,30 @@ const OrderDetail: React.FC = () => {
                       {formatCurrencyINR(order.total_amount)}
                     </span>
                   </div>
+                  {(!isFarmer || isAdmin) && order.invoice_number && (
+                    <div className="flex justify-between gap-[var(--space-2)] text-on-surface-variant">
+                      <span>Invoice Number</span>
+                      <span className="font-medium text-on-surface tabular-nums">
+                        {order.invoice_number}
+                      </span>
+                    </div>
+                  )}
+                  {order.paid_at && (
+                    <div className="flex justify-between gap-[var(--space-2)] text-on-surface-variant">
+                      <span>Payment Confirmed</span>
+                      <span className="font-medium text-on-surface tabular-nums">
+                        {formatDate(order.paid_at)}
+                      </span>
+                    </div>
+                  )}
+                  {refundedNumeric > 0 && (!isFarmer || isAdmin) && (
+                    <div className="flex justify-between gap-[var(--space-2)] text-on-surface-variant">
+                      <span>Refunded Amount</span>
+                      <span className="font-medium text-primary tabular-nums">
+                        {formatCurrencyINR(refundedNumeric)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-[var(--space-2)] text-on-surface-variant">
                     <span>Logistics &amp; Delivery</span>
                     <span className="font-medium text-on-surface">
@@ -517,12 +680,28 @@ const OrderDetail: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-[var(--space-4)] rounded-[var(--radius-panel)] bg-primary-container text-on-primary-container border border-outline-variant type-caption">
-              <span className="font-medium">Direct Settlement: </span>
-              {isFarmer
-                ? 'Coordinate pickup or doorstep delivery directly with the buyer and confirm shipment status above.'
-                : 'Coordinate delivery timing and settlement directly with the producer via Farmket Messages.'}
-            </div>
+            {isFarmer ? (
+              <Alert
+                variant={
+                  farmerAcceptBlocked
+                    ? 'warning'
+                    : paymentStatusNormalized === 'paid' || paymentStatusNormalized === 'legacy_unverified'
+                    ? 'success'
+                    : 'info'
+                }
+              >
+                {farmerAcceptBlocked
+                  ? 'Buyer digital payment is still pending. Acceptance and shipping are locked until verified.'
+                  : paymentStatusNormalized === 'paid'
+                  ? 'Payment verified. You can proceed with processing and dispatch.'
+                  : paymentMeta.description}
+              </Alert>
+            ) : (
+              <div className="p-[var(--space-4)] rounded-[var(--radius-panel)] bg-primary-container text-on-primary-container border border-outline-variant type-caption">
+                <span className="font-medium">{paymentMeta.label}: </span>
+                {paymentMeta.description}
+              </div>
+            )}
           </Card>
         </motion.div>
       </div>
@@ -628,7 +807,7 @@ const OrderDetail: React.FC = () => {
                         <strong className="font-medium text-on-surface">{item.status}</strong>
                       </span>
 
-                      {!isFarmer && item.farmer && (
+                      {!isFarmer && !isAdmin && item.farmer && (
                         <Button
                           size="sm"
                           variant="ghost"
@@ -639,10 +818,38 @@ const OrderDetail: React.FC = () => {
                         </Button>
                       )}
 
+                      {paymentMethodNormalized === 'cod' && item.status === 'delivered' && (
+                        item.cod_collected ? (
+                          <Badge variant="success" size="sm" autoIcon={false}>
+                            Cash Collected
+                          </Badge>
+                        ) : (isFarmer || isAdmin) ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            isLoading={confirmingCod}
+                            onClick={() => handleConfirmCodCollection([item.id])}
+                            leftIcon={<AppIcon name="wallet" size="sm" />}
+                          >
+                            Confirm Cash
+                          </Button>
+                        ) : (
+                          <Badge variant="info" size="sm" autoIcon={false}>
+                            Cash Collection Pending
+                          </Badge>
+                        )
+                      )}
+
                       {isFarmer && item.status === 'pending' && (
                         <Button
                           size="sm"
                           variant="primary"
+                          disabled={farmerAcceptBlocked}
+                          title={
+                            farmerAcceptBlocked
+                              ? 'Awaiting verified buyer payment before acceptance'
+                              : undefined
+                          }
                           isLoading={isUpdating}
                           onClick={() => handleItemTransition(item.id, 'processing')}
                           leftIcon={<AppIcon name="check" size="sm" />}
@@ -663,7 +870,7 @@ const OrderDetail: React.FC = () => {
                         </Button>
                       )}
 
-                      {!isFarmer && item.status === 'shipped' && (
+                      {!isFarmer && !isAdmin && item.status === 'shipped' && (
                         <Button
                           size="sm"
                           variant="primary"
@@ -683,6 +890,152 @@ const OrderDetail: React.FC = () => {
         </Card>
       </motion.div>
 
+      {(!isFarmer || isAdmin) && (transactions.length > 0 || refunds.length > 0) && (
+        <motion.div {...getFadeUpMotion(shouldReduceMotion, 0.18)}>
+          <Card variant="default" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)] space-y-[var(--space-5)]">
+            <div className="flex items-center justify-between gap-2 pb-[var(--space-3)] border-b border-outline-variant">
+              <div>
+                <h2 className="type-title text-on-surface m-0">Payment Transactions &amp; Refunds</h2>
+                <p className="type-caption text-on-surface-variant m-0 mt-0.5">
+                  Gateway attempts, verified payment references, and refund activity.
+                </p>
+              </div>
+              <Badge variant={paymentMeta.variant} size="sm" autoIcon={false}>
+                {paymentMeta.label}
+              </Badge>
+            </div>
+
+            {transactions.length > 0 && (
+              <div className="space-y-[var(--space-2)]">
+                <h3 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
+                  Payment Attempts
+                </h3>
+                <div className="divide-y divide-outline-variant rounded-[var(--radius-panel)] border border-outline-variant">
+                  {transactions.map((tx) => (
+                    <div
+                      key={tx.id}
+                      className="p-[var(--space-3)] flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="type-label text-on-surface uppercase">
+                            {tx.provider} · {tx.payment_method}
+                          </span>
+                          <Badge
+                            variant={
+                              tx.status === 'paid'
+                                ? 'success'
+                                : tx.status === 'failed'
+                                ? 'danger'
+                                : 'neutral'
+                            }
+                            size="sm"
+                            autoIcon={false}
+                          >
+                            {tx.status}
+                          </Badge>
+                        </div>
+                        <p className="type-caption text-on-surface-variant m-0 break-all">
+                          Order Ref: {tx.provider_order_id}
+                          {tx.provider_payment_id ? ` · Pay ID: ${tx.provider_payment_id}` : ''}
+                        </p>
+                        {tx.failure_reason && (
+                          <p className="type-caption text-error m-0">{tx.failure_reason}</p>
+                        )}
+                      </div>
+                      <div className="text-left min-[600px]:text-right shrink-0">
+                        <p className="type-label text-on-surface tabular-nums m-0">
+                          {formatCurrencyINR(tx.amount)}
+                        </p>
+                        <p className="type-caption text-on-surface-variant m-0 tabular-nums">
+                          {formatDate(tx.created_at)}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {refunds.length > 0 && (
+              <div className="space-y-[var(--space-2)]">
+                <h3 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
+                  Refunds
+                </h3>
+                <div className="divide-y divide-outline-variant rounded-[var(--radius-panel)] border border-outline-variant">
+                  {refunds.map((rf) => (
+                    <div
+                      key={rf.id}
+                      className="p-[var(--space-3)] flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="type-label text-on-surface tabular-nums">
+                            {formatCurrencyINR(rf.amount)} Refund
+                          </span>
+                          <Badge
+                            variant={
+                              rf.status === 'processed'
+                                ? 'success'
+                                : rf.status === 'failed'
+                                ? 'danger'
+                                : 'warning'
+                            }
+                            size="sm"
+                            autoIcon={false}
+                          >
+                            {rf.status}
+                          </Badge>
+                        </div>
+                        <p className="type-caption text-on-surface-variant m-0">
+                          {rf.reason || 'Order cancellation refund'}
+                          {rf.provider_refund_id ? ` · Ref: ${rf.provider_refund_id}` : ''}
+                        </p>
+                        {rf.failure_reason && (
+                          <p className="type-caption text-error m-0">{rf.failure_reason}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="type-caption text-on-surface-variant tabular-nums">
+                          {formatDate(rf.created_at)}
+                        </span>
+                        {isAdmin && rf.status === 'failed' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            isLoading={retryingRefundId === rf.id}
+                            onClick={() => handleRetryRefund(rf.id)}
+                          >
+                            Retry Refund
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </Card>
+        </motion.div>
+      )}
+
+      <PaymentGatewayModal
+        session={activePaymentSession}
+        onClose={() => setActivePaymentSession(null)}
+        onSuccess={(updatedOrder) => {
+          setActivePaymentSession(null);
+          setOrder(updatedOrder);
+          setRetryCount((prev) => prev + 1);
+        }}
+        onFailureOrCancel={(updatedOrder) => {
+          setActivePaymentSession(null);
+          if (updatedOrder) {
+            setOrder(updatedOrder);
+          }
+          setRetryCount((prev) => prev + 1);
+        }}
+      />
+
       <ConfirmDialog
         isOpen={isCancelDialogOpen}
         onClose={() => {
@@ -690,7 +1043,7 @@ const OrderDetail: React.FC = () => {
         }}
         onConfirm={handleCancelConfirm}
         title="Cancel This Order?"
-        description="Are you sure you want to cancel this order? Once cancelled, items will be released back to grower inventory."
+        description="Are you sure you want to cancel this order? Unshipped items will be returned to grower inventory, and already-paid items will trigger an automatic gateway refund."
         confirmLabel="Yes, Cancel Order"
         cancelLabel="Keep Order"
         variant="danger"

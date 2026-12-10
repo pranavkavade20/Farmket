@@ -24,7 +24,6 @@ import { fetchCrops } from '../../api/crops';
 import { fetchFarmerProfile } from '../../api/farmers';
 import { fetchProducts, Product } from '../../api/products';
 import { AuthGateModal } from '../../components/auth/AuthGateModal';
-import { ReservationModal } from '../../components/crops/ReservationModal';
 import {
   AppBadge,
   AppCard,
@@ -58,7 +57,6 @@ export default function FarmerProfileScreen() {
   const [activeTab, setActiveTab] = useState<FarmTab>('produce');
   const [messaging, setMessaging] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [reserveProduct, setReserveProduct] = useState<Product | null>(null);
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
 
   const {
@@ -151,17 +149,19 @@ export default function FarmerProfileScreen() {
   };
 
   const handleQuickAdd = async (prod: Product) => {
+    if (!prod) return;
     if (!user) {
       setAuthModalOpen(true);
       return;
     }
-    if (prod.is_prebookable || prod.market_state === 'READY_FOR_PREBOOKING') {
-      setReserveProduct(prod);
-      return;
-    }
+    const isPrebook = Boolean(prod.is_prebookable || prod.market_state === 'READY_FOR_PREBOOKING');
     try {
-      await addToCart(prod.id, Math.max(1, prod.minimum_order || 1), false);
-      setBannerMsg(`Added ${prod.name} to your basket.`);
+      await addToCart(prod.id, Math.max(1, prod.minimum_order || 1), isPrebook);
+      setBannerMsg(
+        isPrebook
+          ? `Added ${prod.name} pre-booking to your basket.`
+          : `Added ${prod.name} to your basket.`
+      );
     } catch {
       setBannerMsg('Could not add item to your basket.');
     }
@@ -456,17 +456,6 @@ export default function FarmerProfileScreen() {
         onClose={() => setAuthModalOpen(false)}
         description="Sign in to message this farmer or add fresh produce to your basket."
       />
-
-      {reserveProduct ? (
-        <ReservationModal
-          visible={Boolean(reserveProduct)}
-          onClose={() => setReserveProduct(null)}
-          product={reserveProduct}
-          onSuccess={() => {
-            setBannerMsg('Pre-booking confirmed! Track it under My Pre-Bookings.');
-          }}
-        />
-      ) : null}
     </View>
   );
 }

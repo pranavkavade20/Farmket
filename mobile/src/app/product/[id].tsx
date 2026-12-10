@@ -25,7 +25,6 @@ import {
   Share2,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Sprout,
   Star,
 } from 'lucide-react-native';
@@ -40,7 +39,6 @@ import {
   waitlistProduct,
 } from '../../api/products';
 import { AuthGateModal } from '../../components/auth/AuthGateModal';
-import { ReservationModal } from '../../components/crops/ReservationModal';
 import {
   AppBadge,
   AppCard,
@@ -83,7 +81,6 @@ export default function ProductDetailScreen() {
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authReason, setAuthReason] = useState<string | undefined>(undefined);
-  const [reserveModalOpen, setReserveModalOpen] = useState(false);
 
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
@@ -149,9 +146,13 @@ export default function ProductDetailScreen() {
 
   const maxBuyQty = useMemo(() => {
     if (!product) return 99;
+    if (isPrebookable) {
+      const reservable = Math.floor(Number(product.available_quantity || 0));
+      return reservable > 0 ? reservable : 99;
+    }
     const stock = Number(product.stock_quantity || 0);
     return stock > 0 ? stock : 99;
-  }, [product]);
+  }, [product, isPrebookable]);
 
   const requireAuth = (reason: string, action: () => void) => {
     if (!user) {
@@ -876,23 +877,19 @@ export default function ProductDetailScreen() {
           </View>
         ) : isPrebookable ? (
           <View style={styles.bottomRow}>
-            <View style={styles.flexOne}>
-              <AppText variant="caption" color={colors.text.secondary}>
-                Pre-Booking Price
-              </AppText>
-              <AppText variant="h3" weight="bold" color={colors.brand.text} tabularNums>
-                {formatCurrency(product.price)} / {product.unit}
-              </AppText>
-            </View>
+            <FarmketQuantitySelector
+              quantity={selectedQty}
+              min={minOrder}
+              max={maxBuyQty}
+              unit={product.unit}
+              onChange={(next) => setQuantity(next)}
+            />
             <PrimaryButton
-              title="Pre-Book Yield"
+              title="Pre-Book to Basket"
               size="lg"
-              leftIcon={<Sparkles size={18} color={colors.text.onPrimary} />}
-              onPress={() =>
-                requireAuth('Sign in to pre-book this upcoming harvest.', () =>
-                  setReserveModalOpen(true)
-                )
-              }
+              loading={addingToCart}
+              leftIcon={<CalendarClock size={18} color={colors.text.onPrimary} />}
+              onPress={handleAddToCart}
               style={styles.actionCta}
             />
           </View>
@@ -922,18 +919,6 @@ export default function ProductDetailScreen() {
         onClose={() => setAuthModalOpen(false)}
         description={authReason}
       />
-
-      {product ? (
-        <ReservationModal
-          visible={reserveModalOpen}
-          onClose={() => setReserveModalOpen(false)}
-          product={product}
-          onSuccess={() => {
-            queryClient.invalidateQueries({ queryKey: ['product', id] });
-            setAddedBanner('Pre-booking confirmed! Track it under My Pre-Bookings.');
-          }}
-        />
-      ) : null}
     </View>
   );
 }

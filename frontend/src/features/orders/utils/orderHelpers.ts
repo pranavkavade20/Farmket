@@ -1,5 +1,5 @@
 import type { BadgeVariant, StatusBadgeType } from '@/components/ui/Badge';
-import type { Order, OrderStatus } from '@/types';
+import type { Order, OrderStatus, PaymentStatus } from '@/types';
 import type { CropReservation } from '@/types/crops';
 import { formatCurrencyINR, formatDate, parseNumericValue } from '../../../lib/utils/format.ts';
 
@@ -65,10 +65,90 @@ export function getOrderStepIndex(status: OrderStatus | string): number {
 
 export function getPaymentMethodLabel(paymentMethod?: string | null): string {
   const normalized = (paymentMethod || 'cod').toLowerCase();
-  if (normalized === 'cod') return 'Pay on Delivery (COD)';
-  if (normalized === 'upi') return 'Direct UPI Preference';
-  if (normalized === 'online') return 'Online / Bank Preference';
+  if (normalized === 'cod') return 'Cash on Delivery (COD)';
+  if (normalized === 'upi') return 'UPI Payment';
+  if (normalized === 'online') return 'Online Payment';
   return normalized.toUpperCase();
+}
+
+export function getPaymentStatusMeta(
+  paymentStatus?: PaymentStatus | string | null,
+  paymentMethod?: string | null
+): { label: string; variant: BadgeVariant; description: string } {
+  const normalized = (paymentStatus || '').toLowerCase();
+  const method = (paymentMethod || 'cod').toLowerCase();
+
+  switch (normalized) {
+    case 'paid':
+      return {
+        label: 'Paid',
+        variant: 'success',
+        description:
+          method === 'cod'
+            ? 'Cash collected upon delivery confirmation and invoice issued.'
+            : 'Verified payment received and invoice issued.',
+      };
+    case 'pending_payment':
+      return {
+        label: 'Awaiting Payment',
+        variant: 'warning',
+        description: 'Complete digital payment to authorize grower fulfillment.',
+      };
+    case 'failed':
+      return {
+        label: 'Payment Failed',
+        variant: 'danger',
+        description: 'Payment attempt did not succeed. Retry payment to continue.',
+      };
+    case 'cod_pending':
+      return {
+        label: 'COD Pending Collection',
+        variant: 'info',
+        description:
+          'Cash collected upon delivery. Final paid status and PDF invoice require Farmer/Admin collection confirmation.',
+      };
+    case 'partially_refunded':
+      return {
+        label: 'Partially Refunded',
+        variant: 'info',
+        description: 'Cancelled line-item total has been refunded to your payment source.',
+      };
+    case 'refunded':
+      return {
+        label: 'Refunded',
+        variant: 'neutral',
+        description: 'Full order payment refunded to your payment source.',
+      };
+    case 'legacy_unverified':
+      return {
+        label: 'Legacy Order',
+        variant: 'outline',
+        description: 'Historical order placed prior to gateway verification.',
+      };
+    case 'cancelled':
+      return {
+        label: 'Cancelled',
+        variant: 'failed',
+        description: 'Order cancelled prior to payment collection.',
+      };
+    default:
+      return {
+        label: method === 'cod' ? 'COD Pending' : 'Unpaid',
+        variant: 'warning',
+        description: 'Payment verification pending.',
+      };
+  }
+}
+
+export function isFarmerAcceptBlocked(
+  order: Pick<Order, 'payment_method' | 'payment_status'>
+): boolean {
+  const method = (order.payment_method || 'cod').toLowerCase();
+  if (method !== 'online' && method !== 'upi') {
+    return false;
+  }
+  const status = (order.payment_status || 'unpaid').toLowerCase();
+  return !['paid', 'legacy_unverified', 'partially_refunded'].includes(status);
 }
 
 export function formatRelativeHoursOrDays(

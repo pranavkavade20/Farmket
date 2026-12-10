@@ -1,5 +1,11 @@
 import api from '@/lib/api';
-import type { Order, PaginatedResponse } from '@/types';
+import type {
+  InvoiceRecord,
+  Order,
+  PaginatedResponse,
+  PaymentTransaction,
+  RefundRecord,
+} from '@/types';
 
 // ── Cart types aligned with Django models ─────────────────────────────────────
 export interface CartItemDetail {
@@ -65,8 +71,8 @@ export const orderService = {
   },
 
   // ── Orders ────────────────────────────────────────────────────────────────
-  getOrders: async (): Promise<PaginatedResponse<Order>> => {
-    const res = await api.get<PaginatedResponse<Order>>('/orders/orders/');
+  getOrders: async (params?: { payment_status?: string; refund_status?: string }): Promise<PaginatedResponse<Order>> => {
+    const res = await api.get<PaginatedResponse<Order>>('/orders/orders/', { params });
     return res.data;
   },
 
@@ -87,5 +93,87 @@ export const orderService = {
 
   updateItemStatus: async (itemId: number, status: string): Promise<void> => {
     await api.post(`/orders/order-items/${itemId}/transition_status/`, { status });
+  },
+
+  // ── Payments, Invoices & Refunds ──────────────────────────────────────────
+  retryPayment: async (orderId: number): Promise<Order> => {
+    const res = await api.post<Order>(`/orders/orders/${orderId}/retry-payment/`);
+    return res.data;
+  },
+
+  verifyPayment: async (payload: {
+    provider_order_id: string;
+    provider_payment_id: string;
+    provider_signature: string;
+  }): Promise<{ status: string; order: Order; transaction: PaymentTransaction; invoice?: InvoiceRecord | null }> => {
+    const res = await api.post('/orders/payments/verify/', payload);
+    return res.data;
+  },
+
+  failPayment: async (payload: {
+    provider_order_id: string;
+    reason?: string;
+    cancelled?: boolean;
+  }): Promise<{ status: string; order: Order; transaction: PaymentTransaction }> => {
+    const res = await api.post('/orders/payments/fail/', payload);
+    return res.data;
+  },
+
+  completeSandboxPayment: async (payload: {
+    provider_order_id: string;
+    outcome: 'success' | 'failed' | 'cancelled';
+    failure_reason?: string;
+  }): Promise<{ status: string; order: Order; transaction: PaymentTransaction; invoice?: InvoiceRecord | null }> => {
+    const res = await api.post('/orders/payments/sandbox/complete/', payload);
+    return res.data;
+  },
+
+  getTransactions: async (orderId: number): Promise<{
+    order_id: number;
+    order_number: string;
+    payment_status: string;
+    refunded_amount: string;
+    transactions: PaymentTransaction[];
+    refunds: RefundRecord[];
+  }> => {
+    const res = await api.get(`/orders/orders/${orderId}/transactions/`);
+    return res.data;
+  },
+
+  getInvoice: async (orderId: number): Promise<InvoiceRecord> => {
+    const res = await api.get<InvoiceRecord>(`/orders/orders/${orderId}/invoice/`);
+    return res.data;
+  },
+
+  downloadInvoicePdf: async (orderId: number, invoiceNumber?: string | null): Promise<void> => {
+    const res = await api.get<Blob>(`/orders/orders/${orderId}/invoice/download/`, {
+      responseType: 'blob',
+    });
+    const blob = new Blob([res.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Farmket-Invoice-${invoiceNumber || orderId}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  retryFailedRefund: async (refundId: number): Promise<{
+    refund: RefundRecord;
+    order_payment_status: string;
+    order_refunded_amount: string;
+  }> => {
+    const res = await api.post(`/orders/refunds/${refundId}/retry/`);
+    return res.data;
+  },
+
+  confirmCodPayment: async (orderId: number, itemIds?: number[]): Promise<Order> => {
+    const res = await api.post<Order>(
+      `/orders/orders/${orderId}/confirm-cod-payment/`,
+      itemIds ? { item_ids: itemIds } : {}
+    );
+    return res.data;
   },
 };

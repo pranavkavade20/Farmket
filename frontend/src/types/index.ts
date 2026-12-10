@@ -75,6 +75,9 @@ export interface Product {
   id: number;
   farmer: number;
   farmer_name: string;
+  farm_name?: string;
+  farm_location?: string;
+  distance_km?: number | null;
   category: number | null;
   category_name: string;
   name: string;
@@ -95,10 +98,10 @@ export interface Product {
   reviews: Review[];
   // Market State & Prebooking fields
   market_state: 'UPCOMING' | 'GROWING' | 'READY_FOR_PREBOOKING' | 'READY_TO_HARVEST' | 'AVAILABLE_NOW' | 'LOW_STOCK' | 'SOLD_OUT';
-  stage: string | null;
-  progress: number;
-  crop_stage?: string;
-  progress_percentage?: number;
+  stage?: string | null;
+  progress?: number;
+  crop_stage: string | null;
+  progress_percentage: number;
   harvest_countdown: number;
   reservation_count: number;
   reserved_quantity: number;
@@ -114,7 +117,11 @@ export interface ProductFilters {
   is_available?: boolean;
   prebookable?: boolean;
   search?: string;
-  ordering?: 'price' | '-price' | 'created_at' | '-created_at' | 'views' | '-views';
+  location?: string;
+  lat?: number;
+  lng?: number;
+  radius_km?: number;
+  ordering?: 'price' | '-price' | 'created_at' | '-created_at' | 'views' | '-views' | 'distance' | '-distance';
   page?: number;
   farmer?: number;
 }
@@ -171,7 +178,77 @@ export interface OrderItem {
   is_prebooking?: boolean;
   crop_growth?: number | null;
   crop_growth_details?: OrderItemCropGrowth | null;
+  cod_collected?: boolean;
+  cod_collected_at?: string | null;
+  cod_collected_by?: number | null;
   status_history?: OrderStatusHistoryItem[];
+}
+
+export type PaymentStatus =
+  | 'unpaid'
+  | 'legacy_unverified'
+  | 'cod_pending'
+  | 'pending_payment'
+  | 'paid'
+  | 'failed'
+  | 'cancelled'
+  | 'partially_refunded'
+  | 'refunded';
+
+export interface PaymentTransaction {
+  id: number;
+  order: number;
+  provider: 'sandbox' | 'razorpay' | 'cod' | string;
+  payment_method: string;
+  provider_order_id: string;
+  provider_payment_id?: string | null;
+  amount: string;
+  currency: string;
+  status: 'created' | 'authorized' | 'paid' | 'failed' | 'cancelled' | string;
+  failure_reason?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RefundRecord {
+  id: number;
+  order: number;
+  order_item?: number | null;
+  provider_refund_id?: string | null;
+  amount: string;
+  reason?: string;
+  status: 'pending' | 'processed' | 'failed' | string;
+  failure_reason?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InvoiceRecord {
+  id: number;
+  order: number;
+  order_number: string;
+  invoice_number: string;
+  subtotal: string;
+  tax_amount: string;
+  total_amount: string;
+  payment_method_snapshot: string;
+  payment_status_snapshot: string;
+  issued_at: string;
+}
+
+export interface PaymentSession {
+  provider: 'sandbox' | 'razorpay' | string;
+  transaction_id: number;
+  order_id: number;
+  order_number: string;
+  provider_order_id: string;
+  amount: string;
+  amount_paise: number;
+  currency: string;
+  key_id: string;
+  sandbox_mode: boolean;
+  hosted_checkout_url: string;
+  hosted_checkout_token: string;
 }
 
 export interface Order {
@@ -184,6 +261,15 @@ export interface Order {
   total_amount: string;
   delivery_address: string;
   payment_method?: string;
+  payment_status?: PaymentStatus;
+  paid_at?: string | null;
+  cod_collected_at?: string | null;
+  cod_collected_by?: number | null;
+  refunded_amount?: string;
+  invoice_number?: string | null;
+  transactions?: PaymentTransaction[];
+  refunds?: RefundRecord[];
+  payment_session?: PaymentSession | null;
   notes?: string;
   created_at: string;
   updated_at: string;
