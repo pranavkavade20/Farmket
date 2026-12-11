@@ -24,6 +24,7 @@ import {
   ChatUser,
   Conversation,
   fetchConversations,
+  formatChatMessagePreview,
   getOrCreateConversation,
   searchChatUsers,
 } from '../../api/chat';
@@ -324,9 +325,7 @@ export default function ChatInboxScreen() {
             const lastMsg = item.last_message;
             const sentByMe = Boolean(lastMsg && lastMsg.sender === user.id);
             const previewText = lastMsg
-              ? lastMsg.is_deleted
-                ? 'This message was deleted'
-                : lastMsg.content || `[${lastMsg.message_type}]`
+              ? formatChatMessagePreview(lastMsg)
               : 'Tap to start chatting';
             const timeLabel = formatInboxTimestamp(
               lastMsg?.created_at || item.updated_at

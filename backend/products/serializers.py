@@ -1,13 +1,110 @@
+from django.utils.text import slugify
+from PIL import Image, UnidentifiedImageError
 from rest_framework import serializers
 from .models import Category, Product, ProductImage, Review
 
+ALLOWED_CATEGORY_IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.webp'}
+MAX_CATEGORY_IMAGE_BYTES = 5 * 1024 * 1024
+
+
 class CategorySerializer(serializers.ModelSerializer):
     product_count = serializers.IntegerField(read_only=True)
-    
+
     class Meta:
         model = Category
-        fields = '__all__'
+        fields = ['id', 'name', 'slug', 'description', 'image', 'is_active', 'product_count']
         read_only_fields = ['slug']
+
+    def validate_name(self, value):
+        cleaned = (value or '').strip()
+        if len(cleaned) < 2:
+            raise serializers.ValidationError('Category name must be at least 2 characters.')
+        if not slugify(cleaned):
+            raise serializers.ValidationError('Category name must contain alphanumeric characters.')
+        qs = Category.objects.filter(name__iexact=cleaned)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError('A category with this name already exists.')
+        return cleaned
+
+    def validate_image(self, value):
+        if value is None:
+            return value
+        name = (getattr(value, 'name', '') or '').lower()
+        ext = '.' + name.rsplit('.', 1)[-1] if '.' in name else ''
+        if ext not in ALLOWED_CATEGORY_IMAGE_EXTS:
+            raise serializers.ValidationError(
+                'Unsupported category image format. Allowed: JPG, JPEG, PNG, WebP.'
+            )
+        if getattr(value, 'size', 0) > MAX_CATEGORY_IMAGE_BYTES:
+            raise serializers.ValidationError('Category image size cannot exceed 5 MB.')
+        try:
+            pos = value.tell()
+        except Exception:
+            pos = None
+        try:
+            img = Image.open(value)
+            img.verify()
+        except (UnidentifiedImageError, OSError, ValueError):
+            raise serializers.ValidationError('Invalid or corrupted image file.')
+        finally:
+            if pos is not None:
+                try:
+                    value.seek(pos)
+                except Exception:
+                    pass
+        return value
+
+    def create(self, validated_data):
+        base_slug = slugify(validated_data['name'])
+        max_len = Category._meta.get_field('slug').max_length or 50
+        candidate = base_slug[:max_len]
+        counter = 2
+        while Category.objects.filter(slug=candidate).exists():
+            suffix = f"-{counter}"
+            candidate = f"{base_slug[:max_len - len(suffix)]}{suffix}"
+            counter += 1
+        validated_data['slug'] = candidate
+        return super().create(validated_data)
+
+
+class CategoryStatusActionSerializer(serializers.Serializer):
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=500,
+        trim_whitespace=True,
+    )
+
+
+class ModerationReasonSerializer(serializers.Serializer):
+    reason = serializers.CharField(min_length=5, max_length=500, trim_whitespace=True)
+
+
+class AdminReviewModerationSerializer(serializers.ModelSerializer):
+    buyer_username = serializers.ReadOnlyField(source='buyer.username')
+    buyer_email = serializers.ReadOnlyField(source='buyer.email')
+    product_name = serializers.ReadOnlyField(source='product.name')
+    product_slug = serializers.ReadOnlyField(source='product.slug')
+    farmer_username = serializers.ReadOnlyField(source='product.farmer.username')
+
+    class Meta:
+        model = Review
+        fields = [
+            'id',
+            'product',
+            'product_name',
+            'product_slug',
+            'farmer_username',
+            'buyer',
+            'buyer_username',
+            'buyer_email',
+            'rating',
+            'comment',
+            'created_at',
+        ]
+        read_only_fields = fields
 
 class ProductImageSerializer(serializers.ModelSerializer):
     class Meta:

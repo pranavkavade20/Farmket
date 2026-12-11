@@ -56,7 +56,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
             {initials}
           </div>
         )}
-        {profile.user.is_verified && (
+        {Boolean(profile.is_farmer_verified || profile.user.is_farmer_verified) && (
           <div
             className="absolute -bottom-2 -right-2 bg-primary text-on-primary p-1.5 rounded-[var(--radius-card)] shadow-e1 border-2 border-surface flex items-center justify-center"
             title="Verified Farmket Producer"
@@ -82,7 +82,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                   autoIcon={false}
                   icon={<AppIcon name="leaf" size="xs" />}
                 >
-                  Certified Organic
+                  Organic (Self-Declared)
                 </Badge>
               )}
             </div>

@@ -152,8 +152,27 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
       <ProfileSectionHeader
         icon="leaf"
         title="Farm &amp; Grower Profile"
-        description="Showcase your farm location, acreage, and certification status to buyers on Farmket."
+        description="Showcase your farm location, acreage, and self-declared organic practices to buyers on Farmket."
       />
+
+      <div className="mt-[var(--space-4)]">
+        {profile.verification_status === 'verified' ? (
+          <Alert variant="success" title="Verified Farmket Producer">
+            Your farm profile has been verified by Farmket administrators. Buyers see your
+            Verified Producer badge across storefronts and posts.
+          </Alert>
+        ) : profile.verification_status === 'rejected' ? (
+          <Alert variant="danger" title="Farmket Producer Verification Rejected">
+            {profile.verification_notes ||
+              'Your farmer verification requires updates before approval.'}
+          </Alert>
+        ) : (
+          <Alert variant="info" title="Farmket Producer Verification Pending">
+            Your farm profile is awaiting administrator review. Email verification does not grant
+            a producer verification badge.
+          </Alert>
+        )}
+      </div>
 
       <form
         onSubmit={handleSubmit(handleSave)}
@@ -270,8 +289,8 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
               <Switch
                 checked={field.value}
                 onChange={field.onChange}
-                label="Organic Certification"
-                description="Mark your farm profile as organically certified for buyers filtering organic produce."
+                label="Organic Certification (Self-Declared Claim)"
+                description="Self-declared organic farming claim displayed for buyers filtering organic produce (distinct from Farmket Admin verification)."
               />
             )}
           />

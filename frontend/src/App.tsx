@@ -51,6 +51,8 @@ const AdminUserAnalytics = lazy(() => import('@/features/admin/pages/UserAnalyti
 const AdminMarketplaceAnalytics = lazy(() => import('@/features/admin/pages/MarketplaceAnalytics'));
 const AdminCropAnalytics = lazy(() => import('@/features/admin/pages/CropAnalytics'));
 const AdminRevenueAnalytics = lazy(() => import('@/features/admin/pages/RevenueAnalytics'));
+const AdminGovernance = lazy(() => import('@/features/admin/pages/AdminGovernance'));
+const AdminModeration = lazy(() => import('@/features/admin/pages/AdminModeration'));
 
 const SocialFeedPage = lazy(() => import('@/features/social/pages/SocialFeedPage'));
 const FarmerMyPosts  = lazy(() => import('@/features/social/pages/MyPosts'));
@@ -132,6 +134,8 @@ function App() {
                           <Route path="dashboard/admin/marketplace" element={<AdminMarketplaceAnalytics />} />
                           <Route path="dashboard/admin/crops" element={<AdminCropAnalytics />} />
                           <Route path="dashboard/admin/revenue" element={<AdminRevenueAnalytics />} />
+                          <Route path="dashboard/admin/governance" element={<AdminGovernance />} />
+                          <Route path="dashboard/admin/moderation" element={<AdminModeration />} />
                           <Route path="dashboard/admin/orders" element={<Orders />} />
                           <Route path="dashboard/admin/orders/:id" element={<OrderDetail />} />
                         </Route>

@@ -2,7 +2,7 @@ import React, { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { Alert, AppIcon, Badge, Card, RoleBadge } from '@/components/ui';
 import { authService } from '@/features/auth';
-import type { User } from '@/types';
+import type { FarmerVerificationStatus, User } from '@/types';
 import { formatDate, resolveMediaUrl } from '@/lib/utils';
 import { cn } from '@/lib/utils/cn';
 import { extractApiErrorMessage, validateAvatarFile } from '../schemas/profileSchemas';
@@ -10,6 +10,7 @@ import { extractApiErrorMessage, validateAvatarFile } from '../schemas/profileSc
 export interface ProfileOverviewHeaderProps {
   user: User;
   onUserUpdate: (updatedUser: User) => void;
+  farmerVerificationStatus?: FarmerVerificationStatus | null;
 }
 
 /**
@@ -19,6 +20,7 @@ export interface ProfileOverviewHeaderProps {
 export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
   user,
   onUserUpdate,
+  farmerVerificationStatus,
 }) => {
   const uploadInputId = useId();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
@@ -144,28 +146,46 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
               <h2 className="type-title font-semibold text-on-surface m-0 truncate">
                 {displayName}
               </h2>
-              {user.is_verified && (
-                <AppIcon
-                  name="verified"
-                  size="md"
-                  filled
-                  className="text-primary shrink-0"
-                  aria-label="Verified account"
-                />
-              )}
-            </div>
-            <p className="type-body-small text-on-surface-variant m-0 mt-0.5 truncate">
-              @{user.username}
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <RoleBadge role={user.user_type} size="sm" />
-              <Badge
-                variant={user.is_verified ? 'success' : 'pending'}
-                size="sm"
-              >
-                {user.is_verified ? 'Verified' : 'Unverified'}
-              </Badge>
-            </div>
+                {user.is_verified && (
+                  <AppIcon
+                    name="verified"
+                    size="sm"
+                    filled
+                    className="text-primary shrink-0"
+                    aria-label="Email verified"
+                  />
+                )}
+              </div>
+              <p className="type-body-small text-on-surface-variant m-0 mt-0.5 truncate">
+                @{user.username}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <RoleBadge role={user.user_type} size="sm" />
+                <Badge
+                  variant={user.is_verified ? 'info' : 'pending'}
+                  size="sm"
+                >
+                  {user.is_verified ? 'Email Verified' : 'Email Unverified'}
+                </Badge>
+                {user.user_type === 'farmer' && farmerVerificationStatus && (
+                  <Badge
+                    variant={
+                      farmerVerificationStatus === 'verified'
+                        ? 'success'
+                        : farmerVerificationStatus === 'rejected'
+                        ? 'danger'
+                        : 'pending'
+                    }
+                    size="sm"
+                  >
+                    {farmerVerificationStatus === 'verified'
+                      ? 'Farmket Verified'
+                      : farmerVerificationStatus === 'rejected'
+                      ? 'Verification Rejected'
+                      : 'Verification Pending'}
+                  </Badge>
+                )}
+              </div>
           </div>
         </div>
       </div>

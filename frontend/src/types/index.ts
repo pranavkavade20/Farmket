@@ -2,6 +2,8 @@
 
 export type UserType = 'farmer' | 'buyer' | 'admin';
 
+export type FarmerVerificationStatus = 'pending' | 'verified' | 'rejected';
+
 /** Shape returned by GET /api/v1/accounts/me/ and embedded in auth responses */
 export interface User {
   id: number;
@@ -16,7 +18,10 @@ export interface User {
   phone_number: string;
   address: string;
   profile_picture: string | null;
+  /** Email verification status */
   is_verified: boolean;
+  /** Admin-approved Farmket producer trust flag */
+  is_farmer_verified?: boolean;
   created_at: string;
 }
 
@@ -314,6 +319,8 @@ export interface Post {
   title: string;
   description: string;
   location: string;
+  visibility?: 'public' | 'followers' | 'private' | string;
+  status?: 'active' | 'draft' | 'sold' | 'archived' | string;
   is_pinned: boolean;
   created_at: string;
   hashtags: string[];

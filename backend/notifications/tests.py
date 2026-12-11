@@ -1,7 +1,7 @@
 import json
 from datetime import date, timedelta
 from decimal import Decimal
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 import urllib.error
 
 from channels.routing import URLRouter
@@ -14,7 +14,6 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from accounts.models import FarmerProfile
 from accounts.services import get_tokens_for_user, invalidate_user_sessions
 from chat.middleware import JWTAuthMiddleware
 from chat.routing import websocket_urlpatterns as chat_ws_urls

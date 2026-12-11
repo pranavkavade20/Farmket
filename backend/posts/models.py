@@ -1,8 +1,6 @@
 from django.db import models
 from django.conf import settings
-from django.core.validators import MinValueValidator
 from products.models import Product, Category
-from decimal import Decimal
 
 class Post(models.Model):
     VISIBILITY_CHOICES = (

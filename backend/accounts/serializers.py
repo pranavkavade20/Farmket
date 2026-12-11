@@ -1,12 +1,12 @@
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenObtainSerializer
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.settings import api_settings as jwt_api_settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
-from .models import FarmerProfile, BuyerProfile
+from .models import AdminAuditLog, BuyerProfile, FarmerProfile
 from .services import record_password_history, check_password_reuse
 
 User = get_user_model()
@@ -17,15 +17,16 @@ class UserSerializer(serializers.ModelSerializer):
     full_name = serializers.SerializerMethodField()
     profile_picture = serializers.SerializerMethodField()
     is_online = serializers.SerializerMethodField()
+    is_farmer_verified = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
             'full_name', 'gender', 'user_type', 'phone_number', 'address',
-            'profile_picture', 'is_verified', 'created_at', 'is_online'
+            'profile_picture', 'is_verified', 'is_farmer_verified', 'created_at', 'is_online'
         ]
-        read_only_fields = ['id', 'user_type', 'created_at', 'is_verified']
+        read_only_fields = ['id', 'user_type', 'created_at', 'is_verified', 'is_farmer_verified']
 
     def get_full_name(self, obj):
         return f"{obj.first_name} {obj.last_name}".strip() or obj.username
@@ -42,6 +43,14 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_is_online(self, obj):
         return cache.get(f"user_online_{obj.id}", False)
+
+    def get_is_farmer_verified(self, obj):
+        if getattr(obj, 'user_type', None) != 'farmer':
+            return False
+        profile = getattr(obj, 'farmer_profile', None)
+        if profile is None:
+            return False
+        return profile.verification_status == 'verified'
 
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -210,10 +219,32 @@ class VerifyEmailChangeSerializer(serializers.Serializer):
 
 class FarmerProfileSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
+    is_farmer_verified = serializers.SerializerMethodField()
+    verified_by_details = serializers.SerializerMethodField()
 
     class Meta:
         model = FarmerProfile
         fields = '__all__'
+        read_only_fields = [
+            'user',
+            'rating',
+            'total_sales',
+            'verification_status',
+            'verification_notes',
+            'verified_at',
+            'verified_by',
+        ]
+
+    def get_is_farmer_verified(self, obj):
+        return obj.verification_status == 'verified'
+
+    def get_verified_by_details(self, obj):
+        if not obj.verified_by_id or not obj.verified_by:
+            return None
+        return {
+            'id': obj.verified_by_id,
+            'username': obj.verified_by.username,
+        }
 
     def validate_latitude(self, value):
         if value is not None and (value < -90 or value > 90):
@@ -248,6 +279,11 @@ class FarmerProfileSerializer(serializers.ModelSerializer):
         if not is_owner_or_admin:
             data.pop('latitude', None)
             data.pop('longitude', None)
+            data.pop('verification_status', None)
+            data.pop('verification_notes', None)
+            data.pop('verified_at', None)
+            data.pop('verified_by', None)
+            data.pop('verified_by_details', None)
         return data
 
 
@@ -264,4 +300,96 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['first_name', 'last_name', 'phone_number', 'address', 'profile_picture', 'gender']
+
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    """Web Admin read-only user representation excluding sensitive secrets."""
+    full_name = serializers.SerializerMethodField()
+    farmer_profile_summary = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = [
+            'id',
+            'username',
+            'email',
+            'first_name',
+            'last_name',
+            'full_name',
+            'user_type',
+            'is_active',
+            'is_verified',
+            'is_staff',
+            'is_superuser',
+            'created_at',
+            'last_login',
+            'farmer_profile_summary',
+        ]
+        read_only_fields = fields
+
+    def get_full_name(self, obj):
+        return f"{obj.first_name} {obj.last_name}".strip() or obj.username
+
+    def get_farmer_profile_summary(self, obj):
+        if obj.user_type != 'farmer':
+            return None
+        profile = getattr(obj, 'farmer_profile', None)
+        if profile is None:
+            return None
+        return {
+            'id': profile.id,
+            'farm_name': profile.farm_name,
+            'location': profile.location,
+            'verification_status': profile.verification_status,
+            'is_farmer_verified': profile.is_farmer_verified,
+            'organic_certified': profile.organic_certified,
+        }
+
+
+class AdminAuditLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AdminAuditLog
+        fields = [
+            'id',
+            'actor',
+            'actor_email',
+            'actor_username',
+            'action',
+            'target_type',
+            'target_id',
+            'target_label',
+            'reason',
+            'metadata',
+            'ip_address',
+            'created_at',
+        ]
+        read_only_fields = fields
+
+
+class SuspendUserActionSerializer(serializers.Serializer):
+    reason = serializers.CharField(min_length=5, max_length=500, trim_whitespace=True)
+
+
+class ReactivateUserActionSerializer(serializers.Serializer):
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=500, trim_whitespace=True)
+
+
+class VerifyFarmerActionSerializer(serializers.Serializer):
+    notes = serializers.CharField(required=False, allow_blank=True, max_length=500, trim_whitespace=True)
+
+
+class RejectFarmerActionSerializer(serializers.Serializer):
+    reason = serializers.CharField(min_length=5, max_length=500, trim_whitespace=True)
+
+
+class DeleteAccountSerializer(serializers.Serializer):
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+    confirmation = serializers.CharField(write_only=True, trim_whitespace=True)
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=500, trim_whitespace=True)
+
+    def validate_confirmation(self, value):
+        if value != 'DELETE':
+            raise serializers.ValidationError('Type DELETE to confirm permanent account deletion.')
+        return value
+
 

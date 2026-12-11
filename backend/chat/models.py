@@ -1,7 +1,6 @@
 from django.db import models
 from accounts.models import User
 from django.db.models import Q
-from django.utils import timezone
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
@@ -51,6 +50,9 @@ class Message(models.Model):
     video = models.FileField(upload_to='chat/videos/', blank=True, null=True)
     audio = models.FileField(upload_to='chat/audio/', blank=True, null=True)
     document = models.FileField(upload_to='chat/documents/', blank=True, null=True)
+    original_filename = models.CharField(max_length=255, blank=True, default='')
+    file_size = models.PositiveBigIntegerField(null=True, blank=True)
+    client_message_id = models.CharField(max_length=64, null=True, blank=True)
     
     # Location data
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
@@ -79,26 +81,55 @@ class Message(models.Model):
             models.Index(fields=['conversation', '-created_at']),
             models.Index(fields=['sender', '-created_at']),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['conversation', 'sender', 'client_message_id'],
+                condition=Q(client_message_id__isnull=False) & ~Q(client_message_id=''),
+                name='uniq_chat_msg_client_id_per_sender',
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.client_message_id is not None:
+            stripped = self.client_message_id.strip()
+            self.client_message_id = stripped[:64] if stripped else None
+        super().save(*args, **kwargs)
     
     def __str__(self):
         return f"Message from {self.sender.username} - {self.message_type}"
+
+    def get_attachment_field(self):
+        if self.message_type == 'image' and self.image:
+            return self.image
+        elif self.message_type == 'video' and self.video:
+            return self.video
+        elif self.message_type == 'audio' and self.audio:
+            return self.audio
+        elif self.message_type == 'document' and self.document:
+            return self.document
+        return None
+
+    @property
+    def has_attachment(self):
+        return bool(self.get_attachment_field())
     
     @property
     def file_url(self):
-        if self.message_type == 'image' and self.image:
-            return self.image.url
-        elif self.message_type == 'video' and self.video:
-            return self.video.url
-        elif self.message_type == 'audio' and self.audio:
-            return self.audio.url
-        elif self.message_type == 'document' and self.document:
-            return self.document.url
+        if self.is_deleted or self.deleted_for_everyone:
+            return None
+        if self.has_attachment and self.pk:
+            return f'/api/chat/messages/{self.pk}/attachment/'
         return None
     
     @property
     def file_name(self):
-        if self.message_type == 'document' and self.document:
-            return self.document.name.split('/')[-1]
+        if self.is_deleted or self.deleted_for_everyone:
+            return None
+        if self.original_filename:
+            return self.original_filename
+        field = self.get_attachment_field()
+        if field and field.name:
+            return field.name.split('/')[-1]
         return None
 
 class MessageReceipt(models.Model):

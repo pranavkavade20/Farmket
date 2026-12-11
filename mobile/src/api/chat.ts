@@ -23,6 +23,7 @@ export interface ReplyPreview {
   content: string;
   sender_name: string;
   message_type: string;
+  file_name?: string | null;
 }
 
 export interface ChatMessage {
@@ -34,6 +35,11 @@ export interface ChatMessage {
   content: string;
   file_url?: string | null;
   file_name?: string | null;
+  file_size?: number | null;
+  client_message_id?: string | null;
+  latitude?: number;
+  longitude?: number;
+  location_name?: string;
   reply_to?: number | null;
   reply_to_details?: ReplyPreview | null;
   reactions?: MessageReaction[];
@@ -43,6 +49,74 @@ export interface ChatMessage {
   deleted_for_everyone: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export type ChatUploadMediaType = 'image' | 'video' | 'document';
+
+export const CHAT_MEDIA_MAX_BYTES: Record<'image' | 'video' | 'audio' | 'document', number> = {
+  image: 10 * 1024 * 1024,
+  video: 25 * 1024 * 1024,
+  audio: 15 * 1024 * 1024,
+  document: 15 * 1024 * 1024,
+};
+
+export function formatAttachmentSize(bytes?: number | null): string {
+  if (!bytes || bytes <= 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function formatChatMessagePreview(
+  msg?: {
+    content?: string | null;
+    message_type?: string | null;
+    file_name?: string | null;
+    location_name?: string | null;
+    is_deleted?: boolean;
+    deleted_for_everyone?: boolean;
+  } | null
+): string {
+  if (!msg) return 'Tap to start chatting';
+  if (msg.is_deleted || msg.deleted_for_everyone) return 'This message was deleted';
+  const caption = (msg.content || '').trim();
+  switch (msg.message_type) {
+    case 'image':
+      return caption ? `Photo: ${caption}` : 'Photo';
+    case 'video':
+      return caption ? `Video: ${caption}` : 'Video';
+    case 'audio':
+      return caption ? `Audio: ${caption}` : 'Voice note';
+    case 'document':
+      if (msg.file_name) return `Document: ${msg.file_name}`;
+      return caption ? `Document: ${caption}` : 'Document';
+    case 'location':
+      return msg.location_name || caption || 'Shared location';
+    default:
+      return caption || 'Message';
+  }
+}
+
+export interface UploadChatMediaParams {
+  conversationId: number;
+  file: {
+    uri: string;
+    name: string;
+    type: string;
+  };
+  messageType: ChatUploadMediaType;
+  content?: string;
+  replyTo?: number;
+  clientMessageId?: string;
+  onProgress?: (percent: number) => void;
+  signal?: AbortSignal;
+}
+
+export interface AttachmentLinkResponse {
+  file_url: string;
+  file_name: string | null;
+  file_size: number | null;
+  expires_in: number;
 }
 
 export interface Conversation {
@@ -107,6 +181,58 @@ export const sendMessage = async (
     ...(replyTo ? { reply_to: replyTo } : {}),
   });
   return normalizeMessage(res.data);
+};
+
+export const uploadChatMedia = async ({
+  conversationId,
+  file,
+  messageType,
+  content = '',
+  replyTo,
+  clientMessageId,
+  onProgress,
+  signal,
+}: UploadChatMediaParams): Promise<ChatMessage> => {
+  const form = new FormData();
+  form.append('conversation', String(conversationId));
+  form.append('message_type', messageType);
+  form.append('content', content);
+  if (replyTo) {
+    form.append('reply_to', String(replyTo));
+  }
+  if (clientMessageId) {
+    form.append('client_message_id', clientMessageId);
+  }
+  form.append('file', {
+    uri: file.uri,
+    name: file.name,
+    type: file.type,
+  } as unknown as Blob);
+
+  const res = await apiClient.post<ChatMessage>('chat/messages/upload_media/', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120000,
+    signal,
+    onUploadProgress: (evt) => {
+      if (!onProgress) return;
+      if (evt.total && evt.total > 0) {
+        onProgress(Math.min(100, Math.round((evt.loaded * 100) / evt.total)));
+      }
+    },
+  });
+  return normalizeMessage(res.data);
+};
+
+export const refreshAttachmentLink = async (
+  messageId: number
+): Promise<AttachmentLinkResponse> => {
+  const res = await apiClient.post<AttachmentLinkResponse>(
+    `chat/messages/${messageId}/attachment-link/`
+  );
+  return {
+    ...res.data,
+    file_url: resolveMediaUrl(res.data.file_url) || res.data.file_url,
+  };
 };
 
 export const getOrCreateConversation = async (participantId: number): Promise<Conversation> => {

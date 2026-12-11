@@ -824,7 +824,7 @@ class FinancialAnalyticsPaymentAndRefundTests(TestCase):
 
 class DailySnapshotTaskTests(TestCase):
     def test_daily_snapshot_ist_midnight_window_and_idempotency(self):
-        from datetime import datetime, time as dt_time
+        from datetime import datetime
         from zoneinfo import ZoneInfo
         from analytics.models import AnalyticsSnapshot
         from analytics.tasks import generate_daily_snapshot
@@ -873,3 +873,174 @@ class DailySnapshotTaskTests(TestCase):
         self.assertEqual(snap.total_orders, 1)
         self.assertIn('Created snapshot', msg1)
         self.assertIn('already exists', msg2)
+
+
+class BusinessInsightEngineTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = User.objects.create_user(
+            username='bi_admin',
+            email='bi_admin@analytics.test',
+            password='Password123!',
+            user_type='admin',
+            is_staff=True,
+        )
+        self.farmer = User.objects.create_user(
+            username='bi_farmer',
+            email='bi_farmer@analytics.test',
+            password='Password123!',
+            user_type='farmer',
+        )
+        self.buyer = User.objects.create_user(
+            username='bi_buyer',
+            email='bi_buyer@analytics.test',
+            password='Password123!',
+            user_type='buyer',
+        )
+
+    def test_insights_endpoints_enforce_admin_rbac(self):
+        for caller, expected in (
+            (None, status.HTTP_401_UNAUTHORIZED),
+            (self.buyer, status.HTTP_403_FORBIDDEN),
+            (self.farmer, status.HTTP_403_FORBIDDEN),
+        ):
+            self.client.force_authenticate(user=caller)
+            self.assertEqual(self.client.get('/api/analytics/admin/insights/').status_code, expected)
+            self.assertEqual(self.client.post('/api/analytics/admin/insights/generate/').status_code, expected)
+
+    def test_empty_dataset_generates_no_fabricated_revenue_or_demand_insights(self):
+        from datetime import date as dt_date
+        from analytics.models import BusinessInsight
+        from analytics.services import BusinessInsightService
+
+        # Exclude our test users' creation timestamp by running for a prior date with zero data
+        insights = BusinessInsightService.generate_for_date(dt_date(2020, 1, 15))
+        self.assertEqual(insights, [])
+        self.assertEqual(BusinessInsight.objects.filter(snapshot_date=dt_date(2020, 1, 15)).count(), 0)
+
+    def test_insights_respect_verified_revenue_refunds_ist_boundaries_and_idempotency(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from accounts.models import AdminAuditLog, FarmerProfile
+        from analytics.models import BusinessInsight
+        from analytics.services import BusinessInsightService
+        from crops.models import CropGrowth, Waitlist
+
+        ist_tz = ZoneInfo('Asia/Kolkata')
+        target_day = timezone.localdate(timezone=ist_tz)
+        in_curr_window = datetime.combine(target_day, datetime.min.time(), tzinfo=ist_tz) + timedelta(hours=10)
+        in_prev_window = in_curr_window - timedelta(days=9)
+        future_window = in_curr_window + timedelta(days=2)
+
+        FarmerProfile.objects.create(
+            user=self.farmer,
+            farm_name='Insight Acres',
+            farm_size=Decimal('5.00'),
+            location='Nashik',
+            verification_status='pending',
+        )
+        cat = Category.objects.create(name='Organic Millets', slug='organic-millets-bi')
+        prod_instock = Product.objects.create(
+            farmer=self.farmer, category=cat, name='Foxtail Millet', description='Fresh', price=Decimal('100.00'), stock_quantity=20
+        )
+        prod_oos = Product.objects.create(
+            farmer=self.farmer, category=cat, name='Kodo Millet', description='OOS', price=Decimal('120.00'), stock_quantity=0, is_available=True
+        )
+        crop = CropGrowth.objects.create(
+            farmer=self.farmer,
+            product=prod_oos,
+            sowing_date=target_day - timedelta(days=20),
+            expected_harvest_date=target_day + timedelta(days=10),
+            expected_quantity=Decimal('50.00'),
+            available_quantity=Decimal('0.00'),
+            stage='GROWING',
+        )
+        Waitlist.objects.create(crop_growth=crop, buyer=self.buyer, quantity=Decimal('12.00'), notified=False)
+
+        # Prior window verified order: INR 200
+        o_prev = Order.objects.create(
+            buyer=self.buyer, payment_method='online', payment_status='paid', paid_at=in_prev_window,
+            total_amount=Decimal('200.00'), delivery_address='Pune', status='delivered',
+        )
+        OrderItem.objects.create(order=o_prev, product=prod_instock, farmer=self.farmer, quantity=2, price=Decimal('100.00'), status='delivered')
+
+        # Current window: partially refunded net INR 300 (500 - 200)
+        o_curr = Order.objects.create(
+            buyer=self.buyer, payment_method='upi', payment_status='partially_refunded', paid_at=in_curr_window,
+            total_amount=Decimal('500.00'), refunded_amount=Decimal('200.00'), delivery_address='Pune', status='delivered',
+        )
+        it_curr = OrderItem.objects.create(order=o_curr, product=prod_instock, farmer=self.farmer, quantity=3, price=Decimal('100.00'), status='delivered')
+        it_fail = OrderItem.objects.create(order=o_curr, product=prod_instock, farmer=self.farmer, quantity=2, price=Decimal('100.00'), status='cancelled')
+        txn_curr = PaymentTransaction.objects.create(
+            order=o_curr, buyer=self.buyer, provider='sandbox', payment_method='upi',
+            provider_order_id='bi_ord_1', provider_payment_id='bi_pay_1', amount=Decimal('500.00'), status='paid', idempotency_key='bi_idem_1',
+        )
+        Refund.objects.create(
+            order=o_curr, order_item=it_curr, payment_transaction=txn_curr,
+            amount=Decimal('200.00'), reason='Partial refund', status='processed', idempotency_key='bi_ref_ok',
+        )
+        failed_ref = Refund.objects.create(
+            order=o_curr, order_item=it_fail, payment_transaction=txn_curr,
+            amount=Decimal('50.00'), reason='Retry needed', status='failed', idempotency_key='bi_ref_fail',
+        )
+
+        # Excluded: legacy_unverified, full refunded, uncollected delivered COD, and future-dated order
+        o_legacy = Order.objects.create(
+            buyer=self.buyer, payment_method='online', payment_status='legacy_unverified',
+            total_amount=Decimal('999.00'), delivery_address='Pune', status='delivered',
+        )
+        o_ref = Order.objects.create(
+            buyer=self.buyer, payment_method='online', payment_status='refunded',
+            total_amount=Decimal('400.00'), refunded_amount=Decimal('400.00'), delivery_address='Pune', status='delivered',
+        )
+        o_cod_pend = Order.objects.create(
+            buyer=self.buyer, payment_method='cod', payment_status='cod_pending',
+            total_amount=Decimal('150.00'), delivery_address='Pune', status='delivered',
+        )
+        OrderItem.objects.create(order=o_cod_pend, product=prod_instock, farmer=self.farmer, quantity=1, price=Decimal('150.00'), status='delivered', cod_collected=False)
+        o_future = Order.objects.create(
+            buyer=self.buyer, payment_method='online', payment_status='paid',
+            total_amount=Decimal('777.00'), delivery_address='Pune', status='delivered',
+        )
+
+        Order.objects.filter(pk=o_prev.pk).update(created_at=in_prev_window)
+        for oid in (o_curr.pk, o_legacy.pk, o_ref.pk, o_cod_pend.pk):
+            Order.objects.filter(pk=oid).update(created_at=in_curr_window)
+        Order.objects.filter(pk=o_future.pk).update(created_at=future_window)
+        Refund.objects.all().update(created_at=in_curr_window)
+
+        self.client.force_authenticate(user=self.admin)
+        res1 = self.client.post('/api/analytics/admin/insights/generate/')
+        res2 = self.client.post('/api/analytics/admin/insights/generate/')
+        self.assertEqual(res1.status_code, status.HTTP_200_OK)
+        self.assertEqual(res2.status_code, status.HTTP_200_OK)
+
+        # No duplicate same-day keys created on repeat run
+        day_insights = BusinessInsight.objects.filter(snapshot_date=target_day)
+        keys = list(day_insights.values_list('insight_key', flat=True))
+        self.assertEqual(len(keys), len(set(keys)))
+
+        by_key = {row.insight_key: row for row in day_insights}
+        self.assertEqual(by_key['revenue_velocity_7d'].metadata['current_7d_revenue'], 300.0)
+        self.assertEqual(by_key['revenue_velocity_7d'].metadata['previous_7d_revenue'], 200.0)
+        self.assertTrue(by_key['revenue_velocity_7d'].is_actionable)  # processed refund > 15% of net rev
+        self.assertEqual(by_key['operations_failed_refunds'].metadata['failed_refund_count'], 1)
+        self.assertEqual(by_key['operations_uncollected_cod'].metadata['uncollected_cod_orders'], 1)
+        self.assertEqual(by_key['operations_pending_farmer_verification'].metadata['pending_farmer_profiles'], 1)
+        self.assertEqual(by_key['supply_out_of_stock_listings'].metadata['out_of_stock_products'], 1)
+        self.assertEqual(by_key['supply_waitlist_demand'].metadata['waitlist_entries'], 1)
+        self.assertEqual(by_key['demand_top_category_30d'].metadata['category_name'], 'Organic Millets')
+        self.assertEqual(by_key['user_growth_weekly'].metadata['new_farmers_7d'], 1)
+        self.assertTrue(AdminAuditLog.objects.filter(action='analytics.generate_insights').exists())
+
+        # Resolve failed refund and regenerate -> stale failed refund alert removed cleanly
+        Refund.objects.filter(pk=failed_ref.pk).update(status='processed')
+        BusinessInsightService.generate_for_date(target_day)
+        self.assertFalse(
+            BusinessInsight.objects.filter(snapshot_date=target_day, insight_key='operations_failed_refunds').exists()
+        )
+
+        # Filtered list endpoint works cleanly
+        res_actionable = self.client.get('/api/analytics/admin/insights/?is_actionable=true')
+        self.assertEqual(res_actionable.status_code, status.HTTP_200_OK)
+        self.assertTrue(all(item['is_actionable'] for item in res_actionable.data['results']))

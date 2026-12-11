@@ -2,6 +2,8 @@ import { apiClient } from './client';
 import { resolveMediaUrl } from './config';
 import type { User } from './auth';
 
+export type FarmerVerificationStatus = 'pending' | 'verified' | 'rejected';
+
 export interface FarmerProfile {
   id: number;
   user: User;
@@ -14,6 +16,11 @@ export interface FarmerProfile {
   description: string;
   rating: string | number;
   total_sales: number;
+  is_farmer_verified?: boolean;
+  verification_status?: FarmerVerificationStatus;
+  verification_notes?: string;
+  verified_at?: string | null;
+  verified_by?: number | null;
 }
 
 export interface FarmerProfilePayload {

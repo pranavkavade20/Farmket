@@ -16,8 +16,7 @@ from rest_framework.views import APIView
 from accounts.permissions import IsAdminUser, IsBuyer, is_admin_user
 from crops.models import CropGrowth
 from .models import (
-    Cart, CartItem, Order, OrderItem, OrderStatusHistory,
-    PaymentTransaction, Refund, Invoice,
+    Cart, CartItem, Order, OrderItem, PaymentTransaction, Refund,
 )
 from .serializers import (
     CartSerializer, CartItemSerializer, OrderSerializer, OrderItemSerializer,

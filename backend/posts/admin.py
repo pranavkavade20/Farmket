@@ -1,4 +1,6 @@
+from django import forms
 from django.contrib import admin
+from django.core.exceptions import ValidationError
 from .models import Post, Media, Comment, Like, Save, Share
 
 class MediaInline(admin.TabularInline):
@@ -15,9 +17,6 @@ class CommentInline(admin.TabularInline):
     # Prevent giant querysets loading if a post goes viral
     max_num = 10 
     show_change_link = True
-
-from django import forms
-from django.core.exceptions import ValidationError
 
 class PostAdminForm(forms.ModelForm):
     class Meta:

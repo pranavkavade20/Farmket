@@ -2,19 +2,33 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   FlatList,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   StyleSheet,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
+import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import { isCancel } from 'axios';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Camera,
   Check,
+  ExternalLink,
+  FileText,
+  Film,
+  Image as ImageIcon,
+  Paperclip,
   Pencil,
   Reply,
+  RotateCcw,
   Send,
   Smile,
   Store,
@@ -22,15 +36,21 @@ import {
   X,
 } from 'lucide-react-native';
 import {
+  CHAT_MEDIA_MAX_BYTES,
   ChatMessage,
+  ChatUploadMediaType,
   deleteChatMessage,
   editChatMessage,
   fetchConversationDetail,
   fetchMessages,
+  formatAttachmentSize,
+  formatChatMessagePreview,
   markAsRead,
   reactToMessage,
+  refreshAttachmentLink,
   sendMessage,
   unreactToMessage,
+  uploadChatMedia,
 } from '../../api/chat';
 import {
   AppChatBubble,
@@ -51,6 +71,84 @@ import { formatDate } from '../../utils/format';
 
 const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 const QUICK_EMOJIS = ['👋', '🌾', '🍅', '✅', '🙏', '👍'];
+
+const ALLOWED_EXTENSIONS_BY_TYPE: Record<ChatUploadMediaType, Set<string>> = {
+  image: new Set(['jpg', 'jpeg', 'png', 'webp']),
+  video: new Set(['mp4', 'mov', 'webm']),
+  document: new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt']),
+};
+
+const DOCUMENT_MIME_TYPES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain',
+];
+
+type StagedAttachment = {
+  uri: string;
+  name: string;
+  mimeType: string;
+  fileSize?: number | null;
+  messageType: ChatUploadMediaType;
+  clientMessageId: string;
+};
+
+type ViewerImageState = {
+  message: ChatMessage;
+  url: string;
+};
+
+function generateClientMessageId(): string {
+  return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function getFileExtension(nameOrUri?: string | null): string {
+  if (!nameOrUri) return '';
+  const clean = nameOrUri.split('?')[0].split('#')[0];
+  const lastDot = clean.lastIndexOf('.');
+  if (lastDot === -1) return '';
+  return clean.slice(lastDot + 1).toLowerCase();
+}
+
+function inferMimeFromExtension(ext: string, fallbackType: ChatUploadMediaType): string {
+  const map: Record<string, string> = {
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+    mp4: 'video/mp4',
+    mov: 'video/quicktime',
+    webm: 'video/webm',
+    pdf: 'application/pdf',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    txt: 'text/plain',
+  };
+  if (map[ext]) return map[ext];
+  if (fallbackType === 'image') return 'image/jpeg';
+  if (fallbackType === 'video') return 'video/mp4';
+  return 'application/octet-stream';
+}
+
+function extractUploadErrorMessage(err: unknown): string {
+  const apiErr = err as {
+    response?: { data?: { error?: string; detail?: string; file?: string | string[] } };
+    message?: string;
+  };
+  const fileErr = apiErr?.response?.data?.file;
+  if (Array.isArray(fileErr) && fileErr[0]) return fileErr[0];
+  if (typeof fileErr === 'string' && fileErr) return fileErr;
+  return (
+    apiErr?.response?.data?.error ||
+    apiErr?.response?.data?.detail ||
+    'Media upload failed. Check your connection and try again.'
+  );
+}
 
 type ChatTimelineItem =
   | { kind: 'date'; id: string; label: string }
@@ -91,9 +189,20 @@ export default function ChatRoomScreen() {
 
   const listRef = useRef<FlatList<ChatTimelineItem>>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
 
   const [draft, setDraft] = useState('');
   const [showQuickEmoji, setShowQuickEmoji] = useState(false);
+  const [attachSheetVisible, setAttachSheetVisible] = useState(false);
+  const [stagedAttachment, setStagedAttachment] = useState<StagedAttachment | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadFailed, setUploadFailed] = useState(false);
+  const [permissionNotice, setPermissionNotice] = useState<{
+    message: string;
+    canOpenSettings: boolean;
+  } | null>(null);
+  const [openingAttachmentId, setOpeningAttachmentId] = useState<number | null>(null);
+  const [viewerImage, setViewerImage] = useState<ViewerImageState | null>(null);
   const [sending, setSending] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editingMsg, setEditingMsg] = useState<ChatMessage | null>(null);
@@ -202,12 +311,270 @@ export default function ChatRoomScreen() {
   useEffect(() => {
     return () => {
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      if (uploadAbortRef.current) uploadAbortRef.current.abort();
     };
   }, []);
 
+  const stageValidatedAsset = useCallback(
+    (
+      messageType: ChatUploadMediaType,
+      uri: string,
+      rawName?: string | null,
+      rawMime?: string | null,
+      fileSize?: number | null
+    ) => {
+      setPermissionNotice(null);
+      setSendError(null);
+      setUploadFailed(false);
+
+      let ext = getFileExtension(rawName) || getFileExtension(uri);
+      if (!ext && rawMime) {
+        if (rawMime === 'image/png') ext = 'png';
+        else if (rawMime === 'image/webp') ext = 'webp';
+        else if (rawMime.startsWith('image/')) ext = 'jpg';
+        else if (rawMime === 'video/webm') ext = 'webm';
+        else if (rawMime === 'video/quicktime') ext = 'mov';
+        else if (rawMime.startsWith('video/')) ext = 'mp4';
+        else if (rawMime === 'application/pdf') ext = 'pdf';
+      }
+
+      if (!ALLOWED_EXTENSIONS_BY_TYPE[messageType].has(ext)) {
+        const allowedLabel = Array.from(ALLOWED_EXTENSIONS_BY_TYPE[messageType])
+          .map((e) => e.toUpperCase())
+          .join(', ');
+        setSendError(`Unsupported ${messageType} format. Allowed: ${allowedLabel}.`);
+        return;
+      }
+
+      const maxBytes = CHAT_MEDIA_MAX_BYTES[messageType];
+      if (fileSize && fileSize > maxBytes) {
+        setSendError(
+          `${messageType.charAt(0).toUpperCase() + messageType.slice(1)} exceeds the ${formatAttachmentSize(maxBytes)} limit.`
+        );
+        return;
+      }
+
+      const fallbackName = `${messageType}-${Date.now()}.${ext}`;
+      const safeName = (rawName || fallbackName).trim() || fallbackName;
+      const mimeType =
+        rawMime && rawMime !== 'application/octet-stream'
+          ? rawMime
+          : inferMimeFromExtension(ext, messageType);
+
+      setEditingMsg(null);
+      setStagedAttachment({
+        uri,
+        name: safeName,
+        mimeType,
+        fileSize: fileSize ?? null,
+        messageType,
+        clientMessageId: generateClientMessageId(),
+      });
+    },
+    []
+  );
+
+  const handlePickCamera = async () => {
+    setAttachSheetVisible(false);
+    setPermissionNotice(null);
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      setPermissionNotice({
+        message: 'Camera permission is needed to take photos for chat.',
+        canOpenSettings: perm.canAskAgain === false,
+      });
+      return;
+    }
+
+    const res = await ImagePicker.launchCameraAsync({
+      mediaTypes: ['images'],
+      quality: 0.85,
+    });
+    if (res.canceled || !res.assets?.[0]) return;
+    const asset = res.assets[0];
+    stageValidatedAsset('image', asset.uri, asset.fileName, asset.mimeType, asset.fileSize);
+  };
+
+  const handlePickLibrary = async () => {
+    setAttachSheetVisible(false);
+    setPermissionNotice(null);
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      setPermissionNotice({
+        message: 'Photo library permission is needed to attach photos and videos.',
+        canOpenSettings: perm.canAskAgain === false,
+      });
+      return;
+    }
+
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images', 'videos'],
+      quality: 0.85,
+    });
+    if (res.canceled || !res.assets?.[0]) return;
+    const asset = res.assets[0];
+    const detectedType: ChatUploadMediaType =
+      asset.type === 'video' || asset.mimeType?.startsWith('video/') ? 'video' : 'image';
+    stageValidatedAsset(
+      detectedType,
+      asset.uri,
+      asset.fileName,
+      asset.mimeType,
+      asset.fileSize
+    );
+  };
+
+  const handlePickDocument = async () => {
+    setAttachSheetVisible(false);
+    setPermissionNotice(null);
+    try {
+      const res = await DocumentPicker.getDocumentAsync({
+        type: DOCUMENT_MIME_TYPES,
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (res.canceled || !res.assets?.[0]) return;
+      const asset = res.assets[0];
+      stageValidatedAsset('document', asset.uri, asset.name, asset.mimeType, asset.size);
+    } catch {
+      setSendError('Could not access device documents. Please check file permissions.');
+    }
+  };
+
+  const handleCancelUpload = () => {
+    if (uploadAbortRef.current) {
+      uploadAbortRef.current.abort();
+      uploadAbortRef.current = null;
+    }
+    setUploadProgress(null);
+    setSending(false);
+    setUploadFailed(false);
+    setSendError('Upload cancelled. You can edit, send again, or remove the attachment.');
+  };
+
+  const handleClearStagedAttachment = () => {
+    if (sending) return;
+    setStagedAttachment(null);
+    setUploadProgress(null);
+    setUploadFailed(false);
+    setSendError(null);
+  };
+
+  const handleRefreshAttachmentUrl = useCallback(
+    async (msg: ChatMessage): Promise<string | null> => {
+      try {
+        const res = await refreshAttachmentLink(msg.id);
+        if (res.file_url) {
+          queryClient.setQueryData<ChatMessage[]>(['messages', convId], (prev) =>
+            prev
+              ? prev.map((m) => (m.id === msg.id ? { ...m, file_url: res.file_url } : m))
+              : prev
+          );
+          return res.file_url;
+        }
+      } catch {
+        // Return null so UI shows fallback card
+      }
+      return null;
+    },
+    [convId, queryClient]
+  );
+
+  const handleOpenAttachment = useCallback(
+    async (msg: ChatMessage) => {
+      setOpeningAttachmentId(msg.id);
+      setSendError(null);
+      try {
+        let targetUrl = msg.file_url || null;
+        try {
+          const fresh = await refreshAttachmentLink(msg.id);
+          if (fresh.file_url) {
+            targetUrl = fresh.file_url;
+            queryClient.setQueryData<ChatMessage[]>(['messages', convId], (prev) =>
+              prev
+                ? prev.map((m) => (m.id === msg.id ? { ...m, file_url: fresh.file_url } : m))
+                : prev
+            );
+          }
+        } catch {
+          // Use existing URL if refresh failed transiently
+        }
+
+        if (!targetUrl) {
+          setSendError('Attachment is unavailable.');
+          return;
+        }
+
+        try {
+          await WebBrowser.openBrowserAsync(targetUrl);
+        } catch {
+          await Linking.openURL(targetUrl);
+        }
+      } catch {
+        setSendError('Could not open attachment.');
+      } finally {
+        setOpeningAttachmentId((prev) => (prev === msg.id ? null : prev));
+      }
+    },
+    [convId, queryClient]
+  );
+
   const handleSend = async () => {
     const trimmed = draft.trim();
-    if (!trimmed || sending) return;
+    if (sending) return;
+
+    if (stagedAttachment && !editingMsg) {
+      const controller = new AbortController();
+      uploadAbortRef.current = controller;
+      setSending(true);
+      setSendError(null);
+      setUploadFailed(false);
+      setUploadProgress(0);
+      setShowQuickEmoji(false);
+
+      try {
+        const created = await uploadChatMedia({
+          conversationId: convId,
+          file: {
+            uri: stagedAttachment.uri,
+            name: stagedAttachment.name,
+            type: stagedAttachment.mimeType,
+          },
+          messageType: stagedAttachment.messageType,
+          content: trimmed,
+          replyTo: replyTo?.id,
+          clientMessageId: stagedAttachment.clientMessageId,
+          onProgress: (pct) => setUploadProgress(pct),
+          signal: controller.signal,
+        });
+
+        setStagedAttachment(null);
+        setDraft('');
+        setReplyTo(null);
+        setUploadFailed(false);
+        queryClient.setQueryData<ChatMessage[]>(['messages', convId], (prev) => {
+          if (!prev) return [created];
+          if (prev.some((m) => m.id === created.id)) {
+            return prev.map((m) => (m.id === created.id ? created : m));
+          }
+          return [...prev, created];
+        });
+        await queryClient.invalidateQueries({ queryKey: ['messages', convId] });
+        await queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      } catch (err) {
+        if (!isCancel(err)) {
+          setUploadFailed(true);
+          setSendError(extractUploadErrorMessage(err));
+        }
+      } finally {
+        uploadAbortRef.current = null;
+        setUploadProgress(null);
+        setSending(false);
+      }
+      return;
+    }
+
+    if (!trimmed) return;
 
     setSending(true);
     setSendError(null);
@@ -410,8 +777,14 @@ export default function ChatRoomScreen() {
                 isFirstInGroup={item.isFirstInGroup}
                 isLastInGroup={item.isLastInGroup}
                 onLongPress={(m) => {
-                  if (!m.is_deleted) setSelectedMsg(m);
+                  if (!m.is_deleted && !m.deleted_for_everyone) setSelectedMsg(m);
                 }}
+                onOpenImage={(m, resolvedUrl) =>
+                  setViewerImage({ message: m, url: resolvedUrl })
+                }
+                onOpenAttachment={handleOpenAttachment}
+                onRefreshAttachmentUrl={handleRefreshAttachmentUrl}
+                openingAttachmentId={openingAttachmentId}
               />
             );
           }}
@@ -454,19 +827,95 @@ export default function ChatRoomScreen() {
           { paddingBottom: Math.max(insets.bottom, 10) },
         ]}
       >
+        {permissionNotice ? (
+          <View
+            style={[
+              styles.errorPill,
+              styles.noticeActionRow,
+              {
+                backgroundColor: colors.status.warningMuted,
+                borderRadius: radius.md,
+              },
+            ]}
+          >
+            <AppText
+              variant="caption"
+              color={colors.status.warningText}
+              weight="semibold"
+              style={styles.flexOne}
+            >
+              {permissionNotice.message}
+            </AppText>
+            {permissionNotice.canOpenSettings ? (
+              <TouchableOpacity
+                onPress={() => void Linking.openSettings()}
+                accessibilityRole="button"
+                accessibilityLabel="Open device settings"
+                style={[
+                  styles.inlineActionChip,
+                  { backgroundColor: colors.background.surface, borderRadius: radius.sm },
+                ]}
+              >
+                <AppText variant="label" weight="bold" color={colors.brand.text}>
+                  Settings
+                </AppText>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              onPress={() => setPermissionNotice(null)}
+              accessibilityLabel="Dismiss permission notice"
+              style={styles.dismissBtn}
+            >
+              <X size={14} color={colors.status.warningText} />
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
         {sendError ? (
           <View
             style={[
               styles.errorPill,
+              styles.noticeActionRow,
               {
                 backgroundColor: colors.status.dangerMuted,
                 borderRadius: radius.md,
               },
             ]}
           >
-            <AppText variant="caption" color={colors.status.dangerText} weight="semibold">
+            <AppText
+              variant="caption"
+              color={colors.status.dangerText}
+              weight="semibold"
+              style={styles.flexOne}
+            >
               {sendError}
             </AppText>
+            {uploadFailed && stagedAttachment && !sending ? (
+              <TouchableOpacity
+                onPress={() => void handleSend()}
+                accessibilityRole="button"
+                accessibilityLabel="Retry media upload"
+                style={[
+                  styles.inlineActionChip,
+                  { backgroundColor: colors.background.surface, borderRadius: radius.sm },
+                ]}
+              >
+                <RotateCcw size={13} color={colors.brand.text} />
+                <AppText variant="label" weight="bold" color={colors.brand.text}>
+                  Retry
+                </AppText>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              onPress={() => {
+                setSendError(null);
+                setUploadFailed(false);
+              }}
+              accessibilityLabel="Dismiss error"
+              style={styles.dismissBtn}
+            >
+              <X size={14} color={colors.status.dangerText} />
+            </TouchableOpacity>
           </View>
         ) : null}
 
@@ -478,7 +927,7 @@ export default function ChatRoomScreen() {
               {
                 backgroundColor: colors.background.surface,
                 borderColor: colors.border.subtle,
-                borderRadius: replyTo || editingMsg ? radius.xl : 24,
+                borderRadius: replyTo || editingMsg || stagedAttachment ? radius.xl : 24,
               },
             ]}
           >
@@ -498,7 +947,7 @@ export default function ChatRoomScreen() {
                     {replyTo.sender_details?.full_name || 'Message'}
                   </AppText>
                   <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                    {replyTo.content}
+                    {formatChatMessagePreview(replyTo)}
                   </AppText>
                 </View>
                 <TouchableOpacity
@@ -543,6 +992,104 @@ export default function ChatRoomScreen() {
               </View>
             ) : null}
 
+            {stagedAttachment ? (
+              <View
+                style={[
+                  styles.stagedPreviewCard,
+                  {
+                    backgroundColor: colors.background.container,
+                    borderColor: colors.border.subtle,
+                    borderRadius: radius.md,
+                  },
+                ]}
+              >
+                {stagedAttachment.messageType === 'image' ? (
+                  <Image
+                    source={{ uri: stagedAttachment.uri }}
+                    style={[styles.stagedThumb, { borderRadius: radius.sm }]}
+                    contentFit="cover"
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.stagedThumb,
+                      styles.stagedIconBox,
+                      {
+                        backgroundColor: colors.semantic.primaryContainer,
+                        borderRadius: radius.sm,
+                      },
+                    ]}
+                  >
+                    {stagedAttachment.messageType === 'video' ? (
+                      <Film size={20} color={colors.semantic.onPrimaryContainer} />
+                    ) : (
+                      <FileText size={20} color={colors.semantic.onPrimaryContainer} />
+                    )}
+                  </View>
+                )}
+
+                <View style={styles.flexOne}>
+                  <AppText variant="label" weight="semibold" numberOfLines={1}>
+                    {stagedAttachment.name}
+                  </AppText>
+                  <AppText variant="caption" color={colors.text.secondary} tabularNums numberOfLines={1}>
+                    {uploadProgress !== null
+                      ? `Uploading ${uploadProgress}%`
+                      : `${stagedAttachment.messageType.toUpperCase()}${
+                          stagedAttachment.fileSize
+                            ? ` · ${formatAttachmentSize(stagedAttachment.fileSize)}`
+                            : ''
+                        } · Ready to send`}
+                  </AppText>
+                  {uploadProgress !== null ? (
+                    <View
+                      style={[
+                        styles.progressTrack,
+                        { backgroundColor: colors.border.subtle, borderRadius: radius.full },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.progressFill,
+                          {
+                            backgroundColor: colors.brand.primary,
+                            width: `${Math.max(6, uploadProgress)}%`,
+                            borderRadius: radius.full,
+                          },
+                        ]}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+
+                {uploadProgress !== null ? (
+                  <TouchableOpacity
+                    onPress={handleCancelUpload}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancel upload"
+                    style={[
+                      styles.inlineActionChip,
+                      { backgroundColor: colors.status.dangerMuted, borderRadius: radius.sm },
+                    ]}
+                  >
+                    <AppText variant="label" weight="bold" color={colors.status.dangerText}>
+                      Cancel
+                    </AppText>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    onPress={handleClearStagedAttachment}
+                    accessibilityRole="button"
+                    accessibilityLabel="Remove attached file"
+                    style={styles.dismissBtn}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <X size={16} color={colors.text.muted} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            ) : null}
+
             <View style={styles.inputInnerRow}>
               <TouchableOpacity
                 onPress={() => setShowQuickEmoji((prev) => !prev)}
@@ -555,10 +1102,32 @@ export default function ChatRoomScreen() {
                 />
               </TouchableOpacity>
 
+              <TouchableOpacity
+                onPress={() => {
+                  setShowQuickEmoji(false);
+                  setAttachSheetVisible(true);
+                }}
+                disabled={Boolean(editingMsg) || sending}
+                accessibilityRole="button"
+                accessibilityLabel="Attach photo, video, or document"
+                style={[styles.emojiToggleBtn, Boolean(editingMsg) && styles.disabledControl]}
+              >
+                <Paperclip
+                  size={20}
+                  color={stagedAttachment ? colors.brand.primary : colors.text.muted}
+                />
+              </TouchableOpacity>
+
               <TextInput
                 value={draft}
                 onChangeText={handleTextChange}
-                placeholder={editingMsg ? 'Edit message' : 'Message'}
+                placeholder={
+                  editingMsg
+                    ? 'Edit message'
+                    : stagedAttachment
+                    ? 'Add a caption (optional)'
+                    : 'Message'
+                }
                 placeholderTextColor={colors.text.muted}
                 multiline
                 maxLength={2000}
@@ -568,35 +1137,196 @@ export default function ChatRoomScreen() {
           </View>
 
           <TouchableOpacity
-            onPress={handleSend}
-            disabled={!draft.trim() || sending}
+            onPress={() => void handleSend()}
+            disabled={(!draft.trim() && !stagedAttachment) || sending}
             accessibilityRole="button"
             accessibilityLabel={editingMsg ? 'Save message edit' : 'Send message'}
             style={[
               styles.sendCircleBtn,
               shadows.xs,
               {
-                backgroundColor: draft.trim()
-                  ? colors.brand.primary
-                  : colors.background.containerHigh,
+                backgroundColor:
+                  (draft.trim() || stagedAttachment) && !sending
+                    ? colors.brand.primary
+                    : colors.background.containerHigh,
               },
             ]}
           >
             {editingMsg ? (
               <Check
                 size={21}
-                color={draft.trim() ? colors.text.onPrimary : colors.text.muted}
+                color={
+                  (draft.trim() || stagedAttachment) && !sending
+                    ? colors.text.onPrimary
+                    : colors.text.muted
+                }
                 strokeWidth={2.5}
               />
             ) : (
               <Send
                 size={19}
-                color={draft.trim() ? colors.text.onPrimary : colors.text.muted}
+                color={
+                  (draft.trim() || stagedAttachment) && !sending
+                    ? colors.text.onPrimary
+                    : colors.text.muted
+                }
               />
             )}
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Attachment Picker Sheet (Buyer & Farmer) */}
+      <BottomSheet
+        visible={attachSheetVisible}
+        onClose={() => setAttachSheetVisible(false)}
+        title="Share Attachment"
+      >
+        <View style={styles.sheetActions}>
+          <TouchableOpacity
+            onPress={() => void handlePickCamera()}
+            style={[styles.sheetOption, { borderBottomColor: colors.border.subtle }]}
+            accessibilityRole="button"
+            accessibilityLabel="Take Photo"
+          >
+            <View
+              style={[
+                styles.sheetIconCircle,
+                { backgroundColor: colors.semantic.primaryContainer, borderRadius: radius.full },
+              ]}
+            >
+              <Camera size={19} color={colors.semantic.onPrimaryContainer} />
+            </View>
+            <View style={styles.flexOne}>
+              <AppText variant="body" weight="semibold">
+                Take Photo
+              </AppText>
+              <AppText variant="caption" color={colors.text.muted}>
+                Use camera to capture produce or receipt (max 10 MB)
+              </AppText>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => void handlePickLibrary()}
+            style={[styles.sheetOption, { borderBottomColor: colors.border.subtle }]}
+            accessibilityRole="button"
+            accessibilityLabel="Choose photo or video from library"
+          >
+            <View
+              style={[
+                styles.sheetIconCircle,
+                { backgroundColor: colors.semantic.primaryContainer, borderRadius: radius.full },
+              ]}
+            >
+              <ImageIcon size={19} color={colors.semantic.onPrimaryContainer} />
+            </View>
+            <View style={styles.flexOne}>
+              <AppText variant="body" weight="semibold">
+                Photo or Video Library
+              </AppText>
+              <AppText variant="caption" color={colors.text.muted}>
+                JPG, PNG, WebP (10 MB) · MP4, MOV, WebM (25 MB)
+              </AppText>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => void handlePickDocument()}
+            style={styles.sheetOption}
+            accessibilityRole="button"
+            accessibilityLabel="Choose document file"
+          >
+            <View
+              style={[
+                styles.sheetIconCircle,
+                { backgroundColor: colors.semantic.primaryContainer, borderRadius: radius.full },
+              ]}
+            >
+              <FileText size={19} color={colors.semantic.onPrimaryContainer} />
+            </View>
+            <View style={styles.flexOne}>
+              <AppText variant="body" weight="semibold">
+                Choose Document
+              </AppText>
+              <AppText variant="caption" color={colors.text.muted}>
+                PDF, DOC, DOCX, XLS, XLSX, TXT (max 15 MB)
+              </AppText>
+            </View>
+          </TouchableOpacity>
+        </View>
+      </BottomSheet>
+
+      {/* In-App Full-Screen Image Viewer */}
+      <Modal
+        visible={Boolean(viewerImage)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setViewerImage(null)}
+      >
+        <View style={[styles.viewerBackdrop, { backgroundColor: colors.background.dark }]}>
+          <View
+            style={[
+              styles.viewerHeader,
+              { paddingTop: Math.max(insets.top, 12) },
+            ]}
+          >
+            <TouchableOpacity
+              onPress={() => setViewerImage(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Close image viewer"
+              style={styles.viewerIconBtn}
+            >
+              <X size={24} color={colors.text.inverse} />
+            </TouchableOpacity>
+            <AppText
+              variant="label"
+              weight="semibold"
+              color={colors.text.inverse}
+              numberOfLines={1}
+              style={styles.flexOne}
+            >
+              {viewerImage?.message.file_name || 'Shared Image'}
+            </AppText>
+            {viewerImage ? (
+              <TouchableOpacity
+                onPress={() => {
+                  const target = viewerImage.message;
+                  setViewerImage(null);
+                  void handleOpenAttachment(target);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Open image in browser"
+                style={styles.viewerIconBtn}
+              >
+                <ExternalLink size={21} color={colors.text.inverse} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {viewerImage ? (
+            <Image
+              source={{ uri: viewerImage.url }}
+              style={styles.viewerImage}
+              contentFit="contain"
+              transition={150}
+            />
+          ) : null}
+
+          {viewerImage?.message.content ? (
+            <View
+              style={[
+                styles.viewerCaptionBar,
+                { paddingBottom: Math.max(insets.bottom, 16) },
+              ]}
+            >
+              <AppText variant="body" color={colors.text.inverse}>
+                {viewerImage.message.content}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
 
       {/* Long-Press Actions Sheet */}
       <BottomSheet
@@ -642,22 +1372,26 @@ export default function ChatRoomScreen() {
 
           {selectedMsg?.sender === user?.id ? (
             <>
-              <TouchableOpacity
-                onPress={() => {
-                  if (selectedMsg) {
-                    setEditingMsg(selectedMsg);
-                    setReplyTo(null);
-                    setDraft(selectedMsg.content);
-                  }
-                  setSelectedMsg(null);
-                }}
-                style={[styles.sheetOption, { borderBottomColor: colors.border.subtle }]}
-              >
-                <Pencil size={18} color={colors.brand.text} />
-                <AppText variant="body" weight="semibold">
-                  Edit message
-                </AppText>
-              </TouchableOpacity>
+              {selectedMsg?.message_type === 'text' ? (
+                <TouchableOpacity
+                  onPress={() => {
+                    if (selectedMsg) {
+                      setEditingMsg(selectedMsg);
+                      setReplyTo(null);
+                      setStagedAttachment(null);
+                      setUploadFailed(false);
+                      setDraft(selectedMsg.content);
+                    }
+                    setSelectedMsg(null);
+                  }}
+                  style={[styles.sheetOption, { borderBottomColor: colors.border.subtle }]}
+                >
+                  <Pencil size={18} color={colors.brand.text} />
+                  <AppText variant="body" weight="semibold">
+                    Edit message
+                  </AppText>
+                </TouchableOpacity>
+              ) : null}
 
               <TouchableOpacity
                 onPress={() => {
@@ -729,6 +1463,79 @@ const styles = StyleSheet.create({
   errorPill: {
     paddingHorizontal: 12,
     paddingVertical: 6,
+  },
+  noticeActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  inlineActionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    minHeight: 32,
+  },
+  stagedPreviewCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 8,
+    marginHorizontal: 4,
+    marginTop: 4,
+    borderWidth: 1,
+  },
+  stagedThumb: {
+    width: 44,
+    height: 44,
+  },
+  stagedIconBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  progressTrack: {
+    height: 4,
+    width: '100%',
+    marginTop: 5,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+  },
+  disabledControl: {
+    opacity: 0.4,
+  },
+  sheetIconCircle: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewerBackdrop: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  viewerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 12,
+  },
+  viewerIconBtn: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewerImage: {
+    flex: 1,
+    width: '100%',
+  },
+  viewerCaptionBar: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
   },
   composerRow: {
     flexDirection: 'row',

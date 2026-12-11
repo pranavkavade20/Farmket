@@ -14,16 +14,39 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+import re
+from urllib.parse import urlsplit
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.http import JsonResponse
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+from farmket.health import liveness_view, readiness_view
+
+
+def _forbid_private_chat_media(request, *args, **kwargs):
+    return JsonResponse(
+        {'error': 'Direct public access to private chat media is forbidden.'},
+        status=403,
+    )
+
+
+def _private_chat_media_regex() -> str:
+    media_path = urlsplit(getattr(settings, 'MEDIA_URL', '/media/') or '/media/').path.strip('/')
+    if media_path:
+        return rf'(?i)^{re.escape(media_path)}/chat/.*$'
+    return r'(?i)^chat/.*$'
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    
+
+    # Health & Readiness Probes (P6-INF-01)
+    path('api/health/', readiness_view, name='health-readiness'),
+    path('api/health/live/', liveness_view, name='health-liveness'),
+    path('api/health/ready/', readiness_view, name='health-ready'),
+
     # API Routes
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
@@ -42,6 +65,7 @@ urlpatterns = [
     path('api/analytics/', include('analytics.urls')),
     path('api/notifications/', include('notifications.urls')),
     path('api/posts/', include('posts.urls')),
+    re_path(_private_chat_media_regex(), _forbid_private_chat_media),
 ]
 
 if settings.DEBUG:

@@ -4,7 +4,6 @@ Generates 800x600 web-optimized visual assets for all crops in PRODUCTS_CATALOG
 and stores them inside backend/media/products/.
 """
 
-import os
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from django.utils.text import slugify

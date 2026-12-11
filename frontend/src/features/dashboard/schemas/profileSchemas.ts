@@ -114,6 +114,23 @@ export const changeEmailSchema = z.object({
 
 export type ChangeEmailFormValues = z.infer<typeof changeEmailSchema>;
 
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, 'Current password is required to delete your account'),
+  confirmation: z
+    .string()
+    .trim()
+    .refine(
+      (value: string): boolean => value === 'DELETE',
+      'Type DELETE in uppercase to confirm account deletion'
+    ),
+  reason: z
+    .string()
+    .trim()
+    .max(500, 'Reason cannot exceed 500 characters'),
+});
+
+export type DeleteAccountFormValues = z.infer<typeof deleteAccountSchema>;
+
 export interface AvatarValidationResult {
   valid: boolean;
   error?: string;

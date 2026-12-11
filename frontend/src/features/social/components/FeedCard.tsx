@@ -190,7 +190,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                   <h3 className="type-subtitle text-on-surface group-hover/author:text-primary transition-colors truncate m-0">
                     {farmerName}
                   </h3>
-                  {post.farmer?.is_verified && (
+                  {post.farmer?.is_farmer_verified && (
                     <Badge
                       variant="success"
                       size="sm"

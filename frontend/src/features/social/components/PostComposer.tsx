@@ -297,7 +297,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-[var(--space-2)]">
               <span className="type-label text-on-surface">{farmerName}</span>
-              {user?.is_verified && (
+              {user?.is_farmer_verified && (
                 <Badge
                   variant="success"
                   size="sm"

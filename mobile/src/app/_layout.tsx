@@ -122,12 +122,16 @@ function RootNavigator() {
     if (!didInitialRouteRef.current) {
       didInitialRouteRef.current = true;
       const inAuthGroup = segments[0] === '(auth)';
+      const authLeaf = segments[1] as string | undefined;
+      const isDeepLinkVerifyRoute =
+        inAuthGroup &&
+        (authLeaf === 'verify-email' || authLeaf === 'verify-email-change');
       const atRootHome =
         (segments as string[]).length === 0 ||
         (segments[0] === '(tabs)' && segments.length === 1);
 
       if (user) {
-        if (inAuthGroup) {
+        if (inAuthGroup && !isDeepLinkVerifyRoute) {
           router.replace('/(tabs)');
         }
       } else if (!inAuthGroup && atRootHome) {

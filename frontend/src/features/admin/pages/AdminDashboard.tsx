@@ -25,19 +25,23 @@ import {
   AppIcon,
   Badge,
   Button,
+  EmptyState,
   ErrorState,
   PageHeader,
   PageSkeleton,
+  Select,
   WorkspacePage,
   WorkspaceState,
   type AppIconName,
+  type BadgeVariant,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
-import { extractApiErrorMessage, formatCurrencyINR, formatNumber } from '@/lib/utils';
+import { extractApiErrorMessage, formatCurrencyINR, formatDate, formatNumber } from '@/lib/utils';
 import { AdminAnalyticsNav } from '../components';
 import {
   adminAnalyticsService,
   type AdminExecutiveData,
+  type BusinessInsightItem,
 } from '../services/adminAnalyticsService';
 import { toast } from 'sonner';
 
@@ -82,10 +86,57 @@ const SUITE_MODULES: Array<{
     iconTone: 'bg-surface-container border-outline-variant text-primary',
     title: 'Revenue Analytics',
     description:
-      'Platform GMV velocity, average order value benchmarks, and daily gross revenue reports.',
+      'Platform GMV velocity, average order value benchmarks, and daily verified revenue reports.',
     cta: 'View Financial Reports',
   },
+  {
+    to: '/dashboard/admin/governance',
+    icon: 'shield-check',
+    iconTone: 'bg-primary-container border-primary/20 text-on-primary-container',
+    title: 'Governance & Verification',
+    description:
+      'Review farmer verification requests, govern user access, and audit immutable admin actions.',
+    cta: 'Open Governance',
+  },
+  {
+    to: '/dashboard/admin/moderation',
+    icon: 'layers',
+    iconTone: 'bg-warning-container border-warning/20 text-warning',
+    title: 'Catalog & Moderation',
+    description:
+      'Manage produce categories safely and moderate community posts, comments, and product reviews.',
+    cta: 'Open Moderation',
+  },
 ];
+
+const INSIGHT_TYPE_META: Record<string, { label: string; variant: BadgeVariant }> = {
+  revenue: { label: 'Revenue', variant: 'success' },
+  operations: { label: 'Operations', variant: 'warning' },
+  supply: { label: 'Supply', variant: 'info' },
+  demand: { label: 'Demand', variant: 'brand' },
+  user: { label: 'User Growth', variant: 'neutral' },
+};
+
+const resolveInsightActionTarget = (insight: BusinessInsightItem): { to: string; label: string } | null => {
+  switch (insight.insight_key) {
+    case 'operations_failed_refunds':
+    case 'operations_uncollected_cod':
+      return { to: '/dashboard/admin/orders', label: 'Review Orders & Refunds' };
+    case 'operations_pending_farmer_verification':
+      return { to: '/dashboard/admin/governance', label: 'Open Verification Queue' };
+    case 'supply_out_of_stock_listings':
+    case 'demand_top_category_30d':
+      return { to: '/dashboard/admin/marketplace', label: 'View Marketplace' };
+    case 'supply_waitlist_demand':
+      return { to: '/dashboard/admin/crops', label: 'View Crop Intelligence' };
+    case 'revenue_velocity_7d':
+      return { to: '/dashboard/admin/revenue', label: 'View Revenue' };
+    case 'user_growth_weekly':
+      return { to: '/dashboard/admin/users', label: 'View User Analytics' };
+    default:
+      return null;
+  }
+};
 
 interface ExecutiveFetchState {
   settledKey: string;
@@ -102,6 +153,13 @@ export const AdminDashboard: React.FC = () => {
   const prefersReducedMotion = useReducedMotion() ?? false;
   const [reloadTick, setReloadTick] = useState(0);
   const [exportingType, setExportingType] = useState<string | null>(null);
+  const [generatingInsights, setGeneratingInsights] = useState(false);
+  const [insightTypeFilter, setInsightTypeFilter] = useState('');
+  const [insightActionableOnly, setInsightActionableOnly] = useState('');
+  const [insightsRefresh, setInsightsRefresh] = useState(0);
+  const [insightsList, setInsightsList] = useState<BusinessInsightItem[]>([]);
+  const [insightsError, setInsightsError] = useState<string | null>(null);
+  const [insightsLoaded, setInsightsLoaded] = useState(false);
   const [fetchState, setFetchState] = useState<ExecutiveFetchState>({
     settledKey: '',
     data: null,
@@ -132,6 +190,47 @@ export const AdminDashboard: React.FC = () => {
       cancelled = true;
     };
   }, [requestKey]);
+
+  useEffect(() => {
+    let cancelled = false;
+    adminAnalyticsService
+      .getInsights({
+        insight_type: insightTypeFilter || undefined,
+        is_actionable: insightActionableOnly || undefined,
+      })
+      .then((res) => {
+        if (cancelled) return;
+        setInsightsList(res.results ?? []);
+        setInsightsError(null);
+        setInsightsLoaded(true);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setInsightsError(extractApiErrorMessage(err, 'Failed to load business insights.'));
+        setInsightsLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [insightActionableOnly, insightTypeFilter, insightsRefresh]);
+
+  const handleGenerateInsights = async () => {
+    setGeneratingInsights(true);
+    try {
+      const res = await adminAnalyticsService.generateInsights();
+      toast.success(
+        res.count > 0
+          ? `Refreshed ${res.count} business insight(s) from verified platform data.`
+          : 'Insight check complete — no new threshold events detected yet.'
+      );
+      setInsightsRefresh((c) => c + 1);
+      setReloadTick((t) => t + 1);
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'Failed to generate business insights.'));
+    } finally {
+      setGeneratingInsights(false);
+    }
+  };
 
   const handleExport = async (type: string) => {
     setExportingType(type);
@@ -422,21 +521,155 @@ export const AdminDashboard: React.FC = () => {
         </ChartCard>
       </div>
 
-      {/* 4. Specialized Analytics Suites Hub */}
+      {/* 4. Business Intelligence & Snapshot Insights */}
+      <div className="space-y-4 pt-2">
+        <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-center justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="type-subtitle text-on-surface m-0">Automated Business Insights</h3>
+              <Badge variant="outline" size="sm">
+                {data.snapshot_summary?.count
+                  ? `${data.snapshot_summary.count} Daily Snapshot(s)`
+                  : 'Live Verified Metrics'}
+              </Badge>
+              {data.snapshot_summary?.latest_date && (
+                <span className="type-caption text-on-surface-variant">
+                  Latest snapshot: {formatDate(data.snapshot_summary.latest_date)}
+                </span>
+              )}
+            </div>
+            <p className="type-caption text-on-surface-variant mt-0.5 mb-0">
+              Computed strictly from verified collected orders, processed refunds, waitlists, and user activity.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              aria-label="Filter insight type"
+              value={insightTypeFilter}
+              onChange={(e) => setInsightTypeFilter(e.target.value)}
+              options={[
+                { label: 'All Domains', value: '' },
+                { label: 'Revenue', value: 'revenue' },
+                { label: 'Operations', value: 'operations' },
+                { label: 'Supply', value: 'supply' },
+                { label: 'Demand', value: 'demand' },
+                { label: 'User Growth', value: 'user' },
+              ]}
+            />
+            <Select
+              aria-label="Filter actionable insights"
+              value={insightActionableOnly}
+              onChange={(e) => setInsightActionableOnly(e.target.value)}
+              options={[
+                { label: 'All Priority', value: '' },
+                { label: 'Actionable Only', value: 'true' },
+              ]}
+            />
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              isLoading={generatingInsights}
+              disabled={generatingInsights}
+              leftIcon={<AppIcon name="refresh" size="sm" />}
+              onClick={() => void handleGenerateInsights()}
+            >
+              Refresh Insights
+            </Button>
+          </div>
+        </div>
+
+        {insightsError ? (
+          <ErrorState description={insightsError} onRetry={() => setInsightsRefresh((c) => c + 1)} />
+        ) : insightsLoaded && insightsList.length === 0 ? (
+          <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-6">
+            <EmptyState
+              title="No business insights recorded for this filter"
+              description="Generate daily insights directly from live verified database metrics or adjust your filters."
+              action={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="tonal"
+                  isLoading={generatingInsights}
+                  onClick={() => void handleGenerateInsights()}
+                >
+                  Generate Insights Now
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4">
+            {insightsList.map((insight) => {
+              const typeMeta = INSIGHT_TYPE_META[insight.insight_type] ?? {
+                label: insight.insight_type,
+                variant: 'neutral' as BadgeVariant,
+              };
+              const target = resolveInsightActionTarget(insight);
+              return (
+                <div
+                  key={insight.id}
+                  className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 flex flex-col justify-between gap-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant={typeMeta.variant} size="sm">
+                          {typeMeta.label}
+                        </Badge>
+                        {insight.is_actionable && (
+                          <Badge variant="danger" size="sm">
+                            Action Required
+                          </Badge>
+                        )}
+                      </div>
+                      <span className="type-caption text-on-surface-variant">
+                        {formatDate(insight.snapshot_date || insight.created_at)}
+                      </span>
+                    </div>
+                    {insight.title && (
+                      <h4 className="type-label text-on-surface m-0">{insight.title}</h4>
+                    )}
+                    <p className="type-body-small text-on-surface-variant m-0 leading-relaxed">
+                      {insight.message}
+                    </p>
+                  </div>
+
+                  {target && (
+                    <div className="pt-2 border-t border-outline-variant">
+                      <Link
+                        to={target.to}
+                        className="inline-flex items-center gap-1.5 type-caption font-medium text-primary hover:underline"
+                      >
+                        <span>{target.label}</span>
+                        <AppIcon name="arrow-right" size="xs" />
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 5. Specialized Administration & Analytics Suites Hub */}
       <div className="space-y-4 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="type-subtitle text-on-surface">Specialized Analytics Suites</h3>
+            <h3 className="type-subtitle text-on-surface">Specialized Analytics &amp; Governance</h3>
             <p className="type-caption text-on-surface-variant mt-0.5">
-              Deep-dive metrics across platform domains.
+              Deep-dive metrics, user verification, and moderation consoles.
             </p>
           </div>
           <Badge variant="outline" size="sm">
-            4 Dedicated Modules
+            6 Dedicated Modules
           </Badge>
         </div>
 
-        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-3 gap-4">
           {SUITE_MODULES.map((mod) => (
             <Link
               key={mod.to}

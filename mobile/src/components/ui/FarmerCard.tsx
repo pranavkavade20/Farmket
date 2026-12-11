@@ -53,7 +53,7 @@ export function FarmerCard({ farmer, onPress, style }: FarmerCardProps) {
               >
                 {farmTitle}
               </AppText>
-              {farmer.user?.is_verified && (
+              {Boolean(farmer.is_farmer_verified || farmer.user?.is_farmer_verified) && (
                 <CheckCircle2
                   size={15}
                   color={colors.brand.primary}
@@ -77,7 +77,7 @@ export function FarmerCard({ farmer, onPress, style }: FarmerCardProps) {
             <View style={styles.badgesRow}>
               {farmer.organic_certified && (
                 <AppBadge
-                  label="Organic"
+                  label="Organic Claim"
                   variant="organic"
                   size="xs"
                   icon={<Leaf size={10} color={colors.status.successText} />}

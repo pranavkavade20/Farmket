@@ -3,3 +3,14 @@
 
 # Agents Skill
 .agents/*
+
+# Local-First Phase 6 Deployment-Only & Remote CI Artifacts (preserved on disk, deferred from Git)
+/.github/
+/docker-compose.yml
+/backend/Dockerfile
+/deploy/nginx/
+/deploy/systemd/
+/.env.example
+/backend/.env.example
+/frontend/.env.example
+/mobile/.env.example

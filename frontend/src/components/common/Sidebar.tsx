@@ -213,6 +213,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                 label: 'Orders & Refunds',
                 icon: 'bag' as AppIconName,
               },
+              {
+                to: '/dashboard/admin/governance',
+                label: 'Governance & Verification',
+                icon: 'shield-check' as AppIconName,
+              },
+              {
+                to: '/dashboard/admin/moderation',
+                label: 'Catalog & Moderation',
+                icon: 'layers' as AppIconName,
+              },
             ],
           },
         ]

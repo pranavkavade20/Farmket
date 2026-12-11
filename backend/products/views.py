@@ -1,28 +1,162 @@
 import math
-from django.db.models import Count, ExpressionWrapper, FloatField, Value
+from django.db import transaction
+from django.db.models import Count, ExpressionWrapper, FloatField, Q, Value
 from django.db.models.functions import ACos, Cast, Cos, Greatest, Least, Radians, Sin
-from rest_framework import viewsets, permissions, filters, status
+from rest_framework import viewsets, permissions, filters, status, mixins
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from accounts.permissions import IsAdminUser, is_admin_user
+from accounts.services.audit_service import AdminAuditService
 from .models import Category, Product, ProductImage, Review
-from .serializers import CategorySerializer, ProductSerializer, ProductImageSerializer, ReviewSerializer
+from .serializers import (
+    AdminReviewModerationSerializer,
+    CategorySerializer,
+    CategoryStatusActionSerializer,
+    ModerationReasonSerializer,
+    ProductSerializer,
+    ProductImageSerializer,
+    ReviewSerializer,
+)
 from .permissions import IsFarmerOwnerOrReadOnly, IsBuyerOwnerOrReadOnly
 
 EARTH_RADIUS_KM = 6371.0
 
+
+class _CategoryConflictError(APIException):
+    status_code = 409
+    default_detail = 'Category already has the requested active state.'
+    default_code = 'conflict'
+
+
 class CategoryViewSet(viewsets.ModelViewSet):
-    queryset = Category.objects.filter(is_active=True).annotate(product_count=Count('products'))
+    queryset = Category.objects.annotate(product_count=Count('products')).order_by('name', 'id')
     serializer_class = CategorySerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     lookup_field = 'slug'
 
     def get_permissions(self):
-        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+        if self.action in ['create', 'update', 'partial_update', 'destroy', 'activate', 'deactivate']:
             return [IsAdminUser()]
         return [permissions.AllowAny()]
+
+    def get_queryset(self):
+        qs = Category.objects.annotate(product_count=Count('products')).order_by('name', 'id')
+        user = getattr(self.request, 'user', None)
+        if not is_admin_user(user):
+            return qs.filter(is_active=True)
+
+        is_active_param = self.request.query_params.get('is_active', '').strip().lower()
+        if is_active_param:
+            if is_active_param not in ('true', 'false'):
+                raise ValidationError({'is_active': 'is_active must be true or false.'})
+            qs = qs.filter(is_active=(is_active_param == 'true'))
+
+        search = self.request.query_params.get('search', '').strip()
+        if search:
+            qs = qs.filter(
+                Q(name__icontains=search)
+                | Q(description__icontains=search)
+                | Q(slug__icontains=search)
+            )
+        return qs
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            category = serializer.save()
+            AdminAuditService.record(
+                actor=self.request.user,
+                action='category.create',
+                target_type='category',
+                target_id=category.id,
+                target_label=category.name,
+                reason=f'Created category "{category.name}"',
+                metadata={'slug': category.slug, 'is_active': category.is_active},
+                request=self.request,
+            )
+
+    def perform_update(self, serializer):
+        previous = self.get_object()
+        prev_snapshot = {
+            'name': previous.name,
+            'is_active': previous.is_active,
+        }
+        with transaction.atomic():
+            category = serializer.save()
+            AdminAuditService.record(
+                actor=self.request.user,
+                action='category.update',
+                target_type='category',
+                target_id=category.id,
+                target_label=category.name,
+                reason=f'Updated category "{category.name}"',
+                metadata={
+                    'previous': prev_snapshot,
+                    'new': {'name': category.name, 'is_active': category.is_active},
+                },
+                request=self.request,
+            )
+
+    def destroy(self, request, *args, **kwargs):
+        return Response(
+            {'detail': 'Categories cannot be permanently deleted. Deactivate the category instead.'},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+    @action(detail=True, methods=['post'])
+    def deactivate(self, request, slug=None):
+        category = self.get_object()
+        action_serializer = CategoryStatusActionSerializer(data=request.data)
+        action_serializer.is_valid(raise_exception=True)
+        reason = action_serializer.validated_data.get('reason', '') or f'Deactivated category "{category.name}"'
+
+        with transaction.atomic():
+            locked = Category.objects.select_for_update().get(pk=category.pk)
+            if not locked.is_active:
+                raise _CategoryConflictError('Category is already deactivated.')
+            locked.is_active = False
+            locked.save(update_fields=['is_active'])
+            AdminAuditService.record(
+                actor=request.user,
+                action='category.deactivate',
+                target_type='category',
+                target_id=locked.id,
+                target_label=locked.name,
+                reason=reason,
+                metadata={'slug': locked.slug, 'previous_active': True, 'new_active': False},
+                request=request,
+            )
+        refreshed = self.get_queryset().get(pk=category.pk)
+        return Response(self.get_serializer(refreshed).data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'])
+    def activate(self, request, slug=None):
+        category = self.get_object()
+        action_serializer = CategoryStatusActionSerializer(data=request.data)
+        action_serializer.is_valid(raise_exception=True)
+        reason = action_serializer.validated_data.get('reason', '') or f'Restored category "{category.name}"'
+
+        with transaction.atomic():
+            locked = Category.objects.select_for_update().get(pk=category.pk)
+            if locked.is_active:
+                raise _CategoryConflictError('Category is already active.')
+            locked.is_active = True
+            locked.save(update_fields=['is_active'])
+            AdminAuditService.record(
+                actor=request.user,
+                action='category.activate',
+                target_type='category',
+                target_id=locked.id,
+                target_label=locked.name,
+                reason=reason,
+                metadata={'slug': locked.slug, 'previous_active': False, 'new_active': True},
+                request=request,
+            )
+        refreshed = self.get_queryset().get(pk=category.pk)
+        return Response(self.get_serializer(refreshed).data, status=status.HTTP_200_OK)
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -313,3 +447,83 @@ class ReviewViewSet(viewsets.ModelViewSet):
             from rest_framework.exceptions import ValidationError
             raise ValidationError("You cannot review your own product.")
         serializer.save(buyer=self.request.user, product=product)
+
+
+class AdminReviewModerationViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Admin-only review inspection and audited removal endpoint (/api/products/admin/reviews/)."""
+
+    serializer_class = AdminReviewModerationSerializer
+    permission_classes = [IsAdminUser]
+    http_method_names = ['get', 'post', 'head', 'options']
+
+    def get_queryset(self):
+        if not is_admin_user(self.request.user):
+            return Review.objects.none()
+
+        qs = Review.objects.select_related('product', 'product__farmer', 'buyer').order_by('-created_at', '-id')
+        rating = self.request.query_params.get('rating', '').strip()
+        if rating:
+            try:
+                rating_int = int(rating)
+            except ValueError:
+                raise ValidationError({'rating': 'rating must be an integer between 1 and 5.'})
+            if not (1 <= rating_int <= 5):
+                raise ValidationError({'rating': 'rating must be between 1 and 5.'})
+            qs = qs.filter(rating=rating_int)
+
+        product_id = self.request.query_params.get('product', '').strip()
+        if product_id:
+            try:
+                qs = qs.filter(product_id=int(product_id))
+            except ValueError:
+                raise ValidationError({'product': 'product must be a valid integer ID.'})
+
+        search = self.request.query_params.get('search', '').strip()
+        if search:
+            qs = qs.filter(
+                Q(comment__icontains=search)
+                | Q(product__name__icontains=search)
+                | Q(buyer__username__icontains=search)
+                | Q(buyer__email__icontains=search)
+            )
+        return qs
+
+    @action(detail=True, methods=['post'])
+    def remove(self, request, pk=None):
+        review = self.get_object()
+        serializer = ModerationReasonSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        reason = serializer.validated_data['reason']
+
+        with transaction.atomic():
+            locked = Review.objects.select_for_update().get(pk=review.pk)
+            snapshot = {
+                'product_id': locked.product_id,
+                'product_name': locked.product.name if locked.product else '',
+                'buyer_id': locked.buyer_id,
+                'buyer_username': locked.buyer.username if locked.buyer else '',
+                'rating': locked.rating,
+                'comment_excerpt': (locked.comment or '')[:200],
+            }
+            review_id = locked.id
+            target_label = f'Review #{review_id} on {snapshot["product_name"] or "Product"}'
+            locked.delete()
+            audit = AdminAuditService.record(
+                actor=request.user,
+                action='review.delete',
+                target_type='review',
+                target_id=review_id,
+                target_label=target_label,
+                reason=reason,
+                metadata=snapshot,
+                request=request,
+            )
+
+        return Response(
+            {'detail': 'Review removed by moderation.', 'audit_log_id': audit.id},
+            status=status.HTTP_200_OK,
+        )

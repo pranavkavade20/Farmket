@@ -103,7 +103,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             disabled={disabled}
             style={style}
             className={cn(
-              'block w-full rounded-xl border bg-surface-container text-on-surface placeholder:text-on-surface-variant',
+              'block w-full rounded-[var(--radius-input)] border bg-surface-container text-on-surface placeholder:text-on-surface-variant',
               'transition-all duration-150 ease-out focus:bg-surface focus:outline-none focus-visible:outline-none focus:ring-1',
               'disabled:cursor-not-allowed disabled:bg-surface-container disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:placeholder:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
               sizeClasses[inputSize],

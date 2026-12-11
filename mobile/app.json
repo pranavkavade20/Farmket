@@ -42,6 +42,14 @@
       "expo-font",
       "expo-image",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Farmket to access your photo and video library to share produce updates in chat.",
+          "cameraPermission": "Allow Farmket to use your camera to capture photos to share in chat."
+        }
+      ],
+      "expo-document-picker",
+      [
         "expo-notifications",
         {
           "color": "#16C85A"

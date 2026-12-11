@@ -1,5 +1,5 @@
 import api from '@/lib/api';
-import type { Product, PaginatedResponse } from '@/types';
+import type { FarmerVerificationStatus, PaginatedResponse, Product } from '@/types';
 
 export interface FarmerProfileUser {
   id: number;
@@ -14,6 +14,7 @@ export interface FarmerProfileUser {
   address?: string;
   profile_picture?: string | null;
   is_verified: boolean;
+  is_farmer_verified?: boolean;
   created_at: string;
   is_online?: boolean;
 }
@@ -30,6 +31,12 @@ export interface FarmerProfileData {
   description: string;
   rating: string | number;
   total_sales: number;
+  is_farmer_verified?: boolean;
+  verification_status?: FarmerVerificationStatus;
+  verification_notes?: string;
+  verified_at?: string | null;
+  verified_by?: number | null;
+  verified_by_details?: { id: number; username: string } | null;
 }
 
 export const farmerService = {

@@ -2,18 +2,52 @@ import logging
 from rest_framework import viewsets, permissions, status, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.pagination import CursorPagination
+from rest_framework.pagination import CursorPagination, PageNumberPagination
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 from django.db.models import Count, Exists, OuterRef, Q
 from django.db import transaction
-from accounts.permissions import is_admin_user
+from accounts.permissions import IsAdminUser, is_admin_user
+from accounts.services.audit_service import AdminAuditService
+from services.notification_service import NotificationService
 
-from .models import Post, Media, Comment, Like, Save, Share
-from .serializers import PostSerializer, CommentSerializer, MediaSerializer
+from .models import Post, Comment, Like, Save, Share
+from .serializers import (
+    AdminCommentModerationSerializer,
+    CommentModerationActionSerializer,
+    CommentSerializer,
+    PostModerationActionSerializer,
+    PostSerializer,
+)
 from .services import PostService
 
 logger = logging.getLogger(__name__)
+
+
+class _ModerationConflictError(APIException):
+    status_code = 409
+    default_detail = 'Resource already has the requested moderation state.'
+    default_code = 'conflict'
+
+
+class StandardAdminPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 50
+
+
+class IsCommentAuthorOrAdminForDelete(permissions.BasePermission):
+    """Only comment authors may edit comments; only authors or Admins may delete."""
+
+    def has_object_permission(self, request, view, obj):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        if view.action in ('update', 'partial_update'):
+            return obj.user_id == request.user.id
+        if view.action == 'destroy':
+            return obj.user_id == request.user.id or is_admin_user(request.user)
+        return is_admin_user(request.user)
+
 
 class PostCursorPagination(CursorPagination):
     page_size = 10
@@ -29,6 +63,8 @@ class PostViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['list', 'retrieve', 'feed', 'farmer_posts']:
             return [permissions.AllowAny()]
+        if self.action in ['moderation_queue', 'moderate']:
+            return [IsAdminUser()]
         return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
@@ -64,7 +100,9 @@ class PostViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(Q(status='active', visibility__in=['public', 'followers']) | Q(farmer=user))
         elif self.action in ['my_posts']:
             qs = qs.filter(farmer=user)
-        elif self.action in ['update', 'partial_update', 'destroy']:
+        elif self.action in ['update', 'partial_update']:
+            qs = qs.filter(farmer=user)
+        elif self.action == 'destroy':
             if not is_admin_user(user):
                 qs = qs.filter(farmer=user)
 
@@ -102,7 +140,7 @@ class PostViewSet(viewsets.ModelViewSet):
 
     def update(self, request, *args, **kwargs):
         post = self.get_object()
-        if post.farmer != request.user and not is_admin_user(request.user):
+        if post.farmer != request.user:
             return Response({"error": "You don't have permission to edit this post."}, status=status.HTTP_403_FORBIDDEN)
             
         data = request.data
@@ -182,6 +220,136 @@ class PostViewSet(viewsets.ModelViewSet):
         Share.objects.create(post=post, user=request.user, platform=platform)
         return Response({'shared': True})
 
+    def perform_destroy(self, instance):
+        if is_admin_user(self.request.user) and instance.farmer_id != self.request.user.id:
+            with transaction.atomic():
+                locked = Post.objects.select_for_update().get(pk=instance.pk)
+                snapshot = {
+                    'farmer_id': locked.farmer_id,
+                    'farmer_username': locked.farmer.username if locked.farmer else '',
+                    'status': locked.status,
+                    'title': (locked.title or '')[:120],
+                }
+                post_id = locked.id
+                label = locked.title or f'Post #{post_id}'
+                locked.delete()
+                AdminAuditService.record(
+                    actor=self.request.user,
+                    action='post.delete',
+                    target_type='post',
+                    target_id=post_id,
+                    target_label=label,
+                    reason='Removed post via admin endpoint',
+                    metadata=snapshot,
+                    request=self.request,
+                )
+            return
+        instance.delete()
+
+    @action(detail=False, methods=['get'], url_path='moderation-queue', permission_classes=[IsAdminUser])
+    def moderation_queue(self, request):
+        qs = (
+            Post.objects.select_related('farmer', 'product', 'category')
+            .prefetch_related('media')
+            .annotate(
+                likes_count=Count('likes', distinct=True),
+                comments_count=Count('comments', distinct=True),
+                shares_count=Count('shares', distinct=True),
+            )
+            .order_by('-created_at', '-id')
+        )
+        status_filter = request.query_params.get('status', '').strip()
+        if status_filter:
+            valid_statuses = {choice[0] for choice in Post.STATUS_CHOICES}
+            if status_filter not in valid_statuses:
+                raise ValidationError({'status': 'Invalid post status filter.'})
+            qs = qs.filter(status=status_filter)
+
+        visibility_filter = request.query_params.get('visibility', '').strip()
+        if visibility_filter:
+            valid_vis = {choice[0] for choice in Post.VISIBILITY_CHOICES}
+            if visibility_filter not in valid_vis:
+                raise ValidationError({'visibility': 'Invalid visibility filter.'})
+            qs = qs.filter(visibility=visibility_filter)
+
+        search = request.query_params.get('search', '').strip()
+        if search:
+            qs = qs.filter(
+                Q(title__icontains=search)
+                | Q(description__icontains=search)
+                | Q(location__icontains=search)
+                | Q(farmer__username__icontains=search)
+                | Q(farmer__email__icontains=search)
+            )
+
+        paginator = StandardAdminPagination()
+        page = paginator.paginate_queryset(qs, request, view=self)
+        serializer = self.get_serializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
+
+    @action(detail=True, methods=['post'], permission_classes=[IsAdminUser])
+    def moderate(self, request, pk=None):
+        post = self.get_object()
+        serializer = PostModerationActionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        mod_action = serializer.validated_data['action']
+        reason = serializer.validated_data['reason']
+
+        with transaction.atomic():
+            locked = Post.objects.select_for_update().get(pk=post.pk)
+            previous_status = locked.status
+            if mod_action == 'archive':
+                if locked.status == 'archived':
+                    raise _ModerationConflictError('Post is already archived.')
+                locked.status = 'archived'
+                locked.is_pinned = False
+                locked.save(update_fields=['status', 'is_pinned', 'updated_at'])
+                audit_action = 'post.archive'
+            else:
+                if locked.status == 'active':
+                    raise _ModerationConflictError('Post is already active.')
+                locked.status = 'active'
+                locked.save(update_fields=['status', 'updated_at'])
+                audit_action = 'post.restore'
+
+            audit = AdminAuditService.record(
+                actor=request.user,
+                action=audit_action,
+                target_type='post',
+                target_id=locked.id,
+                target_label=locked.title or f'Post #{locked.id}',
+                reason=reason,
+                metadata={
+                    'previous_status': previous_status,
+                    'new_status': locked.status,
+                    'farmer_id': locked.farmer_id,
+                    'farmer_username': locked.farmer.username if locked.farmer else '',
+                },
+                request=request,
+            )
+
+            if audit_action == 'post.archive':
+                NotificationService.notify_user(
+                    user=locked.farmer,
+                    notification_type='system',
+                    title='Farmket Post Moderation Notice',
+                    message=(
+                        f'Your community post "{locked.title or f"#{locked.id}"}" '
+                        'was archived by Farmket moderation.'
+                    ),
+                    content_object=locked,
+                    data={'kind': 'farmer_post', 'post_id': locked.id, 'status': locked.status},
+                )
+
+        refreshed = self.get_queryset().get(pk=post.pk)
+        return Response(
+            {
+                'post': self.get_serializer(refreshed).data,
+                'audit_log_id': audit.id,
+            },
+            status=status.HTTP_200_OK,
+        )
+
 
 class CommentViewSet(viewsets.ModelViewSet):
     serializer_class = CommentSerializer
@@ -189,19 +357,73 @@ class CommentViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['list', 'retrieve', 'replies']:
             return [permissions.AllowAny()]
-        return [permissions.IsAuthenticated()]
+        if self.action in ['moderation_queue', 'remove']:
+            return [IsAdminUser()]
+        return [permissions.IsAuthenticated(), IsCommentAuthorOrAdminForDelete()]
 
     def get_queryset(self):
+        user = self.request.user
         post_id = self.request.query_params.get('post_id')
-        qs = Comment.objects.select_related('user', 'post').filter(parent__isnull=True)
-        if not self.request.user.is_authenticated:
+        qs = Comment.objects.select_related('user', 'post')
+        if self.action == 'list':
+            qs = qs.filter(parent__isnull=True)
+
+        if not user.is_authenticated:
             qs = qs.filter(post__status='active', post__visibility='public')
+        elif not is_admin_user(user):
+            qs = qs.filter(
+                Q(post__status='active', post__visibility__in=['public', 'followers'])
+                | Q(post__farmer=user)
+                | Q(user=user)
+            )
+
         if post_id:
-            qs = qs.filter(post_id=post_id)
-        return qs.order_by('-created_at')
+            try:
+                qs = qs.filter(post_id=int(post_id))
+            except ValueError:
+                raise ValidationError({'post_id': 'post_id must be an integer.'})
+        return qs.order_by('-created_at', '-id')
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        post = serializer.validated_data['post']
+        parent = serializer.validated_data.get('parent')
+        user = self.request.user
+
+        can_comment = (
+            (post.status == 'active' and post.visibility in ('public', 'followers'))
+            or post.farmer_id == user.id
+            or is_admin_user(user)
+        )
+        if not can_comment:
+            raise PermissionDenied('You cannot comment on a private or inactive post.')
+        if parent is not None and parent.post_id != post.id:
+            raise ValidationError({'parent': 'Parent comment does not belong to this post.'})
+        serializer.save(user=user)
+
+    def perform_destroy(self, instance):
+        if is_admin_user(self.request.user) and instance.user_id != self.request.user.id:
+            with transaction.atomic():
+                locked = Comment.objects.select_for_update().get(pk=instance.pk)
+                snapshot = {
+                    'post_id': locked.post_id,
+                    'author_id': locked.user_id,
+                    'author_username': locked.user.username if locked.user else '',
+                    'content_excerpt': (locked.content or '')[:200],
+                }
+                comment_id = locked.id
+                locked.delete()
+                AdminAuditService.record(
+                    actor=self.request.user,
+                    action='comment.delete',
+                    target_type='comment',
+                    target_id=comment_id,
+                    target_label=f'Comment #{comment_id} on Post #{snapshot["post_id"]}',
+                    reason='Removed comment via admin endpoint',
+                    metadata=snapshot,
+                    request=self.request,
+                )
+            return
+        instance.delete()
 
     @action(detail=True, methods=['get'])
     def replies(self, request, pk=None):
@@ -209,3 +431,58 @@ class CommentViewSet(viewsets.ModelViewSet):
         replies = Comment.objects.select_related('user').filter(parent=comment).order_by('created_at')
         serializer = self.get_serializer(replies, many=True)
         return Response(serializer.data)
+
+    @action(detail=False, methods=['get'], url_path='moderation-queue', permission_classes=[IsAdminUser])
+    def moderation_queue(self, request):
+        qs = Comment.objects.select_related('user', 'post').order_by('-created_at', '-id')
+        post_id = request.query_params.get('post', '').strip()
+        if post_id:
+            try:
+                qs = qs.filter(post_id=int(post_id))
+            except ValueError:
+                raise ValidationError({'post': 'post must be a valid integer ID.'})
+        search = request.query_params.get('search', '').strip()
+        if search:
+            qs = qs.filter(
+                Q(content__icontains=search)
+                | Q(user__username__icontains=search)
+                | Q(user__email__icontains=search)
+                | Q(post__title__icontains=search)
+            )
+        paginator = StandardAdminPagination()
+        page = paginator.paginate_queryset(qs, request, view=self)
+        serializer = AdminCommentModerationSerializer(page, many=True, context={'request': request})
+        return paginator.get_paginated_response(serializer.data)
+
+    @action(detail=True, methods=['post'], permission_classes=[IsAdminUser])
+    def remove(self, request, pk=None):
+        comment = self.get_object()
+        serializer = CommentModerationActionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        reason = serializer.validated_data['reason']
+
+        with transaction.atomic():
+            locked = Comment.objects.select_for_update().get(pk=comment.pk)
+            snapshot = {
+                'post_id': locked.post_id,
+                'author_id': locked.user_id,
+                'author_username': locked.user.username if locked.user else '',
+                'content_excerpt': (locked.content or '')[:200],
+            }
+            comment_id = locked.id
+            locked.delete()
+            audit = AdminAuditService.record(
+                actor=request.user,
+                action='comment.delete',
+                target_type='comment',
+                target_id=comment_id,
+                target_label=f'Comment #{comment_id} on Post #{snapshot["post_id"]}',
+                reason=reason,
+                metadata=snapshot,
+                request=request,
+            )
+
+        return Response(
+            {'detail': 'Comment removed by moderation.', 'audit_log_id': audit.id},
+            status=status.HTTP_200_OK,
+        )

@@ -45,7 +45,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-describedby={errorId ?? helperId}
           style={style}
           className={cn(
-            'flex min-h-[116px] w-full rounded-xl border bg-surface-container px-[var(--space-4)] py-[var(--space-3)] type-body-large leading-relaxed text-on-surface placeholder:text-on-surface-variant',
+            'flex min-h-[116px] w-full rounded-[var(--radius-input)] border bg-surface-container px-[var(--space-4)] py-[var(--space-3)] type-body-large leading-relaxed text-on-surface placeholder:text-on-surface-variant',
             'transition-all duration-150 ease-out focus:bg-surface focus:outline-none focus:ring-1 resize-y custom-scrollbar',
             'disabled:cursor-not-allowed disabled:bg-surface-container disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)] disabled:placeholder:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
             hasError

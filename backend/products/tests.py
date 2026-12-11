@@ -335,3 +335,184 @@ class ProductGeoDiscoveryTests(TestCase):
             format='json',
         )
         self.assertEqual(res_half_pair.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class AdminCategoryAndReviewModerationTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = User.objects.create_user(
+            username='cat_admin',
+            email='cat_admin@example.com',
+            password='Password123!',
+            user_type='admin',
+            is_staff=True,
+        )
+        self.farmer = User.objects.create_user(
+            username='cat_farmer',
+            email='cat_farmer@example.com',
+            password='Password123!',
+            user_type='farmer',
+        )
+        self.buyer = User.objects.create_user(
+            username='cat_buyer',
+            email='cat_buyer@example.com',
+            password='Password123!',
+            user_type='buyer',
+        )
+        self.other_buyer = User.objects.create_user(
+            username='cat_buyer2',
+            email='cat_buyer2@example.com',
+            password='Password123!',
+            user_type='buyer',
+        )
+        self.category = Category.objects.create(
+            name='Leafy Greens',
+            slug='leafy-greens',
+            description='Spinach and greens',
+            is_active=True,
+        )
+        self.product = Product.objects.create(
+            farmer=self.farmer,
+            category=self.category,
+            name='Fresh Palak',
+            description='Green palak',
+            price=Decimal('35.00'),
+            stock_quantity=25,
+        )
+        self.review = Review.objects.create(
+            product=self.product,
+            buyer=self.buyer,
+            rating=2,
+            comment='Spam link https://bad.example',
+        )
+
+    def test_category_admin_lifecycle_validation_and_audit(self):
+        from unittest.mock import patch
+        from accounts.models import AdminAuditLog
+
+        # Duplicate name (case-insensitive) & invalid name rejected cleanly with 400
+        self.client.force_authenticate(user=self.admin)
+        self.assertEqual(
+            self.client.post('/api/products/categories/', {'name': 'leafy greens'}).status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertEqual(
+            self.client.post('/api/products/categories/', {'name': '!!!'}).status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        # Create category logs AdminAuditLog
+        res_create = self.client.post(
+            '/api/products/categories/',
+            {'name': 'Seasonal Fruits', 'description': 'Fresh seasonal produce'},
+            format='json',
+        )
+        self.assertEqual(res_create.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res_create.data['slug'], 'seasonal-fruits')
+        self.assertTrue(AdminAuditLog.objects.filter(action='category.create', target_type='category').exists())
+
+        # Hard DELETE is blocked for Admins (405) to preserve product references (non-admins get 403 in test_rbac)
+        self.assertEqual(
+            self.client.delete(f'/api/products/categories/{self.category.slug}/').status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+        # Deactivate category hides from public/buyer/farmer, preserves product link, stays visible to Admin
+        res_deact = self.client.post(
+            f'/api/products/categories/{self.category.slug}/deactivate/',
+            {'reason': 'Seasonal pause'},
+            format='json',
+        )
+        self.assertEqual(res_deact.status_code, status.HTTP_200_OK)
+        self.assertFalse(res_deact.data['is_active'])
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.category_id, self.category.id)
+        self.assertTrue(AdminAuditLog.objects.filter(action='category.deactivate', target_id=self.category.id).exists())
+
+        # Duplicate deactivate -> 409
+        self.assertEqual(
+            self.client.post(f'/api/products/categories/{self.category.slug}/deactivate/', {}, format='json').status_code,
+            status.HTTP_409_CONFLICT,
+        )
+
+        # Public/buyer cannot see inactive category in list or detail
+        for non_admin in (None, self.buyer, self.farmer):
+            self.client.force_authenticate(user=non_admin)
+            expected_perm = (
+                status.HTTP_401_UNAUTHORIZED
+                if non_admin is None
+                else status.HTTP_403_FORBIDDEN
+            )
+            res_pub_list = self.client.get('/api/products/categories/')
+            self.assertNotIn(self.category.slug, {c['slug'] for c in res_pub_list.data['results']})
+            self.assertEqual(
+                self.client.get(f'/api/products/categories/{self.category.slug}/').status_code,
+                status.HTTP_404_NOT_FOUND,
+            )
+            self.assertEqual(
+                self.client.post(f'/api/products/categories/{self.category.slug}/activate/').status_code,
+                expected_perm,
+            )
+
+        # Admin sees inactive categories via filter and can restore them
+        self.client.force_authenticate(user=self.admin)
+        res_inact = self.client.get('/api/products/categories/?is_active=false')
+        self.assertEqual([c['slug'] for c in res_inact.data['results']], [self.category.slug])
+
+        res_act = self.client.post(
+            f'/api/products/categories/{self.category.slug}/activate/',
+            {'reason': 'Restoring greens'},
+            format='json',
+        )
+        self.assertEqual(res_act.status_code, status.HTTP_200_OK)
+        self.assertTrue(res_act.data['is_active'])
+        self.assertTrue(AdminAuditLog.objects.filter(action='category.activate', target_id=self.category.id).exists())
+
+        # Audit failure rolls back category state change cleanly
+        with patch('products.views.AdminAuditService.record', side_effect=RuntimeError('Audit write failure')):
+            with self.assertRaises(RuntimeError):
+                self.client.post(
+                    f'/api/products/categories/{self.category.slug}/deactivate/',
+                    {'reason': 'Should roll back'},
+                    format='json',
+                )
+        self.category.refresh_from_db()
+        self.assertTrue(self.category.is_active)
+
+    def test_admin_review_moderation_and_ownership_protection(self):
+        from accounts.models import AdminAuditLog
+
+        # Non-admins cannot access admin review moderation endpoints
+        for caller, expected in ((None, status.HTTP_401_UNAUTHORIZED), (self.buyer, status.HTTP_403_FORBIDDEN), (self.farmer, status.HTTP_403_FORBIDDEN)):
+            self.client.force_authenticate(user=caller)
+            self.assertEqual(self.client.get('/api/products/admin/reviews/').status_code, expected)
+            self.assertEqual(
+                self.client.post(f'/api/products/admin/reviews/{self.review.id}/remove/', {'reason': 'Attempt'}, format='json').status_code,
+                expected,
+            )
+
+        # Other buyer cannot edit/delete buyer's review; owning buyer still can read/edit
+        self.client.force_authenticate(user=self.other_buyer)
+        self.assertEqual(
+            self.client.delete(f'/api/products/products/{self.product.slug}/reviews/{self.review.id}/').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # Admin lists and removes review with mandatory >= 5 char reason & audit log
+        self.client.force_authenticate(user=self.admin)
+        res_list = self.client.get('/api/products/admin/reviews/?rating=2&search=Spam')
+        self.assertEqual(res_list.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_list.data['count'], 1)
+
+        self.assertEqual(
+            self.client.post(f'/api/products/admin/reviews/{self.review.id}/remove/', {'reason': 'no'}, format='json').status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        res_rem = self.client.post(
+            f'/api/products/admin/reviews/{self.review.id}/remove/',
+            {'reason': 'Unsolicited spam advertisement'},
+            format='json',
+        )
+        self.assertEqual(res_rem.status_code, status.HTTP_200_OK)
+        self.assertFalse(Review.objects.filter(pk=self.review.id).exists())
+        self.assertTrue(AdminAuditLog.objects.filter(action='review.delete', target_id=self.review.id).exists())

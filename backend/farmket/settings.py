@@ -1,8 +1,14 @@
 import os
 import sys
+from datetime import timedelta
 from pathlib import Path
+
+from celery.schedules import crontab
+from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
+from farmket.observability import init_sentry
+from farmket.storage_backends import get_private_media_s3_options
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -71,6 +77,11 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    *(
+        ['whitenoise.middleware.WhiteNoiseMiddleware']
+        if (not DEBUG or (BASE_DIR / 'staticfiles').exists())
+        else []
+    ),
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -153,9 +164,42 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# Media files
+# Media & Storage Configuration (Local disk by default; private S3 when USE_S3_STORAGE=True)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+DATA_UPLOAD_MAX_MEMORY_SIZE = int(os.getenv('DATA_UPLOAD_MAX_MEMORY_SIZE', 10 * 1024 * 1024))
+FILE_UPLOAD_MAX_MEMORY_SIZE = int(os.getenv('FILE_UPLOAD_MAX_MEMORY_SIZE', 5 * 1024 * 1024))
+
+USE_S3_STORAGE = os.getenv('USE_S3_STORAGE', 'False').lower() in ('true', '1', 't')
+AWS_STORAGE_BUCKET_NAME = os.getenv('AWS_STORAGE_BUCKET_NAME', '').strip()
+AWS_S3_REGION_NAME = os.getenv('AWS_S3_REGION_NAME', '').strip()
+AWS_S3_ENDPOINT_URL = os.getenv('AWS_S3_ENDPOINT_URL', '').strip()
+PRIVATE_MEDIA_URL_EXPIRE_SECONDS = int(os.getenv('PRIVATE_MEDIA_URL_EXPIRE_SECONDS', '300'))
+PRIVATE_MEDIA_PRESIGNED_REDIRECT = os.getenv('PRIVATE_MEDIA_PRESIGNED_REDIRECT', 'False').lower() in ('true', '1', 't')
+
+STORAGES = {
+    'default': (
+        {
+            'BACKEND': 'storages.backends.s3boto3.S3Boto3Storage',
+            'OPTIONS': get_private_media_s3_options(),
+        }
+        if USE_S3_STORAGE
+        else {'BACKEND': 'django.core.files.storage.FileSystemStorage'}
+    ),
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
+
+# Chat Media Security & Limits (P4-CHAT-MEDIA)
+CHAT_MEDIA_MAX_SIZES = {
+    'image': int(os.getenv('CHAT_IMAGE_MAX_BYTES', 10 * 1024 * 1024)),
+    'video': int(os.getenv('CHAT_VIDEO_MAX_BYTES', 25 * 1024 * 1024)),
+    'audio': int(os.getenv('CHAT_AUDIO_MAX_BYTES', 15 * 1024 * 1024)),
+    'document': int(os.getenv('CHAT_DOCUMENT_MAX_BYTES', 15 * 1024 * 1024)),
+}
+CHAT_MAX_IMAGE_PIXELS = int(os.getenv('CHAT_MAX_IMAGE_PIXELS', 25_000_000))
+CHAT_ATTACHMENT_TOKEN_MAX_AGE = int(os.getenv('CHAT_ATTACHMENT_TOKEN_MAX_AGE', 900))
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -170,6 +214,10 @@ AUTH_USER_MODEL = 'accounts.User'
 REDIS_HOST = os.getenv('REDIS_HOST', '127.0.0.1')
 REDIS_PORT = int(os.getenv('REDIS_PORT', 6379))
 USE_REDIS_CHANNEL_LAYER = os.getenv('USE_REDIS_CHANNEL_LAYER', 'True').lower() in ('true', '1', 't')
+HEALTHCHECK_REQUIRE_REDIS = os.getenv(
+    'HEALTHCHECK_REQUIRE_REDIS',
+    'False' if (DEBUG or TESTING) else 'True',
+).lower() in ('true', '1', 't')
 
 def _init_channel_layer():
     if USE_REDIS_CHANNEL_LAYER:
@@ -207,13 +255,34 @@ SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_HTTPONLY = True
 
+TRUST_PROXY_HEADERS = os.getenv('TRUST_PROXY_HEADERS', 'False').lower() in ('true', '1', 't')
+TRUST_X_FORWARDED_FOR = os.getenv('TRUST_X_FORWARDED_FOR', 'False').lower() in ('true', '1', 't')
+USE_X_FORWARDED_HOST = TRUST_PROXY_HEADERS
+if TRUST_PROXY_HEADERS:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+SECURE_SSL_REDIRECT = os.getenv(
+    'SECURE_SSL_REDIRECT',
+    'False' if (DEBUG or TESTING) else 'True',
+).lower() in ('true', '1', 't')
+SECURE_REDIRECT_EXEMPT = [r'^api/health/(live/|ready/)?$']
+SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '0' if (DEBUG or TESTING) else '31536000'))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = os.getenv(
+    'SECURE_HSTS_INCLUDE_SUBDOMAINS',
+    'False' if (DEBUG or TESTING) else 'True',
+).lower() in ('true', '1', 't')
+SECURE_HSTS_PRELOAD = os.getenv('SECURE_HSTS_PRELOAD', 'False').lower() in ('true', '1', 't')
+
 # Base URLs
 FRONTEND_BASE_URL = os.getenv('FRONTEND_BASE_URL', 'http://localhost:5173')
 BACKEND_BASE_URL = os.getenv('BACKEND_BASE_URL', 'http://localhost:8000')
+CSRF_TRUSTED_ORIGINS = [
+    o.strip()
+    for o in os.getenv('CSRF_TRUSTED_ORIGINS', f'{FRONTEND_BASE_URL},{BACKEND_BASE_URL}').split(',')
+    if o.strip()
+]
 
 # CORS Settings
-from corsheaders.defaults import default_headers
-
 CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', f"{FRONTEND_BASE_URL},http://127.0.0.1:5173,{BACKEND_BASE_URL},http://127.0.0.1:8000,http://localhost:8081,http://127.0.0.1:8081").split(',')
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = [
@@ -262,7 +331,6 @@ SPECTACULAR_SETTINGS = {
     'COMPONENT_SPLIT_REQUEST': True,
 }
 
-from datetime import timedelta
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
@@ -290,6 +358,11 @@ DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Farmket <no-reply@farmket.
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    'filters': {
+        'redact_tokens': {
+            '()': 'farmket.logging_filters.TokenRedactingFilter',
+        },
+    },
     'formatters': {
         'verbose': {
             'format': '{levelname} {asctime} {module} {process:d} {thread:d} {message}',
@@ -300,6 +373,7 @@ LOGGING = {
         'console': {
             'class': 'logging.StreamHandler',
             'formatter': 'verbose',
+            'filters': ['redact_tokens'],
         },
     },
     'root': {
@@ -309,8 +383,6 @@ LOGGING = {
 }
 
 # Celery Configuration
-from celery.schedules import crontab
-
 CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://127.0.0.1:6379/0')
 CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://127.0.0.1:6379/0')
 CELERY_ACCEPT_CONTENT = ['json']
@@ -359,5 +431,9 @@ RAZORPAY_KEY_ID = os.getenv('RAZORPAY_KEY_ID', '')
 RAZORPAY_KEY_SECRET = os.getenv('RAZORPAY_KEY_SECRET', '')
 RAZORPAY_WEBHOOK_SECRET = os.getenv('RAZORPAY_WEBHOOK_SECRET', '')
 SANDBOX_PAYMENT_SECRET = os.getenv('SANDBOX_PAYMENT_SECRET', f'sandbox-dev-{SECRET_KEY}')
+
+# Optional Sentry Error Tracking (active only when SENTRY_DSN env var is set)
+init_sentry()
+
 
 

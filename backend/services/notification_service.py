@@ -316,9 +316,19 @@ class NotificationService:
         transaction.on_commit(lambda: _safe_group_send(f'notifications_user_{user_id}', payload))
 
     @staticmethod
-    def broadcast_force_disconnect(user_id: int, reason: str = 'session_revoked') -> None:
+    def broadcast_force_disconnect(
+        user_id: int,
+        reason: str = 'session_revoked',
+        include_chat: bool = False,
+    ) -> None:
         payload = {
             'type': 'auth_force_disconnect',
             'reason': reason,
         }
-        transaction.on_commit(lambda: _safe_group_send(f'notifications_user_{user_id}', payload))
+
+        def _dispatch():
+            _safe_group_send(f'notifications_user_{user_id}', payload)
+            if include_chat:
+                _safe_group_send(f'user_{user_id}', payload)
+
+        transaction.on_commit(_dispatch)

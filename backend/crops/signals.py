@@ -1,6 +1,6 @@
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
-from .models import CropGrowth, CropStageHistory, CropReservation, CropFollower
+from .models import CropGrowth, CropStageHistory, CropReservation
 from services.notification_service import NotificationService
 
 

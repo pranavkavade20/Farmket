@@ -1,10 +1,8 @@
 from datetime import timedelta
 from django.test import TestCase
 from django.contrib.auth import get_user_model
-from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework import status
-from accounts.models import SecurityToken, PasswordHistory
 from accounts.tokens import generate_security_token
 
 User = get_user_model()

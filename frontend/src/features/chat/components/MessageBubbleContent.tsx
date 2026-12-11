@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AppIcon } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { resolveMediaUrl } from '@/lib/utils/media';
-import type { ChatMessage } from '../services/chatService';
+import { chatService, type ChatMessage } from '../services/chatService';
 
 interface MessageBubbleContentProps {
   msg: ChatMessage;
@@ -13,7 +13,28 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
   msg,
   isMe,
 }) => {
-  const [failedMediaUrl, setFailedMediaUrl] = useState<string | null>(null);
+  const sourceKey = `${msg.id}:${msg.file_url ?? ''}`;
+  const [mediaState, setMediaState] = useState<{
+    key: string;
+    refreshedUrl: string | null;
+    failedUrl: string | null;
+    refreshAttempted: boolean;
+  }>({
+    key: sourceKey,
+    refreshedUrl: null,
+    failedUrl: null,
+    refreshAttempted: false,
+  });
+
+  const activeState =
+    mediaState.key === sourceKey
+      ? mediaState
+      : {
+          key: sourceKey,
+          refreshedUrl: null,
+          failedUrl: null,
+          refreshAttempted: false,
+        };
 
   if (msg.is_deleted || msg.deleted_for_everyone) {
     return (
@@ -24,7 +45,62 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
     );
   }
 
-  const mediaUrl = resolveMediaUrl(msg.file_url);
+  const mediaUrl = resolveMediaUrl(activeState.refreshedUrl || msg.file_url);
+  const failedMediaUrl = activeState.failedUrl;
+
+  const handleMediaError = async (currentUrl: string) => {
+    if (!activeState.refreshAttempted) {
+      setMediaState({
+        ...activeState,
+        key: sourceKey,
+        refreshAttempted: true,
+      });
+      try {
+        const res = await chatService.refreshAttachmentLink(msg.id);
+        if (res.file_url) {
+          setMediaState({
+            key: sourceKey,
+            refreshedUrl: res.file_url,
+            failedUrl: null,
+            refreshAttempted: true,
+          });
+          return;
+        }
+      } catch {
+        // Fall through to unavailable preview state
+      }
+    }
+    setMediaState({
+      ...activeState,
+      key: sourceKey,
+      failedUrl: currentUrl,
+      refreshAttempted: true,
+    });
+  };
+
+  const handleOpenAttachment = async () => {
+    let target = mediaUrl;
+    try {
+      const res = await chatService.refreshAttachmentLink(msg.id);
+      if (res.file_url) {
+        const resolved = resolveMediaUrl(res.file_url);
+        if (resolved) {
+          setMediaState({
+            key: sourceKey,
+            refreshedUrl: res.file_url,
+            failedUrl: null,
+            refreshAttempted: true,
+          });
+          target = resolved;
+        }
+      }
+    } catch {
+      // Fallback to existing URL if still valid
+    }
+    if (target) {
+      window.open(target, '_blank', 'noopener,noreferrer');
+    }
+  };
   const attachmentCardClass = isMe
     ? 'bg-surface/80 hover:bg-surface border-primary/20 text-on-primary-container'
     : 'bg-surface-container hover:bg-surface-variant/60 border-outline-variant text-on-surface';
@@ -36,7 +112,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
           {failedMediaUrl === mediaUrl ? (
             <button
               type="button"
-              onClick={() => window.open(mediaUrl, '_blank', 'noopener,noreferrer')}
+              onClick={() => void handleOpenAttachment()}
               className={cn(
                 'flex items-center gap-2.5 rounded-[var(--radius-card)] p-2.5 border transition-colors state focus-ring cursor-pointer',
                 attachmentCardClass
@@ -49,7 +125,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
             <div className="relative group/img overflow-hidden rounded-[var(--radius-media)] bg-surface-container border border-outline-variant/60">
               <button
                 type="button"
-                onClick={() => window.open(mediaUrl, '_blank', 'noopener,noreferrer')}
+                onClick={() => void handleOpenAttachment()}
                 className="block w-full text-left focus-ring cursor-pointer"
                 aria-label="Open full image"
               >
@@ -57,14 +133,14 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
                   src={mediaUrl}
                   alt={msg.content || msg.file_name || 'Shared produce image'}
                   loading="lazy"
-                  onError={() => setFailedMediaUrl(mediaUrl)}
+                  onError={() => void handleMediaError(mediaUrl)}
                   className="rounded-[var(--radius-media)] max-w-[260px] min-[600px]:max-w-[320px] max-h-[300px] object-cover transition-transform duration-300 group-hover/img:scale-102 block"
                 />
               </button>
               <div className="absolute top-2 right-2">
                 <button
                   type="button"
-                  onClick={() => window.open(mediaUrl, '_blank', 'noopener,noreferrer')}
+                  onClick={() => void handleOpenAttachment()}
                   className="p-1.5 rounded-[var(--radius-sm)] bg-inverse-surface/90 text-inverse-on-surface opacity-90 min-[840px]:opacity-0 min-[840px]:group-hover/img:opacity-100 focus-visible:opacity-100 transition-opacity focus-ring cursor-pointer"
                   title="Open full image"
                   aria-label="Open full image"
@@ -86,7 +162,13 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
       return mediaUrl ? (
         <div className="space-y-1.5">
           <div className="rounded-[var(--radius-media)] overflow-hidden bg-surface-container border border-outline-variant max-w-[280px] min-[600px]:max-w-[320px]">
-            <video controls preload="metadata" className="w-full max-h-[260px] object-cover">
+            <video
+              key={mediaUrl}
+              controls
+              preload="metadata"
+              onError={() => void handleMediaError(mediaUrl)}
+              className="w-full max-h-[260px] object-cover"
+            >
               <source src={mediaUrl} />
               Your browser does not support the video tag.
             </video>
@@ -111,7 +193,12 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
             >
               <AppIcon name="mic" size="sm" />
             </div>
-            <audio controls className="w-full h-8 flex-1 max-w-[220px]">
+            <audio
+              key={mediaUrl}
+              controls
+              onError={() => void handleMediaError(mediaUrl)}
+              className="w-full h-8 flex-1 max-w-[220px]"
+            >
               <source src={mediaUrl} />
               Your browser does not support audio playback.
             </audio>
@@ -127,13 +214,11 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
     case 'document':
       return mediaUrl ? (
         <div className="space-y-1.5">
-          <a
-            href={mediaUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            download={msg.file_name ?? true}
+          <button
+            type="button"
+            onClick={() => void handleOpenAttachment()}
             className={cn(
-              'flex items-center gap-3 rounded-[var(--radius-card)] p-2.5 transition-colors border state focus-ring',
+              'flex items-center gap-3 rounded-[var(--radius-card)] p-2.5 transition-colors border state focus-ring text-left w-full cursor-pointer',
               attachmentCardClass
             )}
           >
@@ -147,7 +232,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
               <span className="type-caption opacity-75 block">Click to view/download</span>
             </div>
             <AppIcon name="download" size="sm" className="opacity-75 shrink-0" />
-          </a>
+          </button>
           {msg.content && (
             <p className="type-body leading-relaxed whitespace-pre-wrap break-words px-0.5 m-0">
               {msg.content}

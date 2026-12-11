@@ -5,9 +5,9 @@ from .views import (
     LoginView, RegisterView, LogoutView, LogoutAllView, MeView,
     ChangePasswordView, PasswordResetRequestView, PasswordResetConfirmView,
     VerifyEmailView, ResendVerificationView,
-    ChangeEmailView, VerifyEmailChangeView,
+    ChangeEmailView, VerifyEmailChangeView, DeleteAccountView,
     DashboardStatsView,
-    UserViewSet, FarmerProfileViewSet, BuyerProfileViewSet,
+    UserViewSet, FarmerProfileViewSet, BuyerProfileViewSet, AdminAuditLogViewSet,
 )
 
 app_name = 'accounts'
@@ -16,6 +16,7 @@ router = DefaultRouter()
 router.register(r'users', UserViewSet)
 router.register(r'farmers', FarmerProfileViewSet)
 router.register(r'buyers', BuyerProfileViewSet)
+router.register(r'audit-logs', AdminAuditLogViewSet, basename='audit-logs')
 
 urlpatterns = [
     # Core Auth Endpoints
@@ -25,6 +26,7 @@ urlpatterns = [
     path('token/refresh/', TokenRefreshView.as_view(), name='auth-token-refresh-alias'),
     path('logout/', LogoutView.as_view(), name='auth-logout'),
     path('logout-all/', LogoutAllView.as_view(), name='auth-logout-all'),
+    path('delete-account/', DeleteAccountView.as_view(), name='delete-account'),
     path('me/', MeView.as_view(), name='auth-me'),
 
     # Password Management

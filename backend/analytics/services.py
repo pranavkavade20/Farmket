@@ -1,14 +1,18 @@
 import csv
 import io
-from datetime import timedelta, date
+from datetime import datetime, time, timedelta, date
 from decimal import Decimal
+from zoneinfo import ZoneInfo
+from django.db import IntegrityError, transaction
 from django.utils import timezone
-from django.db.models import Count, DecimalField, Exists, ExpressionWrapper, OuterRef, Sum, Avg, Q, F, Value
-from django.db.models.functions import Greatest, TruncMonth, TruncDay
-from accounts.models import User
-from products.models import Product, Category
-from orders.models import Order, OrderItem
+from django.db.models import Count, DecimalField, Exists, ExpressionWrapper, OuterRef, Sum, Q, F, Value
+from django.db.models.functions import Greatest, TruncMonth
+from accounts.models import FarmerProfile, User
+from products.models import Product
+from orders.models import Order, OrderItem, Refund
 from analytics.models import AnalyticsSnapshot, BusinessInsight
+
+IST_TZ = ZoneInfo('Asia/Kolkata')
 
 
 VERIFIED_REVENUE_PAYMENT_STATUSES = ('paid', 'partially_refunded')
@@ -98,7 +102,7 @@ class DashboardAnalyticsService:
         active_users = User.objects.filter(last_login__gte=now - timedelta(days=7)).count()
         
         # Trends data for the chart (last 30 days snapshot data)
-        snapshots = AnalyticsSnapshot.objects.order_by('-date')[:30]
+        snapshots = list(AnalyticsSnapshot.objects.order_by('-date')[:30])
         revenue_trend = []
         user_trend = []
         
@@ -113,11 +117,17 @@ class DashboardAnalyticsService:
                 'buyers': snap.total_buyers
             })
             
-        # In case we don't have snapshot data yet, generate dummy/empty or calculate current
+        # In case we don't have snapshot data yet, fall back to current verified aggregates
         if not snapshots:
             revenue_trend = [{'date': now.strftime('%b %d'), 'revenue': total_revenue}]
             user_trend = [{'date': now.strftime('%b %d'), 'farmers': total_farmers, 'buyers': total_buyers}]
-            
+
+        from analytics.serializers import AnalyticsSnapshotSerializer, BusinessInsightSerializer
+
+        latest_insights = BusinessInsight.objects.order_by('-snapshot_date', '-created_at', '-id')[:8]
+        snapshot_count = AnalyticsSnapshot.objects.count()
+        latest_snap = snapshots[0] if snapshots else None
+
         return {
             'kpis': {
                 'total_farmers': total_farmers,
@@ -134,7 +144,13 @@ class DashboardAnalyticsService:
                 'active_users': active_users,
             },
             'revenue_trend': revenue_trend,
-            'user_trend': user_trend
+            'user_trend': user_trend,
+            'snapshot_summary': {
+                'count': snapshot_count,
+                'latest_date': latest_snap.date.isoformat() if latest_snap else None,
+                'recent_snapshots': AnalyticsSnapshotSerializer(snapshots[:7], many=True).data,
+            },
+            'insights': BusinessInsightSerializer(latest_insights, many=True).data,
         }
 
     @staticmethod
@@ -287,3 +303,316 @@ class DashboardAnalyticsService:
                 writer.writerow(order)
                 
         return output.getvalue()
+
+
+class BusinessInsightService:
+    """
+    Generates idempotent, verifiable Admin BusinessInsights from real database activity
+    using Asia/Kolkata calendar boundaries and verified-collected-revenue rules.
+    """
+
+    @staticmethod
+    def generate_for_date(target_date: date | None = None) -> list[BusinessInsight]:
+        ist_date = target_date or timezone.localdate(timezone=IST_TZ)
+        end_dt = datetime.combine(ist_date + timedelta(days=1), time.min, tzinfo=IST_TZ)
+        curr_start = end_dt - timedelta(days=7)
+        prev_start = end_dt - timedelta(days=14)
+        month_start = end_dt - timedelta(days=30)
+
+        net_revenue_expr = get_net_order_revenue_expression()
+        curr_orders = Order.objects.filter(created_at__gte=curr_start, created_at__lt=end_dt)
+        prev_orders = Order.objects.filter(created_at__gte=prev_start, created_at__lt=curr_start)
+
+        curr_rev = float(
+            get_verified_collected_orders_queryset(curr_orders)
+            .aggregate(total=Sum(net_revenue_expr))['total']
+            or 0
+        )
+        prev_rev = float(
+            get_verified_collected_orders_queryset(prev_orders)
+            .aggregate(total=Sum(net_revenue_expr))['total']
+            or 0
+        )
+        refund_curr = float(
+            Refund.objects.filter(
+                status='processed',
+                created_at__gte=curr_start,
+                created_at__lt=end_dt,
+            ).aggregate(total=Sum('amount'))['total']
+            or 0
+        )
+
+        candidates: list[dict] = []
+
+        # 1. Revenue Velocity (strictly verified collected revenue, excluding legacy_unverified/uncollected COD/refunded)
+        if curr_rev > 0 or prev_rev > 0 or refund_curr > 0:
+            if prev_rev > 0:
+                pct_change = round(((curr_rev - prev_rev) / prev_rev) * 100.0, 1)
+                direction = 'up' if pct_change >= 0 else 'down'
+                rev_msg = (
+                    f"Trailing 7-day verified collected revenue is INR {curr_rev:,.2f} "
+                    f"({direction} {abs(pct_change)}% vs INR {prev_rev:,.2f} in the prior 7 days)."
+                )
+                is_rev_actionable = pct_change <= -20.0
+            elif curr_rev > 0:
+                pct_change = None
+                rev_msg = (
+                    f"Trailing 7-day verified collected revenue reached INR {curr_rev:,.2f} "
+                    f"(no verified revenue recorded in the prior 7-day window)."
+                )
+                is_rev_actionable = False
+            else:
+                pct_change = None
+                rev_msg = (
+                    f"No verified revenue was collected in the past 7 days "
+                    f"(prior 7 days: INR {prev_rev:,.2f}; processed refunds: INR {refund_curr:,.2f})."
+                )
+                is_rev_actionable = True
+
+            if refund_curr > 0 and curr_rev > 0:
+                refund_ratio = refund_curr / curr_rev
+                rev_msg += f" Processed refunds over the past 7 days totaled INR {refund_curr:,.2f}."
+                if refund_ratio > 0.15:
+                    is_rev_actionable = True
+
+            candidates.append({
+                'insight_key': 'revenue_velocity_7d',
+                'insight_type': 'revenue',
+                'title': 'Verified Collected Revenue Velocity',
+                'message': rev_msg,
+                'is_actionable': is_rev_actionable,
+                'metadata': {
+                    'current_7d_revenue': round(curr_rev, 2),
+                    'previous_7d_revenue': round(prev_rev, 2),
+                    'processed_refunds_7d': round(refund_curr, 2),
+                    'pct_change': pct_change,
+                },
+            })
+
+        # 2. Failed Gateway Refunds requiring Admin Retry
+        failed_refunds_qs = Refund.objects.filter(status='failed', created_at__lt=end_dt)
+        failed_refund_agg = failed_refunds_qs.aggregate(total=Sum('amount'), cnt=Count('id'))
+        failed_refund_count = int(failed_refund_agg['cnt'] or 0)
+        failed_refund_total = float(failed_refund_agg['total'] or 0)
+        if failed_refund_count > 0:
+            candidates.append({
+                'insight_key': 'operations_failed_refunds',
+                'insight_type': 'operations',
+                'title': 'Failed Refunds Requiring Admin Retry',
+                'message': (
+                    f"{failed_refund_count} refund(s) totaling INR {failed_refund_total:,.2f} "
+                    f"are in failed status and require gateway retry from Orders & Refunds."
+                ),
+                'is_actionable': True,
+                'metadata': {
+                    'failed_refund_count': failed_refund_count,
+                    'failed_refund_total': round(failed_refund_total, 2),
+                },
+            })
+
+        # 3. Delivered COD Orders Pending Cash Collection Confirmation
+        uncollected_cod_count = (
+            Order.objects.filter(
+                payment_method='cod',
+                status='delivered',
+                created_at__lt=end_dt,
+                items__cod_collected=False,
+            )
+            .exclude(items__status='cancelled')
+            .distinct()
+            .count()
+        )
+        if uncollected_cod_count > 0:
+            candidates.append({
+                'insight_key': 'operations_uncollected_cod',
+                'insight_type': 'operations',
+                'title': 'Delivered COD Awaiting Cash Collection',
+                'message': (
+                    f"{uncollected_cod_count} delivered COD order(s) have unconfirmed cash collection "
+                    f"and are excluded from collected revenue until confirmed by the farmer or Admin."
+                ),
+                'is_actionable': True,
+                'metadata': {'uncollected_cod_orders': uncollected_cod_count},
+            })
+
+        # 4. Pending Farmer Verifications
+        pending_farmers = FarmerProfile.objects.filter(
+            verification_status='pending',
+            user__is_active=True,
+            user__created_at__lt=end_dt,
+        ).count()
+        if pending_farmers > 0:
+            candidates.append({
+                'insight_key': 'operations_pending_farmer_verification',
+                'insight_type': 'operations',
+                'title': 'Farmer Verification Queue Backlog',
+                'message': (
+                    f"{pending_farmers} active farmer storefront(s) are pending Admin producer verification."
+                ),
+                'is_actionable': True,
+                'metadata': {'pending_farmer_profiles': pending_farmers},
+            })
+
+        # 5. Supply Alert: Zero-Stock Active Listings
+        out_of_stock_count = Product.objects.filter(
+            is_available=True,
+            stock_quantity=0,
+            created_at__lt=end_dt,
+        ).count()
+        if out_of_stock_count > 0:
+            candidates.append({
+                'insight_key': 'supply_out_of_stock_listings',
+                'insight_type': 'supply',
+                'title': 'Active Listings With Zero Stock',
+                'message': (
+                    f"{out_of_stock_count} active product listing(s) currently have zero ready stock available."
+                ),
+                'is_actionable': True,
+                'metadata': {'out_of_stock_products': out_of_stock_count},
+            })
+
+        # 6. Supply Waitlist Demand
+        from crops.models import Waitlist
+
+        wl_agg = Waitlist.objects.filter(notified=False, created_at__lt=end_dt).aggregate(
+            cnt=Count('id'),
+            qty=Sum('quantity'),
+        )
+        wl_count = int(wl_agg['cnt'] or 0)
+        wl_qty = float(wl_agg['qty'] or 0)
+        if wl_count > 0:
+            candidates.append({
+                'insight_key': 'supply_waitlist_demand',
+                'insight_type': 'supply',
+                'title': 'Unfulfilled Crop Waitlist Demand',
+                'message': (
+                    f"{wl_count} buyer waitlist entry/entries ({wl_qty:g} units requested) "
+                    f"are waiting for upcoming harvest capacity."
+                ),
+                'is_actionable': True,
+                'metadata': {'waitlist_entries': wl_count, 'quantity_requested': wl_qty},
+            })
+
+        # 7. Demand Leader (Trailing 30 Days Non-Cancelled OrderItems)
+        top_category = (
+            OrderItem.objects.filter(
+                order__created_at__gte=month_start,
+                order__created_at__lt=end_dt,
+                product__category__isnull=False,
+            )
+            .exclude(order__status='cancelled')
+            .exclude(status='cancelled')
+            .values('product__category__name')
+            .annotate(orders_cnt=Count('order_id', distinct=True), units_cnt=Sum('quantity'))
+            .order_by('-orders_cnt', '-units_cnt')
+            .first()
+        )
+        if top_category:
+            cat_name = top_category['product__category__name']
+            orders_cnt = int(top_category['orders_cnt'] or 0)
+            units_cnt = int(top_category['units_cnt'] or 0)
+            candidates.append({
+                'insight_key': 'demand_top_category_30d',
+                'insight_type': 'demand',
+                'title': 'Leading Demand Category (30 Days)',
+                'message': (
+                    f'"{cat_name}" leads 30-day marketplace demand with {orders_cnt} order(s) '
+                    f'and {units_cnt} total unit(s) ordered.'
+                ),
+                'is_actionable': False,
+                'metadata': {
+                    'category_name': cat_name,
+                    'order_count': orders_cnt,
+                    'units_ordered': units_cnt,
+                },
+            })
+
+        # 8. Weekly User Acquisition (Trailing 7 Days)
+        new_farmers_7d = User.objects.filter(
+            user_type='farmer',
+            is_active=True,
+            created_at__gte=curr_start,
+            created_at__lt=end_dt,
+        ).count()
+        new_buyers_7d = User.objects.filter(
+            user_type='buyer',
+            is_active=True,
+            created_at__gte=curr_start,
+            created_at__lt=end_dt,
+        ).count()
+        if (new_farmers_7d + new_buyers_7d) > 0:
+            candidates.append({
+                'insight_key': 'user_growth_weekly',
+                'insight_type': 'user',
+                'title': '7-Day User Onboarding Velocity',
+                'message': (
+                    f"{new_farmers_7d} new farmer(s) and {new_buyers_7d} new buyer(s) "
+                    f"joined the platform in the trailing 7 days."
+                ),
+                'is_actionable': False,
+                'metadata': {
+                    'new_farmers_7d': new_farmers_7d,
+                    'new_buyers_7d': new_buyers_7d,
+                },
+            })
+
+        # Persist idempotently inside atomic transaction using locked per-day rows
+        persisted: list[BusinessInsight] = []
+        active_keys = {item['insight_key'] for item in candidates}
+        with transaction.atomic():
+            existing_rows = {
+                row.insight_key: row
+                for row in BusinessInsight.objects.select_for_update().filter(
+                    snapshot_date=ist_date,
+                    insight_key__isnull=False,
+                )
+            }
+            # Remove resolved same-day generated keys that no longer trigger
+            stale_ids = [
+                row.id for key, row in existing_rows.items() if key not in active_keys
+            ]
+            if stale_ids:
+                BusinessInsight.objects.filter(id__in=stale_ids).delete()
+
+            for item in candidates:
+                key = item['insight_key']
+                existing = existing_rows.get(key)
+                if existing is not None:
+                    existing.insight_type = item['insight_type']
+                    existing.title = item['title']
+                    existing.message = item['message']
+                    existing.is_actionable = item['is_actionable']
+                    existing.metadata = item['metadata']
+                    existing.save(
+                        update_fields=[
+                            'insight_type',
+                            'title',
+                            'message',
+                            'is_actionable',
+                            'metadata',
+                            'updated_at',
+                        ]
+                    )
+                    persisted.append(existing)
+                else:
+                    try:
+                        with transaction.atomic():
+                            obj, _ = BusinessInsight.objects.get_or_create(
+                                snapshot_date=ist_date,
+                                insight_key=key,
+                                defaults={
+                                    'insight_type': item['insight_type'],
+                                    'title': item['title'],
+                                    'message': item['message'],
+                                    'is_actionable': item['is_actionable'],
+                                    'metadata': item['metadata'],
+                                },
+                            )
+                    except IntegrityError:
+                        obj = BusinessInsight.objects.get(
+                            snapshot_date=ist_date,
+                            insight_key=key,
+                        )
+                    persisted.append(obj)
+
+        return persisted

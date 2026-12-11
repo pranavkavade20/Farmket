@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AppIcon, Badge, Button, IconButton } from '@/components/ui';
 import { resolveMediaUrl } from '@/lib/utils/media';
-import type { ChatMessage, ChatUser } from '../services/chatService';
+import { chatService, type ChatMessage, type ChatUser } from '../services/chatService';
 import { ChatAvatar } from './ChatAvatar';
 
 export interface ChatInfoDrawerProps {
@@ -128,11 +128,23 @@ export const ChatInfoDrawer: React.FC<ChatInfoDrawerProps> = ({
                     if (!resolvedUrl) return null;
                     const thumbFailed = Boolean(failedThumbUrls[resolvedUrl]);
 
+                    const handleOpenShared = async () => {
+                      let target = resolvedUrl;
+                      try {
+                        const res = await chatService.refreshAttachmentLink(msg.id);
+                        const fresh = resolveMediaUrl(res.file_url);
+                        if (fresh) target = fresh;
+                      } catch {
+                        // Fallback to existing URL
+                      }
+                      window.open(target, '_blank', 'noopener,noreferrer');
+                    };
+
                     return (
                       <button
                         key={msg.id}
                         type="button"
-                        onClick={() => window.open(resolvedUrl, '_blank', 'noopener,noreferrer')}
+                        onClick={() => void handleOpenShared()}
                         aria-label={msg.file_name || 'Open shared media'}
                         className="aspect-square rounded-[var(--radius-card)] bg-surface-container overflow-hidden border border-outline-variant relative group cursor-pointer focus-ring state"
                       >

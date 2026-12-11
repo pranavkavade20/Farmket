@@ -146,6 +146,10 @@ function getNotificationTarget(notif: NotificationItem, userType?: string): stri
           return productSlugOrId ? `/marketplace/${productSlugOrId}` : '/marketplace';
         }
         return userType === 'farmer' ? '/farmer/crops' : null;
+      case 'farmer_profile':
+        return '/dashboard/profile';
+      case 'farmer_post':
+        return userType === 'farmer' ? '/farmer/posts' : null;
       default:
         break;
     }

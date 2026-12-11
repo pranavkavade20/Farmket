@@ -22,10 +22,41 @@ export interface TrendPoint {
   buyers?: number;
 }
 
+export interface BusinessInsightItem {
+  id: number;
+  insight_type: 'demand' | 'supply' | 'revenue' | 'user' | 'operations' | string;
+  title: string;
+  message: string;
+  is_actionable: boolean;
+  insight_key: string | null;
+  snapshot_date: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AnalyticsSnapshotItem {
+  id: number;
+  date: string;
+  total_farmers: number;
+  total_buyers: number;
+  active_users: number;
+  total_products: number;
+  total_orders: number;
+  total_revenue: string;
+  created_at: string;
+}
+
 export interface AdminExecutiveData {
   kpis: AdminKPIs;
   revenue_trend: TrendPoint[];
   user_trend: TrendPoint[];
+  snapshot_summary?: {
+    count: number;
+    latest_date: string | null;
+    recent_snapshots: AnalyticsSnapshotItem[];
+  };
+  insights?: BusinessInsightItem[];
 }
 
 export interface UserGrowthData {
@@ -105,6 +136,31 @@ export const adminAnalyticsService = {
 
   getCropAnalytics: async (): Promise<AdminCropData> => {
     const res = await api.get<AdminCropData>('/analytics/admin/crops/');
+    return res.data;
+  },
+
+  getInsights: async (params?: {
+    insight_type?: string;
+    is_actionable?: string;
+  }): Promise<{ count: number; results: BusinessInsightItem[]; snapshots: AnalyticsSnapshotItem[] }> => {
+    const res = await api.get<{
+      count: number;
+      results: BusinessInsightItem[];
+      snapshots: AnalyticsSnapshotItem[];
+    }>('/analytics/admin/insights/', { params });
+    return res.data;
+  },
+
+  generateInsights: async (): Promise<{
+    generated_date: string;
+    count: number;
+    results: BusinessInsightItem[];
+  }> => {
+    const res = await api.post<{
+      generated_date: string;
+      count: number;
+      results: BusinessInsightItem[];
+    }>('/analytics/admin/insights/generate/');
     return res.data;
   },
 

@@ -1,16 +1,18 @@
 import logging
-from rest_framework import viewsets, permissions, status
+from rest_framework import filters, mixins, permissions, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import update_last_login
 from django.db import transaction
+from django.db.models import Q
 from drf_spectacular.utils import extend_schema, OpenApiResponse
 
-from .models import FarmerProfile, BuyerProfile
+from .models import AdminAuditLog, BuyerProfile, FarmerProfile
 from .permissions import (
     IsAdminUser,
     IsBuyer,
@@ -20,24 +22,39 @@ from .permissions import (
     is_admin_user,
 )
 from .serializers import (
-    UserSerializer, RegisterSerializer, UserUpdateSerializer,
-    FarmerProfileSerializer, BuyerProfileSerializer,
-    CustomTokenObtainPairSerializer, ChangePasswordSerializer,
-    PasswordResetRequestSerializer, PasswordResetConfirmSerializer,
-    VerifyEmailSerializer, ResendVerificationSerializer,
-    ChangeEmailSerializer, VerifyEmailChangeSerializer,
-)
-from .tokens import (
-    generate_security_token,
-    validate_security_token,
-    consume_security_token,
+    AdminAuditLogSerializer,
+    AdminUserSerializer,
+    BuyerProfileSerializer,
+    ChangeEmailSerializer,
+    ChangePasswordSerializer,
+    CustomTokenObtainPairSerializer,
+    DeleteAccountSerializer,
+    FarmerProfileSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
+    ReactivateUserActionSerializer,
+    RegisterSerializer,
+    RejectFarmerActionSerializer,
+    ResendVerificationSerializer,
+    SuspendUserActionSerializer,
+    UserSerializer,
+    UserUpdateSerializer,
+    VerifyEmailChangeSerializer,
+    VerifyEmailSerializer,
+    VerifyFarmerActionSerializer,
 )
 from .services import (
+    GovernanceService,
     email_service,
     record_password_history,
     check_password_reuse,
     invalidate_user_sessions,
     get_tokens_for_user,
+)
+from .tokens import (
+    generate_security_token,
+    validate_security_token,
+    consume_security_token,
 )
 from .throttling import (
     AuthRateThrottle,
@@ -548,26 +565,136 @@ class VerifyEmailChangeView(APIView):
         )
 
 
+class DeleteAccountView(APIView):
+    """
+    POST /api/accounts/delete-account/
+    Self-service account deletion/anonymization for Buyer and Farmer users.
+    Preserves financial ledgers, orders, invoices, and immutable audit trails.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [UserSecurityActionThrottle]
+
+    @extend_schema(
+        tags=['Authentication'],
+        summary="Delete Own Account",
+        description="Anonymize PII, deactivate Buyer/Farmer account, revoke all sessions/tokens, while preserving orders/financial/audit history.",
+        request=DeleteAccountSerializer,
+        responses={
+            200: OpenApiResponse(description="Account deleted"),
+            400: OpenApiResponse(description="Invalid password or confirmation"),
+            403: OpenApiResponse(description="Administrators cannot self-delete"),
+            409: OpenApiResponse(description="Active orders/refunds block deletion"),
+        },
+    )
+    def post(self, request):
+        serializer = DeleteAccountSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = GovernanceService.self_delete_account(
+            actor=request.user,
+            password=serializer.validated_data['password'],
+            confirmation=serializer.validated_data['confirmation'],
+            reason=serializer.validated_data.get('reason', ''),
+            request=request,
+        )
+        return Response(result, status=status.HTTP_200_OK)
+
+
 # ── ViewSets and Profile Utilities ─────────────────────────────────────────────
 
-class UserViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.all()
-    serializer_class = UserSerializer
+class UserViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    """
+    Admin-only read & audited governance ViewSet (/api/accounts/users/).
+    Generic POST/PUT/PATCH/DELETE mutations are disabled so account state changes
+    must pass through GovernanceService + AdminAuditLog.
+    """
+    queryset = User.objects.select_related('farmer_profile').all()
+    serializer_class = AdminUserSerializer
     permission_classes = [IsAdminUser]
+    http_method_names = ['get', 'post', 'head', 'options']
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ['username', 'email', 'first_name', 'last_name']
+    ordering_fields = ['created_at', 'username', 'last_login', 'id']
+    ordering = ['-created_at', '-id']
 
     def get_queryset(self):
-        if is_admin_user(self.request.user):
-            return User.objects.all()
-        return User.objects.none()
+        if not is_admin_user(self.request.user):
+            return User.objects.none()
+
+        qs = User.objects.select_related('farmer_profile').all()
+        user_type = self.request.query_params.get('user_type', '').strip()
+        if user_type:
+            if user_type not in ('farmer', 'buyer', 'admin'):
+                raise ValidationError({'user_type': 'Invalid user_type filter.'})
+            qs = qs.filter(user_type=user_type)
+
+        for bool_param in ('is_active', 'is_verified'):
+            raw_val = self.request.query_params.get(bool_param, '').strip().lower()
+            if raw_val:
+                if raw_val not in ('true', 'false'):
+                    raise ValidationError({bool_param: f'{bool_param} must be true or false.'})
+                qs = qs.filter(**{bool_param: raw_val == 'true'})
+
+        return qs
+
+    @action(detail=True, methods=['post'])
+    def suspend(self, request, pk=None):
+        target = self.get_object()
+        serializer = SuspendUserActionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            result = GovernanceService.suspend_user(
+                actor=request.user,
+                target_user_id=target.id,
+                reason=serializer.validated_data['reason'],
+                request=request,
+            )
+        except LookupError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            {
+                'user': AdminUserSerializer(result['user']).data,
+                'audit_log_id': result['audit_log'].id,
+                'sessions_revoked': result['sessions_revoked'],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=True, methods=['post'])
+    def reactivate(self, request, pk=None):
+        target = self.get_object()
+        serializer = ReactivateUserActionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            result = GovernanceService.reactivate_user(
+                actor=request.user,
+                target_user_id=target.id,
+                reason=serializer.validated_data.get('reason', ''),
+                request=request,
+            )
+        except LookupError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            {
+                'user': AdminUserSerializer(result['user']).data,
+                'audit_log_id': result['audit_log'].id,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class FarmerProfileViewSet(viewsets.ModelViewSet):
-    queryset = FarmerProfile.objects.all().order_by('id')
+    queryset = FarmerProfile.objects.select_related('user', 'verified_by').all().order_by('id')
     serializer_class = FarmerProfileSerializer
 
     def get_permissions(self):
         if self.action == 'create':
             return [permissions.IsAuthenticated(), IsFarmer()]
+        if self.action in ['verification_queue', 'verify', 'reject_verification']:
+            return [IsAdminUser()]
         if self.action in ['update', 'partial_update', 'destroy']:
             return [permissions.IsAuthenticated(), IsProfileOwnerOrAdminOrReadOnly()]
         return [permissions.IsAuthenticatedOrReadOnly()]
@@ -583,6 +710,72 @@ class FarmerProfileViewSet(viewsets.ModelViewSet):
         if FarmerProfile.objects.filter(user=self.request.user).exists():
             raise ValidationError({'detail': 'Farmer profile already exists for this user.'})
         serializer.save(user=self.request.user)
+
+    @action(detail=False, methods=['get'], url_path='verification-queue', permission_classes=[IsAdminUser])
+    def verification_queue(self, request):
+        qs = self.get_queryset()
+        status_filter = request.query_params.get('verification_status', '').strip()
+        if status_filter:
+            if status_filter not in ('pending', 'verified', 'rejected'):
+                raise ValidationError({'verification_status': 'Invalid verification_status filter.'})
+            qs = qs.filter(verification_status=status_filter)
+
+        search = request.query_params.get('search', '').strip()
+        if search:
+            qs = qs.filter(
+                Q(farm_name__icontains=search)
+                | Q(location__icontains=search)
+                | Q(user__username__icontains=search)
+                | Q(user__email__icontains=search)
+                | Q(user__first_name__icontains=search)
+                | Q(user__last_name__icontains=search)
+            )
+
+        qs = qs.order_by('-id')
+        page = self.paginate_queryset(qs)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = self.get_serializer(qs, many=True)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=['post'], permission_classes=[IsAdminUser])
+    def verify(self, request, pk=None):
+        profile = self.get_object()
+        serializer = VerifyFarmerActionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            result = GovernanceService.verify_farmer(
+                actor=request.user,
+                farmer_profile_id=profile.id,
+                notes=serializer.validated_data.get('notes', ''),
+                request=request,
+            )
+        except LookupError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            self.get_serializer(result['profile']).data,
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=True, methods=['post'], url_path='reject-verification', permission_classes=[IsAdminUser])
+    def reject_verification(self, request, pk=None):
+        profile = self.get_object()
+        serializer = RejectFarmerActionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            result = GovernanceService.reject_farmer(
+                actor=request.user,
+                farmer_profile_id=profile.id,
+                reason=serializer.validated_data['reason'],
+                request=request,
+            )
+        except LookupError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            self.get_serializer(result['profile']).data,
+            status=status.HTTP_200_OK,
+        )
 
     def get_object(self):
         queryset = self.filter_queryset(self.get_queryset())
@@ -605,6 +798,41 @@ class FarmerProfileViewSet(viewsets.ModelViewSet):
         except (FarmerProfile.DoesNotExist, ValueError):
             from django.http import Http404
             raise Http404("No FarmerProfile matches the given query.")
+
+
+class AdminAuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Immutable Web Admin audit log endpoint (/api/accounts/audit-logs/).
+    """
+    serializer_class = AdminAuditLogSerializer
+    permission_classes = [IsAdminUser]
+    http_method_names = ['get', 'head', 'options']
+    filter_backends = [filters.SearchFilter]
+    search_fields = ['action', 'target_type', 'target_label', 'reason', 'actor_email', 'actor_username']
+
+    def get_queryset(self):
+        if not is_admin_user(self.request.user):
+            return AdminAuditLog.objects.none()
+        qs = AdminAuditLog.objects.select_related('actor').all()
+        action_filter = self.request.query_params.get('action', '').strip()
+        if action_filter:
+            qs = qs.filter(action=action_filter)
+        target_type = self.request.query_params.get('target_type', '').strip()
+        if target_type:
+            qs = qs.filter(target_type=target_type)
+        target_id = self.request.query_params.get('target_id', '').strip()
+        if target_id:
+            try:
+                qs = qs.filter(target_id=int(target_id))
+            except (TypeError, ValueError):
+                raise ValidationError({'target_id': 'target_id must be an integer.'})
+        actor_id = self.request.query_params.get('actor', '').strip()
+        if actor_id:
+            try:
+                qs = qs.filter(actor_id=int(actor_id))
+            except (TypeError, ValueError):
+                raise ValidationError({'actor': 'actor must be an integer.'})
+        return qs.order_by('-created_at', '-id')
 
 
 class BuyerProfileViewSet(viewsets.ModelViewSet):

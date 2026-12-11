@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
@@ -35,6 +35,7 @@ import {
   Avatar,
   EmptyState,
   PrimaryButton,
+  SecondaryButton,
   SegmentedControl,
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -502,6 +503,11 @@ export default function EditProfileScreen() {
               onPress={handleChangeEmail}
               fullWidth
             />
+            <SecondaryButton
+              title="Verify with Confirmation Token"
+              onPress={() => router.push('/(auth)/verify-email-change' as Href)}
+              fullWidth
+            />
           </AppCard>
         )}
       </ScrollView>
@@ -584,6 +590,53 @@ function FarmerWorkspaceCard({
 
   return (
     <AppCard variant="elevated" padding="lg" style={styles.formCard}>
+      <View
+        style={{
+          padding: 12,
+          borderRadius: 12,
+          marginBottom: 12,
+          borderWidth: 1,
+          borderColor:
+            initial?.verification_status === 'verified'
+              ? colors.brand.primary
+              : initial?.verification_status === 'rejected'
+              ? colors.status.danger
+              : colors.border.subtle,
+          backgroundColor:
+            initial?.verification_status === 'verified'
+              ? colors.brand.soft
+              : initial?.verification_status === 'rejected'
+              ? colors.status.dangerMuted
+              : colors.background.container,
+        }}
+      >
+        <AppText
+          variant="bodySmall"
+          weight="bold"
+          color={
+            initial?.verification_status === 'verified'
+              ? colors.brand.text
+              : initial?.verification_status === 'rejected'
+              ? colors.status.dangerText
+              : colors.text.primary
+          }
+        >
+          {initial?.verification_status === 'verified'
+            ? 'Verified Farmket Producer'
+            : initial?.verification_status === 'rejected'
+            ? 'Producer Verification Rejected'
+            : 'Producer Verification Pending'}
+        </AppText>
+        <AppText variant="caption" color={colors.text.secondary} style={{ marginTop: 4 }}>
+          {initial?.verification_status === 'verified'
+            ? 'Your farm profile displays the Verified Producer badge.'
+            : initial?.verification_status === 'rejected'
+            ? initial?.verification_notes ||
+              'Your farm profile verification requires updates before approval.'
+            : 'Awaiting Farmket admin review. Email verification is tracked separately.'}
+        </AppText>
+      </View>
+
       <AppInput
         label="Farm Name"
         value={farmName}
@@ -636,10 +689,10 @@ function FarmerWorkspaceCard({
       <View style={styles.switchRow}>
         <View style={styles.flexOne}>
           <AppText variant="body" weight="semibold">
-            Organic Certified Farm
+            Organic Claim (Self-Declared)
           </AppText>
           <AppText variant="caption" color={colors.text.secondary}>
-            Display organic badge across your farm storefront
+            Display self-declared organic tag across your farm storefront
           </AppText>
         </View>
         <Switch

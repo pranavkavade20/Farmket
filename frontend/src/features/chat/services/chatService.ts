@@ -27,6 +27,7 @@ export interface ReplyDetails {
   content: string;
   sender_name: string;
   message_type: string;
+  file_name?: string | null;
 }
 
 export interface ChatMessage {
@@ -47,6 +48,7 @@ export interface ChatMessage {
   updated_at: string;
   file_url: string | null;
   file_name: string | null;
+  file_size?: number | null;
   // Location
   latitude?: number;
   longitude?: number;
@@ -105,16 +107,42 @@ export const chatService = {
     conversationId: number,
     file: File,
     messageType: 'image' | 'video' | 'audio' | 'document',
-    content = ''
+    content = '',
+    replyToId?: number | null,
+    clientMessageId?: string
   ): Promise<ChatMessage> => {
     const form = new FormData();
     form.append('conversation', String(conversationId));
     form.append('message_type', messageType);
     form.append('file', file);
     form.append('content', content);
+    if (replyToId) {
+      form.append('reply_to', String(replyToId));
+    }
+    if (clientMessageId) {
+      form.append('client_message_id', clientMessageId);
+    }
     const res = await api.post<ChatMessage>('/chat/messages/upload_media/', form, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120000,
     });
+    return res.data;
+  },
+
+  refreshAttachmentLink: async (
+    messageId: number
+  ): Promise<{
+    file_url: string;
+    file_name: string | null;
+    file_size: number | null;
+    expires_in: number;
+  }> => {
+    const res = await api.post<{
+      file_url: string;
+      file_name: string | null;
+      file_size: number | null;
+      expires_in: number;
+    }>(`/chat/messages/${messageId}/attachment-link/`);
     return res.data;
   },
 

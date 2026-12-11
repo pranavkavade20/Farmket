@@ -210,7 +210,7 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
                     size="sm"
                     filled
                     className="text-primary shrink-0"
-                    aria-label="Verified account"
+                    aria-label="Email verified"
                   />
                 )}
               </div>

@@ -37,16 +37,19 @@ import {
   Sprout,
   Store,
   Sun,
+  Trash2,
   UserCog,
   Users,
   X,
 } from 'lucide-react-native';
-import { changePasswordApi, getDashboardStatsApi } from '../../api/auth';
+import { changePasswordApi, deleteAccountApi, getDashboardStatsApi } from '../../api/auth';
+import { normalizeApiError } from '../../api/client';
 import { fetchNotifications } from '../../api/notifications';
 import { FarmketLogoIcon } from '../../components/illustrations/FarmketLogo';
 import { TopBarActions } from '../../components/navigation/TopBarActions';
 import {
   AppBadge,
+  AppButton,
   AppHeader,
   AppInput,
   AppText,
@@ -105,7 +108,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, radius, shadows, typography, mode, setMode } = useTheme();
-  const { user, logout, logoutAll, refreshProfile } = useAuth();
+  const { user, logout, logoutAll, clearLocalSession, refreshProfile } = useAuth();
   const { itemCount } = useCart();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -113,6 +116,13 @@ export default function ProfileScreen() {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const [appearanceSheetOpen, setAppearanceSheetOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -218,6 +228,42 @@ export default function ProfileScreen() {
       );
     } finally {
       setSavingPwd(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!deletePassword) {
+      setDeleteError('Enter your current password to confirm account deletion.');
+      return;
+    }
+    if (deleteConfirmation.trim() !== 'DELETE') {
+      setDeleteError('Type DELETE in uppercase to confirm permanent account deletion.');
+      return;
+    }
+
+    setDeleteError(null);
+    setDeletingAccount(true);
+    try {
+      await deleteAccountApi({
+        password: deletePassword,
+        confirmation: deleteConfirmation.trim(),
+        reason: deleteReason.trim() || undefined,
+      });
+      setDeletePassword('');
+      setDeleteConfirmation('');
+      setDeleteReason('');
+      setDeleteSheetOpen(false);
+      await clearLocalSession();
+      router.replace('/(auth)/welcome');
+    } catch (err: unknown) {
+      setDeleteError(
+        normalizeApiError(
+          err,
+          'Unable to delete account. Please verify your password and ensure no orders remain active.'
+        )
+      );
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -547,7 +593,7 @@ export default function ProfileScreen() {
           id: 'email-settings',
           label: 'Email & account address',
           subtitle: user.email,
-          value: user.is_verified !== false ? 'Verified' : 'Unverified',
+          value: user.is_verified === true ? 'Verified' : 'Unverified',
           keywords: 'email address update change',
           icon: <Mail size={21} color={colors.text.primary} strokeWidth={1.85} />,
           onPress: () => router.push('/edit-profile?tab=email'),
@@ -563,7 +609,7 @@ export default function ProfileScreen() {
             setPasswordSheetOpen(true);
           },
         },
-        ...(user.is_verified === false
+        ...(user.is_verified !== true
           ? [
               {
                 id: 'verify-email',
@@ -804,6 +850,28 @@ export default function ProfileScreen() {
           showChevron: false,
           onPress: () => setConfirmLogoutAll(true),
         },
+        {
+          id: 'delete-account',
+          label: 'Delete account',
+          subtitle: 'Permanently deactivate & anonymize your account',
+          keywords: 'delete close deactivate account permanently privacy',
+          icon: (
+            <Trash2
+              size={20}
+              color={colors.status.dangerText}
+              strokeWidth={2}
+            />
+          ),
+          tone: 'danger',
+          showChevron: false,
+          onPress: () => {
+            setDeletePassword('');
+            setDeleteConfirmation('');
+            setDeleteReason('');
+            setDeleteError(null);
+            setDeleteSheetOpen(true);
+          },
+        },
       ],
     },
   ];
@@ -863,7 +931,7 @@ export default function ProfileScreen() {
           </View>
         ) : null}
 
-        {user.is_verified === false ? (
+        {user.is_verified !== true ? (
           <View
             style={[
               styles.topAlertWrap,
@@ -955,7 +1023,7 @@ export default function ProfileScreen() {
                     styles.avatarRing,
                     {
                       borderColor:
-                        user.is_verified !== false
+                        user.is_verified === true
                           ? colors.brand.primary
                           : colors.status.warning,
                     },
@@ -966,7 +1034,7 @@ export default function ProfileScreen() {
                     name={displayName}
                     size={52}
                     badge={
-                      user.is_verified !== false ? (
+                      user.is_verified === true ? (
                         <View
                           style={[
                             styles.verifiedDot,
@@ -1336,6 +1404,104 @@ export default function ProfileScreen() {
         onConfirm={handleLogoutAll}
         onCancel={() => setConfirmLogoutAll(false)}
       />
+
+      {/* Delete Account Sheet */}
+      <BottomSheet
+        visible={deleteSheetOpen}
+        onClose={() => {
+          if (!deletingAccount) setDeleteSheetOpen(false);
+        }}
+        title="Delete your account?"
+        subtitle="Permanently deactivates your profile and revokes all active devices"
+        headerLeft={
+          <View
+            style={[
+              styles.sheetHeaderBadge,
+              { backgroundColor: colors.status.dangerMuted },
+            ]}
+          >
+            <Trash2 size={18} color={colors.status.dangerText} strokeWidth={2.1} />
+          </View>
+        }
+        footer={
+          <AppButton
+            title="Permanently Delete Account"
+            variant="danger"
+            loading={deletingAccount}
+            disabled={deletingAccount}
+            onPress={handleDeleteAccount}
+            fullWidth
+            size="lg"
+            shape="pill"
+          />
+        }
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          bounces={false}
+          contentContainerStyle={styles.sheetForm}
+        >
+          <AppText
+            variant="caption"
+            color={colors.text.secondary}
+            style={{ marginBottom: 14, lineHeight: 18 }}
+          >
+            Completed order invoices and financial records remain archived for compliance, while your personal details and listings are deactivated. Active or unsettled orders must settle before deletion.
+          </AppText>
+
+          {deleteError ? (
+            <View
+              style={[
+                styles.sheetErrorBanner,
+                {
+                  backgroundColor: colors.status.dangerMuted,
+                  borderColor: colors.status.danger,
+                  borderRadius: radius.md,
+                },
+              ]}
+            >
+              <AlertTriangle size={16} color={colors.status.dangerText} />
+              <AppText
+                variant="bodySmall"
+                color={colors.status.dangerText}
+                style={styles.flexOne}
+              >
+                {deleteError}
+              </AppText>
+            </View>
+          ) : null}
+
+          <AppInput
+            label="Current password"
+            value={deletePassword}
+            onChangeText={setDeletePassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            leftIcon={<KeyRound size={17} color={colors.text.muted} />}
+            placeholder="Enter current password"
+            containerStyle={styles.sheetInputGap}
+          />
+          <AppInput
+            label='Type "DELETE" to confirm'
+            value={deleteConfirmation}
+            onChangeText={setDeleteConfirmation}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            leftIcon={<ShieldAlert size={17} color={colors.text.muted} />}
+            placeholder="DELETE"
+            containerStyle={styles.sheetInputGap}
+          />
+          <AppInput
+            label="Reason (Optional)"
+            value={deleteReason}
+            onChangeText={setDeleteReason}
+            placeholder="Optional feedback..."
+            containerStyle={styles.sheetLastInputGap}
+          />
+        </ScrollView>
+      </BottomSheet>
     </View>
   );
 }

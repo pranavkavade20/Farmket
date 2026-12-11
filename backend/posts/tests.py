@@ -144,3 +144,193 @@ class GuestFeedAccessTests(TestCase):
             ).status_code,
             status.HTTP_401_UNAUTHORIZED,
         )
+
+
+class AdminPostAndCommentModerationTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = User.objects.create_user(
+            username='mod_admin',
+            email='mod_admin@example.com',
+            password='Password123!',
+            user_type='admin',
+            is_staff=True,
+        )
+        self.farmer = User.objects.create_user(
+            username='mod_farmer',
+            email='mod_farmer@example.com',
+            password='Password123!',
+            user_type='farmer',
+        )
+        self.other_farmer = User.objects.create_user(
+            username='mod_farmer2',
+            email='mod_farmer2@example.com',
+            password='Password123!',
+            user_type='farmer',
+        )
+        self.buyer = User.objects.create_user(
+            username='mod_buyer',
+            email='mod_buyer@example.com',
+            password='Password123!',
+            user_type='buyer',
+        )
+        self.other_buyer = User.objects.create_user(
+            username='mod_buyer2',
+            email='mod_buyer2@example.com',
+            password='Password123!',
+            user_type='buyer',
+        )
+        self.post = Post.objects.create(
+            farmer=self.farmer,
+            title='Harvest Sale Notice',
+            description='Fresh apples arriving',
+            status='active',
+            visibility='public',
+            is_pinned=True,
+        )
+        self.draft_post = Post.objects.create(
+            farmer=self.farmer,
+            title='Internal Draft',
+            description='Draft body',
+            status='draft',
+            visibility='public',
+        )
+        self.comment = Comment.objects.create(
+            post=self.post,
+            user=self.buyer,
+            content='Interested in bulk order',
+        )
+        self.reply = Comment.objects.create(
+            post=self.post,
+            user=self.farmer,
+            parent=self.comment,
+            content='DM for wholesale quote',
+        )
+
+    def test_comment_ownership_prevents_unauthorized_edit_or_delete(self):
+        # Other buyer and other farmer cannot edit or delete buyer's comment
+        for intruder in (self.other_buyer, self.other_farmer):
+            self.client.force_authenticate(user=intruder)
+            self.assertEqual(
+                self.client.patch(f'/api/posts/comments/{self.comment.id}/', {'content': 'Hacked'}, format='json').status_code,
+                status.HTTP_403_FORBIDDEN,
+            )
+            self.assertEqual(
+                self.client.delete(f'/api/posts/comments/{self.comment.id}/').status_code,
+                status.HTTP_403_FORBIDDEN,
+            )
+
+        # Author CAN edit their own comment and reply
+        self.client.force_authenticate(user=self.buyer)
+        res_edit = self.client.patch(
+            f'/api/posts/comments/{self.comment.id}/',
+            {'content': 'Updated bulk order question'},
+            format='json',
+        )
+        self.assertEqual(res_edit.status_code, status.HTTP_200_OK)
+        self.comment.refresh_from_db()
+        self.assertEqual(self.comment.content, 'Updated bulk order question')
+
+        # Cannot comment on another farmer's draft post
+        self.assertEqual(
+            self.client.post('/api/posts/comments/', {'post': self.draft_post.id, 'content': 'Leak'}, format='json').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+    def test_admin_post_and_comment_moderation_lifecycle_and_audit(self):
+        from unittest.mock import patch
+        from accounts.models import AdminAuditLog
+        from notifications.models import Notification
+
+        # Non-admin blocked from queues and moderation endpoints
+        for caller, expected in ((None, status.HTTP_401_UNAUTHORIZED), (self.buyer, status.HTTP_403_FORBIDDEN), (self.farmer, status.HTTP_403_FORBIDDEN)):
+            self.client.force_authenticate(user=caller)
+            self.assertEqual(self.client.get('/api/posts/feed/moderation-queue/').status_code, expected)
+            self.assertEqual(
+                self.client.post(f'/api/posts/feed/{self.post.id}/moderate/', {'action': 'archive', 'reason': 'No access'}, format='json').status_code,
+                expected,
+            )
+            self.assertEqual(self.client.get('/api/posts/comments/moderation-queue/').status_code, expected)
+            self.assertEqual(
+                self.client.post(f'/api/posts/comments/{self.comment.id}/remove/', {'reason': 'No access'}, format='json').status_code,
+                expected,
+            )
+
+        # Author still preserves edit permission on own active post
+        self.client.force_authenticate(user=self.farmer)
+        res_author_edit = self.client.patch(
+            f'/api/posts/feed/{self.post.id}/',
+            {'title': 'Harvest Sale Updated'},
+            format='json',
+        )
+        self.assertEqual(res_author_edit.status_code, status.HTTP_200_OK)
+
+        # Admin moderation queue includes draft + active posts
+        self.client.force_authenticate(user=self.admin)
+        res_q = self.client.get('/api/posts/feed/moderation-queue/')
+        self.assertEqual(res_q.status_code, status.HTTP_200_OK)
+        self.assertEqual({p['id'] for p in res_q.data['results']}, {self.post.id, self.draft_post.id})
+
+        # Admin cannot rewrite user comment via PATCH
+        self.assertEqual(
+            self.client.patch(f'/api/posts/comments/{self.comment.id}/', {'content': 'Edited by admin'}, format='json').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # Archive post validates reason >= 5 chars, sets archived & unpins, logs audit, notifies farmer
+        self.assertEqual(
+            self.client.post(f'/api/posts/feed/{self.post.id}/moderate/', {'action': 'archive', 'reason': 'bad'}, format='json').status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            res_arch = self.client.post(
+                f'/api/posts/feed/{self.post.id}/moderate/',
+                {'action': 'archive', 'reason': 'Misleading pricing claim'},
+                format='json',
+            )
+        self.assertEqual(res_arch.status_code, status.HTTP_200_OK)
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.status, 'archived')
+        self.assertFalse(self.post.is_pinned)
+        self.assertTrue(AdminAuditLog.objects.filter(action='post.archive', target_id=self.post.id).exists())
+        self.assertTrue(Notification.objects.filter(user=self.farmer, data__kind='farmer_post').exists())
+
+        # Archived post is hidden from public feed
+        self.client.force_authenticate(user=None)
+        res_feed = self.client.get('/api/posts/feed/')
+        self.assertNotIn(self.post.id, {p['id'] for p in res_feed.data['results']})
+
+        # Admin restores post -> 200 & audit logged; audit failure rolls back cleanly
+        self.client.force_authenticate(user=self.admin)
+        with patch('posts.views.AdminAuditService.record', side_effect=RuntimeError('Audit DB down')):
+            with self.assertRaises(RuntimeError):
+                self.client.post(
+                    f'/api/posts/feed/{self.post.id}/moderate/',
+                    {'action': 'restore', 'reason': 'Should roll back'},
+                    format='json',
+                )
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.status, 'archived')
+
+        res_rest = self.client.post(
+            f'/api/posts/feed/{self.post.id}/moderate/',
+            {'action': 'restore', 'reason': 'Verified pricing updated'},
+            format='json',
+        )
+        self.assertEqual(res_rest.status_code, status.HTTP_200_OK)
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.status, 'active')
+        self.assertTrue(AdminAuditLog.objects.filter(action='post.restore', target_id=self.post.id).exists())
+
+        # Admin comment queue & audited removal (deletes reply cleanly too)
+        res_cq = self.client.get('/api/posts/comments/moderation-queue/?search=wholesale')
+        self.assertEqual(res_cq.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_cq.data['count'], 1)
+        res_crm = self.client.post(
+            f'/api/posts/comments/{self.reply.id}/remove/',
+            {'reason': 'Off-platform solicitation violation'},
+            format='json',
+        )
+        self.assertEqual(res_crm.status_code, status.HTTP_200_OK)
+        self.assertFalse(Comment.objects.filter(pk=self.reply.id).exists())
+        self.assertTrue(AdminAuditLog.objects.filter(action='comment.delete', target_id=self.reply.id).exists())

@@ -5,6 +5,12 @@ from .auth_service import (
     invalidate_user_sessions,
     get_tokens_for_user,
 )
+from .audit_service import AdminAuditService, resolve_audit_ip
+from .governance_service import (
+    GovernanceConflictError,
+    GovernanceService,
+    LastAdminProtectionError,
+)
 
 __all__ = [
     'email_service',
@@ -13,5 +19,10 @@ __all__ = [
     'check_password_reuse',
     'invalidate_user_sessions',
     'get_tokens_for_user',
+    'AdminAuditService',
+    'resolve_audit_ip',
+    'GovernanceService',
+    'GovernanceConflictError',
+    'LastAdminProtectionError',
 ]
 

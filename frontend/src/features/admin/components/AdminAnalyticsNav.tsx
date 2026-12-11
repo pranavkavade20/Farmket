@@ -44,6 +44,16 @@ const navItems: Array<{
     label: 'Orders & Refunds',
     icon: 'cart',
   },
+  {
+    to: '/dashboard/admin/governance',
+    label: 'Governance',
+    icon: 'shield-check',
+  },
+  {
+    to: '/dashboard/admin/moderation',
+    label: 'Moderation',
+    icon: 'layers',
+  },
 ];
 
 /**

@@ -601,11 +601,18 @@ export const Chat: React.FC = () => {
     if (!selectedId) return;
     setSending(true);
     try {
-      const msg = await chatService.sendMedia(selectedId, file, type, caption ?? '');
+      const msg = await chatService.sendMedia(
+        selectedId,
+        file,
+        type,
+        caption ?? '',
+        replyingTo?.id
+      );
       updateActiveMessages((prev) => dedupeAppendMessage(prev, msg));
       setConversations((prev) =>
         updateConversationLastMessage(prev, selectedId, msg, selectedId, false)
       );
+      setReplyingTo(null);
       toast.success('Media shared.');
     } catch (err) {
       toast.error(extractApiErrorMessage(err, 'Media upload failed.'));

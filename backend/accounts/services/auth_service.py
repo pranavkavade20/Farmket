@@ -41,13 +41,13 @@ def check_password_reuse(user, raw_password: str, limit: int = MAX_PASSWORD_HIST
 
 
 @transaction.atomic
-def invalidate_user_sessions(user, keep_token_str: str = None) -> int:
+def invalidate_user_sessions(user, keep_token_str: str = None, disconnect_chat: bool = False) -> int:
     """
     Invalidates all active sessions for a user:
     1. Increments user.token_version so any outstanding access token is immediately rejected by VersionedJWTAuthentication.
     2. Blacklists all outstanding refresh tokens for the user in SimpleJWT blacklist.
     3. Deactivates all PushDeviceToken records for the user.
-    4. Schedules force-disconnect for open notification WebSockets on commit.
+    4. Schedules force-disconnect for open notification WebSockets (and chat WebSockets when disconnect_chat=True) on commit.
     Returns the number of blacklisted tokens.
     """
     from notifications.models import PushDeviceToken
@@ -60,7 +60,11 @@ def invalidate_user_sessions(user, keep_token_str: str = None) -> int:
         is_active=False,
         last_error='session_invalidated',
     )
-    NotificationService.broadcast_force_disconnect(user.id, reason='session_revoked')
+    NotificationService.broadcast_force_disconnect(
+        user.id,
+        reason='account_suspended' if disconnect_chat else 'session_revoked',
+        include_chat=disconnect_chat,
+    )
 
     # Blacklist outstanding refresh tokens
     outstanding_tokens = OutstandingToken.objects.filter(user=user)

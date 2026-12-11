@@ -6,10 +6,10 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from accounts.permissions import is_admin_user
 from .models import CropGrowth, CropReservation, CropFollower
-from .serializers import CropGrowthSerializer, CropReservationSerializer, CropFollowerSerializer
+from .serializers import CropGrowthSerializer, CropReservationSerializer
 from .tasks import schedule_waitlist_notification
 from products.models import Product
-from products.permissions import IsFarmerOwnerOrReadOnly, IsBuyerOwnerOrReadOnly
+from products.permissions import IsFarmerOwnerOrReadOnly
 
 class CropGrowthViewSet(viewsets.ModelViewSet):
     queryset = CropGrowth.objects.all()

@@ -58,6 +58,19 @@ export const authService = {
     return response.data;
   },
 
+  /** POST /accounts/delete-account/ — anonymizes & permanently deactivates Buyer/Farmer account */
+  deleteAccount: async (payload: {
+    password: string;
+    confirmation: string;
+    reason?: string;
+  }): Promise<{ detail: string; user_id: number; audit_log_id: number }> => {
+    const response = await api.post<{ detail: string; user_id: number; audit_log_id: number }>(
+      '/accounts/delete-account/',
+      payload
+    );
+    return response.data;
+  },
+
   /** POST /accounts/password-reset/ — request reset email */
   requestPasswordReset: async (email: string): Promise<{ detail: string }> => {
     const response = await api.post<{ detail: string }>('/accounts/password-reset/', { email });

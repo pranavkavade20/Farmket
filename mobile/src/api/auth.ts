@@ -15,6 +15,7 @@ export interface User {
   address?: string;
   profile_picture?: string | null;
   is_verified?: boolean;
+  is_farmer_verified?: boolean;
   farm_name?: string;
   created_at?: string;
   is_online?: boolean;
@@ -176,6 +177,23 @@ export const changeEmailApi = async (payload: {
   password: string;
 }): Promise<{ detail: string }> => {
   const response = await apiClient.post<{ detail: string }>('accounts/change-email/', payload);
+  return response.data;
+};
+
+export const verifyEmailChangeApi = async (token: string): Promise<{ detail: string }> => {
+  const response = await apiClient.post<{ detail: string }>('accounts/verify-email-change/', { token });
+  return response.data;
+};
+
+export const deleteAccountApi = async (payload: {
+  password: string;
+  confirmation: string;
+  reason?: string;
+}): Promise<{ detail: string; user_id: number; audit_log_id: number }> => {
+  const response = await apiClient.post<{ detail: string; user_id: number; audit_log_id: number }>(
+    'accounts/delete-account/',
+    payload
+  );
   return response.data;
 };
 

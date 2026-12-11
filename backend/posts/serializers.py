@@ -1,7 +1,7 @@
 from rest_framework import serializers
-from .models import Post, Media, Comment, Like, Save, Share
+from .models import Post, Media, Comment, Like, Save
 from accounts.serializers import UserSerializer
-from products.serializers import CategorySerializer, ProductSerializer
+from products.serializers import ProductSerializer
 
 class MediaSerializer(serializers.ModelSerializer):
     class Meta:
@@ -58,3 +58,41 @@ class PostSerializer(serializers.ModelSerializer):
                 return obj.is_saved_by_user
             return Save.objects.filter(post=obj, user=request.user).exists()
         return False
+
+
+class PostModerationActionSerializer(serializers.Serializer):
+    action = serializers.ChoiceField(choices=('archive', 'restore'))
+    reason = serializers.CharField(min_length=5, max_length=500, trim_whitespace=True)
+
+
+class CommentModerationActionSerializer(serializers.Serializer):
+    reason = serializers.CharField(min_length=5, max_length=500, trim_whitespace=True)
+
+
+class AdminCommentModerationSerializer(serializers.ModelSerializer):
+    user = UserSerializer(read_only=True)
+    post_title = serializers.SerializerMethodField()
+    replies_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Comment
+        fields = [
+            'id',
+            'post',
+            'post_title',
+            'user',
+            'parent',
+            'content',
+            'created_at',
+            'updated_at',
+            'replies_count',
+        ]
+        read_only_fields = fields
+
+    def get_post_title(self, obj):
+        if not obj.post:
+            return ''
+        return obj.post.title or (obj.post.description or '')[:60]
+
+    def get_replies_count(self, obj):
+        return obj.replies.count()

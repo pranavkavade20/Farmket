@@ -210,6 +210,10 @@ export function resolveNotificationRoute(
           return `/product/${productSlugOrId}`;
         }
         return isFarmer ? '/farmer/crops' : '/(tabs)/search';
+      case 'farmer_profile':
+        return '/edit-profile?tab=workspace';
+      case 'farmer_post':
+        return role === 'farmer' ? '/farmer/posts' : null;
       default:
         break;
     }

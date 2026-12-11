@@ -562,7 +562,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               if (!open) emitBlur();
             }}
             className={cn(
-              'w-full flex items-center justify-between text-left rounded-xl border bg-surface-container text-on-surface',
+              'w-full flex items-center justify-between text-left rounded-[var(--radius-input)] border bg-surface-container text-on-surface',
               'transition-all duration-150 ease-out focus:bg-surface focus:outline-none focus-visible:outline-none focus:ring-1 cursor-pointer',
               'disabled:cursor-not-allowed disabled:bg-surface-container disabled:border-[color-mix(in_srgb,var(--color-on-surface)_12%,transparent)] disabled:text-[color-mix(in_srgb,var(--color-on-surface)_38%,transparent)]',
               sizeClasses[selectSize],

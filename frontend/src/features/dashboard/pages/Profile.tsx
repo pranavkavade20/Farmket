@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
@@ -12,6 +12,7 @@ import {
   WorkspacePage,
 } from '@/components/ui';
 import { authService, useAuth } from '@/features/auth';
+import { farmerService, type FarmerProfileData } from '@/features/farmer/services/farmerService';
 import { cn } from '@/lib/utils/cn';
 import { getFadeUpMotion } from '@/styles/motion';
 import { extractApiErrorMessage } from '../schemas/profileSchemas';
@@ -37,6 +38,27 @@ export const Profile: React.FC = () => {
   const shouldReduceMotion = Boolean(useReducedMotion());
   const [activeTab, setActiveTab] = useState<ProfileTab>('personal');
   const [isResendingVerification, setIsResendingVerification] = useState(false);
+  const [farmerProfile, setFarmerProfile] = useState<FarmerProfileData | null>(null);
+
+  useEffect(() => {
+    if (user?.user_type !== 'farmer') {
+      return;
+    }
+    let cancelled = false;
+    farmerService
+      .getFarmerProfile(user.id)
+      .then((fp) => {
+        if (!cancelled) setFarmerProfile(fp);
+      })
+      .catch(() => {
+        if (!cancelled) setFarmerProfile(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, user?.user_type]);
+
+  const activeFarmerProfile = user?.user_type === 'farmer' ? farmerProfile : null;
 
   const hasRoleWorkspace = user?.user_type === 'farmer' || user?.user_type === 'buyer';
 
@@ -147,6 +169,15 @@ export const Profile: React.FC = () => {
         </motion.div>
       )}
 
+      {user.user_type === 'farmer' && activeFarmerProfile?.verification_status === 'rejected' && (
+        <motion.div {...getFadeUpMotion(shouldReduceMotion, 0.04)}>
+          <Alert variant="danger" title="Farmket Producer Verification Rejected">
+            {activeFarmerProfile.verification_notes ||
+              'Your farmer verification request requires updates. Review your Farm Profile details.'}
+          </Alert>
+        </motion.div>
+      )}
+
       {/* Meta Accounts Center / Instagram Settings Split Shell */}
       <div className="grid grid-cols-1 min-[840px]:grid-cols-[296px_minmax(0,1fr)] min-[1200px]:grid-cols-[320px_minmax(0,1fr)] gap-[var(--space-5)] min-[1200px]:gap-[var(--space-6)] items-start">
         {/* Left Settings Rail */}
@@ -155,7 +186,11 @@ export const Profile: React.FC = () => {
           aria-label="Account settings navigation"
           className="flex flex-col gap-[var(--space-4)] min-[840px]:sticky min-[840px]:top-[var(--space-2)]"
         >
-          <ProfileOverviewHeader user={user} onUserUpdate={updateUser} />
+          <ProfileOverviewHeader
+            user={user}
+            onUserUpdate={updateUser}
+            farmerVerificationStatus={activeFarmerProfile?.verification_status ?? null}
+          />
 
           {/* Compact Mobile / Tablet Horizontal Pill Switcher (<840px) */}
           <div

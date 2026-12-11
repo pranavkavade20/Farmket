@@ -225,14 +225,16 @@ class RBACSecurityTests(TestCase):
         res_admin = self.client.get('/api/accounts/users/')
         self.assertEqual(res_admin.status_code, status.HTTP_200_OK)
 
-        # Even admin PATCH via UserSerializer cannot mutate read-only user_type unintentionally
-        self.client.patch(
+        # Generic PATCH/PUT/DELETE/POST on UserViewSet is disabled for admins so account governance
+        # must route through GovernanceService + AdminAuditLog (returning 405 Method Not Allowed).
+        res_admin_patch = self.client.patch(
             f'/api/accounts/users/{self.buyer1.id}/',
             {'user_type': 'admin', 'first_name': 'Updated'},
         )
+        self.assertEqual(res_admin_patch.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
         self.buyer1.refresh_from_db()
         self.assertEqual(self.buyer1.user_type, 'buyer')
-        self.assertEqual(self.buyer1.first_name, 'Updated')
+        self.assertNotEqual(self.buyer1.first_name, 'Updated')
 
     # ── 3. FarmerProfileViewSet & BuyerProfileViewSet ─────────────────────────
 

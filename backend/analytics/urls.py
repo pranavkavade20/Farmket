@@ -7,7 +7,9 @@ from .views import (
     AdminUserAnalyticsAPIView,
     AdminMarketplaceAnalyticsAPIView,
     AdminCropAnalyticsAPIView,
-    AdminExportReportAPIView
+    AdminExportReportAPIView,
+    AdminBusinessInsightsAPIView,
+    AdminGenerateInsightsAPIView,
 )
 
 app_name = 'analytics'
@@ -24,4 +26,6 @@ urlpatterns = [
     path('admin/marketplace/', AdminMarketplaceAnalyticsAPIView.as_view(), name='admin-marketplace'),
     path('admin/crops/', AdminCropAnalyticsAPIView.as_view(), name='admin-crops'),
     path('admin/export/', AdminExportReportAPIView.as_view(), name='admin-export'),
+    path('admin/insights/', AdminBusinessInsightsAPIView.as_view(), name='admin-insights'),
+    path('admin/insights/generate/', AdminGenerateInsightsAPIView.as_view(), name='admin-insights-generate'),
 ]

@@ -1,9 +1,7 @@
-import base64
 import json
 import logging
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
-from django.core.files.base import ContentFile
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from django.core.cache import cache
@@ -146,12 +144,18 @@ class GlobalChatConsumer(AsyncWebsocketConsumer):
         if not await self._require_participant(conversation_id):
             return
 
+        if media_data is not None or media_type in ('image', 'video', 'audio', 'document'):
+            await self._send_error(
+                'media_upload_not_supported',
+                'Attachments must be uploaded via /api/chat/messages/upload_media/.',
+            )
+            return
+
         # Save message to database
         message = await self.save_message(
             conversation_id=conversation_id,
             content=content,
             media_type=media_type,
-            media_data=media_data,
             reply_to_id=reply_to_id,
             location_data=location_data
         )
@@ -355,6 +359,15 @@ class GlobalChatConsumer(AsyncWebsocketConsumer):
             'username': event['username'],
             'status': event['status']
         }))
+
+    async def auth_force_disconnect(self, event):
+        try:
+            await self.send(text_data=json.dumps({
+                'type': 'auth.force_disconnect',
+                'reason': event.get('reason', 'session_revoked'),
+            }))
+        finally:
+            await self.close(code=4001)
     
     # Database operations
     @database_sync_to_async
@@ -384,7 +397,7 @@ class GlobalChatConsumer(AsyncWebsocketConsumer):
             return []
 
     @database_sync_to_async
-    def save_message(self, conversation_id, content, media_type, media_data, reply_to_id, location_data):
+    def save_message(self, conversation_id, content, media_type, reply_to_id, location_data):
         try:
             conversation = Conversation.objects.get(
                 id=conversation_id,
@@ -393,31 +406,15 @@ class GlobalChatConsumer(AsyncWebsocketConsumer):
         except Conversation.DoesNotExist:
             return None
 
+        allowed_ws_types = ('text', 'location')
+        normalized_type = media_type if media_type in allowed_ws_types else 'text'
+
         message = Message.objects.create(
             conversation=conversation,
             sender_id=self.user.id,
-            message_type=media_type,
+            message_type=normalized_type,
             content=content
         )
-
-        # Handle media files
-        if isinstance(media_data, str) and ';base64,' in media_data and media_type in ['image', 'video', 'audio', 'document']:
-            try:
-                fmt, imgstr = media_data.split(';base64,', 1)
-                ext = fmt.split('/')[-1] or 'bin'
-                file_data = ContentFile(base64.b64decode(imgstr), name=f'{message.id}.{ext}')
-
-                if media_type == 'image':
-                    message.image = file_data
-                elif media_type == 'video':
-                    message.video = file_data
-                elif media_type == 'audio':
-                    message.audio = file_data
-                elif media_type == 'document':
-                    message.document = file_data
-                message.save()
-            except Exception as exc:
-                logger.warning("Skipping malformed WS media payload: %s", exc)
 
         if isinstance(location_data, dict):
             message.latitude = location_data.get('latitude')
@@ -452,9 +449,25 @@ class GlobalChatConsumer(AsyncWebsocketConsumer):
             },
             'message_type': message.message_type,
             'content': message.content,
-            'file_url': message.file_url,
-            'file_name': message.file_name,
+            'file_url': None,
+            'file_name': None,
+            'file_size': None,
             'reply_to': message.reply_to.id if message.reply_to else None,
+            'reply_to_details': (
+                {
+                    'id': message.reply_to.id,
+                    'content': (
+                        'This message was deleted'
+                        if (message.reply_to.is_deleted or message.reply_to.deleted_for_everyone)
+                        else message.reply_to.content
+                    ),
+                    'sender_name': message.reply_to.sender.get_full_name() or message.reply_to.sender.username,
+                    'message_type': message.reply_to.message_type,
+                    'file_name': message.reply_to.file_name,
+                }
+                if message.reply_to
+                else None
+            ),
             'reactions': [],
             'created_at': message.created_at.isoformat(),
             'is_edited': message.is_edited,

@@ -1,12 +1,19 @@
 from django.urls import path, include
 from rest_framework.routers import SimpleRouter
-from .views import CategoryViewSet, ProductViewSet, ProductImageViewSet, ReviewViewSet
+from .views import (
+    AdminReviewModerationViewSet,
+    CategoryViewSet,
+    ProductImageViewSet,
+    ProductViewSet,
+    ReviewViewSet,
+)
 
 app_name = 'products'
 
 router = SimpleRouter()
 router.register(r'categories', CategoryViewSet)
 router.register(r'products', ProductViewSet)
+router.register(r'admin/reviews', AdminReviewModerationViewSet, basename='admin-reviews')
 
 urlpatterns = [
     path('', include(router.urls)),

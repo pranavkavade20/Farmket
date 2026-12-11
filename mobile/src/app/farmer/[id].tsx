@@ -226,7 +226,9 @@ export default function FarmerProfileScreen() {
                 <AppText variant="h2" weight="bold" numberOfLines={1} style={styles.flexOne}>
                   {farmTitle}
                 </AppText>
-                <ShieldCheck size={18} color={colors.brand.primary} />
+                {Boolean(farmer.is_farmer_verified || farmer.user?.is_farmer_verified) ? (
+                  <ShieldCheck size={18} color={colors.brand.primary} />
+                ) : null}
               </View>
 
               <AppText variant="bodySmall" color={colors.text.secondary}>
@@ -245,7 +247,7 @@ export default function FarmerProfileScreen() {
 
                 {farmer.organic_certified ? (
                   <AppBadge
-                    label="Organic Certified"
+                    label="Organic (Self-Declared)"
                     variant="organic"
                     size="xs"
                     icon={<Leaf size={11} color={colors.brand.text} />}
@@ -439,11 +441,23 @@ export default function FarmerProfileScreen() {
 
             <View style={styles.detailRow}>
               <AppText variant="bodySmall" color={colors.text.muted}>
-                Certification
+                Producer Verification
               </AppText>
               <AppBadge
-                label={farmer.organic_certified ? 'Certified Organic' : 'Verified Grower'}
-                variant={farmer.organic_certified ? 'organic' : 'brand'}
+                label={
+                  Boolean(farmer.is_farmer_verified || farmer.user?.is_farmer_verified)
+                    ? 'Verified Producer'
+                    : farmer.organic_certified
+                    ? 'Self-Declared Organic'
+                    : 'Standard Listing'
+                }
+                variant={
+                  Boolean(farmer.is_farmer_verified || farmer.user?.is_farmer_verified)
+                    ? 'brand'
+                    : farmer.organic_certified
+                    ? 'organic'
+                    : 'neutral'
+                }
                 size="xs"
               />
             </View>

@@ -34,3 +34,11 @@ reportlab==5.1.3
 
 # Environment Configuration
 python-dotenv==1.2.2
+
+# Production Storage, Serving & Observability (P6-INF-01)
+django-storages[s3]>=1.14.0
+boto3>=1.35.0
+sentry-sdk>=2.0.0
+whitenoise>=6.7.0
+gunicorn>=23.0.0
+

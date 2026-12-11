@@ -1,8 +1,6 @@
 from django.db import models
 from accounts.models import User
 from products.models import Product
-from django.utils import timezone
-from datetime import timedelta
 
 class CropStage(models.TextChoices):
     PLANTED = "PLANTED", "Planted"

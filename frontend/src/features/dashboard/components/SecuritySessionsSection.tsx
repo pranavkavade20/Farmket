@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { useNavigate } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
@@ -10,6 +11,8 @@ import {
   Card,
   ConfirmDialog,
   Input,
+  Modal,
+  Textarea,
 } from '@/components/ui';
 import { authService } from '@/features/auth';
 import { PasswordStrengthMeter } from '@/features/auth/components/PasswordStrengthMeter';
@@ -17,8 +20,10 @@ import type { User } from '@/types';
 import { formatDate } from '@/lib/utils';
 import {
   changePasswordSchema,
+  deleteAccountSchema,
   extractApiErrorMessage,
   type ChangePasswordFormValues,
+  type DeleteAccountFormValues,
 } from '../schemas/profileSchemas';
 import { ProfileSectionHeader } from './ProfileSectionHeader';
 
@@ -230,8 +235,27 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
   user,
   onLogoutAll,
 }) => {
+  const navigate = useNavigate();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isRevokingAll, setIsRevokingAll] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const canSelfDelete = user.user_type === 'buyer' || user.user_type === 'farmer';
+
+  const {
+    register: registerDelete,
+    handleSubmit: handleDeleteSubmit,
+    reset: resetDeleteForm,
+    formState: { errors: deleteErrors, isSubmitting: isDeleting },
+  } = useForm<DeleteAccountFormValues>({
+    resolver: zodResolver(deleteAccountSchema),
+    defaultValues: {
+      password: '',
+      confirmation: '',
+      reason: '',
+    },
+  });
 
   const handleConfirmLogoutAll = async () => {
     setIsRevokingAll(true);
@@ -245,6 +269,39 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
     } finally {
       setIsRevokingAll(false);
       setIsConfirmOpen(false);
+    }
+  };
+
+  const handleCloseDeleteModal = () => {
+    if (isDeleting) return;
+    setIsDeleteModalOpen(false);
+    setDeleteError(null);
+    resetDeleteForm({ password: '', confirmation: '', reason: '' });
+  };
+
+  const handleDeleteAccount = async (values: DeleteAccountFormValues) => {
+    setDeleteError(null);
+    try {
+      const response = await authService.deleteAccount({
+        password: values.password,
+        confirmation: values.confirmation,
+        reason: values.reason || undefined,
+      });
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      localStorage.removeItem('user');
+      window.dispatchEvent(new Event('auth:logout'));
+      setIsDeleteModalOpen(false);
+      toast.success(
+        response.detail || 'Your account has been permanently deleted.'
+      );
+      navigate('/login', { replace: true });
+    } catch (err) {
+      const message = extractApiErrorMessage(
+        err,
+        'Unable to delete account right now. Please verify your password and active orders.'
+      );
+      setDeleteError(message);
     }
   };
 
@@ -312,6 +369,50 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
             </Button>
           </div>
         </Card>
+
+        {canSelfDelete ? (
+          <Card
+            variant="outline"
+            className="bg-surface-container-lowest p-[var(--space-5)] min-[600px]:p-[var(--space-6)] border-error/40"
+          >
+            <ProfileSectionHeader
+              icon="trash"
+              tone="danger"
+              title="Delete Account"
+              description="Permanently deactivate your Farmket account and anonymize personal details."
+            />
+
+            <div className="mt-[var(--space-4)] flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-4)]">
+              <p className="type-body-small text-on-surface-variant m-0 max-w-2xl">
+                Completed order invoices and financial records remain archived for legal and accounting compliance, while your name, email, phone, address, and listings are permanently deactivated.
+              </p>
+              <Button
+                type="button"
+                variant="danger"
+                leftIcon={<AppIcon name="trash" size="sm" />}
+                onClick={() => {
+                  setDeleteError(null);
+                  resetDeleteForm({ password: '', confirmation: '', reason: '' });
+                  setIsDeleteModalOpen(true);
+                }}
+                className="shrink-0 self-start min-[600px]:self-center"
+              >
+                Delete Account
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <Card
+            variant="outline"
+            className="bg-surface-container-lowest p-[var(--space-5)] min-[600px]:p-[var(--space-6)]"
+          >
+            <ProfileSectionHeader
+              icon="shield-check"
+              title="Administrator Account Protection"
+              description="Platform administrator accounts cannot be deleted through self-service."
+            />
+          </Card>
+        )}
       </div>
 
       <ConfirmDialog
@@ -327,6 +428,74 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
         cancelLabel="Cancel"
         isLoading={isRevokingAll}
       />
+
+      <Modal
+        isOpen={isDeleteModalOpen}
+        onClose={handleCloseDeleteModal}
+        closeOnBackdropClick={!isDeleting}
+        title="Delete your Farmket account?"
+        description="This permanently deactivates your account, revokes all active devices, and cannot be undone."
+        size="sm"
+      >
+        <form
+          onSubmit={handleDeleteSubmit(handleDeleteAccount)}
+          noValidate
+          className="flex flex-col gap-[var(--space-4)]"
+        >
+          {deleteError && (
+            <Alert variant="danger" onClose={() => setDeleteError(null)}>
+              {deleteError}
+            </Alert>
+          )}
+
+          <Input
+            label="Current Password"
+            type="password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            leftElement={<AppIcon name="lock" size="sm" />}
+            error={deleteErrors.password?.message}
+            {...registerDelete('password')}
+          />
+
+          <Input
+            label='Type "DELETE" to confirm'
+            type="text"
+            autoComplete="off"
+            placeholder="DELETE"
+            error={deleteErrors.confirmation?.message}
+            {...registerDelete('confirmation')}
+          />
+
+          <Textarea
+            label="Reason (Optional)"
+            rows={2}
+            placeholder="Tell us briefly why you are leaving..."
+            error={deleteErrors.reason?.message}
+            {...registerDelete('reason')}
+          />
+
+          <div className="flex items-center justify-end gap-[var(--space-3)] pt-[var(--space-3)] border-t border-outline-variant">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleCloseDeleteModal}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="danger"
+              isLoading={isDeleting}
+              disabled={isDeleting}
+              leftIcon={<AppIcon name="trash" size="sm" />}
+            >
+              Permanently Delete
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </>
   );
 };

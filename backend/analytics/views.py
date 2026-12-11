@@ -6,15 +6,24 @@ from django.db.models.functions import TruncMonth
 from django.http import HttpResponse
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiResponse, extend_schema
-from rest_framework.exceptions import APIException
+from rest_framework import status
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.permissions import is_admin_user
+from accounts.services.audit_service import AdminAuditService
 
-from .serializers import AdminUserAnalyticsSerializer
+from .models import AnalyticsSnapshot, BusinessInsight
+from .serializers import (
+    AdminUserAnalyticsSerializer,
+    AnalyticsSnapshotSerializer,
+    BusinessInsightSerializer,
+)
 from .services import (
+    BusinessInsightService,
     DashboardAnalyticsService,
+    IST_TZ,
     get_net_order_revenue_expression,
     get_verified_collected_orders_queryset,
     get_verified_farmer_items_queryset,
@@ -37,7 +46,7 @@ class FarmerAnalyticsView(APIView):
 
     def get(self, request):
         from products.models import Product
-        from orders.models import Order, OrderItem, Refund
+        from orders.models import OrderItem, Refund
 
         user = request.user
 
@@ -187,7 +196,7 @@ class BuyerAnalyticsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        from orders.models import Order, OrderItem
+        from orders.models import Order
         user = request.user
 
         if user.user_type not in ('buyer', 'admin'):
@@ -252,7 +261,10 @@ class PublicPlatformStatsView(APIView):
         from products.models import Product
 
         total_farmers = User.objects.filter(user_type='farmer').count()
-        verified_farmers = User.objects.filter(user_type='farmer', is_verified=True).count()
+        verified_farmers = FarmerProfile.objects.filter(
+            verification_status='verified',
+            user__is_active=True,
+        ).count()
         total_buyers = User.objects.filter(user_type='buyer').count()
         total_orders = Order.objects.count()
         completed_orders = Order.objects.filter(status='delivered').count()
@@ -365,3 +377,60 @@ class AdminExportReportAPIView(APIView):
         response = HttpResponse(csv_data, content_type='text/csv')
         response['Content-Disposition'] = f'attachment; filename="{model_name}_report.csv"'
         return response
+
+
+class AdminBusinessInsightsAPIView(APIView):
+    """GET /api/analytics/admin/insights/ — Web Admin-only BusinessInsights & snapshot history."""
+
+    permission_classes = [IsAdminUserType]
+
+    def get(self, request):
+        qs = BusinessInsight.objects.all().order_by('-snapshot_date', '-created_at', '-id')
+        insight_type = request.query_params.get('insight_type', '').strip()
+        if insight_type:
+            valid_types = {c[0] for c in BusinessInsight.INSIGHT_TYPES}
+            if insight_type not in valid_types:
+                raise ValidationError({'insight_type': 'Invalid insight_type filter.'})
+            qs = qs.filter(insight_type=insight_type)
+
+        actionable = request.query_params.get('is_actionable', '').strip().lower()
+        if actionable:
+            if actionable not in ('true', 'false'):
+                raise ValidationError({'is_actionable': 'is_actionable must be true or false.'})
+            qs = qs.filter(is_actionable=(actionable == 'true'))
+
+        insights = list(qs[:50])
+        recent_snapshots = list(AnalyticsSnapshot.objects.order_by('-date')[:30])
+        return Response({
+            'count': qs.count(),
+            'results': BusinessInsightSerializer(insights, many=True).data,
+            'snapshots': AnalyticsSnapshotSerializer(recent_snapshots, many=True).data,
+        })
+
+
+class AdminGenerateInsightsAPIView(APIView):
+    """POST /api/analytics/admin/insights/generate/ — Idempotent on-demand IST insight generation."""
+
+    permission_classes = [IsAdminUserType]
+
+    def post(self, request):
+        ist_today = timezone.localdate(timezone=IST_TZ)
+        insights = BusinessInsightService.generate_for_date(ist_today)
+        AdminAuditService.record(
+            actor=request.user,
+            action='analytics.generate_insights',
+            target_type='business_insight',
+            target_id=0,
+            target_label=f'IST {ist_today.isoformat()}',
+            reason='Generated daily business insights from verified executive metrics',
+            metadata={'snapshot_date': ist_today.isoformat(), 'insight_count': len(insights)},
+            request=request,
+        )
+        return Response(
+            {
+                'generated_date': ist_today.isoformat(),
+                'count': len(insights),
+                'results': BusinessInsightSerializer(insights, many=True).data,
+            },
+            status=status.HTTP_200_OK,
+        )

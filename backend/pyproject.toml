@@ -1,0 +1,38 @@
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = [
+    ".venv",
+    "*/migrations/*",
+    "media",
+    "__pycache__",
+]
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+"*/apps.py" = ["F401"]
+"farmket/asgi.py" = ["E402"]
+"seed_farmket_data.py" = ["E402"]
+"test_seeded_api.py" = ["E402"]
+"validate_seeded_data.py" = ["E402"]
+"accounts/management/commands/seed_farmket_data.py" = ["E402"]
+"accounts/management/commands/_image_generator.py" = ["F841"]
+
+[tool.coverage.run]
+source = ["."]
+omit = [
+    "*/migrations/*",
+    ".venv/*",
+    "manage.py",
+    "seed_farmket_data.py",
+    "validate_seeded_data.py",
+    "test_seeded_api.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
