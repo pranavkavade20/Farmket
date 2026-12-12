@@ -8,6 +8,7 @@ import {
   mergeMarketplaceParams,
   parseMarketplaceParams,
   SORT_OPTIONS,
+  type AvailabilityFilter,
   type SortOption,
 } from '@/features/products/utils/marketplaceQuery';
 import {
@@ -29,6 +30,7 @@ import { useCart } from '@/features/buyer';
 import { useAuth } from '@/features/auth';
 import { toast } from 'sonner';
 import axios from 'axios';
+import { extractApiErrorMessage } from '@/lib/utils';
 import { cn } from '@/lib/utils/cn';
 
 function useDebounce<T>(value: T, delay: number): T {
@@ -62,6 +64,11 @@ const Marketplace = () => {
     category: selectedCategory,
     organic: organicOnly,
     prebookable: prebookOnly,
+    verifiedFarmer: verifiedFarmerOnly,
+    availability,
+    minPrice: urlMinPrice,
+    maxPrice: urlMaxPrice,
+    minRating,
     sort: sortBy,
     page,
   } = parseMarketplaceParams(searchParams);
@@ -81,6 +88,23 @@ const Marketplace = () => {
     setLocationInput(urlLocation);
   }
   const debouncedLocation = useDebounce(locationInput, 350);
+
+  const [syncedMinPrice, setSyncedMinPrice] = useState(urlMinPrice);
+  const [minPriceInput, setMinPriceInput] = useState(urlMinPrice);
+  if (urlMinPrice !== syncedMinPrice) {
+    setSyncedMinPrice(urlMinPrice);
+    setMinPriceInput(urlMinPrice);
+  }
+  const debouncedMinPrice = useDebounce(minPriceInput, 350);
+
+  const [syncedMaxPrice, setSyncedMaxPrice] = useState(urlMaxPrice);
+  const [maxPriceInput, setMaxPriceInput] = useState(urlMaxPrice);
+  if (urlMaxPrice !== syncedMaxPrice) {
+    setSyncedMaxPrice(urlMaxPrice);
+    setMaxPriceInput(urlMaxPrice);
+  }
+  const debouncedMaxPrice = useDebounce(maxPriceInput, 350);
+
   const [isLocating, setIsLocating] = useState(false);
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -103,6 +127,11 @@ const Marketplace = () => {
         selectedCategory,
         organicOnly,
         prebookOnly,
+        verifiedFarmerOnly,
+        availability,
+        urlMinPrice,
+        urlMaxPrice,
+        minRating,
         urlSearch: urlSearch.trim(),
         urlLocation: urlLocation.trim(),
         lat,
@@ -112,7 +141,24 @@ const Marketplace = () => {
         page,
         retryNonce,
       }),
-    [selectedCategory, organicOnly, prebookOnly, urlSearch, urlLocation, lat, lng, radiusKm, sortBy, page, retryNonce]
+    [
+      selectedCategory,
+      organicOnly,
+      prebookOnly,
+      verifiedFarmerOnly,
+      availability,
+      urlMinPrice,
+      urlMaxPrice,
+      minRating,
+      urlSearch,
+      urlLocation,
+      lat,
+      lng,
+      radiusKm,
+      sortBy,
+      page,
+      retryNonce,
+    ]
   );
 
   const isLoading = settledKey !== requestKey;
@@ -143,6 +189,20 @@ const Marketplace = () => {
   }, [debouncedLocation, urlLocation, updateQueryParams]);
 
   useEffect(() => {
+    const trimmed = debouncedMinPrice.trim();
+    if (trimmed !== urlMinPrice) {
+      updateQueryParams({ min_price: trimmed || null });
+    }
+  }, [debouncedMinPrice, urlMinPrice, updateQueryParams]);
+
+  useEffect(() => {
+    const trimmed = debouncedMaxPrice.trim();
+    if (trimmed !== urlMaxPrice) {
+      updateQueryParams({ max_price: trimmed || null });
+    }
+  }, [debouncedMaxPrice, urlMaxPrice, updateQueryParams]);
+
+  useEffect(() => {
     let active = true;
     productService
       .getCategories()
@@ -158,10 +218,40 @@ const Marketplace = () => {
   useEffect(() => {
     let cancelled = false;
 
+    const minVal = urlMinPrice.trim() ? Number(urlMinPrice) : undefined;
+    const maxVal = urlMaxPrice.trim() ? Number(urlMaxPrice) : undefined;
+
+    if (
+      typeof minVal === 'number' &&
+      typeof maxVal === 'number' &&
+      Number.isFinite(minVal) &&
+      Number.isFinite(maxVal) &&
+      minVal > maxVal
+    ) {
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setProducts([]);
+        setTotal(0);
+        setLoadErrorState({
+          key: requestKey,
+          message: 'Minimum price cannot be greater than maximum price.',
+        });
+        setSettledKey(requestKey);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const params = {
       ...(selectedCategory ? { category__slug: selectedCategory } : {}),
       ...(organicOnly ? { is_organic: true } : {}),
       ...(prebookOnly ? { prebookable: true } : {}),
+      ...(verifiedFarmerOnly ? { verified_farmer: true } : {}),
+      ...(availability ? { availability } : {}),
+      ...(typeof minVal === 'number' && Number.isFinite(minVal) && minVal >= 0 ? { min_price: minVal } : {}),
+      ...(typeof maxVal === 'number' && Number.isFinite(maxVal) && maxVal >= 0 ? { max_price: maxVal } : {}),
+      ...(minRating !== null ? { min_rating: minRating } : {}),
       ...(urlSearch.trim() ? { search: urlSearch.trim() } : {}),
       ...(urlLocation.trim() ? { location: urlLocation.trim() } : {}),
       ...(lat !== null && lng !== null ? { lat, lng } : {}),
@@ -187,7 +277,10 @@ const Marketplace = () => {
         if (!axios.isAxiosError(err) || err.response?.status !== 401) {
           setLoadErrorState({
             key: requestKey,
-            message: 'Could not load marketplace harvests right now. Please try again.',
+            message: extractApiErrorMessage(
+              err,
+              'Could not load marketplace harvests right now. Please try again.'
+            ),
           });
         }
       })
@@ -198,7 +291,24 @@ const Marketplace = () => {
     return () => {
       cancelled = true;
     };
-  }, [selectedCategory, organicOnly, prebookOnly, urlSearch, urlLocation, lat, lng, radiusKm, sortBy, page, requestKey]);
+  }, [
+    selectedCategory,
+    organicOnly,
+    prebookOnly,
+    verifiedFarmerOnly,
+    availability,
+    urlMinPrice,
+    urlMaxPrice,
+    minRating,
+    urlSearch,
+    urlLocation,
+    lat,
+    lng,
+    radiusKm,
+    sortBy,
+    page,
+    requestKey,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -219,6 +329,26 @@ const Marketplace = () => {
 
   const handlePrebookChange = (val: boolean) => {
     updateQueryParams({ prebookable: val ? 'true' : null });
+  };
+
+  const handleVerifiedFarmerChange = (val: boolean) => {
+    updateQueryParams({ verified_farmer: val ? 'true' : null });
+  };
+
+  const handleAvailabilityChange = (val: AvailabilityFilter) => {
+    updateQueryParams({ availability: val || null });
+  };
+
+  const handleMinRatingChange = (val: number | null) => {
+    updateQueryParams({ min_rating: val === null ? null : String(val) });
+  };
+
+  const handleClearPriceRange = () => {
+    setSyncedMinPrice('');
+    setMinPriceInput('');
+    setSyncedMaxPrice('');
+    setMaxPriceInput('');
+    updateQueryParams({ min_price: null, max_price: null });
   };
 
   const handleSortChange = (opt: SortOption) => {
@@ -288,6 +418,10 @@ const Marketplace = () => {
     setSearchInput('');
     setSyncedUrlLocation('');
     setLocationInput('');
+    setSyncedMinPrice('');
+    setMinPriceInput('');
+    setSyncedMaxPrice('');
+    setMaxPriceInput('');
     setSearchParams(new URLSearchParams(), { replace: true });
   };
 
@@ -311,6 +445,10 @@ const Marketplace = () => {
   const activeFilterCount =
     (organicOnly ? 1 : 0) +
     (prebookOnly ? 1 : 0) +
+    (verifiedFarmerOnly ? 1 : 0) +
+    (availability ? 1 : 0) +
+    (urlMinPrice.trim() || urlMaxPrice.trim() ? 1 : 0) +
+    (minRating !== null ? 1 : 0) +
     (selectedCategory ? 1 : 0) +
     (locationInput.trim() ? 1 : 0) +
     (hasGeoCoords ? 1 : 0) +
@@ -334,6 +472,7 @@ const Marketplace = () => {
         onClearSearch={handleClearSearch}
         activeFilterCount={activeFilterCount}
         onOpenMobileFilters={() => setShowMobileFilters(true)}
+        showSavedShortcut={user?.user_type === 'buyer'}
       />
 
       {/* Main Catalog View: Sticky Sidebar + Toolbar & Product Grid */}
@@ -350,6 +489,16 @@ const Marketplace = () => {
               onToggleOrganic={handleOrganicChange}
               prebookOnly={prebookOnly}
               onTogglePrebook={handlePrebookChange}
+              verifiedFarmerOnly={verifiedFarmerOnly}
+              onToggleVerifiedFarmer={handleVerifiedFarmerChange}
+              availability={availability}
+              onAvailabilityChange={handleAvailabilityChange}
+              minPrice={minPriceInput}
+              maxPrice={maxPriceInput}
+              onMinPriceChange={setMinPriceInput}
+              onMaxPriceChange={setMaxPriceInput}
+              minRating={minRating}
+              onMinRatingChange={handleMinRatingChange}
               locationFilter={locationInput}
               onLocationFilterChange={setLocationInput}
               hasGeoCoords={hasGeoCoords}
@@ -419,6 +568,16 @@ const Marketplace = () => {
               onToggleOrganic={handleOrganicChange}
               prebookOnly={prebookOnly}
               onTogglePrebook={handlePrebookChange}
+              verifiedFarmerOnly={verifiedFarmerOnly}
+              onToggleVerifiedFarmer={handleVerifiedFarmerChange}
+              availability={availability}
+              onAvailabilityChange={handleAvailabilityChange}
+              minPrice={minPriceInput}
+              maxPrice={maxPriceInput}
+              onMinPriceChange={setMinPriceInput}
+              onMaxPriceChange={setMaxPriceInput}
+              minRating={minRating}
+              onMinRatingChange={handleMinRatingChange}
               locationFilter={locationInput}
               onLocationFilterChange={setLocationInput}
               hasGeoCoords={hasGeoCoords}
@@ -445,6 +604,11 @@ const Marketplace = () => {
             radiusKm={radiusKm}
             organicOnly={organicOnly}
             prebookOnly={prebookOnly}
+            verifiedFarmerOnly={verifiedFarmerOnly}
+            availability={availability}
+            minPrice={minPriceInput}
+            maxPrice={maxPriceInput}
+            minRating={minRating}
             sortBy={sortBy}
             selectedSortLabel={selectedSortLabel}
             onSortChange={handleSortChange}
@@ -454,6 +618,10 @@ const Marketplace = () => {
             onClearGeoLocation={handleClearGeoLocation}
             onRemoveOrganic={() => handleOrganicChange(false)}
             onRemovePrebook={() => handlePrebookChange(false)}
+            onRemoveVerifiedFarmer={() => handleVerifiedFarmerChange(false)}
+            onRemoveAvailability={() => handleAvailabilityChange('')}
+            onRemovePriceRange={handleClearPriceRange}
+            onRemoveMinRating={() => handleMinRatingChange(null)}
             onClearAll={clearFilters}
           />
 

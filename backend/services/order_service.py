@@ -4,7 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from crops.models import CropGrowth, CropReservation
-from orders.models import Cart, OrderItem, PaymentTransaction
+from orders.models import Cart, CartItem, Order, OrderItem, PaymentTransaction
 from products.models import Product
 from services.invoice_service import InvoiceService
 from services.notification_service import NotificationService
@@ -59,6 +59,14 @@ class OrderService:
                 if growth is None:
                     growth = CropGrowth.objects.select_for_update().get(pk=ci.crop_growth_id)
                     locked_growths[ci.crop_growth_id] = growth
+
+                if growth.is_within_prebook_cutoff():
+                    raise ValidationError({
+                        'detail': (
+                            f"Pre-booking window for {product.name} closed "
+                            f"{growth.prebook_cutoff_days} day(s) before harvest ({growth.prebook_closes_on})."
+                        )
+                    })
 
                 qty_needed = Decimal(str(ci.quantity))
                 if growth.available_quantity < qty_needed:
@@ -599,3 +607,233 @@ class OrderService:
             NotificationService.notify_users_bulk(cod_entries)
 
         return order
+
+    @staticmethod
+    @transaction.atomic
+    def reorder_order(order_id, buyer):
+        """
+        Revalidate every original OrderItem against live availability, stock/prebook capacity,
+        minimum order rules, and current pricing, adding eligible items to the buyer's Cart.
+        Never creates a new Order, PaymentTransaction, or CropReservation.
+        """
+        if not buyer or not buyer.is_authenticated or buyer.user_type != 'buyer':
+            raise PermissionDenied('Only buyer accounts can reorder items into a cart.')
+        if not buyer.is_active or buyer.deleted_at is not None:
+            raise PermissionDenied('Your account is inactive and cannot reorder items.')
+
+        order = Order.objects.select_for_update().filter(pk=order_id).first()
+        if order is None:
+            raise LookupError('Order not found.')
+        if order.buyer_id != buyer.id:
+            raise PermissionDenied('You can only reorder your own orders.')
+
+        order_items = list(
+            OrderItem.objects.select_related('product', 'product__farmer')
+            .filter(order=order)
+            .order_by('product_id', 'id')
+        )
+        if not order_items:
+            raise ValidationError({'detail': 'This order has no items available to reorder.'})
+
+        cart, _ = Cart.objects.get_or_create(buyer=buyer)
+        cart = Cart.objects.select_for_update().get(pk=cart.pk)
+
+        existing_cart_items = {
+            ci.product_id: ci
+            for ci in CartItem.objects.select_for_update().filter(cart=cart).order_by('product_id', 'id')
+        }
+
+        product_ids = sorted({oi.product_id for oi in order_items if oi.product_id is not None})
+        locked_products = {
+            p.pk: p
+            for p in Product.objects.select_for_update()
+            .select_related('farmer')
+            .filter(pk__in=product_ids)
+            .order_by('pk')
+        }
+
+        added_items = []
+        adjusted_items = []
+        skipped_items = []
+
+        for oi in order_items:
+            product = locked_products.get(oi.product_id)
+            prod_name = oi.product_name_snapshot() if hasattr(oi, 'product_name_snapshot') else (
+                product.name if product else f'Product #{oi.product_id}'
+            )
+            previous_price = Decimal(str(oi.price))
+
+            if (
+                product is None
+                or not product.is_available
+                or not product.farmer.is_active
+                or product.farmer.deleted_at is not None
+                or product.farmer_id == buyer.id
+            ):
+                skipped_items.append({
+                    'product_id': oi.product_id,
+                    'product_name': prod_name,
+                    'requested_quantity': oi.quantity,
+                    'reason_code': 'unavailable',
+                    'reason': 'Produce listing or farm is no longer available.',
+                })
+                continue
+
+            current_price = Decimal(str(product.price))
+            price_changed = current_price != previous_price
+            min_order = max(1, int(product.minimum_order or 1))
+            existing_ci = existing_cart_items.get(product.pk)
+
+            # Determine live fulfillment channel (prefer current ready stock over prebook)
+            target_prebook = False
+            locked_growth = None
+            max_capacity = int(product.stock_quantity or 0)
+
+            if max_capacity <= 0:
+                active_growth = product.active_crop_growth
+                if active_growth and active_growth.stage != 'HARVESTED':
+                    locked_growth = CropGrowth.objects.select_for_update().get(pk=active_growth.pk)
+                    if locked_growth.stage != 'HARVESTED' and not locked_growth.is_within_prebook_cutoff():
+                        max_capacity = int(locked_growth.available_quantity)
+                        if max_capacity > 0:
+                            target_prebook = True
+
+            if max_capacity <= 0 or max_capacity < min_order:
+                skipped_items.append({
+                    'product_id': product.pk,
+                    'slug': product.slug,
+                    'product_name': product.name,
+                    'requested_quantity': oi.quantity,
+                    'reason_code': 'out_of_stock' if max_capacity <= 0 else 'below_minimum_order',
+                    'reason': (
+                        'Currently out of stock.'
+                        if max_capacity <= 0
+                        else f'Available quantity ({max_capacity}) is below minimum order ({min_order}).'
+                    ),
+                })
+                continue
+
+            if existing_ci is not None and bool(existing_ci.is_prebooking) != target_prebook:
+                skipped_items.append({
+                    'product_id': product.pk,
+                    'slug': product.slug,
+                    'product_name': product.name,
+                    'requested_quantity': oi.quantity,
+                    'reason_code': 'cart_mode_conflict',
+                    'reason': (
+                        'Already in your cart as a pre-booking.'
+                        if existing_ci.is_prebooking
+                        else 'Already in your cart as ready stock.'
+                    ),
+                })
+                continue
+
+            existing_qty = existing_ci.quantity if existing_ci is not None else 0
+            remaining_capacity = max_capacity - existing_qty
+            if remaining_capacity <= 0:
+                skipped_items.append({
+                    'product_id': product.pk,
+                    'slug': product.slug,
+                    'product_name': product.name,
+                    'requested_quantity': oi.quantity,
+                    'reason_code': 'max_cart_stock_reached',
+                    'reason': f'Your cart already contains the maximum available quantity ({max_capacity}).',
+                })
+                continue
+
+            desired_add = max(1, int(oi.quantity))
+            target_qty = max(desired_add, min_order)
+            if existing_qty >= target_qty:
+                skipped_items.append({
+                    'product_id': product.pk,
+                    'slug': product.slug,
+                    'product_name': product.name,
+                    'requested_quantity': oi.quantity,
+                    'reason_code': 'already_in_cart',
+                    'reason': (
+                        f'Already in your cart ({existing_qty} {product.unit}). '
+                        'Review your basket to adjust quantities before checkout.'
+                    ),
+                })
+                continue
+
+            final_total = min(target_qty, max_capacity)
+            quantity_adjusted = (final_total - existing_qty) != desired_add
+
+            if final_total < min_order:
+                skipped_items.append({
+                    'product_id': product.pk,
+                    'slug': product.slug,
+                    'product_name': product.name,
+                    'requested_quantity': oi.quantity,
+                    'reason_code': 'below_minimum_order',
+                    'reason': f'Available quantity ({max_capacity}) is below minimum order ({min_order}).',
+                })
+                continue
+
+            added_qty = final_total - existing_qty
+            if existing_ci is not None:
+                existing_ci.quantity = final_total
+                existing_ci.is_prebooking = target_prebook
+                existing_ci.crop_growth = locked_growth if target_prebook else None
+                existing_ci.save(update_fields=['quantity', 'is_prebooking', 'crop_growth'])
+            else:
+                existing_ci = CartItem.objects.create(
+                    cart=cart,
+                    product=product,
+                    quantity=final_total,
+                    is_prebooking=target_prebook,
+                    crop_growth=locked_growth if target_prebook else None,
+                )
+                existing_cart_items[product.pk] = existing_ci
+
+            entry = {
+                'product_id': product.pk,
+                'slug': product.slug,
+                'product_name': product.name,
+                'unit': product.unit,
+                'requested_quantity': oi.quantity,
+                'added_quantity': added_qty,
+                'final_cart_quantity': final_total,
+                'previous_price': str(previous_price),
+                'current_price': str(current_price),
+                'price_changed': price_changed,
+                'quantity_adjusted': quantity_adjusted,
+                'is_prebooking': target_prebook,
+            }
+            added_items.append(entry)
+            if price_changed or quantity_adjusted:
+                adjusted_items.append(entry)
+
+        refreshed_cart = Cart.objects.prefetch_related(
+            'items__product__images',
+            'items__product__reviews',
+            'items__product__category',
+            'items__product__farmer',
+        ).get(pk=cart.pk)
+
+        if not added_items:
+            reorder_status = 'unavailable'
+            message = 'None of the items from this order are currently available to add to your cart.'
+        elif skipped_items or adjusted_items:
+            reorder_status = 'partial_reorder'
+            message = (
+                f'Added {len(added_items)} item(s) to your cart. '
+                'Please review updated prices, quantities, or unavailable items before checkout.'
+            )
+        else:
+            reorder_status = 'reordered'
+            message = f'Added {len(added_items)} item(s) to your cart using current prices and stock.'
+
+        return {
+            'status': reorder_status,
+            'message': message,
+            'order_id': order.id,
+            'order_number': order.order_number,
+            'added_count': len(added_items),
+            'skipped_count': len(skipped_items),
+            'added_items': added_items,
+            'adjusted_items': adjusted_items,
+            'skipped_items': skipped_items,
+            'cart': refreshed_cart,
+        }

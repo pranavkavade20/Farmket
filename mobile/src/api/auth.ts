@@ -16,6 +16,7 @@ export interface User {
   profile_picture?: string | null;
   is_verified?: boolean;
   is_farmer_verified?: boolean;
+  preferred_language?: 'en' | 'hi' | 'mr';
   farm_name?: string;
   created_at?: string;
   is_online?: boolean;

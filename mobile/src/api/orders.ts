@@ -138,6 +138,36 @@ export interface PlaceOrderPayload {
   notes?: string;
 }
 
+export interface ReorderItemFeedback {
+  product_id: number;
+  slug?: string;
+  product_name: string;
+  unit?: string;
+  requested_quantity: number;
+  added_quantity?: number;
+  final_cart_quantity?: number;
+  previous_price?: string;
+  current_price?: string;
+  price_changed?: boolean;
+  quantity_adjusted?: boolean;
+  is_prebooking?: boolean;
+  reason_code?: string;
+  reason?: string;
+}
+
+export interface ReorderResult {
+  status: 'reordered' | 'partial_reorder' | 'unavailable';
+  message: string;
+  order_id: number;
+  order_number: string;
+  added_count: number;
+  skipped_count: number;
+  added_items: ReorderItemFeedback[];
+  adjusted_items: ReorderItemFeedback[];
+  skipped_items: ReorderItemFeedback[];
+  cart: Cart;
+}
+
 export const fetchCart = async (): Promise<Cart> => {
   const response = await apiClient.get<Cart | Cart[]>('orders/carts/');
   const cartData = Array.isArray(response.data) ? response.data[0] : response.data;
@@ -223,6 +253,11 @@ export const confirmCodPayment = async (orderId: number, itemIds?: number[]): Pr
     `orders/orders/${orderId}/confirm-cod-payment/`,
     itemIds ? { item_ids: itemIds } : {}
   );
+  return response.data;
+};
+
+export const reorderOrder = async (orderId: number): Promise<ReorderResult> => {
+  const response = await apiClient.post<ReorderResult>(`orders/orders/${orderId}/reorder/`);
   return response.data;
 };
 

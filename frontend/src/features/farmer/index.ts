@@ -11,6 +11,7 @@ export type {
   RecentOrder,
   BuyerAnalyticsData,
   PlatformStats,
+  FarmerDemandSignals,
 } from './services/analyticsService';
 export type {
   FarmerProfileData,

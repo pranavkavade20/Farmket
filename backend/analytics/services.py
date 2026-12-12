@@ -8,7 +8,8 @@ from django.utils import timezone
 from django.db.models import Count, DecimalField, Exists, ExpressionWrapper, OuterRef, Sum, Q, F, Value
 from django.db.models.functions import Greatest, TruncMonth
 from accounts.models import FarmerProfile, User
-from products.models import Product
+from crops.models import Waitlist
+from products.models import Category, Product
 from orders.models import Order, OrderItem, Refund
 from analytics.models import AnalyticsSnapshot, BusinessInsight
 
@@ -616,3 +617,361 @@ class BusinessInsightService:
                     persisted.append(obj)
 
         return persisted
+
+
+class DemandForecastService:
+    """Local demand, waitlist, and supply-gap signals for Farmers and Admins (P7-FCT-01)."""
+
+    WINDOW_DAYS = 30
+    MIN_ORDERS_FOR_TREND = 2
+
+    @classmethod
+    def get_farmer_demand_signals(cls, farmer: User) -> dict:
+        now = timezone.now()
+        window_start = now - timedelta(days=cls.WINDOW_DAYS)
+        offer_window_start = now - timedelta(hours=24)
+
+        farmer_products = list(
+            Product.objects.filter(farmer=farmer)
+            .select_related('category')
+            .order_by('stock_quantity', 'name')
+        )
+        product_ids = [p.id for p in farmer_products]
+        farmer_category_ids = {p.category_id for p in farmer_products if p.category_id}
+
+        # Trailing 30d non-cancelled order quantities per product (strictly own products)
+        item_demand_rows = (
+            OrderItem.objects.filter(
+                farmer=farmer,
+                product_id__in=product_ids,
+                order__created_at__gte=window_start,
+            )
+            .exclude(status='cancelled')
+            .exclude(order__status='cancelled')
+            .values('product_id')
+            .annotate(
+                units_30d=Sum('quantity'),
+                orders_30d=Count('order_id', distinct=True),
+            )
+        )
+        demand_by_product = {
+            row['product_id']: {
+                'units_30d': int(row['units_30d'] or 0),
+                'orders_30d': int(row['orders_30d'] or 0),
+            }
+            for row in item_demand_rows
+        }
+
+        # Active waitlist demand per product & crop
+        waitlist_qs = (
+            Waitlist.objects.filter(crop_growth__farmer=farmer)
+            .filter(Q(notified=False) | Q(notified=True, notified_at__gte=offer_window_start))
+            .select_related('crop_growth', 'crop_growth__product')
+        )
+        waitlist_by_product: dict[int, dict] = {}
+        waitlist_queues: list[dict] = []
+        total_waitlist_buyers = 0
+        total_waitlist_quantity = Decimal('0')
+
+        crop_waitlist_map: dict[int, dict] = {}
+        for entry in waitlist_qs:
+            crop = entry.crop_growth
+            prod = crop.product
+            total_waitlist_buyers += 1
+            total_waitlist_quantity += entry.quantity or Decimal('0')
+            if prod is not None:
+                bucket = waitlist_by_product.setdefault(
+                    prod.id,
+                    {'buyers': 0, 'waiting_qty': Decimal('0'), 'unnotified_buyers': 0},
+                )
+                bucket['buyers'] += 1
+                bucket['waiting_qty'] += entry.quantity or Decimal('0')
+                if not entry.notified:
+                    bucket['unnotified_buyers'] += 1
+
+            crop_bucket = crop_waitlist_map.setdefault(
+                crop.id,
+                {
+                    'crop_growth_id': crop.id,
+                    'product_id': prod.id if prod else None,
+                    'product_name': prod.name if prod else 'Crop Listing',
+                    'product_slug': prod.slug if prod else None,
+                    'unit': prod.unit if prod else 'kg',
+                    'stage': crop.stage,
+                    'expected_harvest_date': (
+                        crop.expected_harvest_date.isoformat() if crop.expected_harvest_date else None
+                    ),
+                    'available_quantity': float(crop.available_quantity or 0),
+                    'waiting_buyers': 0,
+                    'unnotified_buyers': 0,
+                    'requested_quantity': Decimal('0'),
+                },
+            )
+            crop_bucket['waiting_buyers'] += 1
+            if not entry.notified:
+                crop_bucket['unnotified_buyers'] += 1
+            crop_bucket['requested_quantity'] += entry.quantity or Decimal('0')
+
+        for row in crop_waitlist_map.values():
+            row['requested_quantity'] = float(row['requested_quantity'])
+            gap = max(0.0, row['requested_quantity'] - row['available_quantity'])
+            row['capacity_shortfall'] = round(gap, 2)
+            waitlist_queues.append(row)
+        waitlist_queues.sort(key=lambda r: (-r['waiting_buyers'], -r['requested_quantity']))
+
+        # Low-stock & restock advisories (combining custom low_stock_threshold, trailing orders, waitlist)
+        restock_suggestions: list[dict] = []
+        total_units_30d = 0
+        total_orders_30d = 0
+        for prod in farmer_products:
+            dem = demand_by_product.get(prod.id, {'units_30d': 0, 'orders_30d': 0})
+            wl = waitlist_by_product.get(
+                prod.id,
+                {'buyers': 0, 'waiting_qty': Decimal('0'), 'unnotified_buyers': 0},
+            )
+            total_units_30d += dem['units_30d']
+            total_orders_30d += dem['orders_30d']
+            threshold = int(prod.low_stock_threshold if prod.low_stock_threshold is not None else 5)
+            is_low = prod.stock_quantity <= threshold
+            waiting_qty = float(wl['waiting_qty'])
+
+            if is_low or waiting_qty > 0 or dem['units_30d'] > 0:
+                target_units = max(threshold * 2, dem['units_30d'], int(round(waiting_qty)))
+                suggested_add = max(0, target_units - prod.stock_quantity)
+                if is_low or waiting_qty > prod.stock_quantity:
+                    priority = 'high' if (prod.stock_quantity == 0 or waiting_qty > prod.stock_quantity) else 'medium'
+                else:
+                    priority = 'normal'
+                restock_suggestions.append({
+                    'product_id': prod.id,
+                    'product_name': prod.name,
+                    'product_slug': prod.slug,
+                    'unit': prod.unit,
+                    'current_stock': prod.stock_quantity,
+                    'low_stock_threshold': threshold,
+                    'is_low_stock': is_low,
+                    'units_ordered_30d': dem['units_30d'],
+                    'orders_30d': dem['orders_30d'],
+                    'waitlist_buyers': wl['buyers'],
+                    'waitlist_quantity': round(waiting_qty, 2),
+                    'suggested_restock_units': suggested_add,
+                    'priority': priority,
+                })
+
+        priority_rank = {'high': 0, 'medium': 1, 'normal': 2}
+        restock_suggestions.sort(
+            key=lambda r: (
+                priority_rank.get(r['priority'], 2),
+                -r['waitlist_buyers'],
+                -r['units_ordered_30d'],
+            )
+        )
+
+        # Anonymized local category momentum for farmer's active categories
+        category_momentum: list[dict] = []
+        if farmer_category_ids:
+            cat_rows = (
+                OrderItem.objects.filter(
+                    product__category_id__in=farmer_category_ids,
+                    order__created_at__gte=window_start,
+                )
+                .exclude(status='cancelled')
+                .exclude(order__status='cancelled')
+                .values('product__category_id', 'product__category__name')
+                .annotate(
+                    units_30d=Sum('quantity'),
+                    orders_30d=Count('order_id', distinct=True),
+                )
+                .order_by('-units_30d')
+            )
+            cat_wl_rows = (
+                Waitlist.objects.filter(crop_growth__product__category_id__in=farmer_category_ids)
+                .filter(Q(notified=False) | Q(notified=True, notified_at__gte=offer_window_start))
+                .values('crop_growth__product__category_id')
+                .annotate(waitlist_buyers=Count('id'), waitlist_qty=Sum('quantity'))
+            )
+            cat_wl_map = {
+                row['crop_growth__product__category_id']: {
+                    'buyers': int(row['waitlist_buyers'] or 0),
+                    'qty': float(row['waitlist_qty'] or 0),
+                }
+                for row in cat_wl_rows
+            }
+            for row in cat_rows:
+                cid = row['product__category_id']
+                wl_info = cat_wl_map.get(cid, {'buyers': 0, 'qty': 0.0})
+                orders_cnt = int(row['orders_30d'] or 0)
+                category_momentum.append({
+                    'category_id': cid,
+                    'category_name': row['product__category__name'] or 'Uncategorized',
+                    'orders_30d': orders_cnt,
+                    'units_30d': int(row['units_30d'] or 0),
+                    'waitlist_buyers': wl_info['buyers'],
+                    'waitlist_quantity': wl_info['qty'],
+                    'sufficient_data': orders_cnt >= cls.MIN_ORDERS_FOR_TREND or wl_info['buyers'] > 0,
+                })
+
+        sufficient_data = (
+            total_orders_30d >= cls.MIN_ORDERS_FOR_TREND
+            or total_waitlist_buyers > 0
+            or len(farmer_products) > 0
+        )
+
+        return {
+            'window_days': cls.WINDOW_DAYS,
+            'sufficient_data': sufficient_data,
+            'summary': {
+                'units_ordered_30d': total_units_30d,
+                'orders_30d': total_orders_30d,
+                'active_waitlist_buyers': total_waitlist_buyers,
+                'active_waitlist_quantity': float(total_waitlist_quantity),
+                'low_stock_with_demand_count': sum(1 for r in restock_suggestions if r['is_low_stock']),
+            },
+            'waitlist_queues': waitlist_queues[:12],
+            'restock_suggestions': restock_suggestions[:15],
+            'category_momentum': category_momentum[:10],
+            'methodology_note': (
+                'Based on trailing 30-day non-cancelled orders, custom low-stock thresholds, '
+                'and active buyer waitlists (excluding expired 24-hour waitlist offers). '
+                'Advisory signal only — does not guarantee future purchases.'
+            ),
+        }
+
+    @classmethod
+    def get_admin_demand_overview(cls) -> dict:
+        now = timezone.now()
+        window_start = now - timedelta(days=cls.WINDOW_DAYS)
+        offer_window_start = now - timedelta(hours=24)
+
+        categories = list(Category.objects.filter(is_active=True).order_by('name'))
+        cat_order_rows = (
+            OrderItem.objects.filter(
+                product__category__isnull=False,
+                order__created_at__gte=window_start,
+            )
+            .exclude(status='cancelled')
+            .exclude(order__status='cancelled')
+            .values('product__category_id')
+            .annotate(
+                units_30d=Sum('quantity'),
+                orders_30d=Count('order_id', distinct=True),
+            )
+        )
+        order_by_cat = {r['product__category_id']: r for r in cat_order_rows}
+
+        cat_supply_rows = (
+            Product.objects.filter(category__isnull=False, is_available=True)
+            .values('category_id')
+            .annotate(
+                active_listings=Count('id'),
+                total_stock=Sum('stock_quantity'),
+                low_stock_count=Count('id', filter=Q(stock_quantity__lte=F('low_stock_threshold'))),
+            )
+        )
+        supply_by_cat = {r['category_id']: r for r in cat_supply_rows}
+
+        cat_wl_rows = (
+            Waitlist.objects.filter(crop_growth__product__category__isnull=False)
+            .filter(Q(notified=False) | Q(notified=True, notified_at__gte=offer_window_start))
+            .values('crop_growth__product__category_id')
+            .annotate(buyers=Count('id'), qty=Sum('quantity'))
+        )
+        wl_by_cat = {r['crop_growth__product__category_id']: r for r in cat_wl_rows}
+
+        category_overview: list[dict] = []
+        total_orders_30d = 0
+        total_waitlist_buyers = 0
+
+        for cat in categories:
+            ord_row = order_by_cat.get(cat.id, {})
+            sup_row = supply_by_cat.get(cat.id, {})
+            wl_row = wl_by_cat.get(cat.id, {})
+
+            orders_30d = int(ord_row.get('orders_30d') or 0)
+            units_30d = int(ord_row.get('units_30d') or 0)
+            active_listings = int(sup_row.get('active_listings') or 0)
+            total_stock = int(sup_row.get('total_stock') or 0)
+            low_stock_count = int(sup_row.get('low_stock_count') or 0)
+            wl_buyers = int(wl_row.get('buyers') or 0)
+            wl_qty = float(wl_row.get('qty') or 0)
+
+            total_orders_30d += orders_30d
+            total_waitlist_buyers += wl_buyers
+
+            if wl_buyers > 0 and total_stock <= int(wl_qty):
+                gap_indicator = 'tight'
+            elif active_listings == 0 and orders_30d > 0:
+                gap_indicator = 'tight'
+            elif units_30d > total_stock and orders_30d >= cls.MIN_ORDERS_FOR_TREND:
+                gap_indicator = 'tight'
+            elif total_stock > max(units_30d * 2, 20):
+                gap_indicator = 'surplus'
+            else:
+                gap_indicator = 'balanced'
+
+            category_overview.append({
+                'category_id': cat.id,
+                'category_name': cat.name,
+                'orders_30d': orders_30d,
+                'units_ordered_30d': units_30d,
+                'active_listings': active_listings,
+                'total_available_stock': total_stock,
+                'low_stock_listings': low_stock_count,
+                'waitlist_buyers': wl_buyers,
+                'waitlist_quantity': wl_qty,
+                'supply_gap_indicator': gap_indicator,
+            })
+
+        category_overview.sort(
+            key=lambda c: (0 if c['supply_gap_indicator'] == 'tight' else 1, -c['waitlist_buyers'], -c['units_ordered_30d'])
+        )
+
+        # Top waitlisted crops platform-wide
+        top_waitlisted_rows = (
+            Waitlist.objects.filter(Q(notified=False) | Q(notified=True, notified_at__gte=offer_window_start))
+            .values(
+                'crop_growth_id',
+                'crop_growth__product__name',
+                'crop_growth__product__unit',
+                'crop_growth__farmer__first_name',
+                'crop_growth__farmer__last_name',
+                'crop_growth__farmer__username',
+                'crop_growth__available_quantity',
+                'crop_growth__stage',
+            )
+            .annotate(waiting_buyers=Count('id'), requested_quantity=Sum('quantity'))
+            .order_by('-waiting_buyers', '-requested_quantity')[:12]
+        )
+        top_waitlisted_crops = [
+            {
+                'crop_growth_id': r['crop_growth_id'],
+                'product_name': r['crop_growth__product__name'] or 'Upcoming Harvest',
+                'unit': r['crop_growth__product__unit'] or 'kg',
+                'farmer_name': (
+                    f"{r['crop_growth__farmer__first_name']} {r['crop_growth__farmer__last_name']}".strip()
+                    or r['crop_growth__farmer__username']
+                ),
+                'stage': r['crop_growth__stage'],
+                'available_quantity': float(r['crop_growth__available_quantity'] or 0),
+                'waiting_buyers': int(r['waiting_buyers'] or 0),
+                'requested_quantity': float(r['requested_quantity'] or 0),
+            }
+            for r in top_waitlisted_rows
+        ]
+
+        return {
+            'window_days': cls.WINDOW_DAYS,
+            'sufficient_data': (total_orders_30d + total_waitlist_buyers) > 0,
+            'summary': {
+                'categories_count': len(category_overview),
+                'tight_supply_categories': sum(1 for c in category_overview if c['supply_gap_indicator'] == 'tight'),
+                'active_waitlist_buyers': total_waitlist_buyers,
+                'orders_30d': total_orders_30d,
+            },
+            'categories': category_overview,
+            'top_waitlisted_crops': top_waitlisted_crops,
+            'methodology_note': (
+                'Aggregated trailing 30-day non-cancelled order demand compared with live catalog inventory '
+                'and active waitlist demand (excluding expired 24-hour waitlist offers).'
+            ),
+        }

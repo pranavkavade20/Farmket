@@ -87,7 +87,8 @@ const normalizePostMedia = (post: Post): Post => {
 
 export const fetchFeed = async (
   pageParam: string = 'posts/feed/',
-  search?: string
+  search?: string,
+  followingOnly?: boolean
 ): Promise<FeedResponse> => {
   let url = pageParam;
   if (url.startsWith('http')) {
@@ -98,6 +99,9 @@ export const fetchFeed = async (
   }
   if (search && search.trim() && !url.includes('search=')) {
     url += (url.includes('?') ? '&' : '?') + `search=${encodeURIComponent(search.trim())}`;
+  }
+  if (followingOnly && !url.includes('following_only=')) {
+    url += (url.includes('?') ? '&' : '?') + 'following_only=true';
   }
   const response = await apiClient.get<FeedResponse | Post[]>(url);
   if (Array.isArray(response.data)) {

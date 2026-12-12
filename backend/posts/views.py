@@ -7,8 +7,10 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 from django.db.models import Count, Exists, OuterRef, Q
 from django.db import transaction
+from accounts.models import SavedFarmer
 from accounts.permissions import IsAdminUser, is_admin_user
 from accounts.services.audit_service import AdminAuditService
+from notifications.models import UserNotificationPreference
 from services.notification_service import NotificationService
 
 from .models import Post, Comment, Like, Save, Share
@@ -95,6 +97,14 @@ class PostViewSet(viewsets.ModelViewSet):
             qs = qs.filter(status='active')
             if not is_admin_user(user):
                 qs = qs.filter(Q(visibility__in=['public', 'followers']) | Q(farmer=user))
+            following_only = str(self.request.query_params.get('following_only', '')).strip().lower()
+            if following_only == 'true':
+                followed_farmer_ids = SavedFarmer.objects.filter(
+                    buyer=user,
+                    farmer_profile__user__is_active=True,
+                    farmer_profile__user__deleted_at__isnull=True,
+                ).values_list('farmer_profile__user_id', flat=True)
+                qs = qs.filter(farmer_id__in=followed_farmer_ids)
         elif self.action == 'retrieve':
             if not is_admin_user(user):
                 qs = qs.filter(Q(status='active', visibility__in=['public', 'followers']) | Q(farmer=user))
@@ -107,6 +117,48 @@ class PostViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(farmer=user)
 
         return qs.order_by('-is_pinned', '-created_at')
+
+    @staticmethod
+    def _notify_followed_buyers(post: Post) -> None:
+        followers = list(
+            SavedFarmer.objects.filter(
+                farmer_profile__user_id=post.farmer_id,
+                receive_updates=True,
+                buyer__is_active=True,
+                buyer__deleted_at__isnull=True,
+                buyer__user_type='buyer',
+            )
+            .select_related('buyer', 'farmer_profile')
+        )
+        if not followers:
+            return
+        buyer_ids = [f.buyer_id for f in followers]
+        opted_out_ids = set(
+            UserNotificationPreference.objects.filter(
+                user_id__in=buyer_ids,
+                followed_farm_updates=False,
+            ).values_list('user_id', flat=True)
+        )
+        farm_label = followers[0].farmer_profile.farm_name or post.farmer.username
+        entries = []
+        for f in followers:
+            if f.buyer_id in opted_out_ids:
+                continue
+            entries.append({
+                'user': f.buyer,
+                'notification_type': 'buyer_alert',
+                'title': f'New Update from {farm_label}',
+                'message': (post.title or post.description or 'Posted a new harvest story')[:180],
+                'content_object': post,
+                'data': {
+                    'kind': 'followed_farm_post',
+                    'post_id': post.id,
+                    'farmer_id': post.farmer_id,
+                },
+                'dedupe_key': f'followed_farm_post:{post.id}:{f.buyer_id}',
+            })
+        if entries:
+            NotificationService.notify_users_bulk(entries)
 
     def create(self, request, *args, **kwargs):
         from accounts.permissions import IsFarmer
@@ -128,6 +180,9 @@ class PostViewSet(viewsets.ModelViewSet):
                 
         try:
             post = PostService.create_post(request.user, data, media_files)
+            # Notify opted-in followers on post commit (P7-RET-01)
+            if post.status == 'active' and post.visibility in ('public', 'followers'):
+                PostViewSet._notify_followed_buyers(post)
             # Re-fetch with annotations for proper serialization
             post = self.get_queryset().get(id=post.id)
             serializer = self.get_serializer(post)

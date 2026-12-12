@@ -8,8 +8,9 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Bookmark,
   Leaf,
   MapPin,
   MessageCircle,
@@ -21,7 +22,7 @@ import {
 } from 'lucide-react-native';
 import { getOrCreateConversation } from '../../api/chat';
 import { fetchCrops } from '../../api/crops';
-import { fetchFarmerProfile } from '../../api/farmers';
+import { fetchFarmerProfile, saveFarmer, unsaveFarmer } from '../../api/farmers';
 import { fetchProducts, Product } from '../../api/products';
 import { AuthGateModal } from '../../components/auth/AuthGateModal';
 import {
@@ -50,12 +51,14 @@ export default function FarmerProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
   const { colors, radius } = useTheme();
   const { user } = useAuth();
   const { addToCart } = useCart();
 
   const [activeTab, setActiveTab] = useState<FarmTab>('produce');
   const [messaging, setMessaging] = useState(false);
+  const [savingFarm, setSavingFarm] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
 
@@ -121,6 +124,31 @@ export default function FarmerProfileScreen() {
   const farmTitle = farmer.farm_name || `${fullName}'s Farm`;
   const ratingNumber = Number(farmer.rating || 0);
   const isSelfFarmer = user?.id === farmer.user?.id;
+  const isBuyer = user?.user_type === 'buyer';
+
+  const handleToggleSaveFarm = async () => {
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
+    if (!isBuyer) return;
+    setSavingFarm(true);
+    try {
+      if (farmer.is_saved) {
+        await unsaveFarmer(farmer.id);
+        setBannerMsg(`Removed ${farmTitle} from saved farms.`);
+      } else {
+        await saveFarmer(farmer.id);
+        setBannerMsg(`Saved ${farmTitle} to your saved farms.`);
+      }
+      await queryClient.invalidateQueries({ queryKey: ['farmer-profile', id] });
+      await queryClient.invalidateQueries({ queryKey: ['saved-farmers'] });
+    } catch {
+      setBannerMsg('Unable to update saved farm right now.');
+    } finally {
+      setSavingFarm(false);
+    }
+  };
 
   const handleMessage = async () => {
     if (!user) {
@@ -340,12 +368,28 @@ export default function FarmerProfileScreen() {
                   onPress={handleMessage}
                   style={styles.flexOne}
                 />
-                <SecondaryButton
-                  title="Share Farm"
-                  leftIcon={<Share2 size={17} color={colors.brand.text} />}
-                  onPress={handleShareFarm}
-                  style={styles.flexOne}
-                />
+                {!user || isBuyer ? (
+                  <SecondaryButton
+                    title={farmer.is_saved ? 'Saved' : 'Save Farm'}
+                    loading={savingFarm}
+                    leftIcon={
+                      <Bookmark
+                        size={17}
+                        color={colors.brand.text}
+                        fill={farmer.is_saved ? colors.brand.text : 'transparent'}
+                      />
+                    }
+                    onPress={handleToggleSaveFarm}
+                    style={styles.flexOne}
+                  />
+                ) : (
+                  <SecondaryButton
+                    title="Share Farm"
+                    leftIcon={<Share2 size={17} color={colors.brand.text} />}
+                    onPress={handleShareFarm}
+                    style={styles.flexOne}
+                  />
+                )}
               </>
             )}
           </View>

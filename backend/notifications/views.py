@@ -9,12 +9,13 @@ from rest_framework.views import APIView
 
 from accounts.permissions import is_admin_user
 from services.notification_service import NotificationService
-from .models import Notification, NotificationDelivery, PushDeviceToken
+from .models import Notification, NotificationDelivery, PushDeviceToken, UserNotificationPreference
 from .serializers import (
     NotificationSerializer,
     PushDeviceTokenDeactivateSerializer,
     PushDeviceTokenRegisterSerializer,
     PushDeviceTokenSerializer,
+    UserNotificationPreferenceSerializer,
 )
 
 logger = logging.getLogger(__name__)
@@ -171,3 +172,20 @@ class PushDeviceTokenDeactivateView(APIView):
         ).update(is_active=False, last_error='user_deactivated')
 
         return Response({'status': 'deactivated', 'deactivated': updated})
+
+
+class NotificationPreferenceView(APIView):
+    """GET / PATCH /api/notifications/preferences/ — Manage caller opt-in notification settings."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        pref = UserNotificationPreference.get_for_user(request.user)
+        return Response(UserNotificationPreferenceSerializer(pref).data)
+
+    def patch(self, request):
+        pref = UserNotificationPreference.get_for_user(request.user)
+        serializer = UserNotificationPreferenceSerializer(pref, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)

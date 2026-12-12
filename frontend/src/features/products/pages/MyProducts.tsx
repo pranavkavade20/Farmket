@@ -24,9 +24,11 @@ import {
   type PaginationConfig,
 } from '@/components/ui';
 import { cn, extractApiErrorMessage, formatCurrencyINR } from '@/lib/utils';
+import { InventoryHistoryModal } from '../components/InventoryHistoryModal';
 import { ProductInventoryCard } from '../components/ProductInventoryCard';
 import { ProductTable } from '../components/ProductTable';
 import { QuickEditProductModal } from '../components/QuickEditProductModal';
+import { QuickRestockModal } from '../components/QuickRestockModal';
 import { productService } from '../services/productService';
 import {
   PRODUCT_SORT_OPTIONS,
@@ -85,6 +87,8 @@ const MyProducts: React.FC = () => {
 
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [quickEditProduct, setQuickEditProduct] = useState<Product | null>(null);
+  const [restockProduct, setRestockProduct] = useState<Product | null>(null);
+  const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
@@ -265,6 +269,23 @@ const MyProducts: React.FC = () => {
       ...prev,
       products: prev.products.map((item) => (item.id === updated.id ? updated : item)),
     }));
+  };
+
+  const handleDuplicateProduct = async (product: Product) => {
+    setUpdatingId(product.id);
+    try {
+      const duplicated = await productService.duplicateProduct(product.slug);
+      setFetchState((prev) => ({
+        ...prev,
+        products: [duplicated, ...prev.products],
+        totalCount: prev.totalCount + 1,
+      }));
+      toast.success(`Created duplicate draft "${duplicated.name}"`);
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, 'Failed to duplicate listing.'));
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -620,6 +641,9 @@ const MyProducts: React.FC = () => {
             onDelete={setDeletingProduct}
             onToggleAvailability={handleToggleAvailability}
             onOpenStageUpdate={handleOpenStageUpdate}
+            onQuickRestock={setRestockProduct}
+            onDuplicate={handleDuplicateProduct}
+            onViewHistory={setHistoryProduct}
             pagination={tablePagination}
             emptyState={emptyStateConfig}
           />
@@ -649,6 +673,9 @@ const MyProducts: React.FC = () => {
                   onDelete={setDeletingProduct}
                   onToggleAvailability={handleToggleAvailability}
                   onOpenStageUpdate={handleOpenStageUpdate}
+                  onQuickRestock={setRestockProduct}
+                  onDuplicate={handleDuplicateProduct}
+                  onViewHistory={setHistoryProduct}
                   isUpdating={updatingId === product.id}
                 />
               ))}
@@ -709,6 +736,20 @@ const MyProducts: React.FC = () => {
         isOpen={Boolean(quickEditProduct)}
         onClose={() => setQuickEditProduct(null)}
         onUpdated={handleProductUpdated}
+      />
+
+      <QuickRestockModal
+        key={restockProduct ? `restock-${restockProduct.id}` : 'restock-closed'}
+        product={restockProduct}
+        isOpen={Boolean(restockProduct)}
+        onClose={() => setRestockProduct(null)}
+        onRestocked={handleProductUpdated}
+      />
+
+      <InventoryHistoryModal
+        product={historyProduct}
+        isOpen={Boolean(historyProduct)}
+        onClose={() => setHistoryProduct(null)}
       />
 
       <ConfirmDialog

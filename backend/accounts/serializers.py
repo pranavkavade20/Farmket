@@ -24,7 +24,8 @@ class UserSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
             'full_name', 'gender', 'user_type', 'phone_number', 'address',
-            'profile_picture', 'is_verified', 'is_farmer_verified', 'created_at', 'is_online'
+            'profile_picture', 'is_verified', 'is_farmer_verified',
+            'preferred_language', 'created_at', 'is_online'
         ]
         read_only_fields = ['id', 'user_type', 'created_at', 'is_verified', 'is_farmer_verified']
 
@@ -220,6 +221,9 @@ class VerifyEmailChangeSerializer(serializers.Serializer):
 class FarmerProfileSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
     is_farmer_verified = serializers.SerializerMethodField()
+    is_saved = serializers.SerializerMethodField()
+    receive_updates = serializers.SerializerMethodField()
+    followers_count = serializers.SerializerMethodField()
     verified_by_details = serializers.SerializerMethodField()
 
     class Meta:
@@ -237,6 +241,32 @@ class FarmerProfileSerializer(serializers.ModelSerializer):
 
     def get_is_farmer_verified(self, obj):
         return obj.verification_status == 'verified'
+
+    def get_is_saved(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated or request.user.user_type != 'buyer':
+            return False
+        annotated = getattr(obj, '_is_saved_by_user', None)
+        if annotated is not None:
+            return bool(annotated)
+        from .models import SavedFarmer
+
+        return SavedFarmer.objects.filter(buyer=request.user, farmer_profile=obj).exists()
+
+    def get_receive_updates(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated or request.user.user_type != 'buyer':
+            return False
+        from .models import SavedFarmer
+
+        saved = SavedFarmer.objects.filter(buyer=request.user, farmer_profile=obj).values_list('receive_updates', flat=True).first()
+        return bool(saved) if saved is not None else False
+
+    def get_followers_count(self, obj):
+        annotated = getattr(obj, '_followers_count', None)
+        if annotated is not None:
+            return int(annotated)
+        return obj.saved_by_buyers.count()
 
     def get_verified_by_details(self, obj):
         if not obj.verified_by_id or not obj.verified_by:
@@ -299,7 +329,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     """For updating profile details (excludes auth fields)."""
     class Meta:
         model = User
-        fields = ['first_name', 'last_name', 'phone_number', 'address', 'profile_picture', 'gender']
+        fields = ['first_name', 'last_name', 'phone_number', 'address', 'profile_picture', 'gender', 'preferred_language']
 
 
 class AdminUserSerializer(serializers.ModelSerializer):

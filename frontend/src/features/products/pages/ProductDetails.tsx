@@ -41,6 +41,8 @@ const ProductDetails = () => {
   const [comment, setComment] = useState('');
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [savingBookmark, setSavingBookmark] = useState(false);
 
   const [isReservationModalOpen, setIsReservationModalOpen] = useState(false);
   const [isWaitlistModalOpen, setIsWaitlistModalOpen] = useState(false);
@@ -71,6 +73,7 @@ const ProductDetails = () => {
         setProduct(prod);
         setLoadErrorState(null);
         setIsFollowing(Boolean(prod.is_following));
+        setIsSaved(Boolean(prod.is_saved));
         setQuantity(Math.max(1, prod.minimum_order || 1));
 
         if (prod.active_crop_growth_id) {
@@ -123,6 +126,41 @@ const ProductDetails = () => {
       return;
     }
     await addToCart(product, quantity);
+  };
+
+  const handleSaveToggle = async () => {
+    if (!product) return;
+    if (!user) {
+      toast.error('Please sign in as a buyer to save produce.', {
+        action: {
+          label: 'Sign In',
+          onClick: () => navigate('/login'),
+        },
+      });
+      return;
+    }
+    if (user.user_type !== 'buyer') {
+      toast.info('Saving produce is available on buyer accounts.');
+      return;
+    }
+    if (savingBookmark) return;
+    const nextSaved = !isSaved;
+    setIsSaved(nextSaved);
+    setSavingBookmark(true);
+    try {
+      if (nextSaved) {
+        await productService.saveProduct(product.slug);
+        toast.success(`Saved ${product.name}`);
+      } else {
+        await productService.unsaveProduct(product.slug);
+        toast.success(`Removed ${product.name} from saved items`);
+      }
+    } catch {
+      setIsSaved(!nextSaved);
+      toast.error('Failed to update saved item');
+    } finally {
+      setSavingBookmark(false);
+    }
   };
 
   const handleFollowToggle = async () => {
@@ -291,10 +329,13 @@ const ProductDetails = () => {
             setQuantity((q) => (maxAvailable > 0 ? Math.min(maxAvailable, q + 1) : q + 1))
           }
           isFollowing={isFollowing}
+          isSaved={isSaved}
+          savingBookmark={savingBookmark}
           onAddToCart={handleAddToCart}
           onOpenReservation={() => setIsReservationModalOpen(true)}
           onOpenWaitlist={() => setIsWaitlistModalOpen(true)}
           onToggleFollow={handleFollowToggle}
+          onToggleSave={handleSaveToggle}
           onMessageFarmer={() =>
             navigate(`/messages?user=${product.farmer}`, {
               state: { userId: product.farmer },

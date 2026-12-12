@@ -49,6 +49,7 @@ export default function AddCropScreen() {
   const [sowingDate, setSowingDate] = useState(() => addDaysIso(0));
   const [harvestDate, setHarvestDate] = useState(() => addDaysIso(45));
   const [expectedQty, setExpectedQty] = useState('100');
+  const [prebookCutoffDays, setPrebookCutoffDays] = useState('0');
   const [stage, setStage] = useState<CropStageType>('PLANTED');
   const [organic, setOrganic] = useState(true);
   const [notes, setNotes] = useState('');
@@ -109,6 +110,11 @@ export default function AddCropScreen() {
       setFormError('Expected yield quantity must be greater than 0.');
       return;
     }
+    const cutoffNum = Number(prebookCutoffDays || 0);
+    if (!Number.isInteger(cutoffNum) || cutoffNum < 0 || cutoffNum > 60) {
+      setFormError('Pre-book cutoff days must be between 0 and 60.');
+      return;
+    }
 
     setFormError(null);
     setSubmitting(true);
@@ -118,6 +124,7 @@ export default function AddCropScreen() {
         sowing_date: sowingDate.trim(),
         expected_harvest_date: harvestDate.trim(),
         expected_quantity: qtyNum,
+        prebook_cutoff_days: cutoffNum,
         stage,
         organic,
         notes: notes.trim() || undefined,
@@ -391,6 +398,14 @@ export default function AddCropScreen() {
                 thumbColor={colors.background.surface}
               />
             </View>
+
+            <AppInput
+              label="Pre-book Cutoff (Days Before Harvest)"
+              placeholder="0"
+              value={prebookCutoffDays}
+              onChangeText={setPrebookCutoffDays}
+              keyboardType="number-pad"
+            />
 
             <AppInput
               label="Field & Cultivation Notes (Optional)"

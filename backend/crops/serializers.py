@@ -82,6 +82,10 @@ class CropGrowthSerializer(serializers.ModelSerializer):
     followers_count = serializers.SerializerMethodField()
     is_followed = serializers.SerializerMethodField()
     progress = serializers.ReadOnlyField(source='progress_percentage')
+    prebook_closes_on = serializers.DateField(read_only=True)
+    is_prebook_cutoff_reached = serializers.SerializerMethodField()
+    days_until_harvest = serializers.ReadOnlyField()
+    schedule_status = serializers.ReadOnlyField()
 
     class Meta:
         model = CropGrowth
@@ -89,10 +93,15 @@ class CropGrowthSerializer(serializers.ModelSerializer):
             'id', 'farmer', 'farmer_name', 'crop_name', 'product', 'product_details',
             'sowing_date', 'expected_harvest_date', 'actual_harvest_date',
             'expected_quantity', 'available_quantity', 'stage',
-            'progress', 'organic', 'notes', 'created_at', 'last_updated',
+            'progress', 'organic', 'prebook_cutoff_days', 'prebook_closes_on',
+            'is_prebook_cutoff_reached', 'days_until_harvest', 'schedule_status',
+            'notes', 'created_at', 'last_updated',
             'stage_history', 'reservations', 'followers_count', 'is_followed'
         ]
         read_only_fields = ['farmer', 'available_quantity', 'created_at', 'last_updated']
+
+    def get_is_prebook_cutoff_reached(self, obj):
+        return obj.is_within_prebook_cutoff()
 
     def get_followers_count(self, obj):
         return obj.followers.count()
@@ -120,4 +129,7 @@ class CropGrowthSerializer(serializers.ModelSerializer):
         if data.get('sowing_date') and data.get('expected_harvest_date'):
             if data['expected_harvest_date'] <= data['sowing_date']:
                 raise serializers.ValidationError("Expected harvest date must be after sowing date.")
+        cutoff = data.get('prebook_cutoff_days')
+        if cutoff is not None and (cutoff < 0 or cutoff > 60):
+            raise serializers.ValidationError({'prebook_cutoff_days': 'Pre-book cutoff days must be between 0 and 60.'})
         return data

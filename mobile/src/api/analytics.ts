@@ -69,3 +69,44 @@ export const fetchBuyerAnalytics = async (): Promise<BuyerAnalyticsData> => {
   const response = await apiClient.get<BuyerAnalyticsData>('analytics/buyer/');
   return response.data;
 };
+
+export interface FarmerDemandSignals {
+  window_days: number;
+  sufficient_data: boolean;
+  summary: {
+    units_ordered_30d: number;
+    orders_30d: number;
+    active_waitlist_buyers: number;
+    active_waitlist_quantity: number;
+    low_stock_with_demand_count: number;
+  };
+  waitlist_queues: {
+    crop_growth_id: number;
+    product_name: string;
+    unit: string;
+    expected_harvest_date: string | null;
+    available_quantity: number;
+    waiting_buyers: number;
+    requested_quantity: number;
+    capacity_shortfall: number;
+  }[];
+  restock_suggestions: {
+    product_id: number;
+    product_name: string;
+    product_slug: string;
+    unit: string;
+    current_stock: number;
+    low_stock_threshold: number;
+    is_low_stock: boolean;
+    units_ordered_30d: number;
+    waitlist_buyers: number;
+    suggested_restock_units: number;
+    priority: 'high' | 'medium' | 'normal';
+  }[];
+  methodology_note: string;
+}
+
+export const fetchFarmerDemandSignals = async (): Promise<FarmerDemandSignals> => {
+  const response = await apiClient.get<FarmerDemandSignals>('analytics/farmer/demand-signals/');
+  return response.data;
+};

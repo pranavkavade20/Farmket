@@ -19,8 +19,21 @@ export interface Comment {
 
 export const socialApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
-    getFeed: builder.query<PaginatedResponse<Post>, string | void>({
-      query: (cursor) => (cursor ? `posts/feed/?cursor=${cursor}` : 'posts/feed/'),
+    getFeed: builder.query<
+      PaginatedResponse<Post>,
+      string | { cursor?: string; following_only?: boolean } | void
+    >({
+      query: (arg) => {
+        const params = new URLSearchParams();
+        if (typeof arg === 'string' && arg) {
+          params.set('cursor', arg);
+        } else if (arg && typeof arg === 'object') {
+          if (arg.cursor) params.set('cursor', arg.cursor);
+          if (arg.following_only) params.set('following_only', 'true');
+        }
+        const qs = params.toString();
+        return qs ? `posts/feed/?${qs}` : 'posts/feed/';
+      },
       providesTags: ['Post'] as never[],
     }),
     createPost: builder.mutation<Post, FormData>({

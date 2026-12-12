@@ -22,6 +22,7 @@ export interface User {
   is_verified: boolean;
   /** Admin-approved Farmket producer trust flag */
   is_farmer_verified?: boolean;
+  preferred_language?: 'en' | 'hi' | 'mr';
   created_at: string;
 }
 
@@ -82,6 +83,10 @@ export interface Product {
   farmer_name: string;
   farm_name?: string;
   farm_location?: string;
+  is_farmer_verified?: boolean;
+  is_saved?: boolean;
+  average_rating?: number | null;
+  reviews_count?: number;
   distance_km?: number | null;
   category: number | null;
   category_name: string;
@@ -94,6 +99,12 @@ export interface Product {
   minimum_order: number;
   is_organic: boolean;
   harvest_date: string | null;
+  harvest_grade?: '' | 'grade_a' | 'grade_b' | 'heirloom';
+  shelf_life_days?: number | null;
+  low_stock_threshold?: number;
+  storage_tip?: string;
+  harvest_lot_code?: string;
+  is_low_stock?: boolean;
   is_available: boolean;
   in_stock: boolean;
   views: number;
@@ -112,6 +123,10 @@ export interface Product {
   reserved_quantity: number;
   available_quantity: number;
   is_prebookable: boolean;
+  prebook_cutoff_days?: number;
+  prebook_closes_on?: string | null;
+  is_prebook_cutoff_reached?: boolean;
+  expected_harvest_date?: string | null;
   is_following: boolean;
   active_crop_growth_id: number | null;
 }
@@ -121,12 +136,17 @@ export interface ProductFilters {
   is_organic?: boolean;
   is_available?: boolean;
   prebookable?: boolean;
+  availability?: 'in_stock' | 'prebook';
+  min_price?: number;
+  max_price?: number;
+  min_rating?: number;
+  verified_farmer?: boolean;
   search?: string;
   location?: string;
   lat?: number;
   lng?: number;
   radius_km?: number;
-  ordering?: 'price' | '-price' | 'created_at' | '-created_at' | 'views' | '-views' | 'distance' | '-distance';
+  ordering?: 'price' | '-price' | 'created_at' | '-created_at' | 'views' | '-views' | 'distance' | '-distance' | 'rating' | '-rating';
   page?: number;
   farmer?: number;
 }

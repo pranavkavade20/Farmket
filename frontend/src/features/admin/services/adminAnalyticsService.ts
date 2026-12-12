@@ -118,6 +118,40 @@ export interface AdminCropData {
   total_tracked_crops?: number;
 }
 
+export interface AdminDemandOverviewData {
+  window_days: number;
+  sufficient_data: boolean;
+  summary: {
+    categories_count: number;
+    tight_supply_categories: number;
+    active_waitlist_buyers: number;
+    orders_30d: number;
+  };
+  categories: Array<{
+    category_id: number;
+    category_name: string;
+    orders_30d: number;
+    units_ordered_30d: number;
+    active_listings: number;
+    total_available_stock: number;
+    low_stock_listings: number;
+    waitlist_buyers: number;
+    waitlist_quantity: number;
+    supply_gap_indicator: 'tight' | 'balanced' | 'surplus';
+  }>;
+  top_waitlisted_crops: Array<{
+    crop_growth_id: number;
+    product_name: string;
+    unit: string;
+    farmer_name: string;
+    stage: string;
+    available_quantity: number;
+    waiting_buyers: number;
+    requested_quantity: number;
+  }>;
+  methodology_note: string;
+}
+
 export const adminAnalyticsService = {
   getExecutiveOverview: async (): Promise<AdminExecutiveData> => {
     const res = await api.get<AdminExecutiveData>('/analytics/admin/executive/');
@@ -161,6 +195,11 @@ export const adminAnalyticsService = {
       count: number;
       results: BusinessInsightItem[];
     }>('/analytics/admin/insights/generate/');
+    return res.data;
+  },
+
+  getDemandOverview: async (): Promise<AdminDemandOverviewData> => {
+    const res = await api.get<AdminDemandOverviewData>('/analytics/admin/demand-overview/');
     return res.data;
   },
 

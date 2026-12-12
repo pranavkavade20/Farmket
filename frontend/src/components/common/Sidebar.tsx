@@ -159,6 +159,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                 icon: 'cart' as AppIconName,
               },
               {
+                to: '/dashboard/saved',
+                label: 'Saved Farms & Produce',
+                icon: 'bookmark' as AppIconName,
+              },
+              {
                 to: '/dashboard/prebookings',
                 label: 'My Pre-Bookings',
                 icon: 'calendar' as AppIconName,

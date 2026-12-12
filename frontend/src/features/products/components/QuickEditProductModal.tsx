@@ -16,6 +16,7 @@ import {
 } from '@/components/ui';
 import { extractApiErrorMessage, formatCurrencyINR, resolveMediaUrl } from '@/lib/utils';
 import {
+  HARVEST_GRADE_OPTIONS,
   PRODUCT_UNIT_OPTIONS,
   getQuickEditFormValues,
   productQuickEditSchema,
@@ -71,6 +72,10 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
         unit: values.unit,
         stock_quantity: Number.parseInt(values.stock_quantity, 10),
         minimum_order: Number.parseInt(values.minimum_order, 10),
+        low_stock_threshold: Number.parseInt(values.low_stock_threshold, 10),
+        harvest_lot_code: values.harvest_lot_code,
+        harvest_grade: values.harvest_grade,
+        shelf_life_days: values.shelf_life_days ? Number.parseInt(values.shelf_life_days, 10) : null,
         is_available: values.is_available,
         is_organic: values.is_organic,
       });
@@ -189,6 +194,54 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
               error={errors.minimum_order?.message}
               disabled={isSubmitting}
               {...register('minimum_order')}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
+            <Input
+              label="Low-Stock Threshold"
+              type="number"
+              min="0"
+              step="1"
+              inputMode="numeric"
+              helperText="Alert level (private to you)"
+              error={errors.low_stock_threshold?.message}
+              disabled={isSubmitting}
+              {...register('low_stock_threshold')}
+            />
+
+            <Input
+              label="Harvest Lot Code"
+              placeholder="e.g., LOT-2026-A1"
+              error={errors.harvest_lot_code?.message}
+              disabled={isSubmitting}
+              {...register('harvest_lot_code')}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
+            <Select
+              label="Harvest Grade"
+              options={HARVEST_GRADE_OPTIONS.map((opt) => ({
+                label: opt.label,
+                value: opt.value,
+              }))}
+              error={errors.harvest_grade?.message}
+              disabled={isSubmitting}
+              {...register('harvest_grade')}
+            />
+
+            <Input
+              label="Shelf Life (Days)"
+              type="number"
+              min="1"
+              max="365"
+              step="1"
+              inputMode="numeric"
+              placeholder="Optional"
+              error={errors.shelf_life_days?.message}
+              disabled={isSubmitting}
+              {...register('shelf_life_days')}
             />
           </div>
 

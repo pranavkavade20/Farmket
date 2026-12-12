@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   AppIcon,
   Badge,
@@ -11,7 +12,7 @@ import {
   MenuTrigger,
 } from '@/components/ui';
 import { formatNumber } from '@/lib/utils/format';
-import { SORT_OPTIONS, type SortOption } from '../utils/marketplaceQuery';
+import { SORT_OPTIONS, type AvailabilityFilter, type SortOption } from '../utils/marketplaceQuery';
 
 export interface MarketplaceFilterBarProps {
   search: string;
@@ -19,6 +20,7 @@ export interface MarketplaceFilterBarProps {
   onClearSearch: () => void;
   activeFilterCount: number;
   onOpenMobileFilters: () => void;
+  showSavedShortcut?: boolean;
 }
 
 export const MarketplaceFilterBar: React.FC<MarketplaceFilterBarProps> = ({
@@ -27,6 +29,7 @@ export const MarketplaceFilterBar: React.FC<MarketplaceFilterBarProps> = ({
   onClearSearch,
   activeFilterCount,
   onOpenMobileFilters,
+  showSavedShortcut = false,
 }) => (
   <header className="flex flex-col gap-[var(--space-4)] pb-[var(--space-4)] border-b border-outline-variant min-w-0">
     {/* Compact Discovery Header + Primary Search */}
@@ -90,6 +93,16 @@ export const MarketplaceFilterBar: React.FC<MarketplaceFilterBarProps> = ({
             </span>
           )}
         </Button>
+
+        {showSavedShortcut && (
+          <Link
+            to="/dashboard/saved"
+            className="inline-flex items-center justify-center gap-[var(--space-1)] h-[var(--size-search-h)] px-[var(--space-3)] rounded-[var(--radius-button)] border border-outline-variant bg-surface text-on-surface hover:border-primary hover:text-primary type-label shrink-0 state focus-ring whitespace-nowrap"
+          >
+            <AppIcon name="bookmark" size="sm" className="text-primary" />
+            <span className="hidden min-[600px]:inline">Saved</span>
+          </Link>
+        )}
       </div>
     </div>
   </header>
@@ -105,6 +118,11 @@ export interface MarketplaceCatalogToolbarProps {
   radiusKm: number | null;
   organicOnly: boolean;
   prebookOnly: boolean;
+  verifiedFarmerOnly: boolean;
+  availability: AvailabilityFilter;
+  minPrice: string;
+  maxPrice: string;
+  minRating: number | null;
   sortBy: SortOption;
   selectedSortLabel: string;
   onSortChange: (val: SortOption) => void;
@@ -114,6 +132,10 @@ export interface MarketplaceCatalogToolbarProps {
   onClearGeoLocation: () => void;
   onRemoveOrganic: () => void;
   onRemovePrebook: () => void;
+  onRemoveVerifiedFarmer: () => void;
+  onRemoveAvailability: () => void;
+  onRemovePriceRange: () => void;
+  onRemoveMinRating: () => void;
   onClearAll: () => void;
 }
 
@@ -127,6 +149,11 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
   radiusKm,
   organicOnly,
   prebookOnly,
+  verifiedFarmerOnly,
+  availability,
+  minPrice,
+  maxPrice,
+  minRating,
   sortBy,
   selectedSortLabel,
   onSortChange,
@@ -136,17 +163,26 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
   onClearGeoLocation,
   onRemoveOrganic,
   onRemovePrebook,
+  onRemoveVerifiedFarmer,
+  onRemoveAvailability,
+  onRemovePriceRange,
+  onRemoveMinRating,
   onClearAll,
 }) => {
   const trimmedSearch = search.trim();
   const trimmedLocation = locationFilter.trim();
+  const hasPriceRange = Boolean(minPrice.trim() || maxPrice.trim());
   const hasActiveFilters = Boolean(
     selectedCategoryName ||
       trimmedSearch ||
       trimmedLocation ||
       hasGeoCoords ||
       organicOnly ||
-      prebookOnly
+      prebookOnly ||
+      verifiedFarmerOnly ||
+      availability ||
+      hasPriceRange ||
+      minRating !== null
   );
 
   return (
@@ -238,6 +274,54 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
             >
               <AppIcon name="leaf" size="xs" className="text-primary" />
               <span>Organic Only</span>
+              <AppIcon name="close" size="xs" />
+            </button>
+          )}
+
+          {verifiedFarmerOnly && (
+            <button
+              type="button"
+              onClick={onRemoveVerifiedFarmer}
+              className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
+            >
+              <AppIcon name="shield-check" size="xs" className="text-primary" />
+              <span>Verified Farms</span>
+              <AppIcon name="close" size="xs" />
+            </button>
+          )}
+
+          {availability && (
+            <button
+              type="button"
+              onClick={onRemoveAvailability}
+              className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
+            >
+              <span>{availability === 'in_stock' ? 'In Stock Now' : 'Pre-Book Only'}</span>
+              <AppIcon name="close" size="xs" />
+            </button>
+          )}
+
+          {hasPriceRange && (
+            <button
+              type="button"
+              onClick={onRemovePriceRange}
+              className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-surface-container text-on-surface border border-outline-variant type-caption font-medium transition-colors state focus-ring cursor-pointer"
+            >
+              <span>
+                Price: {minPrice.trim() ? `₹${minPrice.trim()}` : '₹0'} – {maxPrice.trim() ? `₹${maxPrice.trim()}` : 'Any'}
+              </span>
+              <AppIcon name="close" size="xs" />
+            </button>
+          )}
+
+          {minRating !== null && (
+            <button
+              type="button"
+              onClick={onRemoveMinRating}
+              className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-surface-container text-on-surface border border-outline-variant type-caption font-medium transition-colors state focus-ring cursor-pointer"
+            >
+              <AppIcon name="star" size="xs" className="text-warning" />
+              <span>{minRating}★ &amp; up</span>
               <AppIcon name="close" size="xs" />
             </button>
           )}

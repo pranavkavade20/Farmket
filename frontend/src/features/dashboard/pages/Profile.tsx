@@ -13,6 +13,9 @@ import {
 } from '@/components/ui';
 import { authService, useAuth } from '@/features/auth';
 import { farmerService, type FarmerProfileData } from '@/features/farmer/services/farmerService';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { useI18n } from '@/i18n/I18nContext';
+import api from '@/lib/api';
 import { cn } from '@/lib/utils/cn';
 import { getFadeUpMotion } from '@/styles/motion';
 import { extractApiErrorMessage } from '../schemas/profileSchemas';
@@ -35,10 +38,51 @@ interface SettingsNavItem {
 
 export const Profile: React.FC = () => {
   const { user, updateUser, logoutAll } = useAuth();
+  const { t } = useI18n();
   const shouldReduceMotion = Boolean(useReducedMotion());
   const [activeTab, setActiveTab] = useState<ProfileTab>('personal');
   const [isResendingVerification, setIsResendingVerification] = useState(false);
   const [farmerProfile, setFarmerProfile] = useState<FarmerProfileData | null>(null);
+  const [notifPrefs, setNotifPrefs] = useState<{
+    followed_farm_updates: boolean;
+    harvest_reminders: boolean;
+    order_updates: boolean;
+    cart_reminders: boolean;
+  } | null>(null);
+  const [savingNotifPrefs, setSavingNotifPrefs] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    api
+      .get('/notifications/preferences/')
+      .then((res) => {
+        if (!cancelled) setNotifPrefs(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const handleToggleNotifPref = async (
+    key: 'followed_farm_updates' | 'harvest_reminders' | 'order_updates' | 'cart_reminders'
+  ) => {
+    if (!notifPrefs || savingNotifPrefs) return;
+    const nextVal = !notifPrefs[key];
+    setNotifPrefs({ ...notifPrefs, [key]: nextVal });
+    setSavingNotifPrefs(true);
+    try {
+      const res = await api.patch('/notifications/preferences/', { [key]: nextVal });
+      setNotifPrefs(res.data);
+      toast.success('Notification preference saved');
+    } catch {
+      setNotifPrefs(notifPrefs);
+      toast.error('Failed to update notification preferences.');
+    } finally {
+      setSavingNotifPrefs(false);
+    }
+  };
 
   useEffect(() => {
     if (user?.user_type !== 'farmer') {
@@ -300,7 +344,44 @@ export const Profile: React.FC = () => {
           className="min-w-0 w-full max-w-3xl"
         >
           {effectiveTab === 'personal' && (
-            <PersonalInfoForm user={user} onUserUpdate={updateUser} />
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4">
+                <div>
+                  <p className="type-label text-on-surface">{t('profile.languagePreference')}</p>
+                  <p className="type-caption text-on-surface-variant">{t('profile.languageHelp')}</p>
+                </div>
+                <LanguageSwitcher compact={false} />
+              </div>
+              {notifPrefs && (
+                <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 space-y-2.5">
+                  <p className="type-label text-on-surface">Retention &amp; Alert Preferences</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 type-caption">
+                    {(
+                      [
+                        { key: 'followed_farm_updates', label: t('profile.followedUpdates') },
+                        { key: 'harvest_reminders', label: t('profile.harvestReminders') },
+                        { key: 'order_updates', label: t('profile.orderAlerts') },
+                        { key: 'cart_reminders', label: 'Abandoned Cart Reminders' },
+                      ] as const
+                    ).map((opt) => (
+                      <label
+                        key={opt.key}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-outline-variant px-3 py-2 cursor-pointer"
+                      >
+                        <span className="text-on-surface">{opt.label}</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(notifPrefs[opt.key])}
+                          disabled={savingNotifPrefs}
+                          onChange={() => void handleToggleNotifPref(opt.key)}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <PersonalInfoForm user={user} onUserUpdate={updateUser} />
+            </div>
           )}
 
           {effectiveTab === 'workspace' && hasRoleWorkspace && (

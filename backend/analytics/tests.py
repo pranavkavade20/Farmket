@@ -1044,3 +1044,97 @@ class BusinessInsightEngineTests(TestCase):
         res_actionable = self.client.get('/api/analytics/admin/insights/?is_actionable=true')
         self.assertEqual(res_actionable.status_code, status.HTTP_200_OK)
         self.assertTrue(all(item['is_actionable'] for item in res_actionable.data['results']))
+
+
+class DemandForecastingTests(TestCase):
+    """P7-FCT-01 tests: Farmer demand signals privacy/scoping & Admin supply-gap overview."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.cat_veg = Category.objects.create(name='Demand Greens', slug='demand-greens', is_active=True)
+        self.farmer1 = User.objects.create_user(
+            username='fct_farmer1', email='fct_f1@test.com', password='Password123!', user_type='farmer'
+        )
+        self.farmer2 = User.objects.create_user(
+            username='fct_farmer2', email='fct_f2@test.com', password='Password123!', user_type='farmer'
+        )
+        self.buyer = User.objects.create_user(
+            username='fct_buyer1', email='fct_b1@test.com', password='Password123!', user_type='buyer'
+        )
+        self.admin = User.objects.create_user(
+            username='fct_admin1', email='fct_a1@test.com', password='Password123!', user_type='admin'
+        )
+
+        self.prod1 = Product.objects.create(
+            farmer=self.farmer1,
+            category=self.cat_veg,
+            name='Spinach Bundle',
+            description='Fresh spinach.',
+            price=Decimal('40.00'),
+            stock_quantity=3,
+            low_stock_threshold=5,
+            is_available=True,
+        )
+        self.prod2 = Product.objects.create(
+            farmer=self.farmer2,
+            category=self.cat_veg,
+            name='Other Farmer Spinach',
+            description='Other farm produce.',
+            price=Decimal('45.00'),
+            stock_quantity=20,
+            is_available=True,
+        )
+
+        from crops.models import CropGrowth, Waitlist
+
+        self.crop1 = CropGrowth.objects.create(
+            farmer=self.farmer1,
+            product=self.prod1,
+            sowing_date=timezone.localdate() - timedelta(days=20),
+            expected_harvest_date=timezone.localdate() + timedelta(days=5),
+            expected_quantity=Decimal('25.00'),
+            available_quantity=Decimal('0.00'),
+        )
+        Waitlist.objects.create(buyer=self.buyer, crop_growth=self.crop1, quantity=Decimal('12.00'))
+
+        # Recent non-cancelled order for farmer1 (plus cancelled one that must be excluded)
+        o_ok = Order.objects.create(
+            buyer=self.buyer, payment_method='cod', payment_status='cod_pending',
+            total_amount=Decimal('240.00'), delivery_address='Pune', status='confirmed',
+        )
+        OrderItem.objects.create(order=o_ok, product=self.prod1, farmer=self.farmer1, quantity=6, price=Decimal('40.00'))
+        o_cancel = Order.objects.create(
+            buyer=self.buyer, payment_method='cod', payment_status='cancelled',
+            total_amount=Decimal('400.00'), delivery_address='Pune', status='cancelled',
+        )
+        OrderItem.objects.create(
+            order=o_cancel, product=self.prod1, farmer=self.farmer1, quantity=10, price=Decimal('40.00'), status='cancelled'
+        )
+
+    def test_farmer_demand_signals_rbac_isolation_and_waitlist(self):
+        # Buyer cannot access farmer demand signals
+        self.client.force_authenticate(user=self.buyer)
+        self.assertEqual(self.client.get('/api/analytics/farmer/demand-signals/').status_code, status.HTTP_403_FORBIDDEN)
+
+        # Farmer1 sees only own product restock signal + own waitlist queue, never buyer email or farmer2 product
+        self.client.force_authenticate(user=self.farmer1)
+        res = self.client.get('/api/analytics/farmer/demand-signals/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['summary']['units_ordered_30d'], 6)
+        self.assertEqual(res.data['summary']['active_waitlist_buyers'], 1)
+        self.assertEqual(res.data['summary']['active_waitlist_quantity'], 12.0)
+        restock_names = [r['product_name'] for r in res.data['restock_suggestions']]
+        self.assertIn('Spinach Bundle', restock_names)
+        self.assertNotIn('Other Farmer Spinach', restock_names)
+        self.assertNotIn('fct_b1@test.com', str(res.data))
+
+    def test_admin_demand_overview_rbac_and_category_gap(self):
+        self.client.force_authenticate(user=self.farmer1)
+        self.assertEqual(self.client.get('/api/analytics/admin/demand-overview/').status_code, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=self.admin)
+        res = self.client.get('/api/analytics/admin/demand-overview/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertGreaterEqual(res.data['summary']['active_waitlist_buyers'], 1)
+        self.assertTrue(any(c['category_name'] == 'Demand Greens' for c in res.data['categories']))
+        self.assertTrue(any(c['product_name'] == 'Spinach Bundle' for c in res.data['top_waitlisted_crops']))

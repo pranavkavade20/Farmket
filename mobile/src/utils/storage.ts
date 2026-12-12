@@ -6,6 +6,7 @@ const REFRESH_TOKEN_KEY = 'farmket_refresh_token';
 const THEME_MODE_KEY = 'farmket_theme_mode';
 const ONBOARDING_COMPLETED_KEY = 'farmket_onboarding_completed';
 const PUSH_TOKEN_KEY = 'farmket_push_token';
+const LOCALE_KEY = 'farmket_locale';
 
 export type StoredThemeMode = 'system' | 'light' | 'dark';
 
@@ -190,6 +191,34 @@ export const storage = {
         return;
       }
       await SecureStore.deleteItemAsync(PUSH_TOKEN_KEY);
+    } catch {
+      // Ignore storage persistence errors
+    }
+  },
+
+  async getLocale(): Promise<string | null> {
+    try {
+      if (isWeb) {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          return window.localStorage.getItem(LOCALE_KEY);
+        }
+        return null;
+      }
+      return await SecureStore.getItemAsync(LOCALE_KEY);
+    } catch {
+      return null;
+    }
+  },
+
+  async setLocale(locale: string): Promise<void> {
+    try {
+      if (isWeb) {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(LOCALE_KEY, locale);
+        }
+        return;
+      }
+      await SecureStore.setItemAsync(LOCALE_KEY, locale);
     } catch {
       // Ignore storage persistence errors
     }

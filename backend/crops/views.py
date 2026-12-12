@@ -6,6 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from accounts.permissions import is_admin_user
 from .models import CropGrowth, CropReservation, CropFollower
+from zoneinfo import ZoneInfo
 from .serializers import CropGrowthSerializer, CropReservationSerializer
 from .tasks import schedule_waitlist_notification
 from products.models import Product
@@ -44,6 +45,100 @@ class CropGrowthViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(qs, many=True)
         return Response(serializer.data)
 
+    @action(
+        detail=False,
+        methods=['get'],
+        url_path='planning-summary',
+        permission_classes=[permissions.IsAuthenticated],
+    )
+    def planning_summary(self, request):
+        user = request.user
+        if user.user_type != 'farmer':
+            return Response(
+                {'error': 'Crop planning summary is only available to farmers.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        crops = list(
+            CropGrowth.objects.filter(farmer=user)
+            .select_related('product', 'product__category')
+            .order_by('expected_harvest_date', '-created_at')
+        )
+        today_ist = timezone.localdate(timezone=ZoneInfo('Asia/Kolkata')) if hasattr(CropGrowth, 'is_within_prebook_cutoff') else timezone.localdate()
+
+        active_batches = 0
+        harvested_batches = 0
+        overdue_batches = 0
+        upcoming_7d_batches = 0
+        cutoff_locked_batches = 0
+        total_expected = Decimal('0')
+        total_reserved = Decimal('0')
+        slip_days: list[int] = []
+        timeline: list[dict] = []
+
+        for crop in crops:
+            prod = crop.product
+            reserved_qty = max(Decimal('0'), (crop.expected_quantity or Decimal('0')) - (crop.available_quantity or Decimal('0')))
+            total_expected += crop.expected_quantity or Decimal('0')
+            total_reserved += reserved_qty
+
+            is_cutoff = crop.is_within_prebook_cutoff(today_ist)
+            delay_days = None
+            if crop.stage == 'HARVESTED':
+                harvested_batches += 1
+                if crop.actual_harvest_date and crop.expected_harvest_date:
+                    delay_days = (crop.actual_harvest_date - crop.expected_harvest_date).days
+                    slip_days.append(delay_days)
+            else:
+                active_batches += 1
+                if crop.expected_harvest_date:
+                    delta = (crop.expected_harvest_date - today_ist).days
+                    if delta < 0:
+                        overdue_batches += 1
+                    elif delta <= 7:
+                        upcoming_7d_batches += 1
+                if is_cutoff:
+                    cutoff_locked_batches += 1
+
+            timeline.append({
+                'id': crop.id,
+                'product_id': prod.id if prod else None,
+                'product_name': prod.name if prod else 'Crop Listing',
+                'category_name': prod.category.name if prod and prod.category else None,
+                'unit': prod.unit if prod else 'kg',
+                'stage': crop.stage,
+                'progress': crop.progress_percentage,
+                'sowing_date': crop.sowing_date.isoformat() if crop.sowing_date else None,
+                'expected_harvest_date': crop.expected_harvest_date.isoformat() if crop.expected_harvest_date else None,
+                'actual_harvest_date': crop.actual_harvest_date.isoformat() if crop.actual_harvest_date else None,
+                'prebook_cutoff_days': int(crop.prebook_cutoff_days or 0),
+                'prebook_closes_on': crop.prebook_closes_on.isoformat() if crop.prebook_closes_on else None,
+                'is_prebook_cutoff_reached': is_cutoff,
+                'schedule_status': crop.schedule_status,
+                'days_until_harvest': crop.days_until_harvest,
+                'harvest_delay_days': delay_days,
+                'expected_quantity': float(crop.expected_quantity or 0),
+                'available_quantity': float(crop.available_quantity or 0),
+                'reserved_quantity': float(reserved_qty),
+            })
+
+        avg_slip = round(sum(slip_days) / len(slip_days), 1) if slip_days else None
+        return Response({
+            'as_of_ist_date': today_ist.isoformat(),
+            'summary': {
+                'total_batches': len(crops),
+                'active_batches': active_batches,
+                'harvested_batches': harvested_batches,
+                'overdue_batches': overdue_batches,
+                'upcoming_7d_batches': upcoming_7d_batches,
+                'cutoff_locked_batches': cutoff_locked_batches,
+                'total_expected_yield': float(total_expected),
+                'total_reserved_yield': float(total_reserved),
+                'avg_harvest_variance_days': avg_slip,
+            },
+            'timeline': timeline,
+        })
+
     @transaction.atomic
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated, IsFarmerOwnerOrReadOnly])
     def update_stage(self, request, pk=None):
@@ -62,9 +157,23 @@ class CropGrowthViewSet(viewsets.ModelViewSet):
             crop.actual_harvest_date = timezone.now().date()
 
             if crop.product_id:
+                from products.models import InventoryAdjustment
+
                 product = Product.objects.select_for_update().get(pk=crop.product_id)
-                product.stock_quantity += int(crop.available_quantity)
+                credited = int(crop.available_quantity)
+                prev_stock = int(product.stock_quantity or 0)
+                product.stock_quantity = prev_stock + credited
                 product.save(update_fields=['stock_quantity', 'updated_at'])
+                if credited != 0:
+                    InventoryAdjustment.objects.create(
+                        product=product,
+                        actor=request.user,
+                        delta=credited,
+                        previous_stock=prev_stock,
+                        new_stock=product.stock_quantity,
+                        reason='harvest_credited',
+                        lot_code=product.harvest_lot_code or '',
+                    )
                 if product.stock_quantity > 0:
                     schedule_waitlist_notification(crop.pk)
 
@@ -118,6 +227,17 @@ class CropGrowthViewSet(viewsets.ModelViewSet):
 
         if quantity_requested <= 0:
             return Response({'error': 'Quantity must be greater than 0'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if crop.is_within_prebook_cutoff():
+            return Response(
+                {
+                    'error': (
+                        f"Pre-booking closed {crop.prebook_cutoff_days} day(s) before expected harvest "
+                        f"({crop.prebook_closes_on})."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if quantity_requested > crop.available_quantity:
             return Response({'error': 'Requested quantity exceeds available quantity'}, status=status.HTTP_400_BAD_REQUEST)

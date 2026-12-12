@@ -22,6 +22,7 @@ import {
   CropGrowth,
   CropReservation,
   CropStageType,
+  fetchCropPlanningSummary,
   fetchCrops,
   fetchReservations,
   rejectReservation,
@@ -91,6 +92,12 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
   } = useQuery({
     queryKey: ['farmer-crops', user?.id],
     queryFn: () => fetchCrops({ farmer: user?.id }),
+    enabled: Boolean(user && isFarmer),
+  });
+
+  const { data: planningSummary } = useQuery({
+    queryKey: ['farmer-crop-planning-summary', user?.id],
+    queryFn: fetchCropPlanningSummary,
     enabled: Boolean(user && isFarmer),
   });
 
@@ -243,6 +250,21 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
             }
             ListHeaderComponent={
               <View style={styles.filterHeader}>
+                {planningSummary ? (
+                  <AppCard variant="tinted" padding="md" style={{ gap: 4 }}>
+                    <AppText variant="label" weight="bold">
+                      Harvest Schedule Health
+                    </AppText>
+                    <AppText variant="caption" color={colors.text.secondary} tabularNums>
+                      {planningSummary.summary.active_batches} active ·{' '}
+                      {planningSummary.summary.upcoming_7d_batches} due in 7d ·{' '}
+                      {planningSummary.summary.overdue_batches} overdue
+                      {planningSummary.summary.cutoff_locked_batches > 0
+                        ? ` · ${planningSummary.summary.cutoff_locked_batches} cutoff closed`
+                        : ''}
+                    </AppText>
+                  </AppCard>
+                ) : null}
                 <SearchBar
                   value={search}
                   onChangeText={setSearch}

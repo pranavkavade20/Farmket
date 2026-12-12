@@ -4,7 +4,7 @@ import type { Category } from '@/types';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
-import { RADIUS_OPTIONS } from '../utils/marketplaceQuery';
+import { RADIUS_OPTIONS, type AvailabilityFilter } from '../utils/marketplaceQuery';
 
 export interface MarketplaceFiltersProps {
   idPrefix: string;
@@ -16,6 +16,16 @@ export interface MarketplaceFiltersProps {
   onToggleOrganic: (checked: boolean) => void;
   prebookOnly: boolean;
   onTogglePrebook: (checked: boolean) => void;
+  verifiedFarmerOnly: boolean;
+  onToggleVerifiedFarmer: (checked: boolean) => void;
+  availability: AvailabilityFilter;
+  onAvailabilityChange: (val: AvailabilityFilter) => void;
+  minPrice: string;
+  maxPrice: string;
+  onMinPriceChange: (val: string) => void;
+  onMaxPriceChange: (val: string) => void;
+  minRating: number | null;
+  onMinRatingChange: (val: number | null) => void;
   locationFilter: string;
   onLocationFilterChange: (value: string) => void;
   hasGeoCoords: boolean;
@@ -38,6 +48,16 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
   onToggleOrganic,
   prebookOnly,
   onTogglePrebook,
+  verifiedFarmerOnly,
+  onToggleVerifiedFarmer,
+  availability,
+  onAvailabilityChange,
+  minPrice,
+  maxPrice,
+  onMinPriceChange,
+  onMaxPriceChange,
+  minRating,
+  onMinRatingChange,
   locationFilter,
   onLocationFilterChange,
   hasGeoCoords,
@@ -167,6 +187,104 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
         label="Organic Only"
         description="Organically grown produce"
       />
+      <Checkbox
+        id={`${idPrefix}-verified-farmer-filter`}
+        checked={verifiedFarmerOnly}
+        onChange={onToggleVerifiedFarmer}
+        label="Verified Farms Only"
+        description="Admin-verified Farmket producers"
+      />
+
+      <div className="space-y-1.5 pt-1">
+        <span className="type-caption text-on-surface-variant block">
+          Availability
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          {([
+            { label: 'All', value: '' },
+            { label: 'In Stock', value: 'in_stock' },
+            { label: 'Pre-Book', value: 'prebook' },
+          ] as { label: string; value: AvailabilityFilter }[]).map((opt) => {
+            const selected = availability === opt.value;
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => onAvailabilityChange(opt.value)}
+                aria-pressed={selected}
+                className={cn(
+                  'px-2.5 py-1 rounded-[var(--radius-chip)] type-caption font-medium border transition-colors state focus-ring cursor-pointer',
+                  selected
+                    ? 'bg-secondary-container text-on-secondary-container border-primary'
+                    : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-on-surface'
+                )}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+
+    {/* Price & Rating */}
+    <div className="pt-[var(--space-4)] border-t border-outline-variant px-[var(--space-2)] space-y-[var(--space-3)]">
+      <h3 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider m-0">
+        Price &amp; Rating
+      </h3>
+      <div className="grid grid-cols-2 gap-2">
+        <Input
+          id={`${idPrefix}-min-price`}
+          type="number"
+          min="0"
+          inputSize="sm"
+          aria-label="Minimum price"
+          placeholder="Min ₹"
+          value={minPrice}
+          onChange={(e) => onMinPriceChange(e.target.value)}
+        />
+        <Input
+          id={`${idPrefix}-max-price`}
+          type="number"
+          min="0"
+          inputSize="sm"
+          aria-label="Maximum price"
+          placeholder="Max ₹"
+          value={maxPrice}
+          onChange={(e) => onMaxPriceChange(e.target.value)}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <span className="type-caption text-on-surface-variant block">
+          Minimum Rating
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          {([
+            { label: 'Any', value: null },
+            { label: '4★ & up', value: 4 },
+            { label: '3★ & up', value: 3 },
+          ] as { label: string; value: number | null }[]).map((opt) => {
+            const selected = minRating === opt.value;
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => onMinRatingChange(opt.value)}
+                aria-pressed={selected}
+                className={cn(
+                  'px-2.5 py-1 rounded-[var(--radius-chip)] type-caption font-medium border transition-colors state focus-ring cursor-pointer',
+                  selected
+                    ? 'bg-secondary-container text-on-secondary-container border-primary'
+                    : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-on-surface'
+                )}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
 
     {/* Location & Distance */}

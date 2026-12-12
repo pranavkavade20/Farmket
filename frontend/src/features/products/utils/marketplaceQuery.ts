@@ -1,7 +1,10 @@
-export type SortOption = 'price' | '-price' | '-created_at' | '-views' | 'distance';
+export type SortOption = 'price' | '-price' | '-created_at' | '-views' | '-rating' | 'distance';
+
+export type AvailabilityFilter = '' | 'in_stock' | 'prebook';
 
 export const SORT_OPTIONS: { label: string; value: SortOption }[] = [
   { label: 'Newest Harvests', value: '-created_at' },
+  { label: 'Top Rated', value: '-rating' },
   { label: 'Nearest First', value: 'distance' },
   { label: 'Price: Low to High', value: 'price' },
   { label: 'Price: High to Low', value: '-price' },
@@ -16,7 +19,7 @@ export const RADIUS_OPTIONS: { label: string; value: number | null }[] = [
   { label: '250 km', value: 250 },
 ];
 
-const VALID_SORTS = new Set<SortOption>(['price', '-price', '-created_at', '-views', 'distance']);
+const VALID_SORTS = new Set<SortOption>(['price', '-price', '-created_at', '-views', '-rating', 'distance']);
 
 export interface MarketplaceQueryState {
   search: string;
@@ -27,6 +30,11 @@ export interface MarketplaceQueryState {
   category: string;
   organic: boolean;
   prebookable: boolean;
+  verifiedFarmer: boolean;
+  availability: AvailabilityFilter;
+  minPrice: string;
+  maxPrice: string;
+  minRating: number | null;
   sort: SortOption;
   page: number;
 }
@@ -36,6 +44,15 @@ const parseFiniteCoord = (raw: string | null, min: number, max: number): number 
   const parsed = Number(raw);
   if (!Number.isFinite(parsed) || parsed < min || parsed > max) return null;
   return parsed;
+};
+
+const parseNonNegativePriceString = (raw: string | null): string => {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const n = Number(trimmed);
+  if (!Number.isFinite(n) || n < 0) return '';
+  return trimmed;
 };
 
 export function parseMarketplaceParams(
@@ -58,6 +75,17 @@ export function parseMarketplaceParams(
   const sort: SortOption =
     requestedSort === 'distance' && !hasValidCoords ? '-created_at' : requestedSort;
 
+  const rawAvailability = (searchParams.get('availability') || '').trim();
+  const availability: AvailabilityFilter =
+    rawAvailability === 'in_stock' || rawAvailability === 'prebook' ? rawAvailability : '';
+
+  const rawMinRating = searchParams.get('min_rating');
+  const parsedRating = rawMinRating ? Number(rawMinRating) : NaN;
+  const minRating =
+    Number.isFinite(parsedRating) && parsedRating >= 1 && parsedRating <= 5
+      ? parsedRating
+      : null;
+
   return {
     search: searchParams.get('search') || '',
     location: searchParams.get('location') || '',
@@ -67,6 +95,11 @@ export function parseMarketplaceParams(
     category: searchParams.get('category') || '',
     organic: searchParams.get('organic') === 'true',
     prebookable: searchParams.get('prebookable') === 'true',
+    verifiedFarmer: searchParams.get('verified_farmer') === 'true',
+    availability,
+    minPrice: parseNonNegativePriceString(searchParams.get('min_price')),
+    maxPrice: parseNonNegativePriceString(searchParams.get('max_price')),
+    minRating,
     sort,
     page: Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1,
   };

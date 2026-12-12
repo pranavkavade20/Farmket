@@ -58,6 +58,7 @@ export const AddTrackingModal: React.FC = () => {
       expected_harvest_date: '',
       expected_quantity: '',
       organic: false,
+      prebook_cutoff_days: '0',
       notes: '',
     },
   });
@@ -125,6 +126,7 @@ export const AddTrackingModal: React.FC = () => {
         expected_harvest_date: data.expected_harvest_date,
         expected_quantity: data.expected_quantity,
         organic: data.organic,
+        prebook_cutoff_days: data.prebook_cutoff_days ? Number.parseInt(data.prebook_cutoff_days, 10) : 0,
         notes: data.notes || '',
       }).unwrap();
 
@@ -326,24 +328,37 @@ export const AddTrackingModal: React.FC = () => {
         {/* 3. Production Yield */}
         <div className="space-y-3 pt-3 border-t border-outline-variant">
           <span className="type-overline text-on-surface-variant flex items-center gap-1.5">
-            <AppIcon name="leaf" size="sm" className="text-primary" /> 3. Expected Yield Quantity
+            <AppIcon name="leaf" size="sm" className="text-primary" /> 3. Expected Yield Quantity & Pre-Book Cutoff
           </span>
 
-          <Input
-            type="number"
-            step="0.01"
-            min="0.01"
-            placeholder="e.g. 500"
-            className="pr-20"
-            error={errors.expected_quantity?.message}
-            disabled={isSubmitting}
-            rightElement={
-              <span className="type-caption font-medium text-on-surface-variant uppercase pr-1">
-                {selectedProduct?.unit || 'units'}
-              </span>
-            }
-            {...register('expected_quantity')}
-          />
+          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
+            <Input
+              type="number"
+              step="0.01"
+              min="0.01"
+              placeholder="e.g. 500"
+              className="pr-20"
+              error={errors.expected_quantity?.message}
+              disabled={isSubmitting}
+              rightElement={
+                <span className="type-caption font-medium text-on-surface-variant uppercase pr-1">
+                  {selectedProduct?.unit || 'units'}
+                </span>
+              }
+              {...register('expected_quantity')}
+            />
+            <Input
+              label="Pre-book Cutoff (Days Before Harvest)"
+              type="number"
+              step="1"
+              min="0"
+              max="60"
+              placeholder="0 (no cutoff)"
+              error={errors.prebook_cutoff_days?.message}
+              disabled={isSubmitting}
+              {...register('prebook_cutoff_days')}
+            />
+          </div>
         </div>
 
         {/* 4. Notes & Varieties */}

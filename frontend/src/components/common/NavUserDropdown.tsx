@@ -108,6 +108,7 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
             trailing: itemCount > 0 ? String(itemCount) : undefined,
           },
           { to: '/dashboard/orders', label: 'Track Orders', icon: 'cart' },
+          { to: '/dashboard/saved', label: 'Saved Items', icon: 'bookmark' },
           { to: '/messages', label: 'Messages', icon: 'chat' },
         ];
 

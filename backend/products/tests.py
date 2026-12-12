@@ -2,10 +2,12 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
 from accounts.models import FarmerProfile
+from crops.models import CropGrowth
 from products.models import Category, Product, Review
 
 User = get_user_model()
@@ -516,3 +518,505 @@ class AdminCategoryAndReviewModerationTests(TestCase):
         self.assertEqual(res_rem.status_code, status.HTTP_200_OK)
         self.assertFalse(Review.objects.filter(pk=self.review.id).exists())
         self.assertTrue(AdminAuditLog.objects.filter(action='review.delete', target_id=self.review.id).exists())
+
+
+class BuyerDiscoveryAndSavedTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.buyer = User.objects.create_user(
+            username='disc_buyer',
+            email='disc_buyer@example.com',
+            password='Password123!',
+            user_type='buyer',
+        )
+        self.other_buyer = User.objects.create_user(
+            username='disc_buyer2',
+            email='disc_buyer2@example.com',
+            password='Password123!',
+            user_type='buyer',
+        )
+        self.verified_farmer = User.objects.create_user(
+            username='disc_vfarmer',
+            email='disc_vfarmer@example.com',
+            password='Password123!',
+            user_type='farmer',
+            first_name='Verified',
+            last_name='Grower',
+        )
+        self.verified_profile = FarmerProfile.objects.create(
+            user=self.verified_farmer,
+            farm_name='Sahyadri Verified Greens',
+            farm_size=Decimal('5.00'),
+            location='Nashik',
+            verification_status='verified',
+            organic_certified=True,
+        )
+        self.pending_farmer = User.objects.create_user(
+            username='disc_pfarmer',
+            email='disc_pfarmer@example.com',
+            password='Password123!',
+            user_type='farmer',
+        )
+        self.pending_profile = FarmerProfile.objects.create(
+            user=self.pending_farmer,
+            farm_name='Konkan Mango Orchard',
+            farm_size=Decimal('3.00'),
+            location='Ratnagiri',
+            verification_status='pending',
+        )
+        self.suspended_farmer = User.objects.create_user(
+            username='disc_sfarmer',
+            email='disc_sfarmer@example.com',
+            password='Password123!',
+            user_type='farmer',
+            is_active=False,
+        )
+        self.suspended_profile = FarmerProfile.objects.create(
+            user=self.suspended_farmer,
+            farm_name='Suspended Farm',
+            farm_size=Decimal('2.00'),
+            location='Satara',
+        )
+        self.cat = Category.objects.create(name='Discovery Veg', slug='discovery-veg', is_active=True)
+
+        self.p_cheap_top = Product.objects.create(
+            farmer=self.verified_farmer,
+            category=self.cat,
+            name='Organic Ridge Gourd',
+            description='Fresh heirloom gourd',
+            price=Decimal('40.00'),
+            stock_quantity=25,
+            is_organic=True,
+            is_available=True,
+        )
+        self.p_mid = Product.objects.create(
+            farmer=self.pending_farmer,
+            category=self.cat,
+            name='Alphonso Prebook Lot',
+            description='Upcoming harvest',
+            price=Decimal('180.00'),
+            stock_quantity=0,
+            is_organic=False,
+            is_available=True,
+        )
+        self.growth_mid = CropGrowth.objects.create(
+            farmer=self.pending_farmer,
+            product=self.p_mid,
+            stage='GROWING',
+            sowing_date=timezone.localdate(),
+            expected_harvest_date=timezone.localdate(),
+            expected_quantity=Decimal('50.00'),
+            available_quantity=Decimal('20.00'),
+        )
+        self.p_suspended = Product.objects.create(
+            farmer=self.suspended_farmer,
+            category=self.cat,
+            name='Hidden Suspended Produce',
+            description='Should not list',
+            price=Decimal('55.00'),
+            stock_quantity=10,
+            is_available=True,
+        )
+        self.p_unavailable = Product.objects.create(
+            farmer=self.verified_farmer,
+            category=self.cat,
+            name='Unlisted Harvest',
+            description='Paused',
+            price=Decimal('75.00'),
+            stock_quantity=5,
+            is_available=False,
+        )
+        Review.objects.create(product=self.p_cheap_top, buyer=self.buyer, rating=5, comment='Excellent quality!')
+        Review.objects.create(product=self.p_mid, buyer=self.other_buyer, rating=3, comment='Okay quality.')
+
+    def test_discovery_filters_rating_sort_and_excludes_inactive_farmers(self):
+        # Unauthenticated public discovery excludes suspended farmer & unavailable product
+        res = self.client.get('/api/products/products/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        ids = {r['id'] for r in res.data['results']}
+        self.assertEqual(ids, {self.p_cheap_top.id, self.p_mid.id})
+        self.assertTrue(
+            next(r for r in res.data['results'] if r['id'] == self.p_cheap_top.id)['is_farmer_verified']
+        )
+        self.assertFalse(
+            next(r for r in res.data['results'] if r['id'] == self.p_mid.id)['is_farmer_verified']
+        )
+
+        # Price range + verified_farmer + min_rating + ordering=-rating
+        res_filtered = self.client.get(
+            '/api/products/products/?min_price=30&max_price=100&verified_farmer=true&min_rating=4&ordering=-rating'
+        )
+        self.assertEqual(res_filtered.status_code, status.HTTP_200_OK)
+        self.assertEqual([r['id'] for r in res_filtered.data['results']], [self.p_cheap_top.id])
+
+        # Availability split: in_stock vs prebook
+        res_stock = self.client.get('/api/products/products/?availability=in_stock')
+        self.assertEqual([r['id'] for r in res_stock.data['results']], [self.p_cheap_top.id])
+
+        res_prebook = self.client.get('/api/products/products/?availability=prebook')
+        self.assertEqual([r['id'] for r in res_prebook.data['results']], [self.p_mid.id])
+
+        # Invalid filter query params rejected with 400
+        for bad in (
+            '/api/products/products/?min_price=-1',
+            '/api/products/products/?min_price=200&max_price=50',
+            '/api/products/products/?min_rating=6',
+            '/api/products/products/?availability=bogus',
+        ):
+            self.assertEqual(self.client.get(bad).status_code, status.HTTP_400_BAD_REQUEST, msg=bad)
+
+    def test_saved_products_and_farms_lifecycle_rbac_and_isolation(self):
+        from accounts.models import SavedFarmer
+        from products.models import SavedProduct
+
+        # Unauthenticated rejected (401)
+        self.assertEqual(
+            self.client.post(f'/api/products/products/{self.p_cheap_top.slug}/save/').status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+        self.assertEqual(self.client.get('/api/products/products/saved/').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(
+            self.client.post(f'/api/accounts/farmers/{self.verified_profile.id}/save/').status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+        # Farmer blocked from buyer save/saved endpoints (403)
+        self.client.force_authenticate(user=self.verified_farmer)
+        self.assertEqual(
+            self.client.post(f'/api/products/products/{self.p_mid.slug}/save/').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.post(f'/api/accounts/farmers/{self.pending_profile.id}/save/').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(self.client.get('/api/products/products/saved/').status_code, status.HTTP_403_FORBIDDEN)
+
+        # Buyer cannot save unavailable, suspended, or nonexistent targets (404)
+        self.client.force_authenticate(user=self.buyer)
+        for bad_target in (
+            f'/api/products/products/{self.p_unavailable.slug}/save/',
+            f'/api/products/products/{self.p_suspended.slug}/save/',
+            '/api/products/products/does-not-exist/save/',
+            f'/api/accounts/farmers/{self.suspended_profile.id}/save/',
+            '/api/accounts/farmers/999999/save/',
+        ):
+            self.assertEqual(self.client.post(bad_target).status_code, status.HTTP_404_NOT_FOUND, msg=bad_target)
+
+        # Buyer saves product + farm (201 then 200 idempotent, single DB record each)
+        res_sp1 = self.client.post(f'/api/products/products/{self.p_cheap_top.slug}/save/')
+        self.assertEqual(res_sp1.status_code, status.HTTP_201_CREATED)
+        res_sp2 = self.client.post(f'/api/products/products/{self.p_cheap_top.slug}/save/')
+        self.assertEqual(res_sp2.status_code, status.HTTP_200_OK)
+        self.assertTrue(res_sp2.data['already_saved'])
+        self.assertEqual(SavedProduct.objects.filter(buyer=self.buyer, product=self.p_cheap_top).count(), 1)
+
+        res_sf1 = self.client.post(f'/api/accounts/farmers/{self.verified_profile.id}/save/')
+        self.assertEqual(res_sf1.status_code, status.HTTP_201_CREATED)
+        res_sf2 = self.client.post(f'/api/accounts/farmers/{self.verified_profile.id}/save/')
+        self.assertEqual(res_sf2.status_code, status.HTTP_200_OK)
+        self.assertEqual(SavedFarmer.objects.filter(buyer=self.buyer, farmer_profile=self.verified_profile).count(), 1)
+
+        # Paginated /saved/ lists return saved records with is_saved=True scoped only to caller
+        res_saved_p = self.client.get('/api/products/products/saved/')
+        self.assertEqual(res_saved_p.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_saved_p.data['count'], 1)
+        self.assertTrue(res_saved_p.data['results'][0]['is_saved'])
+
+        res_saved_f = self.client.get('/api/accounts/farmers/saved/')
+        self.assertEqual(res_saved_f.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_saved_f.data['count'], 1)
+        self.assertTrue(res_saved_f.data['results'][0]['is_saved'])
+
+        # Another buyer sees 0 saved items and is_saved=False
+        self.client.force_authenticate(user=self.other_buyer)
+        self.assertEqual(self.client.get('/api/products/products/saved/').data['count'], 0)
+        self.assertEqual(self.client.get('/api/accounts/farmers/saved/').data['count'], 0)
+        res_other_list = self.client.get('/api/products/products/')
+        self.assertFalse(any(r['is_saved'] for r in res_other_list.data['results']))
+
+        # Original buyer can still unsave even if target product is paused/unlisted (DELETE + unsave idempotent)
+        self.p_cheap_top.is_available = False
+        self.p_cheap_top.save(update_fields=['is_available'])
+        self.client.force_authenticate(user=self.buyer)
+        # Deactivated product no longer appears in active saved results
+        self.assertEqual(self.client.get('/api/products/products/saved/').data['count'], 0)
+        self.assertEqual(
+            self.client.delete(f'/api/products/products/{self.p_cheap_top.slug}/save/').status_code,
+            status.HTTP_200_OK,
+        )
+        # Repeated unsave succeeds cleanly
+        self.assertEqual(
+            self.client.post(f'/api/products/products/{self.p_cheap_top.slug}/unsave/').status_code,
+            status.HTTP_200_OK,
+        )
+        self.assertEqual(SavedProduct.objects.filter(buyer=self.buyer).count(), 0)
+        self.assertEqual(
+            self.client.delete(f'/api/accounts/farmers/{self.verified_profile.id}/save/').status_code,
+            status.HTTP_200_OK,
+        )
+        self.assertEqual(SavedFarmer.objects.filter(buyer=self.buyer).count(), 0)
+
+    def test_farmer_discovery_privacy_validation_and_duplicate_db_constraints(self):
+        from django.db import IntegrityError, transaction
+        from accounts.models import SavedFarmer
+        from products.models import SavedProduct
+
+        self.verified_profile.latitude = Decimal('19.997500')
+        self.verified_profile.longitude = Decimal('73.789800')
+        self.verified_profile.verification_notes = 'Internal KYC notes'
+        self.verified_profile.save(update_fields=['latitude', 'longitude', 'verification_notes'])
+
+        # Public farmer discovery excludes suspended farmer & strips private fields
+        res_list = self.client.get('/api/accounts/farmers/?verified_only=true&organic_certified=true')
+        self.assertEqual(res_list.status_code, status.HTTP_200_OK)
+        rows = res_list.data['results']
+        self.assertEqual([r['id'] for r in rows], [self.verified_profile.id])
+        self.assertTrue(rows[0]['is_farmer_verified'])
+        for private_key in ('latitude', 'longitude', 'verification_notes', 'verification_status', 'verified_by'):
+            self.assertNotIn(private_key, rows[0])
+
+        # Invalid query parameters on /accounts/farmers/ reject cleanly with 400 (never 500)
+        for bad_url in (
+            '/api/accounts/farmers/?user=not-an-int',
+            '/api/accounts/farmers/?verified_only=maybe',
+            '/api/accounts/farmers/?organic_certified=invalid',
+        ):
+            self.assertEqual(self.client.get(bad_url).status_code, status.HTTP_400_BAD_REQUEST, msg=bad_url)
+
+        # Category name search works on /api/products/products/
+        res_cat_search = self.client.get('/api/products/products/?search=Discovery%20Veg')
+        self.assertEqual(res_cat_search.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_cat_search.data['count'], 2)
+
+        # Database unique constraints reject duplicate SavedProduct and SavedFarmer inserts
+        SavedProduct.objects.create(buyer=self.buyer, product=self.p_cheap_top)
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                SavedProduct.objects.create(buyer=self.buyer, product=self.p_cheap_top)
+
+        SavedFarmer.objects.create(buyer=self.buyer, farmer_profile=self.verified_profile)
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                SavedFarmer.objects.create(buyer=self.buyer, farmer_profile=self.verified_profile)
+
+        # Saved farmers endpoint omits private coordinates and verification notes
+        self.client.force_authenticate(user=self.buyer)
+        res_saved_f = self.client.get('/api/accounts/farmers/saved/')
+        self.assertEqual(res_saved_f.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res_saved_f.data['results']), 1)
+        for private_key in ('latitude', 'longitude', 'verification_notes', 'verification_status', 'verified_by'):
+            self.assertNotIn(private_key, res_saved_f.data['results'][0])
+
+
+class FarmerInventoryLotPrecisionTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.farmer = User.objects.create_user(
+            username='inv_farmer',
+            email='inv_farmer@example.com',
+            password='Password123!',
+            user_type='farmer',
+        )
+        self.other_farmer = User.objects.create_user(
+            username='inv_farmer2',
+            email='inv_farmer2@example.com',
+            password='Password123!',
+            user_type='farmer',
+        )
+        self.buyer = User.objects.create_user(
+            username='inv_buyer',
+            email='inv_buyer@example.com',
+            password='Password123!',
+            user_type='buyer',
+        )
+        self.category = Category.objects.create(name='Lot Greens', slug='lot-greens', is_active=True)
+        self.product = Product.objects.create(
+            farmer=self.farmer,
+            category=self.category,
+            name='Hydroponic Spinach',
+            description='Crisp baby spinach',
+            price=Decimal('65.00'),
+            stock_quantity=10,
+            low_stock_threshold=4,
+            harvest_grade='grade_a',
+            shelf_life_days=3,
+            storage_tip='Refrigerate at 4°C',
+            harvest_lot_code='LOT-2026-A1',
+            is_available=True,
+        )
+
+    def test_quick_restock_history_duplicate_rbac_and_threshold_privacy(self):
+        from crops.models import Waitlist
+        from notifications.models import Notification
+        from products.models import InventoryAdjustment
+
+        # Public & Buyer do NOT see private low_stock_threshold, while seeing public freshness metadata
+        res_public = self.client.get(f'/api/products/products/{self.product.slug}/')
+        self.assertEqual(res_public.status_code, status.HTTP_200_OK)
+        self.assertNotIn('low_stock_threshold', res_public.data)
+        self.assertEqual(res_public.data['harvest_grade'], 'grade_a')
+        self.assertEqual(res_public.data['shelf_life_days'], 3)
+        self.assertEqual(res_public.data['harvest_lot_code'], 'LOT-2026-A1')
+
+        # Cross-farmer and Buyer blocked from quick-restock, duplicate, and inventory-history (403)
+        for caller in (self.buyer, self.other_farmer):
+            self.client.force_authenticate(user=caller)
+            self.assertEqual(
+                self.client.post(
+                    f'/api/products/products/{self.product.slug}/quick-restock/',
+                    {'add_quantity': 5},
+                    format='json',
+                ).status_code,
+                status.HTTP_403_FORBIDDEN,
+            )
+            self.assertEqual(
+                self.client.post(
+                    f'/api/products/products/{self.product.slug}/duplicate/',
+                    {},
+                    format='json',
+                ).status_code,
+                status.HTTP_403_FORBIDDEN,
+            )
+            self.assertEqual(
+                self.client.get(f'/api/products/products/{self.product.slug}/inventory-history/').status_code,
+                status.HTTP_403_FORBIDDEN,
+            )
+
+        # Attach active waitlist so restock safely enqueues notification on commit
+        growth = CropGrowth.objects.create(
+            farmer=self.farmer,
+            product=self.product,
+            stage='HARVESTED',
+            sowing_date=timezone.localdate(),
+            expected_harvest_date=timezone.localdate(),
+            expected_quantity=Decimal('20.00'),
+            available_quantity=Decimal('0.00'),
+        )
+        Waitlist.objects.create(buyer=self.buyer, crop_growth=growth, quantity=Decimal('5.00'), notified=False)
+
+        # Owning farmer sees low_stock_threshold & executes quick-restock cleanly
+        self.client.force_authenticate(user=self.farmer)
+        res_owner = self.client.get(f'/api/products/products/{self.product.slug}/')
+        self.assertEqual(res_owner.data['low_stock_threshold'], 4)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            res_restock = self.client.post(
+                f'/api/products/products/{self.product.slug}/quick-restock/',
+                {
+                    'add_quantity': 12,
+                    'harvest_lot_code': 'LOT-2026-A2',
+                    'shelf_life_days': 4,
+                    'low_stock_threshold': 6,
+                    'reason': 'morning_harvest',
+                },
+                format='json',
+            )
+        self.assertEqual(res_restock.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_restock.data['stock_quantity'], 22)
+        self.assertEqual(res_restock.data['harvest_lot_code'], 'LOT-2026-A2')
+        self.assertEqual(res_restock.data['low_stock_threshold'], 6)
+        self.assertEqual(res_restock.data['last_adjustment']['delta'], 12)
+        self.assertEqual(res_restock.data['last_adjustment']['reason'], 'morning_harvest')
+        self.assertTrue(InventoryAdjustment.objects.filter(product=self.product, delta=12).exists())
+        self.assertTrue(Notification.objects.filter(user=self.buyer, notification_type='buyer_alert').exists())
+
+        # Negative resulting stock rejected with 400 without corrupting stock
+        res_neg = self.client.post(
+            f'/api/products/products/{self.product.slug}/quick-restock/',
+            {'add_quantity': -100},
+            format='json',
+        )
+        self.assertEqual(res_neg.status_code, status.HTTP_400_BAD_REQUEST)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock_quantity, 22)
+
+        # Inventory history returns adjustment entries
+        res_hist = self.client.get(f'/api/products/products/{self.product.slug}/inventory-history/')
+        self.assertEqual(res_hist.status_code, status.HTTP_200_OK)
+        hist_rows = res_hist.data.get('results', res_hist.data)
+        self.assertEqual(hist_rows[0]['delta'], 12)
+
+        # Duplicate creates hidden zero-stock draft by default with unique slug and cloned metadata
+        res_dup = self.client.post(
+            f'/api/products/products/{self.product.slug}/duplicate/',
+            {},
+            format='json',
+        )
+        self.assertEqual(res_dup.status_code, status.HTTP_201_CREATED)
+        self.assertNotEqual(res_dup.data['slug'], self.product.slug)
+        self.assertEqual(res_dup.data['stock_quantity'], 0)
+        self.assertFalse(res_dup.data['is_available'])
+        self.assertEqual(res_dup.data['harvest_grade'], 'grade_a')
+        self.assertEqual(res_dup.data['storage_tip'], 'Refrigerate at 4°C')
+
+
+class MandiPriceBenchmarkTests(TestCase):
+    """P7-MND-01 tests: Admin CRUD/CSV audit, strict unit matching, and Buyer/Farmer comparison."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.cat = Category.objects.create(name='Mandi Vegetables', slug='mandi-veg', is_active=True)
+        self.admin = User.objects.create_user(
+            username='mnd_admin', email='mnd_admin@test.com', password='Password123!', user_type='admin'
+        )
+        self.farmer = User.objects.create_user(
+            username='mnd_farmer', email='mnd_farmer@test.com', password='Password123!', user_type='farmer'
+        )
+        self.buyer = User.objects.create_user(
+            username='mnd_buyer', email='mnd_buyer@test.com', password='Password123!', user_type='buyer'
+        )
+        self.tomato_kg = Product.objects.create(
+            farmer=self.farmer,
+            category=self.cat,
+            name='Red Tomato',
+            description='Farm tomato.',
+            price=Decimal('36.00'),
+            unit='kg',
+            stock_quantity=25,
+            is_available=True,
+        )
+        self.tomato_dozen = Product.objects.create(
+            farmer=self.farmer,
+            category=self.cat,
+            name='Tomato Pack Dozen',
+            description='Dozen pack.',
+            price=Decimal('90.00'),
+            unit='dozen',
+            stock_quantity=10,
+            is_available=True,
+        )
+
+    def test_mandi_csv_import_rbac_unit_matching_and_audit(self):
+        csv_body = (
+            "commodity_name,market_name,state,unit,min_price,modal_price,max_price,reference_date,source_label\n"
+            "Red Tomato,Pune APMC,Maharashtra,kg,30.00,40.00,48.00,2026-04-12,Pune Reference Benchmark\n"
+        )
+        # Non-admin blocked from CSV import and create
+        self.client.force_authenticate(user=self.farmer)
+        self.assertEqual(
+            self.client.post('/api/products/mandi-benchmarks/import-csv/', {'csv_content': csv_body}, format='json').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # Admin imports CSV -> creates audited benchmark
+        self.client.force_authenticate(user=self.admin)
+        imp_res = self.client.post('/api/products/mandi-benchmarks/import-csv/', {'csv_content': csv_body}, format='json')
+        self.assertEqual(imp_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(imp_res.data['imported'], 1)
+        from accounts.models import AdminAuditLog
+        self.assertTrue(AdminAuditLog.objects.filter(action='mandi.import_csv').exists())
+
+        # Matching kg product compares cleanly (36 vs 40 = -10.0% below_mandi)
+        self.client.force_authenticate(user=self.buyer)
+        cmp_ok = self.client.get(f'/api/products/products/{self.tomato_kg.slug}/mandi-comparison/')
+        self.assertEqual(cmp_ok.status_code, status.HTTP_200_OK)
+        self.assertTrue(cmp_ok.data['comparable'])
+        self.assertEqual(cmp_ok.data['delta_percent'], -10.0)
+        self.assertEqual(cmp_ok.data['price_position'], 'below_mandi')
+        self.assertEqual(cmp_ok.data['source_label'], 'Pune Reference Benchmark')
+
+        # Mismatched unit product (dozen vs kg) must NOT report comparable=True
+        cmp_mismatch = self.client.get(f'/api/products/products/{self.tomato_dozen.slug}/mandi-comparison/')
+        self.assertEqual(cmp_mismatch.status_code, status.HTTP_200_OK)
+        self.assertFalse(cmp_mismatch.data['comparable'])

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Notification, PushDeviceToken, is_valid_expo_push_token
+from .models import Notification, PushDeviceToken, UserNotificationPreference, is_valid_expo_push_token
 
 
 class NotificationSerializer(serializers.ModelSerializer):
@@ -56,3 +56,16 @@ class PushDeviceTokenDeactivateSerializer(serializers.Serializer):
         if not cleaned:
             raise serializers.ValidationError('Push token is required.')
         return cleaned
+
+
+class UserNotificationPreferenceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserNotificationPreference
+        fields = [
+            'followed_farm_updates',
+            'harvest_reminders',
+            'order_updates',
+            'cart_reminders',
+            'updated_at',
+        ]
+        read_only_fields = ['updated_at']

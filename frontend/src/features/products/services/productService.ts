@@ -96,4 +96,98 @@ export const productService = {
     });
     return response.data;
   },
+
+  saveProduct: async (slug: string): Promise<{ saved: boolean; already_saved?: boolean; slug: string }> => {
+    const response = await api.post<{ saved: boolean; already_saved?: boolean; slug: string }>(
+      `/products/products/${slug}/save/`
+    );
+    return response.data;
+  },
+
+  unsaveProduct: async (slug: string): Promise<{ saved: boolean; slug: string }> => {
+    const response = await api.delete<{ saved: boolean; slug: string }>(
+      `/products/products/${slug}/save/`
+    );
+    return response.data;
+  },
+
+  getSavedProducts: async (page = 1): Promise<PaginatedResponse<Product>> => {
+    const response = await api.get<PaginatedResponse<Product>>('/products/products/saved/', {
+      params: { page },
+    });
+    return response.data;
+  },
+
+  quickRestock: async (
+    slug: string,
+    payload: {
+      add_quantity?: number;
+      set_quantity?: number;
+      harvest_lot_code?: string;
+      harvest_grade?: '' | 'grade_a' | 'grade_b' | 'heirloom';
+      shelf_life_days?: number | null;
+      low_stock_threshold?: number;
+      storage_tip?: string;
+      harvest_date?: string | null;
+      is_available?: boolean;
+      reason?: string;
+    }
+  ): Promise<Product & { last_adjustment?: unknown }> => {
+    const response = await api.post<Product & { last_adjustment?: unknown }>(
+      `/products/products/${slug}/quick-restock/`,
+      payload
+    );
+    return response.data;
+  },
+
+  duplicateProduct: async (
+    slug: string,
+    payload?: { name?: string; stock_quantity?: number; is_available?: boolean; harvest_lot_code?: string }
+  ): Promise<Product> => {
+    const response = await api.post<Product>(`/products/products/${slug}/duplicate/`, payload ?? {});
+    return response.data;
+  },
+
+  getInventoryHistory: async (slug: string): Promise<Array<{
+    id: number;
+    actor_username?: string | null;
+    delta: number;
+    previous_stock: number;
+    new_stock: number;
+    reason: string;
+    lot_code: string;
+    created_at: string;
+  }>> => {
+    const response = await api.get(`/products/products/${slug}/inventory-history/`);
+    return Array.isArray(response.data) ? response.data : (response.data?.results ?? []);
+  },
+
+  getMandiComparison: async (slug: string): Promise<{
+    comparable: boolean;
+    product_id: number;
+    product_slug: string;
+    product_price: string;
+    unit: string;
+    reason?: string;
+    primary_benchmark?: {
+      id: number;
+      commodity_name: string;
+      market_name: string;
+      state: string;
+      unit: string;
+      min_price: string;
+      modal_price: string;
+      max_price: string;
+      reference_date: string;
+      source_label: string;
+    };
+    delta_amount?: string;
+    delta_percent?: number;
+    price_position?: 'below_mandi' | 'above_mandi' | 'at_mandi';
+    source_label?: string;
+    reference_date?: string;
+  }> => {
+    const response = await api.get(`/products/products/${slug}/mandi-comparison/`);
+    return response.data;
+  },
 };

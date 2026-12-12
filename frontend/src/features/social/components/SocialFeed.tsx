@@ -31,8 +31,11 @@ export const SocialFeed: React.FC = () => {
     undefined
   );
   const [activeFilter, setActiveFilter] = useState<FeedFilter>('all');
-  const { data, isFetching, isError, refetch } = useGetFeedQuery(cursor);
+  const [followingOnly, setFollowingOnly] = useState(false);
   const { user } = useAppSelector((state) => state.auth);
+  const { data, isFetching, isError, refetch } = useGetFeedQuery(
+    followingOnly ? { cursor, following_only: true } : cursor
+  );
   const prefersReducedMotion = useReducedMotion();
   const navigate = useNavigate();
 
@@ -92,6 +95,26 @@ export const SocialFeed: React.FC = () => {
         aria-label="Filter community feed"
         className="flex items-center gap-[var(--space-2)] overflow-x-auto py-[var(--space-2)] mb-[var(--space-4)] custom-scrollbar select-none"
       >
+        {user?.user_type === 'buyer' && (
+          <button
+            type="button"
+            onClick={() => {
+              setCursor(undefined);
+              setPosts([]);
+              setFollowingOnly((prev) => !prev);
+            }}
+            aria-pressed={followingOnly}
+            className={cn(
+              'relative inline-flex items-center gap-[var(--space-2)] h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] type-label whitespace-nowrap shrink-0 border transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target cursor-pointer',
+              followingOnly
+                ? 'bg-primary text-on-primary border-primary'
+                : 'border-outline bg-surface text-on-surface-variant hover:text-on-surface'
+            )}
+          >
+            <AppIcon name="bookmark" filled={followingOnly} size="sm" />
+            <span>Followed Farms</span>
+          </button>
+        )}
         {FEED_FILTER_TABS.map((tab) => {
           const isActive = activeFilter === tab.key;
           return (

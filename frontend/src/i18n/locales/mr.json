@@ -1,0 +1,66 @@
+{
+  "common": {
+    "language": "भाषा",
+    "saveChanges": "बदल जतन करा",
+    "cancel": "रद्द करा",
+    "close": "बंद करा",
+    "loading": "लोड होत आहे...",
+    "apply": "लागू करा",
+    "reset": "रीसेट करा",
+    "all": "सर्व",
+    "search": "शोधा"
+  },
+  "nav": {
+    "home": "होम",
+    "marketplace": "बाजारपेठ",
+    "social": "शेतकरी फीड",
+    "about": "आमच्याबद्दल",
+    "signIn": "साइन इन",
+    "joinFarmket": "फार्मकेटमध्ये सामील व्हा",
+    "join": "सामील व्हा",
+    "dashboardOverview": "डॅशबोर्ड आढावा",
+    "executiveOverview": "कार्यकारी आढावा",
+    "messages": "संदेश",
+    "myProducts": "माझी उत्पादने",
+    "cropLifecycles": "पीक जीवनचक्र",
+    "preBookings": "पूर्व-नोंदणी",
+    "orders": "ऑर्डर्स",
+    "cart": "खरेदी कार्ट",
+    "savedItems": "जतन केलेले आयटम",
+    "profile": "प्रोफाइल सेटिंग्ज"
+  },
+  "marketplace": {
+    "title": "स्थानिक शेतातून ताजी उत्पादने",
+    "followingOnly": "फक्त फॉलो केलेली शेते",
+    "verifiedFarmer": "सत्यापित फार्मकेट उत्पादक",
+    "organic": "सेंद्रिय",
+    "inStock": "स्टॉक उपलब्ध",
+    "preBook": "प्री-बुक करा",
+    "outOfStock": "स्टॉक संपला",
+    "vsMandi": "स्थानिक मंडी दराच्या तुलनेत"
+  },
+  "crops": {
+    "planted": "लागवड झाली",
+    "growing": "वाढ सुरू",
+    "nearHarvest": "कापणीजवळ",
+    "harvested": "कापणी पूर्ण",
+    "prebookClosesOn": "प्री-बुकिंग अंतिम तारीख",
+    "prebookClosed": "प्री-बुकिंग कालावधी समाप्त"
+  },
+  "orders": {
+    "pending": "प्रलंबित",
+    "confirmed": "निश्चित",
+    "processing": "प्रक्रियेत",
+    "shipped": "पाठवले",
+    "delivered": "वितरित",
+    "cancelled": "रद्द",
+    "reorder": "पुन्हा ऑर्डर करा"
+  },
+  "profile": {
+    "languagePreference": "प्राधान्य भाषा",
+    "languageHelp": "तुमच्या फार्मकेट इंटरफेससाठी इंग्रजी, हिंदी किंवा मराठी निवडा.",
+    "followedUpdates": "फॉलो केलेल्या शेतांचे अपडेट्स",
+    "harvestReminders": "कापणी स्मरणपत्रे",
+    "orderAlerts": "ऑर्डर आणि वितरण सूचना"
+  }
+}

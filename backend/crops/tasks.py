@@ -69,7 +69,12 @@ def check_upcoming_harvests(self):
                     created_at__gte=day_start,
                     created_at__lt=day_end,
                 ).exists()
-                if not already_sent:
+                from notifications.models import UserNotificationPreference
+                farmer_opted_out = UserNotificationPreference.objects.filter(
+                    user_id=crop.farmer_id,
+                    harvest_reminders=False,
+                ).exists()
+                if not already_sent and not farmer_opted_out:
                     NotificationService.notify_user(
                         user=crop.farmer,
                         notification_type='harvest_reminder',
@@ -104,7 +109,10 @@ def check_upcoming_harvests(self):
                         created_at__gte=day_start,
                         created_at__lt=day_end,
                     ).exists()
-                    if not already_sent_buyer:
+                    if not already_sent_buyer and not UserNotificationPreference.objects.filter(
+                        user_id=follower.buyer_id,
+                        harvest_reminders=False,
+                    ).exists():
                         NotificationService.notify_user(
                             user=follower.buyer,
                             notification_type='buyer_alert',

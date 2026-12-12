@@ -520,3 +520,54 @@ def check_expo_push_receipts(self, delivery_ids: list[int] | None = None) -> dic
                 stats['failed_permanent'] += 1
 
     return stats
+
+
+@shared_task(name='notifications.tasks.send_abandoned_cart_reminders')
+def send_abandoned_cart_reminders(stale_hours: int = 24) -> int:
+    """Send at most one daily reminder to Buyers with stale items left in cart (P7-RET-01)."""
+    from zoneinfo import ZoneInfo
+    from django.db.models import Count
+    from orders.models import CartItem
+    from services.notification_service import NotificationService
+    from .models import UserNotificationPreference
+
+    now = timezone.now()
+    cutoff = now - timedelta(hours=max(1, int(stale_hours)))
+    ist_date = timezone.localdate(now, timezone=ZoneInfo('Asia/Kolkata')).isoformat()
+
+    stale_buyers = (
+        CartItem.objects.filter(
+            added_at__lte=cutoff,
+            cart__buyer__is_active=True,
+            cart__buyer__deleted_at__isnull=True,
+            cart__buyer__user_type='buyer',
+        )
+        .values('cart__buyer_id')
+        .annotate(item_count=Count('id'))
+    )
+    buyer_counts = {row['cart__buyer_id']: row['item_count'] for row in stale_buyers}
+    if not buyer_counts:
+        return 0
+
+    opted_out = set(
+        UserNotificationPreference.objects.filter(
+            user_id__in=list(buyer_counts.keys()),
+            cart_reminders=False,
+        ).values_list('user_id', flat=True)
+    )
+    entries = []
+    for buyer_id, cnt in buyer_counts.items():
+        if buyer_id in opted_out:
+            continue
+        entries.append({
+            'user_id': buyer_id,
+            'notification_type': 'buyer_alert',
+            'title': 'Items Waiting in Your Farmket Cart',
+            'message': f'You have {cnt} fresh produce item(s) saved in your cart when you are ready to checkout.',
+            'data': {'kind': 'cart_reminder', 'item_count': cnt},
+            'dedupe_key': f'cart_nudge:{buyer_id}:{ist_date}',
+        })
+    if not entries:
+        return 0
+    created = NotificationService.notify_users_bulk(entries)
+    return len(created)

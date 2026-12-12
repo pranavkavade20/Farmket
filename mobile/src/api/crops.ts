@@ -53,6 +53,11 @@ export interface CropGrowth {
   stage: CropStageType;
   progress: number;
   organic: boolean;
+  prebook_cutoff_days?: number;
+  prebook_closes_on?: string | null;
+  is_prebook_cutoff_reached?: boolean;
+  days_until_harvest?: number | null;
+  schedule_status?: 'completed' | 'overdue' | 'due_soon' | 'on_track';
   notes: string;
   created_at: string;
   last_updated: string;
@@ -138,11 +143,32 @@ export const fetchUpcomingHarvests = async (): Promise<CropGrowth[]> => {
   return response.data.results || [];
 };
 
+export interface CropPlanningSummary {
+  as_of_ist_date: string;
+  summary: {
+    total_batches: number;
+    active_batches: number;
+    harvested_batches: number;
+    overdue_batches: number;
+    upcoming_7d_batches: number;
+    cutoff_locked_batches: number;
+    total_expected_yield: number;
+    total_reserved_yield: number;
+    avg_harvest_variance_days: number | null;
+  };
+}
+
+export const fetchCropPlanningSummary = async (): Promise<CropPlanningSummary> => {
+  const response = await apiClient.get<CropPlanningSummary>('crops/planning-summary/');
+  return response.data;
+};
+
 export const createCrop = async (payload: {
   product?: number;
   sowing_date: string;
   expected_harvest_date: string;
   expected_quantity: number | string;
+  prebook_cutoff_days?: number;
   stage?: CropStageType;
   organic?: boolean;
   notes?: string;

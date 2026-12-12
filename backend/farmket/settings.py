@@ -410,6 +410,10 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'notifications.tasks.check_expo_push_receipts',
         'schedule': crontab(minute='*/15'),
     },
+    'send-abandoned-cart-reminders': {
+        'task': 'notifications.tasks.send_abandoned_cart_reminders',
+        'schedule': crontab(hour=18, minute=0),
+    },
 }
 
 # Expo Push Notification Configuration (P4-PUSH-01)

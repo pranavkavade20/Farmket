@@ -169,4 +169,53 @@ export const adminModerationService = {
     );
     return res.data;
   },
+
+  listMandiBenchmarks: async (params?: {
+    search?: string;
+    unit?: string;
+  }): Promise<{ count?: number; results?: MandiBenchmarkItem[] } | MandiBenchmarkItem[]> => {
+    const res = await api.get('/products/mandi-benchmarks/', { params });
+    return res.data;
+  },
+
+  createMandiBenchmark: async (payload: {
+    commodity_name: string;
+    market_name: string;
+    state?: string;
+    unit: string;
+    min_price: string | number;
+    modal_price: string | number;
+    max_price: string | number;
+    reference_date: string;
+    source_label?: string;
+  }): Promise<MandiBenchmarkItem> => {
+    const res = await api.post<MandiBenchmarkItem>('/products/mandi-benchmarks/', payload);
+    return res.data;
+  },
+
+  importMandiCsv: async (csv_content: string): Promise<{
+    imported: number;
+    updated: number;
+    errors: string[];
+  }> => {
+    const res = await api.post<{ imported: number; updated: number; errors: string[] }>(
+      '/products/mandi-benchmarks/import-csv/',
+      { csv_content }
+    );
+    return res.data;
+  },
 };
+
+export interface MandiBenchmarkItem {
+  id: number;
+  commodity_name: string;
+  market_name: string;
+  state: string;
+  unit: string;
+  min_price: string;
+  modal_price: string;
+  max_price: string;
+  reference_date: string;
+  source_label: string;
+  is_active: boolean;
+}

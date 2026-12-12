@@ -39,6 +39,10 @@ export const FarmerProfile: React.FC = () => {
   } | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
   const [activeTab, setActiveTab] = useState<'produce' | 'about'>('produce');
+  const [isSavedFarm, setIsSavedFarm] = useState(false);
+  const [savingFarm, setSavingFarm] = useState(false);
+  const [receiveUpdates, setReceiveUpdates] = useState(true);
+  const [togglingUpdates, setTogglingUpdates] = useState(false);
 
   const requestKey = id ? `${id}:${retryNonce}` : '';
   const isLoading = Boolean(id) && settledKey !== requestKey;
@@ -63,6 +67,8 @@ export const FarmerProfile: React.FC = () => {
       .then((data) => {
         if (!isMounted) return null;
         setProfile(data);
+        setIsSavedFarm(Boolean(data.is_saved));
+        setReceiveUpdates(data.receive_updates ?? true);
         setLoadErrorState(null);
         return farmerService.getFarmerProducts(data.user.id);
       })
@@ -97,6 +103,58 @@ export const FarmerProfile: React.FC = () => {
   const isOwner = Boolean(
     currentUser && profile && currentUser.id === profile.user.id
   );
+
+  const handleToggleSaveFarm = async () => {
+    if (!profile) return;
+    if (!currentUser) {
+      toast.error('Please sign in as a buyer to save farms.', {
+        action: { label: 'Sign In', onClick: () => navigate('/login') },
+      });
+      return;
+    }
+    if (currentUser.user_type !== 'buyer') {
+      toast.info('Saving farms is available on buyer accounts.');
+      return;
+    }
+    if (savingFarm) return;
+    const nextSaved = !isSavedFarm;
+    setIsSavedFarm(nextSaved);
+    setSavingFarm(true);
+    try {
+      if (nextSaved) {
+        await farmerService.saveFarmer(profile.id);
+        toast.success(`Saved ${profile.farm_name}`);
+      } else {
+        await farmerService.unsaveFarmer(profile.id);
+        toast.success(`Removed ${profile.farm_name} from saved farms`);
+      }
+    } catch {
+      setIsSavedFarm(!nextSaved);
+      toast.error('Could not update saved farm right now.');
+    } finally {
+      setSavingFarm(false);
+    }
+  };
+
+  const handleToggleFollowUpdates = async () => {
+    if (!profile || !currentUser || currentUser.user_type !== 'buyer' || !isSavedFarm || togglingUpdates) return;
+    const nextVal = !receiveUpdates;
+    setReceiveUpdates(nextVal);
+    setTogglingUpdates(true);
+    try {
+      await farmerService.toggleFollowUpdates(profile.id, nextVal);
+      toast.success(
+        nextVal
+          ? `Farm alerts enabled for ${profile.farm_name}`
+          : `Muted alerts for ${profile.farm_name}`
+      );
+    } catch {
+      setReceiveUpdates(!nextVal);
+      toast.error('Could not update notification preference right now.');
+    } finally {
+      setTogglingUpdates(false);
+    }
+  };
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -213,6 +271,13 @@ export const FarmerProfile: React.FC = () => {
         <FarmerProfileHeader
           profile={profile}
           isOwner={isOwner}
+          canSaveFarm={!isOwner && currentUser?.user_type !== 'farmer' && currentUser?.user_type !== 'admin'}
+          isSavedFarm={isSavedFarm}
+          savingFarm={savingFarm}
+          receiveUpdates={receiveUpdates}
+          togglingUpdates={togglingUpdates}
+          onToggleSaveFarm={handleToggleSaveFarm}
+          onToggleUpdates={handleToggleFollowUpdates}
           onShare={handleShare}
           onMessageFarmer={handleMessageFarmer}
         />

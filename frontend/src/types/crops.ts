@@ -50,6 +50,11 @@ export interface CropGrowth {
   stage: CropStage;
   progress: number;
   organic: boolean;
+  prebook_cutoff_days?: number;
+  prebook_closes_on?: string | null;
+  is_prebook_cutoff_reached?: boolean;
+  days_until_harvest?: number | null;
+  schedule_status?: 'completed' | 'overdue' | 'due_soon' | 'on_track';
   notes: string;
   created_at: string;
   last_updated: string;

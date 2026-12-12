@@ -29,7 +29,7 @@ import { CropOverviewStrip } from '../components/CropOverviewStrip';
 import { CropTable } from '../components/CropTable';
 import { ReservationManagement } from '../components/ReservationManagement';
 import { StageUpdateModal } from '../components/StageUpdateModal';
-import { useGetCropsQuery } from '../cropsApi';
+import { useGetCropPlanningSummaryQuery, useGetCropsQuery } from '../cropsApi';
 import { openAddTrackingModal, openCropDetail, openStageUpdateModal } from '../cropsSlice';
 import {
   computeCropAnalytics,
@@ -61,6 +61,7 @@ export default function FarmerCropDashboard() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: crops, isLoading, error, refetch } = useGetCropsQuery();
+  const { data: planningSummary } = useGetCropPlanningSummaryQuery();
 
   const [view, setView] = useState<'grid' | 'table' | 'calendar'>('grid');
   const searchQuery = searchParams.get('search') ?? '';
@@ -216,6 +217,43 @@ export default function FarmerCropDashboard() {
         activeFilter={filterStage}
         onSelectFilter={(filter) => setFilterStage(filter as CropFilterStage)}
       />
+
+      {/* 2b. Harvest Schedule Health & Cutoff Summary (P7-CRP-01) */}
+      {planningSummary && (
+        <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="type-subtitle text-on-surface">Harvest Schedule Health</span>
+              {planningSummary.summary.overdue_batches > 0 && (
+                <Badge variant="danger" size="sm">
+                  {planningSummary.summary.overdue_batches} overdue
+                </Badge>
+              )}
+              {planningSummary.summary.upcoming_7d_batches > 0 && (
+                <Badge variant="warning" size="sm">
+                  {planningSummary.summary.upcoming_7d_batches} due within 7d
+                </Badge>
+              )}
+              {planningSummary.summary.cutoff_locked_batches > 0 && (
+                <Badge variant="info" size="sm">
+                  {planningSummary.summary.cutoff_locked_batches} pre-book cutoff closed
+                </Badge>
+              )}
+            </div>
+            <p className="type-caption text-on-surface-variant tabular-nums">
+              Reserved yield: {planningSummary.summary.total_reserved_yield} /{' '}
+              {planningSummary.summary.total_expected_yield} planned units
+              {planningSummary.summary.avg_harvest_variance_days !== null
+                ? ` · Avg harvest variance: ${
+                    planningSummary.summary.avg_harvest_variance_days > 0
+                      ? `+${planningSummary.summary.avg_harvest_variance_days}`
+                      : planningSummary.summary.avg_harvest_variance_days
+                  }d`
+                : ''}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* 3. Needs Attention Section */}
       <CropNeedsAttention

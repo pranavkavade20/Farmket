@@ -8,6 +8,13 @@ import { resolveMediaUrl } from '@/lib/utils/media';
 export interface FarmerProfileHeaderProps {
   profile: FarmerProfileData;
   isOwner: boolean;
+  canSaveFarm?: boolean;
+  isSavedFarm?: boolean;
+  savingFarm?: boolean;
+  receiveUpdates?: boolean;
+  togglingUpdates?: boolean;
+  onToggleSaveFarm?: () => void;
+  onToggleUpdates?: () => void;
   onShare: () => void;
   onMessageFarmer: () => void;
 }
@@ -15,6 +22,13 @@ export interface FarmerProfileHeaderProps {
 export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
   profile,
   isOwner,
+  canSaveFarm = false,
+  isSavedFarm = false,
+  savingFarm = false,
+  receiveUpdates = true,
+  togglingUpdates = false,
+  onToggleSaveFarm,
+  onToggleUpdates,
   onShare,
   onMessageFarmer,
 }) => {
@@ -125,6 +139,38 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                 >
                   <span className="hidden min-[600px]:inline">Share</span>
                 </Button>
+                {canSaveFarm && onToggleSaveFarm && (
+                  <Button
+                    type="button"
+                    variant={isSavedFarm ? 'tonal' : 'outline'}
+                    size="sm"
+                    isLoading={savingFarm}
+                    onClick={onToggleSaveFarm}
+                    aria-pressed={isSavedFarm}
+                    leftIcon={
+                      <AppIcon
+                        name="bookmark"
+                        filled={isSavedFarm}
+                        size="sm"
+                        className={isSavedFarm ? 'text-primary' : undefined}
+                      />
+                    }
+                  >
+                    {isSavedFarm ? 'Saved Farm' : 'Save Farm'}
+                  </Button>
+                )}
+                {canSaveFarm && isSavedFarm && onToggleUpdates && (
+                  <Button
+                    type="button"
+                    variant={receiveUpdates ? 'tonal' : 'outline'}
+                    size="sm"
+                    isLoading={togglingUpdates}
+                    onClick={onToggleUpdates}
+                    aria-pressed={receiveUpdates}
+                  >
+                    {receiveUpdates ? 'Farm Alerts On' : 'Alerts Muted'}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="primary"

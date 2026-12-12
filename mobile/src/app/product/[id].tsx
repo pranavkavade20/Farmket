@@ -16,6 +16,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Bell,
+  Bookmark,
   CalendarClock,
   CheckCircle2,
   Heart,
@@ -32,10 +33,14 @@ import { getOrCreateConversation } from '../../api/chat';
 import { fetchFarmerProfile } from '../../api/farmers';
 import {
   createProductReview,
+  fetchMandiComparison,
   fetchProductDetail,
   followProduct,
   getProductRatingSummary,
+  MandiComparisonResult,
+  saveProduct,
   unfollowProduct,
+  unsaveProduct,
   waitlistProduct,
 } from '../../api/products';
 import { AuthGateModal } from '../../components/auth/AuthGateModal';
@@ -78,6 +83,7 @@ export default function ProductDetailScreen() {
   const [waitlistSubmitting, setWaitlistSubmitting] = useState(false);
   const [waitlistDone, setWaitlistDone] = useState(false);
   const [messagingFarmer, setMessagingFarmer] = useState(false);
+  const [savingBookmark, setSavingBookmark] = useState(false);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authReason, setAuthReason] = useState<string | undefined>(undefined);
@@ -112,6 +118,12 @@ export default function ProductDetailScreen() {
     queryKey: ['farmer-profile', farmerUserId],
     queryFn: () => fetchFarmerProfile(farmerUserId!),
     enabled: Boolean(farmerUserId),
+  });
+
+  const { data: mandiComparison } = useQuery<MandiComparisonResult>({
+    queryKey: ['mandi-comparison', product?.slug],
+    queryFn: () => fetchMandiComparison(product!.slug),
+    enabled: Boolean(product?.slug),
   });
 
   const isBuyer = user?.user_type === 'buyer';
@@ -161,6 +173,34 @@ export default function ProductDetailScreen() {
       return;
     }
     action();
+  };
+
+  const handleToggleSave = () => {
+    if (!product || savingBookmark) return;
+    requireAuth('Sign in as a buyer to save produce items for later.', async () => {
+      if (user?.user_type !== 'buyer') {
+        setActionError('Saving produce is available on buyer accounts.');
+        return;
+      }
+      setSavingBookmark(true);
+      setActionError(null);
+      try {
+        if (product.is_saved) {
+          await unsaveProduct(product.slug);
+          setAddedBanner(`Removed ${product.name} from saved items.`);
+        } else {
+          await saveProduct(product.slug);
+          setAddedBanner(`Saved ${product.name} to your saved items.`);
+        }
+        await queryClient.invalidateQueries({ queryKey: ['product', id] });
+        await queryClient.invalidateQueries({ queryKey: ['saved-products'] });
+        await queryClient.invalidateQueries({ queryKey: ['products'] });
+      } catch {
+        setActionError('Unable to update saved state right now.');
+      } finally {
+        setSavingBookmark(false);
+      }
+    });
   };
 
   const handleToggleFollow = () => {
@@ -382,6 +422,28 @@ export default function ProductDetailScreen() {
             </TouchableOpacity>
 
             <View style={styles.rightCircleRow}>
+              {user?.user_type !== 'farmer' ? (
+                <TouchableOpacity
+                  onPress={handleToggleSave}
+                  disabled={savingBookmark}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    product.is_saved ? 'Unsave product' : 'Save product'
+                  }
+                  style={[
+                    styles.circleBtn,
+                    shadows.floating,
+                    { backgroundColor: colors.background.surface },
+                  ]}
+                >
+                  <Bookmark
+                    size={20}
+                    color={product.is_saved ? colors.brand.primary : colors.text.primary}
+                    fill={product.is_saved ? colors.brand.primary : 'transparent'}
+                  />
+                </TouchableOpacity>
+              ) : null}
+
               <TouchableOpacity
                 onPress={handleToggleFollow}
                 accessibilityRole="button"
@@ -559,6 +621,46 @@ export default function ProductDetailScreen() {
             ) : null}
           </View>
 
+          {(product.harvest_grade ||
+            product.shelf_life_days ||
+            product.harvest_lot_code ||
+            product.storage_tip) ? (
+            <View style={{ gap: 6, marginTop: 4 }}>
+              <View style={styles.badgesRow}>
+                {product.harvest_grade ? (
+                  <AppBadge
+                    label={
+                      product.harvest_grade === 'grade_a'
+                        ? 'Grade A'
+                        : product.harvest_grade === 'grade_b'
+                          ? 'Grade B'
+                          : product.harvest_grade === 'heirloom'
+                            ? 'Heirloom'
+                            : product.harvest_grade
+                    }
+                    variant="neutral"
+                    size="xs"
+                  />
+                ) : null}
+                {product.shelf_life_days ? (
+                  <AppBadge
+                    label={`Best within ${product.shelf_life_days} day${product.shelf_life_days === 1 ? '' : 's'}`}
+                    variant="success"
+                    size="xs"
+                  />
+                ) : null}
+                {product.harvest_lot_code ? (
+                  <AppBadge label={`Lot ${product.harvest_lot_code}`} variant="neutral" size="xs" />
+                ) : null}
+              </View>
+              {product.storage_tip ? (
+                <AppText variant="caption" color={colors.text.secondary}>
+                  Storage: {product.storage_tip}
+                </AppText>
+              ) : null}
+            </View>
+          ) : null}
+
           {/* Farmer Attribution Card */}
           <AppCard
             variant="elevated"
@@ -669,11 +771,11 @@ export default function ProductDetailScreen() {
               ) : null}
 
               <View style={styles.cropMetaFooter}>
-                {product.harvest_date ? (
+                {(product.expected_harvest_date || product.harvest_date) ? (
                   <View style={styles.metaChip}>
                     <CalendarClock size={14} color={colors.brand.text} />
                     <AppText variant="caption" color={colors.text.secondary}>
-                      Expected: {formatDate(product.harvest_date)}
+                      Expected: {formatDate(product.expected_harvest_date || product.harvest_date!)}
                     </AppText>
                   </View>
                 ) : null}
@@ -686,6 +788,18 @@ export default function ProductDetailScreen() {
                         : 'Harvest window open'
                     }
                     variant="info"
+                    size="xs"
+                  />
+                ) : null}
+
+                {(product.prebook_cutoff_days ?? 0) > 0 && product.prebook_closes_on ? (
+                  <AppBadge
+                    label={
+                      product.is_prebook_cutoff_reached
+                        ? `Pre-booking closed (${formatDate(product.prebook_closes_on)})`
+                        : `Pre-book closes ${formatDate(product.prebook_closes_on)}`
+                    }
+                    variant={product.is_prebook_cutoff_reached ? 'warning' : 'neutral'}
                     size="xs"
                   />
                 ) : null}
@@ -705,6 +819,42 @@ export default function ProductDetailScreen() {
 
             <FarmketTrustBadges isOrganic={product.is_organic} style={styles.trustBadges} />
           </AppCard>
+
+          {/* Local Mandi Reference Comparison (P7-MND-01) */}
+          {mandiComparison?.comparable && mandiComparison.primary_benchmark ? (
+            <AppCard variant="tinted" padding="md" style={styles.cropCard}>
+              <View style={styles.cropHeaderRow}>
+                <AppText variant="body" weight="bold">
+                  vs. Local Mandi Reference
+                </AppText>
+                <AppBadge
+                  label={
+                    mandiComparison.price_position === 'below_mandi'
+                      ? `${Math.abs(mandiComparison.delta_percent ?? 0)}% below mandi`
+                      : mandiComparison.price_position === 'above_mandi'
+                        ? `${Math.abs(mandiComparison.delta_percent ?? 0)}% above mandi`
+                        : 'At mandi modal'
+                  }
+                  variant={
+                    mandiComparison.price_position === 'below_mandi'
+                      ? 'success'
+                      : mandiComparison.price_position === 'above_mandi'
+                        ? 'warning'
+                        : 'neutral'
+                  }
+                  size="xs"
+                />
+              </View>
+              <AppText variant="bodySmall" weight="semibold" tabularNums>
+                {mandiComparison.primary_benchmark.market_name} modal:{' '}
+                {formatCurrency(mandiComparison.primary_benchmark.modal_price)} /{' '}
+                {mandiComparison.primary_benchmark.unit}
+              </AppText>
+              <AppText variant="caption" color={colors.text.muted}>
+                {mandiComparison.source_label} • {formatDate(mandiComparison.reference_date || mandiComparison.primary_benchmark.reference_date)}
+              </AppText>
+            </AppCard>
+          ) : null}
 
           {/* Reviews & Ratings */}
           <AppCard variant="default" padding="lg" style={styles.reviewsCard}>

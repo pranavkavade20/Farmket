@@ -10,7 +10,7 @@ import {
   RefreshControl,
   Alert,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   AppText,
@@ -31,7 +31,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useDebounce } from '../../hooks/useDebounce';
 import { fetchProducts, fetchCategories, Product } from '../../api/products';
 import { normalizeApiError } from '../../api/client';
-import { Leaf, PackageOpen, X, LayoutGrid, List, Calendar } from 'lucide-react-native';
+import { Leaf, PackageOpen, X, LayoutGrid, List, Calendar, Bookmark, ShieldCheck } from 'lucide-react-native';
 
 interface MarketplaceViewProps {
   showBack?: boolean;
@@ -55,6 +55,13 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
   const [selectedCategory, setSelectedCategory] = useState(params.category || '');
   const [organicOnly, setOrganicOnly] = useState(false);
   const [prebookableOnly, setPrebookableOnly] = useState(params.prebookable === 'true');
+  const [verifiedFarmerOnly, setVerifiedFarmerOnly] = useState(false);
+  const [availability, setAvailability] = useState<'' | 'in_stock' | 'prebook'>('');
+  const [minPriceInput, setMinPriceInput] = useState('');
+  const [maxPriceInput, setMaxPriceInput] = useState('');
+  const debouncedMinPrice = useDebounce(minPriceInput, 350);
+  const debouncedMaxPrice = useDebounce(maxPriceInput, 350);
+  const [minRating, setMinRating] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState('-created_at');
   const [locationFilter, setLocationFilter] = useState('');
   const debouncedLocation = useDebounce(locationFilter, 350);
@@ -114,10 +121,33 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
 
   const effectiveSortBy = sortBy === 'distance' && !parsedGeo ? '-created_at' : sortBy;
 
+  const parsedMinPrice = React.useMemo(() => {
+    const t = debouncedMinPrice.trim();
+    if (!t) return undefined;
+    const n = Number(t);
+    return Number.isFinite(n) && n >= 0 ? n : undefined;
+  }, [debouncedMinPrice]);
+
+  const parsedMaxPrice = React.useMemo(() => {
+    const t = debouncedMaxPrice.trim();
+    if (!t) return undefined;
+    const n = Number(t);
+    return Number.isFinite(n) && n >= 0 ? n : undefined;
+  }, [debouncedMaxPrice]);
+
+  const hasInvalidPriceRange =
+    parsedMinPrice !== undefined &&
+    parsedMaxPrice !== undefined &&
+    parsedMinPrice > parsedMaxPrice;
+
   const activeFilterCount =
     (selectedCategory ? 1 : 0) +
     (organicOnly ? 1 : 0) +
     (prebookableOnly ? 1 : 0) +
+    (verifiedFarmerOnly ? 1 : 0) +
+    (availability ? 1 : 0) +
+    (parsedMinPrice !== undefined || parsedMaxPrice !== undefined ? 1 : 0) +
+    (minRating !== null ? 1 : 0) +
     (locationFilter.trim() ? 1 : 0) +
     (parsedGeo ? 1 : 0) +
     (effectiveSortBy !== '-created_at' ? 1 : 0);
@@ -142,6 +172,11 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
       selectedCategory,
       organicOnly,
       prebookableOnly,
+      verifiedFarmerOnly,
+      availability,
+      parsedMinPrice ?? null,
+      parsedMaxPrice ?? null,
+      minRating,
       effectiveSortBy,
     ],
     queryFn: ({ pageParam }) =>
@@ -155,10 +190,16 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
         category__slug: selectedCategory || undefined,
         is_organic: organicOnly || undefined,
         prebookable: prebookableOnly || undefined,
+        verified_farmer: verifiedFarmerOnly || undefined,
+        availability: availability || undefined,
+        min_price: parsedMinPrice,
+        max_price: parsedMaxPrice,
+        min_rating: minRating ?? undefined,
         ordering: effectiveSortBy,
       }),
     getNextPageParam: (lastPage) => lastPage.next,
     initialPageParam: 'products/products/',
+    enabled: !hasInvalidPriceRange,
   });
 
   const products: Product[] =
@@ -188,7 +229,10 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
       return;
     }
     try {
-      await addToCart(product.id, Math.max(1, product.minimum_order || 1));
+      const isPrebook = Boolean(
+        product.is_prebookable || product.market_state === 'READY_FOR_PREBOOKING'
+      );
+      await addToCart(product.id, Math.max(1, product.minimum_order || 1), isPrebook);
       Alert.alert(
         'Added to Basket',
         `${product.name} has been added to your cart.`
@@ -202,6 +246,11 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
     setSelectedCategory('');
     setOrganicOnly(false);
     setPrebookableOnly(false);
+    setVerifiedFarmerOnly(false);
+    setAvailability('');
+    setMinPriceInput('');
+    setMaxPriceInput('');
+    setMinRating(null);
     setLocationFilter('');
     setLatInput('');
     setLngInput('');
@@ -264,6 +313,25 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
               viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'
             }
           />
+          {!isFarmer ? (
+            <IconButton
+              icon={<Bookmark size={18} color={colors.brand.text} />}
+              variant="container"
+              size={46}
+              onPress={() => {
+                if (
+                  !requireAuth(
+                    'Saved Farms & Produce',
+                    'Sign in as a buyer to view your saved produce and farms.'
+                  )
+                ) {
+                  return;
+                }
+                router.push('/saved' as Href);
+              }}
+              accessibilityLabel="Saved farms and produce"
+            />
+          ) : null}
         </View>
 
         <ScrollView
@@ -277,11 +345,11 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
               {
                 borderRadius: radius.pill,
                 backgroundColor:
-                  !selectedCategory && !organicOnly && !prebookableOnly
+                  activeFilterCount === 0
                     ? colors.semantic.primaryContainer
                     : colors.background.container,
                 borderColor:
-                  !selectedCategory && !organicOnly && !prebookableOnly
+                  activeFilterCount === 0
                     ? colors.brand.primary
                     : colors.border.subtle,
               },
@@ -291,13 +359,9 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
           >
             <AppText
               variant="caption"
-              weight={
-                !selectedCategory && !organicOnly && !prebookableOnly
-                  ? 'bold'
-                  : 'medium'
-              }
+              weight={activeFilterCount === 0 ? 'bold' : 'medium'}
               color={
-                !selectedCategory && !organicOnly && !prebookableOnly
+                activeFilterCount === 0
                   ? colors.semantic.onPrimaryContainer
                   : colors.text.secondary
               }
@@ -341,6 +405,44 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
               }
             >
               Organic
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.pill,
+              {
+                borderRadius: radius.pill,
+                backgroundColor: verifiedFarmerOnly
+                  ? colors.semantic.primaryContainer
+                  : colors.background.container,
+                borderColor: verifiedFarmerOnly
+                  ? colors.brand.primary
+                  : colors.border.subtle,
+              },
+            ]}
+            onPress={() => setVerifiedFarmerOnly(!verifiedFarmerOnly)}
+            activeOpacity={0.75}
+          >
+            <ShieldCheck
+              size={12}
+              color={
+                verifiedFarmerOnly
+                  ? colors.semantic.onPrimaryContainer
+                  : colors.brand.text
+              }
+              style={{ marginRight: 5 }}
+            />
+            <AppText
+              variant="caption"
+              weight={verifiedFarmerOnly ? 'bold' : 'medium'}
+              color={
+                verifiedFarmerOnly
+                  ? colors.semantic.onPrimaryContainer
+                  : colors.text.secondary
+              }
+            >
+              Verified
             </AppText>
           </TouchableOpacity>
 
@@ -497,7 +599,14 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
       </View>
 
       {/* Main Results */}
-      {isLoading ? (
+      {hasInvalidPriceRange ? (
+        <ErrorState
+          title="Invalid Price Range"
+          description="Minimum price cannot exceed maximum price."
+          onRetry={clearAllFilters}
+          retryLabel="Reset Filters"
+        />
+      ) : isLoading ? (
         <View style={styles.listContainer}>
           {[1, 2, 3, 4].map((i) => (
             <ProductCardSkeleton key={i} layout="horizontal" />
@@ -573,7 +682,7 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
         />
       )}
 
-      <FilterModal
+        <FilterModal
         visible={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}
         categories={categories}
@@ -583,6 +692,16 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
         onToggleOrganic={setOrganicOnly}
         prebookableOnly={prebookableOnly}
         onTogglePrebookable={setPrebookableOnly}
+        verifiedFarmerOnly={verifiedFarmerOnly}
+        onToggleVerifiedFarmer={setVerifiedFarmerOnly}
+        availability={availability}
+        onSelectAvailability={setAvailability}
+        minPrice={minPriceInput}
+        maxPrice={maxPriceInput}
+        onChangeMinPrice={setMinPriceInput}
+        onChangeMaxPrice={setMaxPriceInput}
+        minRating={minRating}
+        onSelectMinRating={setMinRating}
         locationFilter={locationFilter}
         onChangeLocationFilter={setLocationFilter}
         latInput={latInput}

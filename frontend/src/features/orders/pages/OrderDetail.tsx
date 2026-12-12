@@ -10,6 +10,7 @@ import {
   Card,
   ConfirmDialog,
   ErrorState,
+  Modal,
   OrderStatusBadge,
   PageHeader,
   QualityBadge,
@@ -18,8 +19,10 @@ import {
   WorkspaceState,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
+import { useCart } from '@/features/buyer';
 import { chatService } from '@/features/chat/services/chatService';
 import { orderService, PaymentGatewayModal } from '@/features/orders';
+import type { ReorderResult } from '@/features/orders/services/orderService';
 import { useSEO } from '@/hooks';
 import {
   extractApiErrorMessage,
@@ -93,6 +96,7 @@ const OrderDetail: React.FC = () => {
   const navigate = useNavigate();
   const shouldReduceMotion = Boolean(useReducedMotion());
   const { user } = useAuth();
+  const { refreshCart } = useCart();
   const isFarmer = user?.user_type === 'farmer';
   const isAdmin = user?.user_type === 'admin';
 
@@ -113,6 +117,8 @@ const OrderDetail: React.FC = () => {
   const [downloadingInvoice, setDownloadingInvoice] = useState(false);
   const [retryingRefundId, setRetryingRefundId] = useState<number | null>(null);
   const [confirmingCod, setConfirmingCod] = useState(false);
+  const [reordering, setReordering] = useState(false);
+  const [reorderResult, setReorderResult] = useState<ReorderResult | null>(null);
 
   const numericId = Number(id);
   const requestKey = `${id ?? 'none'}:${retryCount}`;
@@ -262,6 +268,29 @@ const OrderDetail: React.FC = () => {
       toast.error(extractApiErrorMessage(err, 'Unable to confirm COD collection.'));
     } finally {
       setConfirmingCod(false);
+    }
+  };
+
+  const handleReorder = async () => {
+    if (!order || reordering) return;
+    setReordering(true);
+    try {
+      const result = await orderService.reorderOrder(order.id);
+      setReorderResult(result);
+      if (result.added_count > 0) {
+        await refreshCart();
+        if (result.status === 'reordered') {
+          toast.success(result.message);
+        } else {
+          toast.info(result.message);
+        }
+      } else {
+        toast.warning(result.message);
+      }
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'Unable to reorder items from this order right now.'));
+    } finally {
+      setReordering(false);
     }
   };
 
@@ -416,6 +445,19 @@ const OrderDetail: React.FC = () => {
                 className="print:hidden"
               >
                 Download Invoice (PDF)
+              </Button>
+            )}
+
+            {!isFarmer && !isAdmin && order.items.length > 0 && (
+              <Button
+                variant="tonal"
+                size="md"
+                isLoading={reordering}
+                onClick={handleReorder}
+                leftIcon={<AppIcon name="refresh" size="sm" />}
+                className="print:hidden"
+              >
+                Reorder Items
               </Button>
             )}
 
@@ -1049,6 +1091,124 @@ const OrderDetail: React.FC = () => {
         variant="danger"
         isLoading={cancelling}
       />
+
+      <Modal
+        isOpen={Boolean(reorderResult)}
+        onClose={() => setReorderResult(null)}
+        title="Reorder Summary"
+        footer={
+          <div className="flex items-center justify-end gap-[var(--space-2)] w-full">
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              onClick={() => setReorderResult(null)}
+            >
+              Close
+            </Button>
+            {reorderResult &&
+              (reorderResult.added_count > 0 ||
+                reorderResult.skipped_items.some((s) => s.reason_code === 'already_in_cart')) && (
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                leftIcon={<AppIcon name="bag" size="sm" />}
+                onClick={() => {
+                  setReorderResult(null);
+                  navigate('/cart');
+                }}
+              >
+                Review Cart &amp; Checkout
+              </Button>
+            )}
+          </div>
+        }
+      >
+        {reorderResult && (
+          <div className="space-y-[var(--space-4)]">
+            <Alert
+              variant={
+                reorderResult.status === 'reordered'
+                  ? 'success'
+                  : reorderResult.status === 'partial_reorder'
+                  ? 'warning'
+                  : 'danger'
+              }
+              title={
+                reorderResult.status === 'reordered'
+                  ? 'Items Added to Your Basket'
+                  : reorderResult.status === 'partial_reorder'
+                  ? 'Added with Availability or Price Updates'
+                  : 'No Items Could Be Reordered'
+              }
+            >
+              {reorderResult.message}
+            </Alert>
+
+            {reorderResult.added_items.length > 0 && (
+              <div className="space-y-[var(--space-2)]">
+                <h4 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
+                  Added to Basket ({reorderResult.added_items.length})
+                </h4>
+                <div className="space-y-2">
+                  {reorderResult.added_items.map((item) => (
+                    <div
+                      key={`added-${item.product_id}`}
+                      className="p-[var(--space-3)] rounded-[var(--radius-panel)] bg-surface-container border border-outline-variant flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="type-label text-on-surface m-0 truncate">
+                          {item.product_name}
+                        </p>
+                        <p className="type-caption text-on-surface-variant m-0 mt-0.5">
+                          Added {item.added_quantity} {item.unit || ''} (Cart total:{' '}
+                          {item.final_cart_quantity})
+                          {item.quantity_adjusted ? ` · Requested ${item.requested_quantity}` : ''}
+                        </p>
+                        {item.price_changed && item.previous_price && item.current_price && (
+                          <p className="type-caption text-warning m-0 mt-0.5">
+                            Price updated: {formatCurrencyINR(item.previous_price)} →{' '}
+                            {formatCurrencyINR(item.current_price)}
+                          </p>
+                        )}
+                      </div>
+                      {item.is_prebooking && (
+                        <Badge variant="submitted" size="sm" autoIcon={false}>
+                          Pre-book
+                        </Badge>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {reorderResult.skipped_items.length > 0 && (
+              <div className="space-y-[var(--space-2)]">
+                <h4 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
+                  Unavailable / Skipped ({reorderResult.skipped_items.length})
+                </h4>
+                <div className="space-y-2">
+                  {reorderResult.skipped_items.map((item) => (
+                    <div
+                      key={`skipped-${item.product_id}`}
+                      className="p-[var(--space-3)] rounded-[var(--radius-panel)] bg-error-container/25 border border-error/30"
+                    >
+                      <p className="type-label text-on-surface m-0">
+                        {item.product_name} (qty {item.requested_quantity})
+                      </p>
+                      <p className="type-caption text-error m-0 mt-0.5">
+                        {item.reason || 'Currently unavailable.'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
     </WorkspacePage>
   );
 };

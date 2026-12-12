@@ -28,6 +28,14 @@ class ProductService:
         if hasattr(user, 'is_farmer') and user.is_farmer and user == growth.farmer:
             raise ValidationError({'detail': 'Farmers cannot reserve their own crops'})
 
+        if growth.is_within_prebook_cutoff():
+            raise ValidationError({
+                'detail': (
+                    f"Pre-booking closed {growth.prebook_cutoff_days} day(s) before harvest "
+                    f"({growth.prebook_closes_on})."
+                )
+            })
+
         qty = _parse_positive_decimal(quantity_requested)
         if qty > growth.available_quantity:
             raise ValidationError({'detail': 'Requested quantity exceeds available quantity'})

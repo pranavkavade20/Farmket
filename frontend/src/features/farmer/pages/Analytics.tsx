@@ -43,7 +43,11 @@ import {
   WorkspaceState,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
-import { analyticsService, type FarmerAnalyticsData } from '@/features/farmer';
+import {
+  analyticsService,
+  type FarmerAnalyticsData,
+  type FarmerDemandSignals,
+} from '@/features/farmer';
 import { useSEO } from '@/hooks';
 import { cn, extractApiErrorMessage, formatCurrencyINR, formatDate, parseNumericValue } from '@/lib/utils';
 import type { OrderStatus } from '@/types';
@@ -53,6 +57,7 @@ import { AnalyticsTopProductsTable } from '../components/AnalyticsTopProductsTab
 interface AnalyticsFetchState {
   settledKey: string;
   data: FarmerAnalyticsData | null;
+  demandSignals: FarmerDemandSignals | null;
   error: string | null;
 }
 
@@ -76,6 +81,7 @@ export const Analytics: React.FC = () => {
   const [fetchState, setFetchState] = useState<AnalyticsFetchState>({
     settledKey: '',
     data: null,
+    demandSignals: null,
     error: null,
   });
 
@@ -87,17 +93,25 @@ export const Analytics: React.FC = () => {
     if (!farmerId) return;
     let cancelled = false;
 
-    analyticsService
-      .getFarmerAnalytics()
-      .then((res) => {
+    Promise.all([
+      analyticsService.getFarmerAnalytics(),
+      analyticsService.getFarmerDemandSignals().catch(() => null),
+    ])
+      .then(([res, demandRes]) => {
         if (cancelled) return;
-        setFetchState({ settledKey: requestKey, data: res, error: null });
+        setFetchState({
+          settledKey: requestKey,
+          data: res,
+          demandSignals: demandRes,
+          error: null,
+        });
       })
       .catch((error) => {
         if (cancelled) return;
         setFetchState((prev) => ({
           settledKey: requestKey,
           data: prev.data,
+          demandSignals: prev.demandSignals,
           error: extractApiErrorMessage(error, 'Failed to load farmer analytics.'),
         }));
       });
@@ -454,6 +468,122 @@ export const Analytics: React.FC = () => {
 
       {/* 5. Top Products DataTable */}
       <AnalyticsTopProductsTable products={topProducts} isLoading={loading} />
+
+      {/* 5b. Local Demand & Waitlist Signals (P7-FCT-01) */}
+      {fetchState.demandSignals && (
+        <section className="rounded-[var(--radius-card)] bg-surface border border-outline-variant overflow-hidden">
+          <div className="px-4 min-[600px]:px-6 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="type-subtitle text-on-surface">Local Demand & Waitlist Signals</h3>
+                <Badge variant="info" size="sm">
+                  30d Advisory
+                </Badge>
+              </div>
+              <p className="type-caption text-on-surface-variant mt-0.5">
+                {fetchState.demandSignals.methodology_note}
+              </p>
+            </div>
+            <Link
+              to="/dashboard/products"
+              className="focus-ring rounded-[var(--radius-xs)] type-caption font-medium text-primary hover:underline inline-flex items-center gap-1"
+            >
+              <span>Restock Inventory</span>
+              <AppIcon name="arrow-up-right" size="sm" />
+            </Link>
+          </div>
+
+          <div className="p-4 min-[600px]:p-6 space-y-5">
+            <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-3">
+              <div className="rounded-[var(--radius-md)] bg-surface-container-low p-3 border border-outline-variant">
+                <p className="type-caption text-on-surface-variant">30d Units Ordered</p>
+                <p className="type-title-small font-bold text-on-surface tabular-nums mt-0.5">
+                  {fetchState.demandSignals.summary.units_ordered_30d}
+                </p>
+              </div>
+              <div className="rounded-[var(--radius-md)] bg-surface-container-low p-3 border border-outline-variant">
+                <p className="type-caption text-on-surface-variant">Active Waitlist Buyers</p>
+                <p className="type-title-small font-bold text-on-surface tabular-nums mt-0.5">
+                  {fetchState.demandSignals.summary.active_waitlist_buyers}
+                </p>
+              </div>
+              <div className="rounded-[var(--radius-md)] bg-surface-container-low p-3 border border-outline-variant">
+                <p className="type-caption text-on-surface-variant">Waitlist Requested Qty</p>
+                <p className="type-title-small font-bold text-on-surface tabular-nums mt-0.5">
+                  {fetchState.demandSignals.summary.active_waitlist_quantity}
+                </p>
+              </div>
+              <div className="rounded-[var(--radius-md)] bg-surface-container-low p-3 border border-outline-variant">
+                <p className="type-caption text-on-surface-variant">Low-Stock Alerts</p>
+                <p className="type-title-small font-bold text-warning tabular-nums mt-0.5">
+                  {fetchState.demandSignals.summary.low_stock_with_demand_count}
+                </p>
+              </div>
+            </div>
+
+            {fetchState.demandSignals.restock_suggestions.length === 0 &&
+            fetchState.demandSignals.waitlist_queues.length === 0 ? (
+              <p className="type-body text-on-surface-variant">
+                Not enough recent order or waitlist history yet. Demand cues appear automatically as buyers place orders or join harvest waitlists.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {fetchState.demandSignals.restock_suggestions.length > 0 && (
+                  <div className="space-y-2.5">
+                    <h4 className="type-label text-on-surface">Restock Priorities</h4>
+                    <div className="divide-y divide-outline-variant rounded-[var(--radius-md)] border border-outline-variant">
+                      {fetchState.demandSignals.restock_suggestions.slice(0, 6).map((row) => (
+                        <div key={row.product_id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                          <div className="min-w-0">
+                            <p className="type-label text-on-surface truncate">{row.product_name}</p>
+                            <p className="type-caption text-on-surface-variant tabular-nums">
+                              Stock: {row.current_stock} {row.unit} · 30d orders: {row.units_ordered_30d}
+                              {row.waitlist_buyers > 0 ? ` · ${row.waitlist_buyers} waitlisted` : ''}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Badge
+                              variant={row.priority === 'high' ? 'danger' : row.priority === 'medium' ? 'warning' : 'neutral'}
+                              size="sm"
+                            >
+                              {row.suggested_restock_units > 0
+                                ? `+${row.suggested_restock_units} ${row.unit} suggested`
+                                : row.priority}
+                            </Badge>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {fetchState.demandSignals.waitlist_queues.length > 0 && (
+                  <div className="space-y-2.5">
+                    <h4 className="type-label text-on-surface">Active Harvest Waitlists</h4>
+                    <div className="divide-y divide-outline-variant rounded-[var(--radius-md)] border border-outline-variant">
+                      {fetchState.demandSignals.waitlist_queues.slice(0, 6).map((q) => (
+                        <div key={q.crop_growth_id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                          <div className="min-w-0">
+                            <p className="type-label text-on-surface truncate">{q.product_name}</p>
+                            <p className="type-caption text-on-surface-variant tabular-nums">
+                              {q.waiting_buyers} waiting buyer{q.waiting_buyers === 1 ? '' : 's'} · Requested {q.requested_quantity} {q.unit}
+                            </p>
+                          </div>
+                          <Badge variant={q.capacity_shortfall > 0 ? 'warning' : 'success'} size="sm">
+                            {q.capacity_shortfall > 0
+                              ? `${q.capacity_shortfall} ${q.unit} gap`
+                              : 'Capacity covered'}
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* 6. Recent Orders Feed */}
       {(data?.recent_orders?.length ?? 0) > 0 && (

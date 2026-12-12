@@ -1400,3 +1400,56 @@ class ConcurrentTokenReassignmentTests(TransactionTestCase):
         self.assertEqual(d_farmer.status, NotificationDelivery.STATUS_FAILED_PERMANENT)
         self.assertEqual(d_farmer.last_error_code, 'DeviceReassigned')
 
+
+class RetentionPreferencesAndCartReminderTests(TestCase):
+    """P7-RET-01 tests: UserNotificationPreference API & idempotent abandoned-cart nudges."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.buyer = User.objects.create_user(
+            username='pref_buyer', email='pref_b@test.com', password='Password123!', user_type='buyer'
+        )
+        self.farmer = User.objects.create_user(
+            username='pref_farmer', email='pref_f@test.com', password='Password123!', user_type='farmer'
+        )
+        from products.models import Category, Product
+        from orders.models import Cart, CartItem
+
+        cat = Category.objects.create(name='Cart Veg', slug='cart-veg', is_active=True)
+        prod = Product.objects.create(
+            farmer=self.farmer, category=cat, name='Carrots', description='Fresh', price=Decimal('30.00'), stock_quantity=20
+        )
+        cart = Cart.objects.create(buyer=self.buyer)
+        ci = CartItem.objects.create(cart=cart, product=prod, quantity=2, is_prebooking=False)
+        CartItem.objects.filter(pk=ci.pk).update(added_at=timezone.now() - timedelta(hours=30))
+
+    def test_notification_preferences_and_idempotent_cart_reminders(self):
+        from notifications.tasks import send_abandoned_cart_reminders
+
+        self.client.force_authenticate(user=self.buyer)
+        pref_res = self.client.get('/api/notifications/preferences/')
+        self.assertEqual(pref_res.status_code, status.HTTP_200_OK)
+        self.assertTrue(pref_res.data['cart_reminders'])
+
+        # First run creates 1 reminder; repeat same IST day dedupes cleanly
+        with patch('services.notification_service._safe_enqueue_push'):
+            with self.captureOnCommitCallbacks(execute=True):
+                first = send_abandoned_cart_reminders()
+                second = send_abandoned_cart_reminders()
+        self.assertEqual(first, 1)
+        self.assertEqual(second, 0)
+        self.assertEqual(
+            Notification.objects.filter(user=self.buyer, data__kind='cart_reminder').count(),
+            1,
+        )
+
+        # Updating preference persists
+        patch_res = self.client.patch(
+            '/api/notifications/preferences/',
+            {'followed_farm_updates': False, 'cart_reminders': False},
+            format='json',
+        )
+        self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+        self.assertFalse(patch_res.data['followed_farm_updates'])
+        self.assertFalse(patch_res.data['cart_reminders'])
+

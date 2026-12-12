@@ -15,12 +15,14 @@ import {
   BadgeCheck,
   BarChart3,
   Bell,
+  Bookmark,
   CalendarClock,
   Check,
   ChevronRight,
   ClipboardList,
   Compass,
   Edit3,
+  Globe,
   KeyRound,
   Lock,
   LogOut,
@@ -44,7 +46,12 @@ import {
 } from 'lucide-react-native';
 import { changePasswordApi, deleteAccountApi, getDashboardStatsApi } from '../../api/auth';
 import { normalizeApiError } from '../../api/client';
-import { fetchNotifications } from '../../api/notifications';
+import {
+  fetchNotifications,
+  fetchNotificationPreferences,
+  NotificationPreferenceSettings,
+  updateNotificationPreferences,
+} from '../../api/notifications';
 import { FarmketLogoIcon } from '../../components/illustrations/FarmketLogo';
 import { TopBarActions } from '../../components/navigation/TopBarActions';
 import {
@@ -66,6 +73,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { ThemeMode, useTheme } from '../../context/ThemeContext';
+import { SUPPORTED_LOCALES, useI18n } from '../../i18n/I18nContext';
 import { formatCurrency } from '../../utils/format';
 
 interface SettingsMenuItem {
@@ -125,7 +133,13 @@ export default function ProfileScreen() {
   const [deletingAccount, setDeletingAccount] = useState(false);
 
   const [appearanceSheetOpen, setAppearanceSheetOpen] = useState(false);
+  const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
+  const [alertPrefsSheetOpen, setAlertPrefsSheetOpen] = useState(false);
+  const [alertPrefs, setAlertPrefs] = useState<NotificationPreferenceSettings | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const { locale, setLocale, t } = useI18n();
+  const currentLanguageLabel =
+    SUPPORTED_LOCALES.find((l) => l.code === locale)?.nativeLabel ?? 'English';
 
   const [passwordSheetOpen, setPasswordSheetOpen] = useState(false);
   const [oldPassword, setOldPassword] = useState('');
@@ -360,6 +374,143 @@ export default function ProfileScreen() {
     );
   };
 
+  const renderLanguageSheet = () => (
+    <BottomSheet
+      visible={languageSheetOpen}
+      onClose={() => setLanguageSheetOpen(false)}
+      title={t('profile.languagePreference')}
+      subtitle={t('profile.languageHelp')}
+    >
+      <View style={styles.appearanceList}>
+        {SUPPORTED_LOCALES.map((opt, idx) => {
+          const active = locale === opt.code;
+          return (
+            <TouchableOpacity
+              key={opt.code}
+              onPress={() => {
+                void setLocale(opt.code);
+                setLanguageSheetOpen(false);
+              }}
+              activeOpacity={0.7}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: active }}
+              style={[
+                styles.appearanceOption,
+                idx < SUPPORTED_LOCALES.length - 1 && {
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  borderBottomColor: colors.border.subtle,
+                },
+              ]}
+            >
+              <View style={styles.appearanceIcon}>
+                <Globe size={20} color={colors.text.primary} strokeWidth={1.9} />
+              </View>
+              <View style={styles.flexOne}>
+                <AppText variant="body" weight="semibold">
+                  {opt.nativeLabel}
+                </AppText>
+                <AppText variant="caption" color={colors.text.muted}>
+                  {opt.label}
+                </AppText>
+              </View>
+              <View
+                style={[
+                  styles.radioCircle,
+                  {
+                    borderColor: active ? colors.brand.primary : colors.border.strong,
+                    backgroundColor: active ? colors.brand.primary : 'transparent',
+                  },
+                ]}
+              >
+                {active ? (
+                  <Check size={13} color={colors.text.onPrimary} strokeWidth={3} />
+                ) : null}
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </BottomSheet>
+  );
+
+  const openAlertPrefsSheet = async () => {
+    setAlertPrefsSheetOpen(true);
+    if (!alertPrefs) {
+      try {
+        const prefs = await fetchNotificationPreferences();
+        setAlertPrefs(prefs);
+      } catch {
+        setAlertPrefs({
+          followed_farm_updates: true,
+          harvest_reminders: true,
+          order_updates: true,
+          cart_reminders: true,
+        });
+      }
+    }
+  };
+
+  const handleToggleAlertPref = async (
+    key: 'followed_farm_updates' | 'harvest_reminders' | 'order_updates' | 'cart_reminders'
+  ) => {
+    if (!alertPrefs) return;
+    const next = { ...alertPrefs, [key]: !alertPrefs[key] };
+    setAlertPrefs(next);
+    try {
+      const updated = await updateNotificationPreferences({ [key]: next[key] });
+      setAlertPrefs(updated);
+    } catch {
+      setAlertPrefs(alertPrefs);
+    }
+  };
+
+  const renderAlertPrefsSheet = () => (
+    <BottomSheet
+      visible={alertPrefsSheetOpen}
+      onClose={() => setAlertPrefsSheetOpen(false)}
+      title="Alert & Retention Preferences"
+      subtitle="Control followed farm alerts, harvest reminders, and cart nudges"
+    >
+      <View style={styles.appearanceList}>
+        {(
+          [
+            { key: 'followed_farm_updates', label: t('profile.followedUpdates') },
+            { key: 'harvest_reminders', label: t('profile.harvestReminders') },
+            { key: 'order_updates', label: t('profile.orderAlerts') },
+            { key: 'cart_reminders', label: 'Abandoned Cart Reminders' },
+          ] as const
+        ).map((item, idx) => {
+          const enabled = alertPrefs ? Boolean(alertPrefs[item.key]) : true;
+          return (
+            <TouchableOpacity
+              key={item.key}
+              onPress={() => void handleToggleAlertPref(item.key)}
+              activeOpacity={0.7}
+              style={[
+                styles.appearanceOption,
+                idx < 3 && {
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  borderBottomColor: colors.border.subtle,
+                },
+              ]}
+            >
+              <View style={styles.flexOne}>
+                <AppText variant="body" weight="semibold">
+                  {item.label}
+                </AppText>
+              </View>
+              <AppBadge
+                label={enabled ? 'On' : 'Off'}
+                variant={enabled ? 'success' : 'neutral'}
+                size="xs"
+              />
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </BottomSheet>
+  );
+
   const renderSearchHeader = () => (
     <View
       style={[
@@ -447,6 +598,15 @@ export default function ProfileScreen() {
             keywords: 'theme dark light mode display',
             icon: <ModeIcon size={21} color={colors.text.primary} strokeWidth={1.85} />,
             onPress: () => setAppearanceSheetOpen(true),
+          },
+          {
+            id: 'language',
+            label: t('common.language'),
+            subtitle: t('profile.languagePreference'),
+            value: currentLanguageLabel,
+            keywords: 'language english hindi marathi locale bhasha',
+            icon: <Globe size={21} color={colors.text.primary} strokeWidth={1.85} />,
+            onPress: () => setLanguageSheetOpen(true),
           },
         ],
       },
@@ -564,6 +724,7 @@ export default function ProfileScreen() {
         </ScrollView>
 
         {renderAppearanceSheet()}
+        {renderLanguageSheet()}
       </View>
     );
   }
@@ -710,6 +871,20 @@ export default function ProfileScreen() {
               onPress: () => router.push('/cart'),
             },
             {
+              id: 'saved',
+              label: 'Saved farms & produce',
+              subtitle: 'Bookmarked listings & trusted growers',
+              keywords: 'saved bookmarks favorites farms produce',
+              icon: (
+                <Bookmark
+                  size={21}
+                  color={colors.text.primary}
+                  strokeWidth={1.85}
+                />
+              ),
+              onPress: () => router.push('/saved' as Href),
+            },
+            {
               id: 'orders',
               label: 'Orders & deliveries',
               subtitle: 'Track harvests on the way',
@@ -809,6 +984,15 @@ export default function ProfileScreen() {
           onPress: () => setAppearanceSheetOpen(true),
         },
         {
+          id: 'language',
+          label: t('common.language'),
+          subtitle: t('profile.languagePreference'),
+          value: currentLanguageLabel,
+          keywords: 'language english hindi marathi locale bhasha',
+          icon: <Globe size={21} color={colors.text.primary} strokeWidth={1.85} />,
+          onPress: () => setLanguageSheetOpen(true),
+        },
+        {
           id: 'notifications',
           label: 'Notifications',
           subtitle: 'Order, harvest & message alerts',
@@ -819,6 +1003,14 @@ export default function ProfileScreen() {
           keywords: 'notifications alerts updates bell',
           icon: <Bell size={21} color={colors.text.primary} strokeWidth={1.85} />,
           onPress: () => setNotificationsOpen(true),
+        },
+        {
+          id: 'alert-preferences',
+          label: 'Alert preferences',
+          subtitle: 'Followed farm updates & reminders',
+          keywords: 'alerts followed farm preferences reminders opt in',
+          icon: <Bell size={21} color={colors.brand.text} strokeWidth={1.85} />,
+          onPress: () => void openAlertPrefsSheet(),
         },
       ],
     },
@@ -1238,6 +1430,8 @@ export default function ProfileScreen() {
       </ScrollView>
 
       {renderAppearanceSheet()}
+      {renderLanguageSheet()}
+      {renderAlertPrefsSheet()}
 
       <NotificationsModal
         visible={notificationsOpen}

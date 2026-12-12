@@ -165,3 +165,26 @@ class NotificationDelivery(models.Model):
 
     def __str__(self):
         return f"Delivery #{self.pk} notif={self.notification_id} token={self.device_token_id} ({self.status})"
+
+
+class UserNotificationPreference(models.Model):
+    """Per-user opt-in flags for retention alerts & engagement reminders (P7-RET-01)."""
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='notification_preferences',
+    )
+    followed_farm_updates = models.BooleanField(default=True)
+    harvest_reminders = models.BooleanField(default=True)
+    order_updates = models.BooleanField(default=True)
+    cart_reminders = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def get_for_user(cls, user):
+        pref, _ = cls.objects.get_or_create(user=user)
+        return pref
+
+    def __str__(self):
+        return f"NotificationPreference({self.user.username})"

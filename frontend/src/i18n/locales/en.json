@@ -1,0 +1,66 @@
+{
+  "common": {
+    "language": "Language",
+    "saveChanges": "Save Changes",
+    "cancel": "Cancel",
+    "close": "Close",
+    "loading": "Loading...",
+    "apply": "Apply",
+    "reset": "Reset",
+    "all": "All",
+    "search": "Search"
+  },
+  "nav": {
+    "home": "Home",
+    "marketplace": "Marketplace",
+    "social": "Social",
+    "about": "About",
+    "signIn": "Sign In",
+    "joinFarmket": "Join Farmket",
+    "join": "Join",
+    "dashboardOverview": "Dashboard Overview",
+    "executiveOverview": "Executive Overview",
+    "messages": "Messages",
+    "myProducts": "My Products",
+    "cropLifecycles": "Crop Lifecycles",
+    "preBookings": "Pre-bookings",
+    "orders": "Orders",
+    "cart": "Shopping Cart",
+    "savedItems": "Saved Items",
+    "profile": "Profile Settings"
+  },
+  "marketplace": {
+    "title": "Fresh From Local Farms",
+    "followingOnly": "Followed Farms Only",
+    "verifiedFarmer": "Verified Farmket Producer",
+    "organic": "Organic",
+    "inStock": "In Stock",
+    "preBook": "Pre-book",
+    "outOfStock": "Out of Stock",
+    "vsMandi": "vs. Local Mandi Reference"
+  },
+  "crops": {
+    "planted": "Planted",
+    "growing": "Growing",
+    "nearHarvest": "Near Harvest",
+    "harvested": "Harvested",
+    "prebookClosesOn": "Pre-book closes on",
+    "prebookClosed": "Pre-booking window closed"
+  },
+  "orders": {
+    "pending": "Pending",
+    "confirmed": "Confirmed",
+    "processing": "Processing",
+    "shipped": "Shipped",
+    "delivered": "Delivered",
+    "cancelled": "Cancelled",
+    "reorder": "Reorder"
+  },
+  "profile": {
+    "languagePreference": "Preferred Language",
+    "languageHelp": "Choose English, Hindi, or Marathi for your Farmket interface.",
+    "followedUpdates": "Followed Farm Updates",
+    "harvestReminders": "Harvest Reminders",
+    "orderAlerts": "Order & Delivery Alerts"
+  }
+}

@@ -12,6 +12,9 @@ export interface ProductInventoryCardProps {
   onDelete: (product: Product) => void;
   onToggleAvailability: (product: Product) => void;
   onOpenStageUpdate?: (cropGrowthId: number) => void;
+  onQuickRestock?: (product: Product) => void;
+  onDuplicate?: (product: Product) => void;
+  onViewHistory?: (product: Product) => void;
   isUpdating?: boolean;
 }
 
@@ -21,6 +24,9 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
   onDelete,
   onToggleAvailability,
   onOpenStageUpdate,
+  onQuickRestock,
+  onDuplicate,
+  onViewHistory,
   isUpdating = false,
 }) => {
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
@@ -146,7 +152,11 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
         </div>
 
         {/* Stock & Pre-booking Alert Pills */}
-        {(isLowStock || isOutOfStock || product.reservation_count > 0) && (
+        {(isLowStock ||
+          isOutOfStock ||
+          product.reservation_count > 0 ||
+          Boolean(product.harvest_lot_code) ||
+          Boolean(product.shelf_life_days)) && (
           <div className="mt-[var(--space-3)] flex flex-wrap items-center gap-1.5">
             {isOutOfStock && (
               <Badge variant="danger" size="sm">
@@ -163,6 +173,16 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
                 {product.reservation_count} pre-booking{product.reservation_count > 1 ? 's' : ''}
               </Badge>
             )}
+            {product.harvest_lot_code && (
+              <Badge variant="neutral" size="sm">
+                Lot {product.harvest_lot_code}
+              </Badge>
+            )}
+            {product.shelf_life_days ? (
+              <Badge variant="neutral" size="sm">
+                {product.shelf_life_days}d shelf life
+              </Badge>
+            ) : null}
           </div>
         )}
 
@@ -185,6 +205,18 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            {onQuickRestock && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => onQuickRestock(product)}
+                leftIcon={<AppIcon name="plus-circle" size="sm" />}
+              >
+                Restock
+              </Button>
+            )}
+
             <Button
               type="button"
               variant="outline"
@@ -204,6 +236,27 @@ export const ProductInventoryCard: React.FC<ProductInventoryCardProps> = ({
               <AppIcon name="edit" size="sm" />
               <span>Edit</span>
             </Link>
+
+            {onDuplicate && (
+              <IconButton
+                icon="layers"
+                size="responsive"
+                label={`Duplicate ${product.name}`}
+                variant="standard"
+                disabled={isUpdating}
+                onClick={() => onDuplicate(product)}
+              />
+            )}
+
+            {onViewHistory && (
+              <IconButton
+                icon="clock"
+                size="responsive"
+                label={`Inventory history for ${product.name}`}
+                variant="standard"
+                onClick={() => onViewHistory(product)}
+              />
+            )}
 
             {product.active_crop_growth_id && onOpenStageUpdate ? (
               <IconButton

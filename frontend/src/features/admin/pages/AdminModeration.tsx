@@ -24,13 +24,14 @@ import { useSEO } from '@/hooks';
 import type { Category, Post } from '@/types';
 import { extractApiErrorMessage, formatDate, resolveMediaUrl } from '@/lib/utils';
 import { AdminAnalyticsNav } from '../components';
+import { MandiBenchmarksTab } from '../components/MandiBenchmarksTab';
 import {
   adminModerationService,
   type AdminCommentModerationItem,
   type AdminReviewModerationItem,
 } from '../services/adminModerationService';
 
-type ModerationTab = 'categories' | 'posts' | 'comments' | 'reviews';
+type ModerationTab = 'categories' | 'posts' | 'comments' | 'reviews' | 'mandi';
 
 type CategoryFormModal =
   | { mode: 'create' }
@@ -733,6 +734,7 @@ const AdminModeration: React.FC = () => {
           <TabsTrigger value="posts">Posts</TabsTrigger>
           <TabsTrigger value="comments">Comments</TabsTrigger>
           <TabsTrigger value="reviews">Product Reviews</TabsTrigger>
+          <TabsTrigger value="mandi">Mandi Benchmarks</TabsTrigger>
         </TabsList>
 
         <TabsContent value="categories" className="pt-[var(--space-4)] space-y-4">
@@ -1067,6 +1069,10 @@ const AdminModeration: React.FC = () => {
               )}
             />
           )}
+        </TabsContent>
+
+        <TabsContent value="mandi" className="pt-[var(--space-4)]">
+          <MandiBenchmarksTab />
         </TabsContent>
       </Tabs>
 

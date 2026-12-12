@@ -6,8 +6,10 @@ import { useCart } from '@/features/buyer';
 import { Container } from '@/components/ui';
 import { AppIcon } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
+import { useI18n } from '@/i18n/I18nContext';
 import farmketLogo from '@/assets/images/farmket_logo.png';
 import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import NotificationCenter from './NotificationCenter';
 import NavUserDropdown from './NavUserDropdown';
 
@@ -18,6 +20,7 @@ export interface PublicNavbarProps {
 export const PublicNavbar = ({ className }: PublicNavbarProps) => {
   const { user } = useAuth();
   const { isDark, toggle: toggleDark } = useTheme();
+  const { t } = useI18n();
   const { itemCount } = useCart();
   const [isScrolled, setIsScrolled] = useState(false);
   const location = useLocation();
@@ -34,10 +37,10 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
     location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
 
   const navLinks = [
-    { to: '/', label: 'Home' },
-    { to: '/marketplace', label: 'Marketplace' },
-    { to: '/feed', label: 'Social' },
-    { to: '/about', label: 'About' },
+    { to: '/', label: t('nav.home') },
+    { to: '/marketplace', label: t('nav.marketplace') },
+    { to: '/feed', label: t('nav.social') },
+    { to: '/about', label: t('nav.about') },
   ];
 
   return (
@@ -92,8 +95,10 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
           </nav>
         </div>
 
-        {/* Right: Theme, Notifications, Cart, Auth CTAs / User Dropdown */}
+        {/* Right: Language, Theme, Notifications, Cart, Auth CTAs / User Dropdown */}
         <div className="flex items-center gap-1 min-[600px]:gap-2 shrink-0">
+          <LanguageSwitcher className="hidden sm:inline-flex" />
+
           <button
             type="button"
             onClick={toggleDark}
@@ -128,19 +133,19 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
             </>
           ) : (
             <div className="flex items-center gap-1.5 min-[600px]:gap-2 pl-1.5 min-[600px]:pl-2 ml-0.5 min-[600px]:ml-1 border-l border-outline-variant">
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center h-[var(--size-control-h)] px-2.5 min-[600px]:px-3 rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target whitespace-nowrap"
-              >
-                Sign In
-              </Link>
-              <Link
-                to="/register"
-                className="inline-flex items-center justify-center h-[var(--size-control-h)] px-3.5 min-[600px]:px-6 rounded-[var(--radius-button)] type-label bg-primary text-on-primary state focus-ring touch-target whitespace-nowrap"
-              >
-                <span className="min-[600px]:hidden">Join</span>
-                <span className="hidden min-[600px]:inline">Join Farmket</span>
-              </Link>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center justify-center h-[var(--size-control-h)] px-2.5 min-[600px]:px-3 rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target whitespace-nowrap"
+                >
+                  {t('nav.signIn')}
+                </Link>
+                <Link
+                  to="/register"
+                  className="inline-flex items-center justify-center h-[var(--size-control-h)] px-3.5 min-[600px]:px-6 rounded-[var(--radius-button)] type-label bg-primary text-on-primary state focus-ring touch-target whitespace-nowrap"
+                >
+                  <span className="min-[600px]:hidden">{t('nav.join')}</span>
+                  <span className="hidden min-[600px]:inline">{t('nav.joinFarmket')}</span>
+                </Link>
             </div>
           )}
         </div>

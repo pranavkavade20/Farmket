@@ -1032,3 +1032,212 @@ class PaymentAndInvoiceTests(TestCase):
             self.assertIsNotNone(RazorpayGatewayAdapter)
 
 
+class SafeReorderTests(PaymentAndInvoiceTests):
+    def test_reorder_ownership_rbac_and_no_auto_order_or_payment(self):
+        from orders.models import Order, PaymentTransaction
+
+        order_data = self._add_and_place(
+            payment_method='cod',
+            items=[{'product_id': self.tomato.id, 'quantity': 2, 'is_prebooking': False}],
+        )
+        order_id = order_data['id']
+
+        # Unauthenticated blocked (401)
+        self.client.force_authenticate(user=None)
+        self.assertEqual(
+            self.client.post(f'/api/orders/orders/{order_id}/reorder/').status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+        # Farmer (even owning item in this order) & Admin blocked (403)
+        for non_buyer in (self.farmer, self.admin):
+            self.client.force_authenticate(user=non_buyer)
+            self.assertEqual(
+                self.client.post(f'/api/orders/orders/{order_id}/reorder/').status_code,
+                status.HTTP_403_FORBIDDEN,
+            )
+
+        # Other buyer cannot reorder another user's order
+        self.client.force_authenticate(user=self.other_buyer)
+        self.assertIn(
+            self.client.post(f'/api/orders/orders/{order_id}/reorder/').status_code,
+            (status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND),
+        )
+
+        # Price increases since purchase; stock stays 18 -> reorder adds at NEW live price without creating new Order/Payment
+        original_price = str(self.tomato.price)
+        self.tomato.price = self.Decimal('195.00')
+        self.tomato.save(update_fields=['price'])
+
+        before_orders = Order.objects.count()
+        before_txs = PaymentTransaction.objects.count()
+        self.client.force_authenticate(user=self.buyer)
+        res = self.client.post(f'/api/orders/orders/{order_id}/reorder/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['status'], 'partial_reorder')  # because price changed
+        self.assertEqual(res.data['added_count'], 1)
+        self.assertEqual(len(res.data['adjusted_items']), 1)
+        self.assertTrue(res.data['adjusted_items'][0]['price_changed'])
+        self.assertEqual(res.data['adjusted_items'][0]['previous_price'], original_price)
+        self.assertEqual(res.data['adjusted_items'][0]['current_price'], '195.00')
+        self.assertEqual(res.data['cart']['items'][0]['quantity'], 2)
+        self.assertEqual(self.Decimal(str(res.data['cart']['total_price'])), self.Decimal('390.00'))
+
+        # Verify NO new order or payment transaction was created
+        self.assertEqual(Order.objects.count(), before_orders)
+        self.assertEqual(PaymentTransaction.objects.count(), before_txs)
+
+    def test_reorder_partial_availability_moq_and_stock_clamping(self):
+        paused_prod = Product.objects.create(
+            farmer=self.farmer,
+            category=self.category,
+            name='Seasonal Corn',
+            description='Paused later',
+            price='60.00',
+            stock_quantity=10,
+            is_available=True,
+        )
+        limited_prod = Product.objects.create(
+            farmer=self.farmer,
+            category=self.category,
+            name='Limited Mint',
+            description='Low stock later',
+            price='30.00',
+            stock_quantity=10,
+            minimum_order=2,
+            is_available=True,
+        )
+
+        order_data = self._add_and_place(
+            payment_method='cod',
+            items=[
+                {'product_id': paused_prod.id, 'quantity': 2, 'is_prebooking': False},
+                {'product_id': limited_prod.id, 'quantity': 6, 'is_prebooking': False},
+                {'product_id': self.tomato.id, 'quantity': 3, 'is_prebooking': False},
+            ],
+        )
+        order_id = order_data['id']
+
+        # Mutate live inventory after historical purchase:
+        # 1. paused_prod deactivated -> skipped ('unavailable')
+        paused_prod.is_available = False
+        paused_prod.save(update_fields=['is_available'])
+        # 2. limited_prod drops to stock 3 (< requested 6, >= MOQ 2) -> clamped to 3
+        limited_prod.stock_quantity = 3
+        limited_prod.save(update_fields=['stock_quantity'])
+        # 3. tomato drops to 0 stock -> skipped ('out_of_stock')
+        self.tomato.stock_quantity = 0
+        self.tomato.save(update_fields=['stock_quantity'])
+
+        self.client.force_authenticate(user=self.buyer)
+        res = self.client.post(f'/api/orders/orders/{order_id}/reorder/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['status'], 'partial_reorder')
+        self.assertEqual(res.data['added_count'], 1)
+        self.assertEqual(res.data['skipped_count'], 2)
+
+        added = res.data['added_items'][0]
+        self.assertEqual(added['product_id'], limited_prod.id)
+        self.assertEqual(added['added_quantity'], 3)
+        self.assertTrue(added['quantity_adjusted'])
+
+        reasons = {s['product_id']: s['reason_code'] for s in res.data['skipped_items']}
+        self.assertEqual(reasons[paused_prod.id], 'unavailable')
+        self.assertEqual(reasons[self.tomato.id], 'out_of_stock')
+
+        # Repeating reorder when cart already holds max stock (3) skips gracefully
+        res_again = self.client.post(f'/api/orders/orders/{order_id}/reorder/')
+        self.assertEqual(res_again.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_again.data['status'], 'unavailable')
+        self.assertEqual(res_again.data['added_count'], 0)
+        reasons_again = {s['product_id']: s['reason_code'] for s in res_again.data['skipped_items']}
+        self.assertEqual(reasons_again[limited_prod.id], 'max_cart_stock_reached')
+
+    def test_reorder_repeated_idempotency_moq_increase_prebook_and_mode_conflict(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from crops.models import CropGrowth
+        from orders.models import Cart, CartItem
+
+        prebook_prod = Product.objects.create(
+            farmer=self.farmer,
+            category=self.category,
+            name='Winter Mango',
+            description='Upcoming mango harvest',
+            price='120.00',
+            stock_quantity=0,
+            minimum_order=2,
+            is_available=True,
+        )
+        growth = CropGrowth.objects.create(
+            farmer=self.farmer,
+            product=prebook_prod,
+            stage='GROWING',
+            sowing_date=timezone.localdate(),
+            expected_harvest_date=timezone.localdate() + timedelta(days=20),
+            expected_quantity=self.Decimal('25.00'),
+            available_quantity=self.Decimal('10.00'),
+        )
+
+        # Place an initial ready-stock order + pre-book order separately
+        ready_order = self._add_and_place(
+            payment_method='cod',
+            items=[{'product_id': self.tomato.id, 'quantity': 2, 'is_prebooking': False}],
+        )
+        prebook_order = self._add_and_place(
+            payment_method='cod',
+            items=[{'product_id': prebook_prod.id, 'quantity': 2, 'is_prebooking': True}],
+        )
+
+        self.client.force_authenticate(user=self.buyer)
+
+        # 1. Repeated reorder of plentiful ready stock does NOT inflate cart quantity beyond ordered qty
+        first_res = self.client.post(f"/api/orders/orders/{ready_order['id']}/reorder/")
+        self.assertEqual(first_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(first_res.data['added_count'], 1)
+        self.assertEqual(first_res.data['cart']['items'][0]['quantity'], 2)
+
+        repeat_res = self.client.post(f"/api/orders/orders/{ready_order['id']}/reorder/")
+        self.assertEqual(repeat_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(repeat_res.data['added_count'], 0)
+        self.assertEqual(repeat_res.data['skipped_items'][0]['reason_code'], 'already_in_cart')
+        self.assertEqual(CartItem.objects.get(cart__buyer=self.buyer, product=self.tomato).quantity, 2)
+
+        # 2. Switching CartItem to prebook on self.tomato causes cart_mode_conflict cleanly on reorder
+        CartItem.objects.filter(cart__buyer=self.buyer, product=self.tomato).update(
+            is_prebooking=True,
+            crop_growth=growth,
+        )
+        conflict_res = self.client.post(f"/api/orders/orders/{ready_order['id']}/reorder/")
+        self.assertEqual(conflict_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(conflict_res.data['added_count'], 0)
+        self.assertEqual(conflict_res.data['skipped_items'][0]['reason_code'], 'cart_mode_conflict')
+        Cart.objects.get(buyer=self.buyer).items.all().delete()
+
+        # 3. Prebook MOQ increase (2 -> 3) adjusts up cleanly when capacity (8 >= 3) permits
+        prebook_prod.minimum_order = 3
+        prebook_prod.save(update_fields=['minimum_order'])
+        pre_res = self.client.post(f"/api/orders/orders/{prebook_order['id']}/reorder/")
+        self.assertEqual(pre_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(pre_res.data['added_count'], 1)
+        self.assertTrue(pre_res.data['added_items'][0]['is_prebooking'])
+        self.assertTrue(pre_res.data['added_items'][0]['quantity_adjusted'])
+        self.assertEqual(pre_res.data['added_items'][0]['final_cart_quantity'], 3)
+        Cart.objects.get(buyer=self.buyer).items.all().delete()
+
+        # 4. Harvested crop growth with 0 ready stock skips safely as out_of_stock
+        growth.stage = 'HARVESTED'
+        growth.save(update_fields=['stage'])
+        harvested_res = self.client.post(f"/api/orders/orders/{prebook_order['id']}/reorder/")
+        self.assertEqual(harvested_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(harvested_res.data['added_count'], 0)
+        self.assertEqual(harvested_res.data['skipped_items'][0]['reason_code'], 'out_of_stock')
+
+        # 5. Suspended farmer listing skips cleanly as unavailable
+        self.tomato.farmer.is_active = False
+        self.tomato.farmer.save(update_fields=['is_active'])
+        susp_res = self.client.post(f"/api/orders/orders/{ready_order['id']}/reorder/")
+        self.assertEqual(susp_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(susp_res.data['skipped_items'][0]['reason_code'], 'unavailable')
+
+

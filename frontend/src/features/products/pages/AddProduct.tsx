@@ -26,6 +26,7 @@ import {
 import { cn, extractApiErrorMessage, resolveMediaUrl } from '@/lib/utils';
 import { AddProductSummaryCard } from '../components/AddProductSummaryCard';
 import {
+  HARVEST_GRADE_OPTIONS,
   PRODUCT_UNIT_OPTIONS,
   getDefaultProductListingValues,
   productListingSchema,
@@ -221,6 +222,11 @@ const AddProduct: React.FC = () => {
           is_organic: values.is_organic,
           is_available: values.is_available,
           harvest_date: values.harvest_date || null,
+          harvest_grade: values.harvest_grade,
+          shelf_life_days: values.shelf_life_days ? Number.parseInt(values.shelf_life_days, 10) : null,
+          low_stock_threshold: Number.parseInt(values.low_stock_threshold, 10),
+          harvest_lot_code: values.harvest_lot_code,
+          storage_tip: values.storage_tip,
         });
 
         if (newImageFile) {
@@ -245,6 +251,19 @@ const AddProduct: React.FC = () => {
         formData.append('is_available', String(values.is_available));
         if (values.harvest_date) {
           formData.append('harvest_date', values.harvest_date);
+        }
+        if (values.harvest_grade) {
+          formData.append('harvest_grade', values.harvest_grade);
+        }
+        if (values.shelf_life_days) {
+          formData.append('shelf_life_days', values.shelf_life_days);
+        }
+        formData.append('low_stock_threshold', values.low_stock_threshold || '5');
+        if (values.harvest_lot_code) {
+          formData.append('harvest_lot_code', values.harvest_lot_code);
+        }
+        if (values.storage_tip) {
+          formData.append('storage_tip', values.storage_tip);
         }
         if (newImageFile) {
           formData.append('image', newImageFile);
@@ -480,6 +499,64 @@ const AddProduct: React.FC = () => {
                       onBlur={field.onBlur}
                     />
                   )}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-3 pt-2 border-t border-outline-variant">
+                <Select
+                  label="Harvest Grade"
+                  options={HARVEST_GRADE_OPTIONS.map((opt) => ({
+                    label: opt.label,
+                    value: opt.value,
+                  }))}
+                  error={errors.harvest_grade?.message}
+                  disabled={isSubmitting}
+                  {...register('harvest_grade')}
+                />
+
+                <Input
+                  label="Shelf Life (Days)"
+                  type="number"
+                  min="1"
+                  max="365"
+                  step="1"
+                  inputMode="numeric"
+                  placeholder="e.g., 5"
+                  helperText="Freshness window"
+                  error={errors.shelf_life_days?.message}
+                  disabled={isSubmitting}
+                  {...register('shelf_life_days')}
+                />
+
+                <Input
+                  label="Low-Stock Threshold"
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputMode="numeric"
+                  placeholder="5"
+                  helperText="Private farmer alert level"
+                  error={errors.low_stock_threshold?.message}
+                  disabled={isSubmitting}
+                  {...register('low_stock_threshold')}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
+                <Input
+                  label="Harvest Lot Code (Optional)"
+                  placeholder="e.g., LOT-NASHIK-01"
+                  error={errors.harvest_lot_code?.message}
+                  disabled={isSubmitting}
+                  {...register('harvest_lot_code')}
+                />
+
+                <Input
+                  label="Storage & Handling Tip (Optional)"
+                  placeholder="e.g., Store cool at 4–8°C away from sunlight"
+                  error={errors.storage_tip?.message}
+                  disabled={isSubmitting}
+                  {...register('storage_tip')}
                 />
               </div>
             </Card>

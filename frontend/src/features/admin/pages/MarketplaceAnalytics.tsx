@@ -43,6 +43,7 @@ import { extractApiErrorMessage, formatNumber } from '@/lib/utils';
 import { AdminAnalyticsNav } from '../components';
 import {
   adminAnalyticsService,
+  type AdminDemandOverviewData,
   type AdminMarketplaceData,
   type OrderStatusData,
 } from '../services/adminAnalyticsService';
@@ -52,6 +53,7 @@ import { toast } from 'sonner';
 interface MarketplaceFetchState {
   settledKey: string;
   data: AdminMarketplaceData | null;
+  demandOverview: AdminDemandOverviewData | null;
   error: string | null;
 }
 
@@ -113,6 +115,7 @@ export const MarketplaceAnalytics: React.FC = () => {
   const [fetchState, setFetchState] = useState<MarketplaceFetchState>({
     settledKey: '',
     data: null,
+    demandOverview: null,
     error: null,
   });
 
@@ -121,17 +124,25 @@ export const MarketplaceAnalytics: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    adminAnalyticsService
-      .getMarketplaceAnalytics()
-      .then((res) => {
+    Promise.all([
+      adminAnalyticsService.getMarketplaceAnalytics(),
+      adminAnalyticsService.getDemandOverview().catch(() => null),
+    ])
+      .then(([res, demandRes]) => {
         if (cancelled) return;
-        setFetchState({ settledKey: requestKey, data: res, error: null });
+        setFetchState({
+          settledKey: requestKey,
+          data: res,
+          demandOverview: demandRes,
+          error: null,
+        });
       })
       .catch((error) => {
         if (cancelled) return;
         setFetchState((prev) => ({
           settledKey: requestKey,
           data: prev.data,
+          demandOverview: prev.demandOverview,
           error: extractApiErrorMessage(error, 'Failed to load marketplace analytics data.'),
         }));
       });
@@ -532,6 +543,62 @@ export const MarketplaceAnalytics: React.FC = () => {
           description: 'Status distribution rows appear automatically once orders are placed.',
         }}
       />
+
+      {/* 5. Category Demand vs Supply Gap Overview (P7-FCT-01) */}
+      {fetchState.demandOverview && (
+        <section className="rounded-[var(--radius-card)] border border-outline-variant bg-surface overflow-hidden">
+          <div className="px-4 min-[600px]:px-6 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="type-subtitle text-on-surface">
+                Category Supply vs. Waitlist Demand ({fetchState.demandOverview.window_days}d)
+              </h3>
+              <p className="type-caption text-on-surface-variant mt-0.5">
+                {fetchState.demandOverview.methodology_note}
+              </p>
+            </div>
+            <Badge
+              variant={fetchState.demandOverview.summary.tight_supply_categories > 0 ? 'warning' : 'success'}
+              size="sm"
+            >
+              {fetchState.demandOverview.summary.tight_supply_categories} tight supply{' '}
+              {fetchState.demandOverview.summary.tight_supply_categories === 1 ? 'category' : 'categories'}
+            </Badge>
+          </div>
+
+          <div className="divide-y divide-outline-variant">
+            {fetchState.demandOverview.categories.slice(0, 10).map((cat) => (
+              <div
+                key={cat.category_id}
+                className="flex flex-wrap items-center justify-between gap-3 px-4 min-[600px]:px-6 py-3"
+              >
+                <div>
+                  <p className="type-label text-on-surface">{cat.category_name}</p>
+                  <p className="type-caption text-on-surface-variant tabular-nums">
+                    {cat.units_ordered_30d} units ordered · {cat.total_available_stock} stock across{' '}
+                    {cat.active_listings} live listings · {cat.waitlist_buyers} waitlisted
+                  </p>
+                </div>
+                <Badge
+                  variant={
+                    cat.supply_gap_indicator === 'tight'
+                      ? 'warning'
+                      : cat.supply_gap_indicator === 'surplus'
+                        ? 'info'
+                        : 'success'
+                  }
+                  size="sm"
+                >
+                  {cat.supply_gap_indicator === 'tight'
+                    ? 'Tight Supply'
+                    : cat.supply_gap_indicator === 'surplus'
+                      ? 'Surplus'
+                      : 'Balanced'}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </WorkspacePage>
   );
 };

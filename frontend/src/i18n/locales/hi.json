@@ -1,0 +1,66 @@
+{
+  "common": {
+    "language": "भाषा",
+    "saveChanges": "बदलाव सहेजें",
+    "cancel": "रद्द करें",
+    "close": "बंद करें",
+    "loading": "लोड हो रहा है...",
+    "apply": "लागू करें",
+    "reset": "रीसेट करें",
+    "all": "सभी",
+    "search": "खोजें"
+  },
+  "nav": {
+    "home": "होम",
+    "marketplace": "बाज़ार",
+    "social": "किसान फ़ीड",
+    "about": "हमारे बारे में",
+    "signIn": "साइन इन",
+    "joinFarmket": "फार्मकेट से जुड़ें",
+    "join": "जुड़ें",
+    "dashboardOverview": "डैशबोर्ड अवलोकन",
+    "executiveOverview": "एग्ज़ीक्यूटिव अवलोकन",
+    "messages": "संदेश",
+    "myProducts": "मेरी उपज",
+    "cropLifecycles": "फ़सल चक्र",
+    "preBookings": "प्री-बुकिंग",
+    "orders": "ऑर्डर",
+    "cart": "खरीदारी कार्ट",
+    "savedItems": "सहेजे गए आइटम",
+    "profile": "प्रोफ़ाइल सेटिंग्स"
+  },
+  "marketplace": {
+    "title": "स्थानीय खेतों से ताज़ा उपज",
+    "followingOnly": "केवल फ़ॉलो किए गए किसान",
+    "verifiedFarmer": "सत्यापित फार्मकेट उत्पादक",
+    "organic": "जैविक",
+    "inStock": "स्टॉक में उपलब्ध",
+    "preBook": "प्री-बुक करें",
+    "outOfStock": "स्टॉक समाप्त",
+    "vsMandi": "स्थानीय मंडी भाव की तुलना में"
+  },
+  "crops": {
+    "planted": "बुवाई हुई",
+    "growing": "बढ़ रही है",
+    "nearHarvest": "कटाई के करीब",
+    "harvested": "कटाई पूर्ण",
+    "prebookClosesOn": "प्री-बुकिंग बंद तिथि",
+    "prebookClosed": "प्री-बुकिंग समय समाप्त"
+  },
+  "orders": {
+    "pending": "लंबित",
+    "confirmed": "पुष्ट",
+    "processing": "प्रक्रिया में",
+    "shipped": "भेजा गया",
+    "delivered": "डिलीवर हुआ",
+    "cancelled": "रद्द",
+    "reorder": "फिर से ऑर्डर करें"
+  },
+  "profile": {
+    "languagePreference": "पसंदीदा भाषा",
+    "languageHelp": "अपने फार्मकेट इंटरफ़ेस के लिए अंग्रेज़ी, हिंदी या मराठी चुनें।",
+    "followedUpdates": "फ़ॉलो किए गए खेतों के अपडेट",
+    "harvestReminders": "कटाई अनुस्मारक",
+    "orderAlerts": "ऑर्डर और डिलीवरी अलर्ट"
+  }
+}

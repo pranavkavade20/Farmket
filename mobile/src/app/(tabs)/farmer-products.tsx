@@ -13,17 +13,24 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Clock,
+  Copy,
   Edit3,
   Eye,
   Leaf,
   Package,
+  PlusCircle,
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react-native';
 import {
   deleteProduct,
+  duplicateProduct,
+  fetchInventoryHistory,
   fetchProducts,
+  InventoryAdjustment,
   Product,
+  quickRestockProduct,
   updateProduct,
 } from '../../api/products';
 import { TopBarActions } from '../../components/navigation/TopBarActions';
@@ -65,6 +72,14 @@ export default function FarmerProductsScreen() {
   const [editStock, setEditStock] = useState('');
   const [savingQuickEdit, setSavingQuickEdit] = useState(false);
 
+  const [restockTarget, setRestockTarget] = useState<Product | null>(null);
+  const [restockQty, setRestockQty] = useState('10');
+  const [restockLotCode, setRestockLotCode] = useState('');
+  const [savingRestock, setSavingRestock] = useState(false);
+
+  const [historyTarget, setHistoryTarget] = useState<Product | null>(null);
+  const [duplicatingSlug, setDuplicatingSlug] = useState<string | null>(null);
+
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -85,10 +100,16 @@ export default function FarmerProductsScreen() {
 
   const products = useMemo(() => productsRes?.results ?? [], [productsRes]);
 
+  const isProductLowStock = (prod: Product) => {
+    if (typeof prod.is_low_stock === 'boolean') return prod.is_low_stock;
+    const threshold = Number(prod.low_stock_threshold ?? 5);
+    return Number(prod.stock_quantity || 0) <= threshold;
+  };
+
   const counts = useMemo(() => {
     const active = products.filter((p) => p.is_available).length;
     const hidden = products.filter((p) => !p.is_available).length;
-    const lowStock = products.filter((p) => Number(p.stock_quantity || 0) <= 5).length;
+    const lowStock = products.filter(isProductLowStock).length;
     const organic = products.filter((p) => p.is_organic).length;
     return { total: products.length, active, hidden, lowStock, organic };
   }, [products]);
@@ -98,15 +119,22 @@ export default function FarmerProductsScreen() {
     return products.filter((prod) => {
       if (filter === 'active' && !prod.is_available) return false;
       if (filter === 'hidden' && prod.is_available) return false;
-      if (filter === 'low_stock' && Number(prod.stock_quantity || 0) > 5) return false;
+      if (filter === 'low_stock' && !isProductLowStock(prod)) return false;
       if (filter === 'organic' && !prod.is_organic) return false;
       if (!q) return true;
       return (
         prod.name.toLowerCase().includes(q) ||
-        (prod.category_name || '').toLowerCase().includes(q)
+        (prod.category_name || '').toLowerCase().includes(q) ||
+        (prod.harvest_lot_code || '').toLowerCase().includes(q)
       );
     });
   }, [products, filter, search]);
+
+  const { data: historyEntries = [], isLoading: historyLoading } = useQuery<InventoryAdjustment[]>({
+    queryKey: ['inventory-history', historyTarget?.slug],
+    queryFn: () => fetchInventoryHistory(historyTarget!.slug),
+    enabled: Boolean(historyTarget),
+  });
 
   const invalidateInventory = async () => {
     await queryClient.invalidateQueries({ queryKey: ['farmer-products'] });
@@ -160,6 +188,50 @@ export default function FarmerProductsScreen() {
       setActionError('Could not save produce changes.');
     } finally {
       setSavingQuickEdit(false);
+    }
+  };
+
+  const openRestock = (prod: Product) => {
+    setActionError(null);
+    setRestockTarget(prod);
+    setRestockQty('10');
+    setRestockLotCode(prod.harvest_lot_code || '');
+  };
+
+  const handleSaveRestock = async () => {
+    if (!restockTarget) return;
+    const qtyNum = Number(restockQty);
+    if (!Number.isInteger(qtyNum) || qtyNum < 1) {
+      setActionError('Enter a whole number of at least 1 unit to add.');
+      return;
+    }
+    setSavingRestock(true);
+    setActionError(null);
+    try {
+      await quickRestockProduct(restockTarget.slug, {
+        add_quantity: qtyNum,
+        harvest_lot_code: restockLotCode.trim(),
+        reason: 'quick_restock',
+      });
+      setRestockTarget(null);
+      await invalidateInventory();
+    } catch {
+      setActionError('Could not complete quick restock.');
+    } finally {
+      setSavingRestock(false);
+    }
+  };
+
+  const handleDuplicate = async (prod: Product) => {
+    setActionError(null);
+    setDuplicatingSlug(prod.slug);
+    try {
+      await duplicateProduct(prod.slug);
+      await invalidateInventory();
+    } catch {
+      setActionError(`Could not duplicate "${prod.name}".`);
+    } finally {
+      setDuplicatingSlug(null);
     }
   };
 
@@ -337,8 +409,8 @@ export default function FarmerProductsScreen() {
             const img =
               item.images?.find((i) => i.is_primary)?.image ||
               item.images?.[0]?.image;
-            const lowStock = Number(item.stock_quantity || 0) <= 5;
-            const busyToggle = togglingSlug === item.slug;
+            const lowStock = isProductLowStock(item);
+            const busyToggle = togglingSlug === item.slug || duplicatingSlug === item.slug;
 
             return (
               <AppCard variant="elevated" padding="md" style={styles.prodCard}>
@@ -409,6 +481,12 @@ export default function FarmerProductsScreen() {
                         variant={item.is_available ? 'success' : 'warning'}
                         size="xs"
                       />
+                      {item.harvest_lot_code ? (
+                        <AppBadge label={`Lot ${item.harvest_lot_code}`} variant="neutral" size="xs" />
+                      ) : null}
+                      {item.shelf_life_days ? (
+                        <AppBadge label={`${item.shelf_life_days}d shelf`} variant="neutral" size="xs" />
+                      ) : null}
                       {typeof item.views === 'number' ? (
                         <View style={styles.viewCount}>
                           <Eye size={12} color={colors.text.muted} />
@@ -427,6 +505,13 @@ export default function FarmerProductsScreen() {
                     { borderTopColor: colors.border.subtle },
                   ]}
                 >
+                  <IconButton
+                    icon={<PlusCircle size={17} color={colors.brand.text} />}
+                    variant="container"
+                    size={38}
+                    accessibilityLabel={`Quick restock ${item.name}`}
+                    onPress={() => openRestock(item)}
+                  />
                   <SecondaryButton
                     title="Quick Edit"
                     size="sm"
@@ -440,6 +525,21 @@ export default function FarmerProductsScreen() {
                     leftIcon={<Edit3 size={14} color={colors.text.onPrimary} />}
                     onPress={() => router.push(`/farmer/product-form?slug=${item.slug}`)}
                     style={styles.flexOne}
+                  />
+                  <IconButton
+                    icon={<Copy size={16} color={colors.text.secondary} />}
+                    variant="container"
+                    size={38}
+                    disabled={busyToggle}
+                    accessibilityLabel={`Duplicate ${item.name}`}
+                    onPress={() => handleDuplicate(item)}
+                  />
+                  <IconButton
+                    icon={<Clock size={16} color={colors.text.secondary} />}
+                    variant="container"
+                    size={38}
+                    accessibilityLabel={`Inventory history for ${item.name}`}
+                    onPress={() => setHistoryTarget(item)}
                   />
                   <IconButton
                     icon={<Trash2 size={17} color={colors.status.danger} />}
@@ -517,6 +617,81 @@ export default function FarmerProductsScreen() {
             onPress={handleSaveQuickEdit}
             fullWidth
           />
+        </View>
+      </BottomSheet>
+
+      {/* Quick Restock Sheet */}
+      <BottomSheet
+        visible={Boolean(restockTarget)}
+        onClose={() => setRestockTarget(null)}
+        title={`Quick Restock: ${restockTarget?.name || ''}`}
+        subtitle={`Current stock: ${restockTarget?.stock_quantity ?? 0} ${restockTarget?.unit || 'kg'}`}
+      >
+        <View style={styles.sheetForm}>
+          <AppInput
+            label={`Quantity to Add (${restockTarget?.unit || 'units'})`}
+            value={restockQty}
+            onChangeText={setRestockQty}
+            keyboardType="number-pad"
+            placeholder="10"
+          />
+          <AppInput
+            label="Harvest Lot Code (optional)"
+            value={restockLotCode}
+            onChangeText={setRestockLotCode}
+            placeholder="e.g., LOT-2026-A2"
+          />
+          <PrimaryButton
+            title="Apply Restock"
+            loading={savingRestock}
+            onPress={handleSaveRestock}
+            fullWidth
+          />
+        </View>
+      </BottomSheet>
+
+      {/* Inventory History Sheet */}
+      <BottomSheet
+        visible={Boolean(historyTarget)}
+        onClose={() => setHistoryTarget(null)}
+        title={`Stock History: ${historyTarget?.name || ''}`}
+        subtitle={`Unit: ${historyTarget?.unit || 'kg'}`}
+      >
+        <View style={styles.sheetForm}>
+          {historyLoading ? (
+            <LoadingState message="Loading stock history..." />
+          ) : historyEntries.length === 0 ? (
+            <AppText variant="body" color={colors.text.secondary}>
+              No stock changes logged yet for this listing.
+            </AppText>
+          ) : (
+            historyEntries.slice(0, 12).map((entry) => (
+              <View
+                key={entry.id}
+                style={{
+                  paddingVertical: 8,
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  borderBottomColor: colors.border.subtle,
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <View style={styles.flexOne}>
+                  <AppText variant="label" weight="bold">
+                    {entry.delta > 0 ? `+${entry.delta}` : entry.delta} · {entry.reason.replace(/_/g, ' ')}
+                  </AppText>
+                  <AppText variant="caption" color={colors.text.secondary}>
+                    {entry.lot_code ? `Lot ${entry.lot_code} · ` : ''}
+                    {new Date(entry.created_at).toLocaleDateString()}
+                  </AppText>
+                </View>
+                <AppText variant="label" weight="semibold" tabularNums>
+                  {entry.previous_stock} → {entry.new_stock}
+                </AppText>
+              </View>
+            ))
+          )}
         </View>
       </BottomSheet>
 

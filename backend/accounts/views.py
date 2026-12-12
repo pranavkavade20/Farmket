@@ -9,10 +9,10 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import update_last_login
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from drf_spectacular.utils import extend_schema, OpenApiResponse
 
-from .models import AdminAuditLog, BuyerProfile, FarmerProfile
+from .models import AdminAuditLog, BuyerProfile, FarmerProfile, SavedFarmer
 from .permissions import (
     IsAdminUser,
     IsBuyer,
@@ -695,15 +695,82 @@ class FarmerProfileViewSet(viewsets.ModelViewSet):
             return [permissions.IsAuthenticated(), IsFarmer()]
         if self.action in ['verification_queue', 'verify', 'reject_verification']:
             return [IsAdminUser()]
+        if self.action in ['save_farmer', 'unsave_farmer', 'saved']:
+            return [permissions.IsAuthenticated(), IsBuyer()]
         if self.action in ['update', 'partial_update', 'destroy']:
             return [permissions.IsAuthenticated(), IsProfileOwnerOrAdminOrReadOnly()]
         return [permissions.IsAuthenticatedOrReadOnly()]
 
     def get_queryset(self):
         qs = super().get_queryset()
-        user_id = self.request.query_params.get('user')
+        user = getattr(self.request, 'user', None)
+
+        if user and user.is_authenticated and user.user_type == 'buyer':
+            qs = qs.annotate(
+                _is_saved_by_user=Exists(
+                    SavedFarmer.objects.filter(buyer=user, farmer_profile_id=OuterRef('pk'))
+                )
+            )
+
+        if self.action != 'verification_queue' and not is_admin_user(user):
+            if user and user.is_authenticated:
+                qs = qs.filter(
+                    (
+                        Q(user__is_active=True)
+                        & Q(user__deleted_at__isnull=True)
+                        & Q(user__user_type='farmer')
+                    )
+                    | Q(user=user)
+                )
+            else:
+                qs = qs.filter(
+                    user__is_active=True,
+                    user__deleted_at__isnull=True,
+                    user__user_type='farmer',
+                )
+
+        user_id = self.request.query_params.get('user', '').strip()
         if user_id:
-            qs = qs.filter(user_id=user_id)
+            try:
+                qs = qs.filter(user_id=int(user_id))
+            except (TypeError, ValueError):
+                raise ValidationError({'user': 'user must be a valid integer ID.'})
+
+        if self.action == 'list':
+            search = self.request.query_params.get('search', '').strip()
+            if search:
+                qs = qs.filter(
+                    Q(farm_name__icontains=search)
+                    | Q(location__icontains=search)
+                    | Q(user__username__icontains=search)
+                    | Q(user__first_name__icontains=search)
+                    | Q(user__last_name__icontains=search)
+                )
+            location_q = self.request.query_params.get('location', '').strip()
+            if location_q:
+                qs = qs.filter(location__icontains=location_q)
+            organic_raw = self.request.query_params.get('organic_certified', '').strip().lower()
+            if organic_raw:
+                if organic_raw not in ('true', 'false'):
+                    raise ValidationError({'organic_certified': 'organic_certified must be true or false.'})
+                qs = qs.filter(organic_certified=(organic_raw == 'true'))
+            verified_raw = self.request.query_params.get('verified_only', '').strip().lower()
+            if verified_raw:
+                if verified_raw not in ('true', 'false'):
+                    raise ValidationError({'verified_only': 'verified_only must be true or false.'})
+                if verified_raw == 'true':
+                    qs = qs.filter(verification_status='verified')
+                else:
+                    qs = qs.exclude(verification_status='verified')
+            ordering = self.request.query_params.get('ordering', '').strip()
+            allowed_orderings = {
+                'rating', '-rating',
+                'total_sales', '-total_sales',
+                'farm_name', '-farm_name',
+                'id', '-id',
+            }
+            if ordering and ordering in allowed_orderings:
+                qs = qs.order_by(ordering, 'id')
         return qs
 
     def perform_create(self, serializer):
@@ -798,6 +865,122 @@ class FarmerProfileViewSet(viewsets.ModelViewSet):
         except (FarmerProfile.DoesNotExist, ValueError):
             from django.http import Http404
             raise Http404("No FarmerProfile matches the given query.")
+
+    def _resolve_farmer_profile_for_save(self, lookup_val):
+        raw = str(lookup_val or '').strip()
+        if not raw:
+            return None
+        try:
+            numeric_id = int(raw)
+        except (TypeError, ValueError):
+            return None
+        qs = FarmerProfile.objects.select_related('user')
+        profile = qs.filter(pk=numeric_id).first()
+        if profile is None:
+            profile = qs.filter(user_id=numeric_id).first()
+        return profile
+
+    def _unsave_farmer_response(self, request, pk):
+        profile = self._resolve_farmer_profile_for_save(pk)
+        if profile is not None:
+            SavedFarmer.objects.filter(buyer=request.user, farmer_profile=profile).delete()
+        return Response({'saved': False, 'farmer_profile': pk}, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post', 'delete'], url_path='save')
+    def save_farmer(self, request, pk=None):
+        if request.method == 'DELETE':
+            return self._unsave_farmer_response(request, pk)
+
+        profile = self._resolve_farmer_profile_for_save(pk)
+        if (
+            profile is None
+            or not profile.user.is_active
+            or profile.user.deleted_at is not None
+            or profile.user.user_type != 'farmer'
+        ):
+            return Response(
+                {'detail': 'This farm profile is unavailable and cannot be saved.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if profile.user_id == request.user.id:
+            return Response(
+                {'detail': 'You cannot save your own farm profile.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        receive_updates = bool(request.data.get('receive_updates', True)) if isinstance(request.data, dict) else True
+
+        with transaction.atomic():
+            saved_obj, created = SavedFarmer.objects.get_or_create(
+                buyer=request.user,
+                farmer_profile=profile,
+                defaults={'receive_updates': receive_updates},
+            )
+            if not created and 'receive_updates' in (request.data or {}):
+                saved_obj.receive_updates = receive_updates
+                saved_obj.save(update_fields=['receive_updates'])
+        return Response(
+            {
+                'saved': True,
+                'already_saved': not created,
+                'farmer_profile': profile.id,
+                'farm_name': profile.farm_name,
+                'receive_updates': saved_obj.receive_updates,
+            },
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+    @action(detail=True, methods=['patch'], url_path='follow-updates', permission_classes=[permissions.IsAuthenticated])
+    def follow_updates(self, request, pk=None):
+        if request.user.user_type != 'buyer':
+            return Response(
+                {'detail': 'Only buyers can update followed farm notifications.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        profile = self._resolve_farmer_profile_for_save(pk)
+        if profile is None:
+            return Response({'detail': 'Farm profile not found.'}, status=status.HTTP_404_NOT_FOUND)
+        saved_obj = SavedFarmer.objects.filter(buyer=request.user, farmer_profile=profile).first()
+        if saved_obj is None:
+            return Response(
+                {'detail': 'Save or follow this farm before toggling update preferences.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if 'receive_updates' not in request.data:
+            return Response({'receive_updates': 'This field is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        val = request.data.get('receive_updates')
+        next_val = val if isinstance(val, bool) else str(val).strip().lower() in ('true', '1', 'yes')
+        saved_obj.receive_updates = next_val
+        saved_obj.save(update_fields=['receive_updates'])
+        return Response({'saved': True, 'farmer_profile': profile.id, 'receive_updates': saved_obj.receive_updates})
+
+    @action(detail=True, methods=['post'], url_path='unsave')
+    def unsave_farmer(self, request, pk=None):
+        return self._unsave_farmer_response(request, pk)
+
+    @action(detail=False, methods=['get'])
+    def saved(self, request):
+        qs = (
+            FarmerProfile.objects.select_related('user', 'verified_by')
+            .annotate(
+                _is_saved_by_user=Exists(
+                    SavedFarmer.objects.filter(buyer=request.user, farmer_profile_id=OuterRef('pk'))
+                )
+            )
+            .filter(
+                saved_by_buyers__buyer=request.user,
+                user__is_active=True,
+                user__deleted_at__isnull=True,
+                user__user_type='farmer',
+            )
+            .order_by('-saved_by_buyers__created_at', '-id')
+        )
+        page = self.paginate_queryset(qs)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = self.get_serializer(qs, many=True)
+        return Response(serializer.data)
 
 
 class AdminAuditLogViewSet(viewsets.ReadOnlyModelViewSet):

@@ -548,3 +548,104 @@ class WaitlistConcurrencyTests(TransactionTestCase):
         self.assertFalse(Waitlist.objects.get(buyer=buyer_b, crop_growth=crop).notified)
 
 
+class CropPlanningCutoffTests(TestCase):
+    """P7-CRP-01 tests: Pre-book cutoff enforcement across cart/checkout/direct/reorder & planning summary."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.today_ist = timezone.localdate(timezone=ZoneInfo('Asia/Kolkata'))
+        self.cat = Category.objects.create(name='Planning Grains', slug='planning-grains', is_active=True)
+        self.farmer = User.objects.create_user(
+            username='crp_farmer', email='crp_f@test.com', password='Password123!', user_type='farmer'
+        )
+        self.buyer = User.objects.create_user(
+            username='crp_buyer', email='crp_b@test.com', password='Password123!', user_type='buyer'
+        )
+        self.prod = Product.objects.create(
+            farmer=self.farmer,
+            category=self.cat,
+            name='Rabi Wheat',
+            description='Organic wheat.',
+            price=Decimal('65.00'),
+            stock_quantity=0,
+            is_available=True,
+        )
+        self.crop = CropGrowth.objects.create(
+            farmer=self.farmer,
+            product=self.prod,
+            sowing_date=self.today_ist - timedelta(days=40),
+            expected_harvest_date=self.today_ist + timedelta(days=2),
+            expected_quantity=Decimal('50.00'),
+            available_quantity=Decimal('50.00'),
+            stage='GROWING',
+            prebook_cutoff_days=3,  # closed 3 days before harvest -> already within cutoff!
+        )
+
+    def test_prebook_cutoff_blocks_cart_add_and_direct_reserve_and_exposes_flags(self):
+        # ProductSerializer exposes cutoff flags & disables is_prebookable once within cutoff
+        prod_res = self.client.get(f'/api/products/products/{self.prod.slug}/')
+        self.assertEqual(prod_res.status_code, status.HTTP_200_OK)
+        self.assertTrue(prod_res.data['is_prebook_cutoff_reached'])
+        self.assertFalse(prod_res.data['is_prebookable'])
+        self.assertEqual(prod_res.data['prebook_cutoff_days'], 3)
+
+        # Buyer blocked from Cart add-item when cutoff passed
+        self.client.force_authenticate(user=self.buyer)
+        cart_res = self.client.post(
+            '/api/orders/carts/add-item/',
+            {'product_id': self.prod.id, 'quantity': 2, 'is_prebooking': True},
+            format='json',
+        )
+        self.assertEqual(cart_res.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Buyer blocked from direct crop reservation endpoint
+        direct_res = self.client.post(
+            f'/api/crops/{self.crop.id}/reserve/',
+            {'quantity': 2},
+            format='json',
+        )
+        self.assertEqual(direct_res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_prebook_cutoff_allows_early_cart_then_blocks_late_checkout_and_exposes_planning_summary(self):
+        # Set cutoff to 1 day (2 days left -> currently open)
+        self.crop.prebook_cutoff_days = 1
+        self.crop.save(update_fields=['prebook_cutoff_days'])
+
+        self.client.force_authenticate(user=self.buyer)
+        add_res = self.client.post(
+            '/api/orders/carts/add-item/',
+            {'product_id': self.prod.id, 'quantity': 2, 'is_prebooking': True},
+            format='json',
+        )
+        self.assertEqual(add_res.status_code, status.HTTP_201_CREATED)
+
+        # Farmer tightens cutoff to 5 days before harvest while item sits in cart -> PATCH cart item & checkout block cleanly
+        self.crop.prebook_cutoff_days = 5
+        self.crop.save(update_fields=['prebook_cutoff_days'])
+
+        cart_item_id = add_res.data['id']
+        patch_res = self.client.patch(
+            f'/api/orders/cart-items/{cart_item_id}/',
+            {'quantity': 3},
+            format='json',
+        )
+        self.assertEqual(patch_res.status_code, status.HTTP_400_BAD_REQUEST)
+
+        order_res = self.client.post(
+            '/api/orders/orders/',
+            {'delivery_address': 'Nashik Road 12', 'payment_method': 'cod'},
+            format='json',
+        )
+        self.assertEqual(order_res.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # RBAC & accuracy of GET /api/crops/planning-summary/
+        self.assertEqual(self.client.get('/api/crops/planning-summary/').status_code, status.HTTP_403_FORBIDDEN)
+        self.client.force_authenticate(user=self.farmer)
+        plan_res = self.client.get('/api/crops/planning-summary/')
+        self.assertEqual(plan_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(plan_res.data['summary']['active_batches'], 1)
+        self.assertEqual(plan_res.data['summary']['upcoming_7d_batches'], 1)
+        self.assertEqual(plan_res.data['summary']['cutoff_locked_batches'], 1)
+        self.assertTrue(plan_res.data['timeline'][0]['is_prebook_cutoff_reached'])
+
+

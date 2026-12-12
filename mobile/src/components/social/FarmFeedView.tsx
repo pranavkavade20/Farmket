@@ -63,7 +63,7 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
   const { colors, radius } = useTheme();
   const { user } = useAuth();
 
-  const [tab, setTab] = useState<'all' | 'saved'>('all');
+  const [tab, setTab] = useState<'all' | 'following' | 'saved'>('all');
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 350);
 
@@ -85,7 +85,7 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
     queryFn: () =>
       tab === 'saved'
         ? fetchSavedPosts()
-        : fetchFeed('posts/feed/', debouncedSearch.trim() || undefined),
+        : fetchFeed('posts/feed/', debouncedSearch.trim() || undefined, tab === 'following'),
     enabled: tab === 'all' || Boolean(user),
   });
 
@@ -198,16 +198,17 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
             <View style={styles.tabRow}>
               <SegmentedControl
                 tabs={[
-                  { key: 'all', label: 'All Updates' },
+                  { key: 'all', label: 'All' },
+                  { key: 'following', label: 'Following' },
                   { key: 'saved', label: 'Saved' },
                 ]}
                 activeTab={tab}
                 onTabChange={(k) => {
-                  if (k === 'saved' && !user) {
-                    requireAuth('Sign in to access saved farm posts.', () => {});
+                  if ((k === 'saved' || k === 'following') && !user) {
+                    requireAuth('Sign in to access followed or saved farm posts.', () => {});
                     return;
                   }
-                  setTab(k as 'all' | 'saved');
+                  setTab(k as 'all' | 'following' | 'saved');
                 }}
                 style={styles.flexOne}
               />

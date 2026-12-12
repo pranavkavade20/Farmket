@@ -1,6 +1,13 @@
+from datetime import timedelta
+from zoneinfo import ZoneInfo
+
+from django.core.validators import MaxValueValidator
 from django.db import models
+from django.utils import timezone
 from accounts.models import User
 from products.models import Product
+
+IST_TZ = ZoneInfo('Asia/Kolkata')
 
 class CropStage(models.TextChoices):
     PLANTED = "PLANTED", "Planted"
@@ -19,6 +26,11 @@ class CropGrowth(models.Model):
     available_quantity = models.DecimalField(max_digits=10, decimal_places=2)
     stage = models.CharField(max_length=20, choices=CropStage.choices, default=CropStage.PLANTED)
     organic = models.BooleanField(default=False)
+    prebook_cutoff_days = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MaxValueValidator(60)],
+        help_text='Days before expected_harvest_date when pre-booking automatically closes (0 = open until harvested).',
+    )
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     last_updated = models.DateTimeField(auto_now=True)
@@ -38,6 +50,45 @@ class CropGrowth(models.Model):
             'HARVESTED': 100,
         }
         return mapping.get(self.stage, 0)
+
+    @property
+    def prebook_closes_on(self):
+        if not self.expected_harvest_date:
+            return None
+        cutoff = int(self.prebook_cutoff_days or 0)
+        if cutoff <= 0:
+            return self.expected_harvest_date
+        return self.expected_harvest_date - timedelta(days=cutoff)
+
+    def is_within_prebook_cutoff(self, reference_date=None) -> bool:
+        if self.stage == CropStage.HARVESTED:
+            return True
+        cutoff = int(self.prebook_cutoff_days or 0)
+        if cutoff <= 0 or not self.expected_harvest_date:
+            return False
+        today = reference_date or timezone.localdate(timezone=IST_TZ)
+        closes_on = self.prebook_closes_on
+        return bool(closes_on and today >= closes_on)
+
+    @property
+    def days_until_harvest(self):
+        if not self.expected_harvest_date:
+            return None
+        today = timezone.localdate(timezone=IST_TZ)
+        return (self.expected_harvest_date - today).days
+
+    @property
+    def schedule_status(self) -> str:
+        if self.stage == CropStage.HARVESTED:
+            return 'completed'
+        days = self.days_until_harvest
+        if days is None:
+            return 'on_track'
+        if days < 0:
+            return 'overdue'
+        if days <= 7:
+            return 'due_soon'
+        return 'on_track'
 
 class CropStageHistory(models.Model):
     crop_growth = models.ForeignKey(CropGrowth, on_delete=models.CASCADE, related_name='stage_history')

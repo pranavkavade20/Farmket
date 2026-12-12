@@ -68,6 +68,57 @@ export interface PlatformStats {
   partners: string[];
 }
 
+export interface FarmerDemandSignals {
+  window_days: number;
+  sufficient_data: boolean;
+  summary: {
+    units_ordered_30d: number;
+    orders_30d: number;
+    active_waitlist_buyers: number;
+    active_waitlist_quantity: number;
+    low_stock_with_demand_count: number;
+  };
+  waitlist_queues: Array<{
+    crop_growth_id: number;
+    product_id: number | null;
+    product_name: string;
+    product_slug: string | null;
+    unit: string;
+    stage: string;
+    expected_harvest_date: string | null;
+    available_quantity: number;
+    waiting_buyers: number;
+    unnotified_buyers: number;
+    requested_quantity: number;
+    capacity_shortfall: number;
+  }>;
+  restock_suggestions: Array<{
+    product_id: number;
+    product_name: string;
+    product_slug: string;
+    unit: string;
+    current_stock: number;
+    low_stock_threshold: number;
+    is_low_stock: boolean;
+    units_ordered_30d: number;
+    orders_30d: number;
+    waitlist_buyers: number;
+    waitlist_quantity: number;
+    suggested_restock_units: number;
+    priority: 'high' | 'medium' | 'normal';
+  }>;
+  category_momentum: Array<{
+    category_id: number;
+    category_name: string;
+    orders_30d: number;
+    units_30d: number;
+    waitlist_buyers: number;
+    waitlist_quantity: number;
+    sufficient_data: boolean;
+  }>;
+  methodology_note: string;
+}
+
 export const analyticsService = {
   getFarmerAnalytics: async (): Promise<FarmerAnalyticsData> => {
     const res = await api.get<FarmerAnalyticsData>('/analytics/farmer/');
@@ -81,6 +132,11 @@ export const analyticsService = {
 
   getPlatformStats: async (): Promise<PlatformStats> => {
     const res = await api.get<PlatformStats>('/analytics/platform-stats/');
+    return res.data;
+  },
+
+  getFarmerDemandSignals: async (): Promise<FarmerDemandSignals> => {
+    const res = await api.get<FarmerDemandSignals>('/analytics/farmer/demand-signals/');
     return res.data;
   },
 };

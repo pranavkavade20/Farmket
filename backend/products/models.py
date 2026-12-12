@@ -31,6 +31,12 @@ class Product(models.Model):
         ('unit', 'Unit'),
         ('dozen', 'Dozen'),
     )
+    HARVEST_GRADE_CHOICES = (
+        ('', 'Standard'),
+        ('grade_a', 'Grade A / Export Select'),
+        ('grade_b', 'Grade B / Value Pack'),
+        ('heirloom', 'Heirloom / Organic Select'),
+    )
     
     farmer = models.ForeignKey(User, on_delete=models.CASCADE, related_name='products')
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, related_name='products')
@@ -43,6 +49,11 @@ class Product(models.Model):
     minimum_order = models.IntegerField(default=1, validators=[MinValueValidator(1)])
     is_organic = models.BooleanField(default=False)
     harvest_date = models.DateField(null=True, blank=True)
+    harvest_grade = models.CharField(max_length=20, choices=HARVEST_GRADE_CHOICES, blank=True, default='')
+    shelf_life_days = models.PositiveIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(365)])
+    low_stock_threshold = models.PositiveIntegerField(default=5, validators=[MinValueValidator(0), MaxValueValidator(100000)])
+    storage_tip = models.CharField(max_length=240, blank=True, default='')
+    harvest_lot_code = models.CharField(max_length=40, blank=True, default='')
     is_available = models.BooleanField(default=True)
     views = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -78,6 +89,11 @@ class Product(models.Model):
     @property
     def in_stock(self):
         return self.stock_quantity > 0
+
+    @property
+    def is_low_stock(self):
+        threshold = int(self.low_stock_threshold or 0)
+        return self.stock_quantity > 0 and self.stock_quantity <= threshold
         
     @property
     def active_crop_growth(self):
@@ -88,7 +104,7 @@ class Product(models.Model):
     @property
     def market_state(self):
         if self.stock_quantity > 0:
-            threshold = max(self.minimum_order * 5, 10) # Dynamic threshold or fixed
+            threshold = max(int(self.low_stock_threshold if self.low_stock_threshold is not None else 5), self.minimum_order)
             if self.stock_quantity <= threshold:
                 return 'LOW_STOCK'
             return 'AVAILABLE_NOW'
@@ -131,5 +147,114 @@ class Review(models.Model):
     
     def __str__(self):
         return f"Review by {self.buyer.username} for {self.product.name}"
+
+
+class SavedProduct(models.Model):
+    """Stores a Buyer's saved Product entries independently of crop follow alerts."""
+
+    buyer = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='saved_products',
+    )
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name='saved_by_buyers',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['buyer', 'product'],
+                name='uniq_saved_product_buyer_target',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['buyer', '-created_at'], name='saved_prod_buyer_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.buyer.username} saved {self.product.name}"
+
+
+class InventoryAdjustment(models.Model):
+    """Audit trail for Farmer stock restocks, manual adjustments, and harvest lot credits."""
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name='inventory_adjustments',
+    )
+    actor = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='inventory_adjustments',
+    )
+    delta = models.IntegerField()
+    previous_stock = models.PositiveIntegerField()
+    new_stock = models.PositiveIntegerField()
+    reason = models.CharField(max_length=120, blank=True, default='manual_adjustment')
+    lot_code = models.CharField(max_length=40, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        indexes = [
+            models.Index(fields=['product', '-created_at'], name='inv_adj_prod_created_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.product.slug} ({self.delta:+d} -> {self.new_stock})"
+
+
+class MandiPriceBenchmark(models.Model):
+    """Reference local agricultural market (Mandi) price records for Buyer/Farmer comparison (P7-MND-01)."""
+
+    commodity_name = models.CharField(max_length=120, db_index=True)
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='mandi_benchmarks',
+    )
+    market_name = models.CharField(max_length=120)
+    state = models.CharField(max_length=80, default='Maharashtra')
+    unit = models.CharField(max_length=10, choices=Product.UNIT_CHOICES, default='kg')
+    min_price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+    modal_price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+    max_price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+    reference_date = models.DateField(db_index=True)
+    source_label = models.CharField(max_length=120, default='Reference Local Benchmark')
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='mandi_benchmarks_created',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-reference_date', 'commodity_name', 'market_name']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['commodity_name', 'market_name', 'unit', 'reference_date'],
+                name='uniq_mandi_commodity_market_unit_date',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['is_active', 'unit', '-reference_date'], name='mandi_active_unit_date_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.commodity_name} @ {self.market_name} ({self.modal_price}/{self.unit}, {self.reference_date})"
 
 

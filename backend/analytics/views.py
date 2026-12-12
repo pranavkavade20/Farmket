@@ -23,6 +23,7 @@ from .serializers import (
 from .services import (
     BusinessInsightService,
     DashboardAnalyticsService,
+    DemandForecastService,
     IST_TZ,
     get_net_order_revenue_expression,
     get_verified_collected_orders_queryset,
@@ -434,3 +435,26 @@ class AdminGenerateInsightsAPIView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class FarmerDemandSignalsView(APIView):
+    """GET /api/analytics/farmer/demand-signals/ — Farmer-only local demand & waitlist signals."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.user_type != 'farmer':
+            return Response(
+                {'error': 'Demand signals are only available for farmer accounts.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return Response(DemandForecastService.get_farmer_demand_signals(request.user))
+
+
+class AdminDemandOverviewAPIView(APIView):
+    """GET /api/analytics/admin/demand-overview/ — Web Admin supply vs. waitlist demand summary."""
+
+    permission_classes = [IsAdminUserType]
+
+    def get(self, request):
+        return Response(DemandForecastService.get_admin_demand_overview())

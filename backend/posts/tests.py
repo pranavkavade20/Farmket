@@ -334,3 +334,75 @@ class AdminPostAndCommentModerationTests(TestCase):
         self.assertEqual(res_crm.status_code, status.HTTP_200_OK)
         self.assertFalse(Comment.objects.filter(pk=self.reply.id).exists())
         self.assertTrue(AdminAuditLog.objects.filter(action='comment.delete', target_id=self.reply.id).exists())
+
+
+class FollowedFarmFeedAndAlertsTests(TestCase):
+    """P7-RET-01 tests: following_only feed filter & opt-in/opt-out followed farmer post alerts."""
+
+    def setUp(self):
+        from accounts.models import FarmerProfile, SavedFarmer
+
+        self.client = APIClient()
+        self.farmer1 = User.objects.create_user(
+            username='ret_farmer1', email='ret_f1@test.com', password='Password123!', user_type='farmer'
+        )
+        self.farmer2 = User.objects.create_user(
+            username='ret_farmer2', email='ret_f2@test.com', password='Password123!', user_type='farmer'
+        )
+        self.buyer = User.objects.create_user(
+            username='ret_buyer', email='ret_b@test.com', password='Password123!', user_type='buyer'
+        )
+        self.fp1, _ = FarmerProfile.objects.get_or_create(
+            user=self.farmer1, defaults={'farm_name': 'Green Valley Farm', 'farm_size': 4, 'location': 'Pune'}
+        )
+        self.fp2, _ = FarmerProfile.objects.get_or_create(
+            user=self.farmer2, defaults={'farm_name': 'River Bend Farm', 'farm_size': 5, 'location': 'Satara'}
+        )
+        SavedFarmer.objects.create(buyer=self.buyer, farmer_profile=self.fp1, receive_updates=True)
+
+    def test_following_only_feed_filter_and_opt_out_updates(self):
+        from notifications.models import Notification
+
+        Post.objects.create(farmer=self.farmer2, title='River Update', description='Non-followed post', status='active', visibility='public')
+
+        self.client.force_authenticate(user=self.farmer1)
+        with self.captureOnCommitCallbacks(execute=True):
+            create_res = self.client.post(
+                '/api/posts/feed/',
+                {'title': 'Green Valley Harvest', 'description': 'Fresh spinach picked today'},
+                format='json',
+            )
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(
+            Notification.objects.filter(user=self.buyer, title__icontains='Green Valley').count(),
+            1,
+        )
+
+        # following_only=true returns only farmer1 posts for buyer
+        self.client.force_authenticate(user=self.buyer)
+        feed_res = self.client.get('/api/posts/feed/?following_only=true')
+        self.assertEqual(feed_res.status_code, status.HTTP_200_OK)
+        rows = feed_res.data.get('results', feed_res.data)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['title'], 'Green Valley Harvest')
+
+        # Opt out of updates for fp1 -> next post does NOT notify buyer
+        toggle_res = self.client.patch(
+            f'/api/accounts/farmers/{self.fp1.id}/follow-updates/',
+            {'receive_updates': False},
+            format='json',
+        )
+        self.assertEqual(toggle_res.status_code, status.HTTP_200_OK)
+        self.assertFalse(toggle_res.data['receive_updates'])
+
+        self.client.force_authenticate(user=self.farmer1)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(
+                '/api/posts/feed/',
+                {'title': 'Second Post Muted', 'description': 'Should not notify opted-out buyer'},
+                format='json',
+            )
+        self.assertEqual(
+            Notification.objects.filter(user=self.buyer, title__icontains='Green Valley').count(),
+            1,
+        )

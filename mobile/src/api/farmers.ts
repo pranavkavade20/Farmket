@@ -17,6 +17,7 @@ export interface FarmerProfile {
   rating: string | number;
   total_sales: number;
   is_farmer_verified?: boolean;
+  is_saved?: boolean;
   verification_status?: FarmerVerificationStatus;
   verification_notes?: string;
   verified_at?: string | null;
@@ -84,4 +85,38 @@ export const updateFarmerProfile = async (
 ): Promise<FarmerProfile> => {
   const res = await apiClient.patch<FarmerProfile>(`accounts/farmers/${idOrUserId}/`, payload);
   return normalizeFarmerMedia(res.data);
+};
+
+export const saveFarmer = async (
+  farmerProfileId: number
+): Promise<{ saved: boolean; already_saved?: boolean }> => {
+  const res = await apiClient.post<{ saved: boolean; already_saved?: boolean }>(
+    `accounts/farmers/${farmerProfileId}/save/`
+  );
+  return res.data;
+};
+
+export const unsaveFarmer = async (farmerProfileId: number): Promise<{ saved: boolean }> => {
+  const res = await apiClient.delete<{ saved: boolean }>(
+    `accounts/farmers/${farmerProfileId}/save/`
+  );
+  return res.data;
+};
+
+export const fetchSavedFarmers = async (page = 1): Promise<FarmerProfileResponse> => {
+  const res = await apiClient.get<FarmerProfileResponse | FarmerProfile[]>(
+    `accounts/farmers/saved/?page=${page}`
+  );
+  if (Array.isArray(res.data)) {
+    return {
+      count: res.data.length,
+      next: null,
+      previous: null,
+      results: res.data.map(normalizeFarmerMedia),
+    };
+  }
+  return {
+    ...res.data,
+    results: (res.data.results || []).map(normalizeFarmerMedia),
+  };
 };

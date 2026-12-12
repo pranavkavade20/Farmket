@@ -4,6 +4,7 @@ import { Toaster, PageSkeleton } from '@/components/ui';
 import { AuthProvider } from '@/features/auth';
 import { AppProvider } from '@/context/AppContext';
 import { ThemeProvider } from '@/context/ThemeContext';
+import { I18nProvider } from '@/i18n/I18nContext';
 import { CartProvider } from '@/features/buyer';
 import { ErrorBoundary } from '@/components/feedback';
 import MainLayout from '@/app/layouts/MainLayout';
@@ -29,6 +30,7 @@ const VerifyEmail    = lazy(() => import('@/features/auth/pages/VerifyEmail'));
 const VerifyEmailChange = lazy(() => import('@/features/auth/pages/VerifyEmailChange'));
 const Dashboard      = lazy(() => import('@/features/dashboard/pages/Dashboard'));
 const Cart           = lazy(() => import('@/features/buyer/pages/Cart'));
+const SavedItems     = lazy(() => import('@/features/buyer/pages/SavedItems'));
 const BuyerAnalytics = lazy(() => import('@/features/buyer/pages/BuyerAnalytics'));
 const Orders         = lazy(() => import('@/features/orders/pages/Orders'));
 const OrderDetail    = lazy(() => import('@/features/orders/pages/OrderDetail'));
@@ -64,12 +66,13 @@ function App() {
     <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
-          <CartProvider>
-            <AppProvider>
-              <Toaster position="top-center" expand={false} richColors />
-              <ErrorBoundary>
-                <Suspense fallback={<PageSkeleton />}>
-                  <Routes>
+          <I18nProvider>
+            <CartProvider>
+              <AppProvider>
+                <Toaster position="top-center" expand={false} richColors />
+                <ErrorBoundary>
+                  <Suspense fallback={<PageSkeleton />}>
+                    <Routes>
                     {/* ── Public routes ── */}
                     <Route element={<MainLayout />}>
                       <Route index element={<Home />} />
@@ -107,6 +110,7 @@ function App() {
                         {/* ── Buyer Routes ── */}
                         <Route element={<RoleRoute allowedRoles={['buyer']} />}>
                           <Route path="cart"                 element={<Cart />} />
+                          <Route path="dashboard/saved"      element={<SavedItems />} />
                           <Route path="buyer/analytics"      element={<BuyerAnalytics />} />
                           <Route path="dashboard/orders"     element={<Orders />} />
                           <Route path="dashboard/orders/:id" element={<OrderDetail />} />
@@ -145,11 +149,12 @@ function App() {
                     {/* ── Fallbacks ── */}
                     <Route path="404" element={<NotFound />} />
                     <Route path="*"   element={<Navigate to="/404" replace />} />
-                  </Routes>
-                </Suspense>
-              </ErrorBoundary>
-            </AppProvider>
-          </CartProvider>
+                    </Routes>
+                  </Suspense>
+                </ErrorBoundary>
+              </AppProvider>
+            </CartProvider>
+          </I18nProvider>
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>

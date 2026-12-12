@@ -1,6 +1,42 @@
 import { apiSlice } from '@/app/api/apiSlice';
 import type { CropGrowth, CropReservation } from '@/types/crops';
 
+export interface CropPlanningSummaryResponse {
+  as_of_ist_date: string;
+  summary: {
+    total_batches: number;
+    active_batches: number;
+    harvested_batches: number;
+    overdue_batches: number;
+    upcoming_7d_batches: number;
+    cutoff_locked_batches: number;
+    total_expected_yield: number;
+    total_reserved_yield: number;
+    avg_harvest_variance_days: number | null;
+  };
+  timeline: Array<{
+    id: number;
+    product_id: number | null;
+    product_name: string;
+    category_name: string | null;
+    unit: string;
+    stage: string;
+    progress: number;
+    sowing_date: string | null;
+    expected_harvest_date: string | null;
+    actual_harvest_date: string | null;
+    prebook_cutoff_days: number;
+    prebook_closes_on: string | null;
+    is_prebook_cutoff_reached: boolean;
+    schedule_status: 'completed' | 'overdue' | 'due_soon' | 'on_track';
+    days_until_harvest: number | null;
+    harvest_delay_days: number | null;
+    expected_quantity: number;
+    available_quantity: number;
+    reserved_quantity: number;
+  }>;
+}
+
 export const cropsApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getCrops: builder.query<CropGrowth[], void>({
@@ -24,6 +60,10 @@ export const cropsApi = apiSlice.injectEndpoints({
     getCropDetails: builder.query<CropGrowth, number>({
       query: (id) => `/crops/${id}/`,
       providesTags: (_result, _error, id) => [{ type: 'Crop', id }],
+    }),
+    getCropPlanningSummary: builder.query<CropPlanningSummaryResponse, void>({
+      query: () => '/crops/planning-summary/',
+      providesTags: [{ type: 'Crop', id: 'LIST' }],
     }),
     createCrop: builder.mutation<CropGrowth, Partial<CropGrowth>>({
       query: (initialCrop) => ({
@@ -103,6 +143,7 @@ export const {
   useGetCropsQuery,
   useGetUpcomingHarvestsQuery,
   useGetCropDetailsQuery,
+  useGetCropPlanningSummaryQuery,
   useCreateCropMutation,
   useUpdateCropStageMutation,
   useReserveCropMutation,

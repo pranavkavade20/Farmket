@@ -40,6 +40,15 @@ export const trackingSchema = z
         return Number.isFinite(n) && n > 0;
       }, 'Expected yield must be greater than zero'),
     organic: z.boolean(),
+    prebook_cutoff_days: z
+      .string()
+      .trim()
+      .optional()
+      .refine((v) => {
+        if (!v) return true;
+        const n = Number(v);
+        return Number.isInteger(n) && n >= 0 && n <= 60;
+      }, 'Cutoff days must be a whole number between 0 and 60'),
     notes: z.string().trim().max(1000, 'Notes must be 1,000 characters or fewer'),
   })
   .refine(

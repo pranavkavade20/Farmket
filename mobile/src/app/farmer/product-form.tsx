@@ -141,6 +141,17 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
       : '1'
   );
   const [harvestDate, setHarvestDate] = useState(existingProduct?.harvest_date || '');
+  const [harvestGrade, setHarvestGrade] = useState<'' | 'grade_a' | 'grade_b' | 'heirloom'>(
+    (existingProduct?.harvest_grade as '' | 'grade_a' | 'grade_b' | 'heirloom') || ''
+  );
+  const [shelfLifeDays, setShelfLifeDays] = useState(
+    existingProduct?.shelf_life_days != null ? String(existingProduct.shelf_life_days) : ''
+  );
+  const [lowStockThreshold, setLowStockThreshold] = useState(
+    existingProduct?.low_stock_threshold != null ? String(existingProduct.low_stock_threshold) : '5'
+  );
+  const [harvestLotCode, setHarvestLotCode] = useState(existingProduct?.harvest_lot_code || '');
+  const [storageTip, setStorageTip] = useState(existingProduct?.storage_tip || '');
   const [description, setDescription] = useState(existingProduct?.description || '');
   const [isOrganic, setIsOrganic] = useState(
     existingProduct ? Boolean(existingProduct.is_organic) : true
@@ -225,6 +236,13 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
     setFormError(null);
     setSubmitting(true);
     try {
+      const shelfLifeNum = shelfLifeDays.trim() ? Number(shelfLifeDays) : null;
+      if (shelfLifeNum !== null && (!Number.isInteger(shelfLifeNum) || shelfLifeNum < 1 || shelfLifeNum > 365)) {
+        setFormError('Shelf life must be a whole number between 1 and 365 days.');
+        return;
+      }
+      const thresholdNum = Math.max(0, Math.floor(Number(lowStockThreshold) || 0));
+
       const payload = {
         name: name.trim(),
         category: selectedCategoryId,
@@ -233,6 +251,11 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
         stock_quantity: Math.floor(stockNum),
         minimum_order: Math.floor(minOrderNum),
         harvest_date: harvestDate.trim() || null,
+        harvest_grade: harvestGrade,
+        shelf_life_days: shelfLifeNum,
+        low_stock_threshold: thresholdNum,
+        harvest_lot_code: harvestLotCode.trim(),
+        storage_tip: storageTip.trim(),
         description: description.trim(),
         is_organic: isOrganic,
         is_available: isAvailable,
@@ -536,6 +559,94 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
                 placeholder="YYYY-MM-DD"
                 value={harvestDate}
                 onChangeText={setHarvestDate}
+              />
+            </View>
+          </View>
+
+          <View style={styles.fieldBlock}>
+            <AppText variant="label" weight="semibold" color={colors.text.secondary}>
+              Harvest Grade (optional)
+            </AppText>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsRow}
+            >
+              {(
+                [
+                  { value: '', label: 'Standard' },
+                  { value: 'grade_a', label: 'Grade A' },
+                  { value: 'grade_b', label: 'Grade B' },
+                  { value: 'heirloom', label: 'Heirloom' },
+                ] as const
+              ).map((opt) => {
+                const selected = harvestGrade === opt.value;
+                return (
+                  <TouchableOpacity
+                    key={opt.value || 'standard'}
+                    onPress={() => setHarvestGrade(opt.value)}
+                    style={[
+                      styles.chip,
+                      {
+                        borderRadius: radius.full,
+                        backgroundColor: selected
+                          ? colors.brand.primary
+                          : colors.background.container,
+                        borderColor: selected
+                          ? colors.brand.primary
+                          : colors.border.subtle,
+                      },
+                    ]}
+                  >
+                    <AppText
+                      variant="label"
+                      weight="bold"
+                      color={selected ? colors.text.onPrimary : colors.text.secondary}
+                    >
+                      {opt.label}
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          <View style={styles.rowTwo}>
+            <View style={styles.flexOne}>
+              <AppInput
+                label="Low-Stock Threshold"
+                placeholder="5"
+                value={lowStockThreshold}
+                onChangeText={setLowStockThreshold}
+                keyboardType="number-pad"
+              />
+            </View>
+            <View style={styles.flexOne}>
+              <AppInput
+                label="Shelf Life (Days)"
+                placeholder="e.g. 7"
+                value={shelfLifeDays}
+                onChangeText={setShelfLifeDays}
+                keyboardType="number-pad"
+              />
+            </View>
+          </View>
+
+          <View style={styles.rowTwo}>
+            <View style={styles.flexOne}>
+              <AppInput
+                label="Harvest Lot Code"
+                placeholder="e.g. LOT-2026-A1"
+                value={harvestLotCode}
+                onChangeText={setHarvestLotCode}
+              />
+            </View>
+            <View style={styles.flexOne}>
+              <AppInput
+                label="Storage Tip"
+                placeholder="e.g. Store in cool dry place"
+                value={storageTip}
+                onChangeText={setStorageTip}
               />
             </View>
           </View>

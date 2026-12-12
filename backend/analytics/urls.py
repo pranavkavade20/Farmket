@@ -10,12 +10,15 @@ from .views import (
     AdminExportReportAPIView,
     AdminBusinessInsightsAPIView,
     AdminGenerateInsightsAPIView,
+    FarmerDemandSignalsView,
+    AdminDemandOverviewAPIView,
 )
 
 app_name = 'analytics'
 
 urlpatterns = [
     path('farmer/', FarmerAnalyticsView.as_view(), name='analytics-farmer'),
+    path('farmer/demand-signals/', FarmerDemandSignalsView.as_view(), name='analytics-farmer-demand-signals'),
     path('buyer/', BuyerAnalyticsView.as_view(), name='analytics-buyer'),
     path('platform-stats/', PublicPlatformStatsView.as_view(), name='analytics-platform-stats'),
     path('public-stats/', PublicPlatformStatsView.as_view(), name='analytics-public-stats'),
@@ -28,4 +31,5 @@ urlpatterns = [
     path('admin/export/', AdminExportReportAPIView.as_view(), name='admin-export'),
     path('admin/insights/', AdminBusinessInsightsAPIView.as_view(), name='admin-insights'),
     path('admin/insights/generate/', AdminGenerateInsightsAPIView.as_view(), name='admin-insights-generate'),
+    path('admin/demand-overview/', AdminDemandOverviewAPIView.as_view(), name='admin-demand-overview'),
 ]

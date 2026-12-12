@@ -1,7 +1,7 @@
 from django.utils.text import slugify
 from PIL import Image, UnidentifiedImageError
 from rest_framework import serializers
-from .models import Category, Product, ProductImage, Review
+from .models import Category, InventoryAdjustment, MandiPriceBenchmark, Product, ProductImage, Review, SavedProduct
 
 ALLOWED_CATEGORY_IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.webp'}
 MAX_CATEGORY_IMAGE_BYTES = 5 * 1024 * 1024
@@ -124,9 +124,14 @@ class ProductSerializer(serializers.ModelSerializer):
     farmer_name = serializers.SerializerMethodField()
     farm_name = serializers.SerializerMethodField()
     farm_location = serializers.SerializerMethodField()
+    is_farmer_verified = serializers.SerializerMethodField()
+    is_saved = serializers.SerializerMethodField()
+    average_rating = serializers.SerializerMethodField()
+    reviews_count = serializers.SerializerMethodField()
     distance_km = serializers.SerializerMethodField()
     images = ProductImageSerializer(many=True, read_only=True)
     reviews = ReviewSerializer(many=True, read_only=True)
+    is_low_stock = serializers.ReadOnlyField()
     market_state = serializers.ReadOnlyField()
     crop_stage = serializers.SerializerMethodField()
     progress_percentage = serializers.SerializerMethodField()
@@ -135,22 +140,47 @@ class ProductSerializer(serializers.ModelSerializer):
     reserved_quantity = serializers.SerializerMethodField()
     available_quantity = serializers.SerializerMethodField()
     is_prebookable = serializers.SerializerMethodField()
+    prebook_cutoff_days = serializers.SerializerMethodField()
+    prebook_closes_on = serializers.SerializerMethodField()
+    is_prebook_cutoff_reached = serializers.SerializerMethodField()
+    expected_harvest_date = serializers.SerializerMethodField()
     is_following = serializers.SerializerMethodField()
     active_crop_growth_id = serializers.SerializerMethodField()
     
     class Meta:
         model = Product
         fields = [
-            'id', 'farmer', 'farmer_name', 'farm_name', 'farm_location', 'distance_km',
+            'id', 'farmer', 'farmer_name', 'farm_name', 'farm_location',
+            'is_farmer_verified', 'is_saved', 'average_rating', 'reviews_count',
+            'distance_km',
             'category', 'category_name',
             'name', 'slug', 'description', 'price', 'unit', 'stock_quantity',
-            'minimum_order', 'is_organic', 'harvest_date', 'is_available',
+            'minimum_order', 'is_organic', 'harvest_date', 'harvest_grade',
+            'shelf_life_days', 'low_stock_threshold', 'storage_tip',
+            'harvest_lot_code', 'is_low_stock', 'is_available',
             'views', 'created_at', 'updated_at', 'images', 'reviews', 'in_stock',
             'market_state', 'crop_stage', 'progress_percentage', 'harvest_countdown',
             'reservation_count', 'reserved_quantity', 'available_quantity', 'is_prebookable',
+            'prebook_cutoff_days', 'prebook_closes_on', 'is_prebook_cutoff_reached',
+            'expected_harvest_date',
             'is_following', 'active_crop_growth_id'
         ]
         read_only_fields = ['slug', 'views', 'created_at', 'updated_at', 'farmer']
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get('request')
+        from accounts.permissions import is_admin_user
+
+        is_owner_or_admin = bool(
+            request
+            and request.user
+            and request.user.is_authenticated
+            and (request.user.id == instance.farmer_id or is_admin_user(request.user))
+        )
+        if not is_owner_or_admin:
+            data.pop('low_stock_threshold', None)
+        return data
 
     def get_farmer_name(self, obj):
         name = obj.farmer.get_full_name()
@@ -165,6 +195,34 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_farm_location(self, obj):
         profile = getattr(obj.farmer, 'farmer_profile', None)
         return profile.location if profile and profile.location else ''
+
+    def get_is_farmer_verified(self, obj):
+        profile = getattr(obj.farmer, 'farmer_profile', None)
+        return bool(profile and profile.verification_status == 'verified')
+
+    def get_is_saved(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated or request.user.user_type != 'buyer':
+            return False
+        annotated = getattr(obj, '_is_saved_by_user', None)
+        if annotated is not None:
+            return bool(annotated)
+        return SavedProduct.objects.filter(buyer=request.user, product=obj).exists()
+
+    def get_average_rating(self, obj):
+        annotated = getattr(obj, 'avg_rating', None)
+        if annotated is not None:
+            return round(float(annotated), 1)
+        reviews = list(obj.reviews.all())
+        if not reviews:
+            return None
+        return round(sum(r.rating for r in reviews) / len(reviews), 1)
+
+    def get_reviews_count(self, obj):
+        annotated = getattr(obj, 'rev_count', None)
+        if annotated is not None:
+            return int(annotated)
+        return obj.reviews.count()
 
     def get_distance_km(self, obj):
         distance = getattr(obj, 'distance_km', None)
@@ -211,7 +269,28 @@ class ProductSerializer(serializers.ModelSerializer):
         return float(growth.available_quantity) if growth else 0.0
 
     def get_is_prebookable(self, obj):
-        return obj.market_state == 'READY_FOR_PREBOOKING'
+        growth = obj.active_crop_growth
+        return obj.market_state == 'READY_FOR_PREBOOKING' and bool(growth and not growth.is_within_prebook_cutoff())
+
+    def get_prebook_cutoff_days(self, obj):
+        growth = obj.active_crop_growth
+        return int(growth.prebook_cutoff_days or 0) if growth else 0
+
+    def get_prebook_closes_on(self, obj):
+        growth = obj.active_crop_growth
+        if growth and growth.prebook_closes_on:
+            return growth.prebook_closes_on.isoformat()
+        return None
+
+    def get_is_prebook_cutoff_reached(self, obj):
+        growth = obj.active_crop_growth
+        return bool(growth and growth.is_within_prebook_cutoff())
+
+    def get_expected_harvest_date(self, obj):
+        growth = obj.active_crop_growth
+        if growth and growth.expected_harvest_date:
+            return growth.expected_harvest_date.isoformat()
+        return None
 
     def get_is_following(self, obj):
         request = self.context.get('request')
@@ -226,3 +305,90 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_active_crop_growth_id(self, obj):
         growth = obj.active_crop_growth
         return growth.id if growth else None
+
+
+class InventoryAdjustmentSerializer(serializers.ModelSerializer):
+    actor_username = serializers.ReadOnlyField(source='actor.username')
+
+    class Meta:
+        model = InventoryAdjustment
+        fields = [
+            'id',
+            'product',
+            'actor',
+            'actor_username',
+            'delta',
+            'previous_stock',
+            'new_stock',
+            'reason',
+            'lot_code',
+            'created_at',
+        ]
+        read_only_fields = fields
+
+
+class QuickRestockSerializer(serializers.Serializer):
+    add_quantity = serializers.IntegerField(required=False, min_value=-100000, max_value=100000)
+    set_quantity = serializers.IntegerField(required=False, min_value=0, max_value=1000000)
+    harvest_lot_code = serializers.CharField(required=False, allow_blank=True, max_length=40, trim_whitespace=True)
+    harvest_grade = serializers.ChoiceField(
+        choices=Product.HARVEST_GRADE_CHOICES,
+        required=False,
+    )
+    shelf_life_days = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=365)
+    low_stock_threshold = serializers.IntegerField(required=False, min_value=0, max_value=100000)
+    storage_tip = serializers.CharField(required=False, allow_blank=True, max_length=240, trim_whitespace=True)
+    harvest_date = serializers.DateField(required=False, allow_null=True)
+    is_available = serializers.BooleanField(required=False)
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=120, trim_whitespace=True)
+
+    def validate(self, attrs):
+        if 'add_quantity' not in attrs and 'set_quantity' not in attrs:
+            raise serializers.ValidationError('Provide add_quantity or set_quantity.')
+        if 'add_quantity' in attrs and 'set_quantity' in attrs:
+            raise serializers.ValidationError('Provide either add_quantity or set_quantity, not both.')
+        return attrs
+
+
+class DuplicateProductSerializer(serializers.Serializer):
+    name = serializers.CharField(required=False, allow_blank=False, max_length=200, trim_whitespace=True)
+    stock_quantity = serializers.IntegerField(required=False, min_value=0, max_value=1000000, default=0)
+    is_available = serializers.BooleanField(required=False, default=False)
+    harvest_lot_code = serializers.CharField(required=False, allow_blank=True, max_length=40, trim_whitespace=True)
+
+
+class MandiPriceBenchmarkSerializer(serializers.ModelSerializer):
+    category_name = serializers.ReadOnlyField(source='category.name')
+
+    class Meta:
+        model = MandiPriceBenchmark
+        fields = [
+            'id',
+            'commodity_name',
+            'category',
+            'category_name',
+            'market_name',
+            'state',
+            'unit',
+            'min_price',
+            'modal_price',
+            'max_price',
+            'reference_date',
+            'source_label',
+            'is_active',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = ['created_at', 'updated_at']
+
+    def validate(self, attrs):
+        min_p = attrs.get('min_price', getattr(self.instance, 'min_price', None))
+        modal_p = attrs.get('modal_price', getattr(self.instance, 'modal_price', None))
+        max_p = attrs.get('max_price', getattr(self.instance, 'max_price', None))
+        if min_p is not None and max_p is not None and min_p > max_p:
+            raise serializers.ValidationError({'max_price': 'max_price must be greater than or equal to min_price.'})
+        if min_p is not None and modal_p is not None and modal_p < min_p:
+            raise serializers.ValidationError({'modal_price': 'modal_price cannot be less than min_price.'})
+        if max_p is not None and modal_p is not None and modal_p > max_p:
+            raise serializers.ValidationError({'modal_price': 'modal_price cannot exceed max_price.'})
+        return attrs

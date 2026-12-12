@@ -67,3 +67,23 @@ export const registerPushDeviceTokenApi = async (payload: {
 export const deactivatePushDeviceTokenApi = async (token: string): Promise<void> => {
   await apiClient.post('notifications/push-tokens/deactivate/', { token });
 };
+
+export interface NotificationPreferenceSettings {
+  followed_farm_updates: boolean;
+  harvest_reminders: boolean;
+  order_updates: boolean;
+  cart_reminders: boolean;
+  updated_at?: string;
+}
+
+export const fetchNotificationPreferences = async (): Promise<NotificationPreferenceSettings> => {
+  const response = await apiClient.get<NotificationPreferenceSettings>('notifications/preferences/');
+  return response.data;
+};
+
+export const updateNotificationPreferences = async (
+  patch: Partial<NotificationPreferenceSettings>
+): Promise<NotificationPreferenceSettings> => {
+  const response = await apiClient.patch<NotificationPreferenceSettings>('notifications/preferences/', patch);
+  return response.data;
+};

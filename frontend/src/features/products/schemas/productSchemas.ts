@@ -24,6 +24,29 @@ export const PRODUCT_UNIT_OPTIONS: ReadonlyArray<{
   { label: 'Dozen (12 pcs)', value: 'dozen' },
 ];
 
+export const HARVEST_GRADE_VALUES = ['', 'grade_a', 'grade_b', 'heirloom'] as const;
+export type HarvestGradeValue = (typeof HARVEST_GRADE_VALUES)[number];
+
+export const HARVEST_GRADE_OPTIONS: ReadonlyArray<{
+  label: string;
+  value: HarvestGradeValue;
+}> = [
+  { label: 'Standard', value: '' },
+  { label: 'Grade A / Export Select', value: 'grade_a' },
+  { label: 'Grade B / Value Pack', value: 'grade_b' },
+  { label: 'Heirloom / Organic Select', value: 'heirloom' },
+];
+
+const optionalWholeNumberString = (min: number, max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => {
+      if (!value) return true;
+      const numeric = Number(value);
+      return Number.isInteger(numeric) && numeric >= min && numeric <= max;
+    }, message);
+
 const positiveFiniteNumberString = (message: string) =>
   z
     .string()
@@ -49,6 +72,10 @@ export const productQuickEditSchema = z.object({
   unit: z.enum(PRODUCT_UNIT_VALUES),
   stock_quantity: wholeNumberString(0, 'Stock quantity must be a whole number (0 or greater)'),
   minimum_order: wholeNumberString(1, 'Minimum order must be a whole number of at least 1'),
+  low_stock_threshold: wholeNumberString(0, 'Low-stock threshold must be 0 or greater'),
+  harvest_lot_code: z.string().trim().max(40, 'Lot code must be 40 characters or fewer'),
+  harvest_grade: z.enum(HARVEST_GRADE_VALUES),
+  shelf_life_days: optionalWholeNumberString(1, 365, 'Shelf life must be 1 to 365 days'),
   is_available: z.boolean(),
   is_organic: z.boolean(),
 });
@@ -82,6 +109,11 @@ export const productListingSchema = z.object({
     .string()
     .trim()
     .refine((value) => value === '' || !Number.isNaN(Date.parse(value)), 'Enter a valid harvest date'),
+  harvest_grade: z.enum(HARVEST_GRADE_VALUES),
+  shelf_life_days: optionalWholeNumberString(1, 365, 'Shelf life must be 1 to 365 days'),
+  low_stock_threshold: wholeNumberString(0, 'Low-stock alert threshold must be 0 or greater'),
+  harvest_lot_code: z.string().trim().max(40, 'Lot code must be 40 characters or fewer'),
+  storage_tip: z.string().trim().max(240, 'Storage tip must be 240 characters or fewer'),
   is_organic: z.boolean(),
   is_available: z.boolean(),
 });
@@ -99,6 +131,11 @@ export function getDefaultProductListingValues(product?: Product | null): Produc
       stock_quantity: '',
       minimum_order: '1',
       harvest_date: '',
+      harvest_grade: '',
+      shelf_life_days: '',
+      low_stock_threshold: '5',
+      harvest_lot_code: '',
+      storage_tip: '',
       is_organic: false,
       is_available: true,
     };
@@ -113,6 +150,15 @@ export function getDefaultProductListingValues(product?: Product | null): Produc
     stock_quantity: String(product.stock_quantity),
     minimum_order: String(product.minimum_order),
     harvest_date: product.harvest_date ? product.harvest_date.split('T')[0] : '',
+    harvest_grade: product.harvest_grade ?? '',
+    shelf_life_days:
+      typeof product.shelf_life_days === 'number' ? String(product.shelf_life_days) : '',
+    low_stock_threshold:
+      typeof product.low_stock_threshold === 'number'
+        ? String(product.low_stock_threshold)
+        : '5',
+    harvest_lot_code: product.harvest_lot_code ?? '',
+    storage_tip: product.storage_tip ?? '',
     is_organic: product.is_organic,
     is_available: product.is_available,
   };
@@ -125,6 +171,10 @@ export function getQuickEditFormValues(product?: Product | null): ProductQuickEd
       unit: 'kg',
       stock_quantity: '0',
       minimum_order: '1',
+      low_stock_threshold: '5',
+      harvest_lot_code: '',
+      harvest_grade: '',
+      shelf_life_days: '',
       is_available: true,
       is_organic: false,
     };
@@ -135,6 +185,14 @@ export function getQuickEditFormValues(product?: Product | null): ProductQuickEd
     unit: product.unit,
     stock_quantity: String(product.stock_quantity),
     minimum_order: String(product.minimum_order),
+    low_stock_threshold:
+      typeof product.low_stock_threshold === 'number'
+        ? String(product.low_stock_threshold)
+        : '5',
+    harvest_lot_code: product.harvest_lot_code ?? '',
+    harvest_grade: product.harvest_grade ?? '',
+    shelf_life_days:
+      typeof product.shelf_life_days === 'number' ? String(product.shelf_life_days) : '',
     is_available: product.is_available,
     is_organic: product.is_organic,
   };

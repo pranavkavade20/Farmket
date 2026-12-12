@@ -24,6 +24,9 @@ export interface ProductTableProps {
   onDelete: (product: Product) => void;
   onToggleAvailability: (product: Product) => void;
   onOpenStageUpdate?: (cropGrowthId: number) => void;
+  onQuickRestock?: (product: Product) => void;
+  onDuplicate?: (product: Product) => void;
+  onViewHistory?: (product: Product) => void;
   pagination?: PaginationConfig;
   emptyState?: {
     title?: string;
@@ -70,6 +73,9 @@ export const ProductTable: React.FC<ProductTableProps> = ({
   onDelete,
   onToggleAvailability,
   onOpenStageUpdate,
+  onQuickRestock,
+  onDuplicate,
+  onViewHistory,
   pagination,
   emptyState,
 }) => {
@@ -152,6 +158,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
               {product.reserved_quantity > 0
                 ? ` · ${product.reserved_quantity} reserved`
                 : ''}
+              {product.harvest_lot_code ? ` · Lot ${product.harvest_lot_code}` : ''}
             </p>
           </div>
         );
@@ -189,11 +196,21 @@ export const ProductTable: React.FC<ProductTableProps> = ({
       align: 'right',
       render: (product) => (
         <div className="inline-flex items-center justify-end gap-1 min-[840px]:gap-0.5 min-[1536px]:gap-1">
+          {onQuickRestock && (
+            <IconButton
+              icon="plus-circle"
+              size="responsive"
+              label={`Quick restock ${product.name}`}
+              variant="tonal"
+              onClick={() => onQuickRestock(product)}
+            />
+          )}
+
           <IconButton
             icon="sliders"
             size="responsive"
             label={`Quick edit ${product.name}`}
-            variant="tonal"
+            variant={onQuickRestock ? 'standard' : 'tonal'}
             onClick={() => onEdit(product)}
           />
 
@@ -206,6 +223,27 @@ export const ProductTable: React.FC<ProductTableProps> = ({
             title={`Full edit ${product.name}`}
             label={`Full edit ${product.name}`}
           />
+
+          {onDuplicate && (
+            <IconButton
+              icon="layers"
+              size="responsive"
+              label={`Duplicate ${product.name}`}
+              variant="standard"
+              disabled={updatingId === product.id}
+              onClick={() => onDuplicate(product)}
+            />
+          )}
+
+          {onViewHistory && (
+            <IconButton
+              icon="clock"
+              size="responsive"
+              label={`Inventory history for ${product.name}`}
+              variant="standard"
+              onClick={() => onViewHistory(product)}
+            />
+          )}
 
           {product.active_crop_growth_id && onOpenStageUpdate ? (
             <IconButton
@@ -294,7 +332,16 @@ export const ProductTable: React.FC<ProductTableProps> = ({
             }
           />
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {onQuickRestock && (
+              <IconButton
+                icon="plus-circle"
+                size="responsive"
+                label={`Quick restock ${product.name}`}
+                variant="tonal"
+                onClick={() => onQuickRestock(product)}
+              />
+            )}
             <Button
               type="button"
               variant="outline"
@@ -310,6 +357,25 @@ export const ProductTable: React.FC<ProductTableProps> = ({
             >
               Edit
             </Link>
+            {onDuplicate && (
+              <IconButton
+                icon="layers"
+                size="responsive"
+                label={`Duplicate ${product.name}`}
+                variant="standard"
+                disabled={updatingId === product.id}
+                onClick={() => onDuplicate(product)}
+              />
+            )}
+            {onViewHistory && (
+              <IconButton
+                icon="clock"
+                size="responsive"
+                label={`Inventory history for ${product.name}`}
+                variant="standard"
+                onClick={() => onViewHistory(product)}
+              />
+            )}
             <IconButton
               icon="trash"
               size="responsive"

@@ -123,3 +123,20 @@ class AuthCoreTests(TestCase):
         self.assertEqual(me_res2.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(getattr(me_res2.data.get('detail'), 'code', None), 'token_invalidated')
 
+    def test_preferred_language_defaults_updates_and_rejects_invalid_codes(self):
+        reg_res = self.client.post(self.register_url, self.user_data)
+        access = reg_res.data['access']
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+
+        me_res = self.client.get(self.me_url)
+        self.assertEqual(me_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(me_res.data['preferred_language'], 'en')
+
+        for lang in ('hi', 'mr', 'en'):
+            patch_res = self.client.patch(self.me_url, {'preferred_language': lang}, format='json')
+            self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+            self.assertEqual(patch_res.data['preferred_language'], lang)
+
+        bad_res = self.client.patch(self.me_url, {'preferred_language': 'xx'}, format='json')
+        self.assertEqual(bad_res.status_code, status.HTTP_400_BAD_REQUEST)
+

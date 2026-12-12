@@ -16,7 +16,7 @@ import {
   ShoppingBag,
   Star,
 } from 'lucide-react-native';
-import { fetchFarmerAnalytics } from '../../api/analytics';
+import { fetchFarmerAnalytics, fetchFarmerDemandSignals } from '../../api/analytics';
 import {
   AppBadge,
   AppCard,
@@ -51,6 +51,12 @@ export default function FarmerAnalyticsScreen() {
   } = useQuery({
     queryKey: ['farmer-analytics-full', user?.id],
     queryFn: fetchFarmerAnalytics,
+    enabled: Boolean(user && isFarmer),
+  });
+
+  const { data: demandSignals } = useQuery({
+    queryKey: ['farmer-demand-signals', user?.id],
+    queryFn: fetchFarmerDemandSignals,
     enabled: Boolean(user && isFarmer),
   });
 
@@ -408,6 +414,51 @@ export default function FarmerAnalyticsScreen() {
                     <AppText variant="bodySmall" weight="bold" color={colors.brand.text} tabularNums>
                       {formatCurrency(prod.price)}
                     </AppText>
+                  </View>
+                ))}
+              </View>
+            </AppCard>
+          ) : null}
+
+          {/* Demand & Waitlist Signals (P7-FCT-01) */}
+          {demandSignals ? (
+            <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
+              <AppText variant="h3" weight="bold">
+                Demand & Waitlist Signals
+              </AppText>
+              <AppText variant="caption" color={colors.text.secondary}>
+                {demandSignals.methodology_note}
+              </AppText>
+              <View style={styles.listGap}>
+                <AppText variant="bodySmall" weight="semibold" tabularNums>
+                  30d Ordered: {demandSignals.summary.units_ordered_30d} units · Waitlisted:{' '}
+                  {demandSignals.summary.active_waitlist_buyers} buyer(s)
+                </AppText>
+                {(demandSignals.restock_suggestions ?? []).slice(0, 4).map((item) => (
+                  <View
+                    key={item.product_id}
+                    style={[
+                      styles.itemRow,
+                      { borderTopColor: colors.border.subtle, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
+                    ]}
+                  >
+                    <View style={styles.flexOne}>
+                      <AppText variant="bodySmall" weight="bold">
+                        {item.product_name}
+                      </AppText>
+                      <AppText variant="caption" color={colors.text.secondary}>
+                        Stock: {item.current_stock} {item.unit} • 30d: {item.units_ordered_30d}
+                      </AppText>
+                    </View>
+                    <AppBadge
+                      label={
+                        item.suggested_restock_units > 0
+                          ? `+${item.suggested_restock_units} ${item.unit}`
+                          : item.priority.toUpperCase()
+                      }
+                      variant={item.priority === 'high' ? 'danger' : item.priority === 'medium' ? 'warning' : 'neutral'}
+                      size="xs"
+                    />
                   </View>
                 ))}
               </View>

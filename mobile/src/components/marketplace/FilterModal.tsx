@@ -21,6 +21,16 @@ interface FilterModalProps {
   onToggleOrganic: (val: boolean) => void;
   prebookableOnly?: boolean;
   onTogglePrebookable?: (val: boolean) => void;
+  verifiedFarmerOnly?: boolean;
+  onToggleVerifiedFarmer?: (val: boolean) => void;
+  availability?: '' | 'in_stock' | 'prebook';
+  onSelectAvailability?: (val: '' | 'in_stock' | 'prebook') => void;
+  minPrice?: string;
+  maxPrice?: string;
+  onChangeMinPrice?: (val: string) => void;
+  onChangeMaxPrice?: (val: string) => void;
+  minRating?: number | null;
+  onSelectMinRating?: (val: number | null) => void;
   locationFilter?: string;
   onChangeLocationFilter?: (val: string) => void;
   latInput?: string;
@@ -54,6 +64,16 @@ export const FilterModal: React.FC<FilterModalProps> = ({
   onToggleOrganic,
   prebookableOnly = false,
   onTogglePrebookable,
+  verifiedFarmerOnly = false,
+  onToggleVerifiedFarmer,
+  availability = '',
+  onSelectAvailability,
+  minPrice = '',
+  maxPrice = '',
+  onChangeMinPrice,
+  onChangeMaxPrice,
+  minRating = null,
+  onSelectMinRating,
   locationFilter = '',
   onChangeLocationFilter,
   latInput = '',
@@ -72,6 +92,7 @@ export const FilterModal: React.FC<FilterModalProps> = ({
 
   const sortOptions = [
     { label: 'Newest First', value: '-created_at', disabled: false },
+    { label: 'Top Rated', value: '-rating', disabled: false },
     { label: 'Nearest First (requires coordinates)', value: 'distance', disabled: !hasValidCoords },
     { label: 'Most Popular', value: '-views', disabled: false },
     { label: 'Price: Low to High', value: 'price', disabled: false },
@@ -236,6 +257,133 @@ export const FilterModal: React.FC<FilterModalProps> = ({
               />
             </View>
           )}
+
+          {onToggleVerifiedFarmer && (
+            <View style={[styles.switchRow, { marginTop: 14 }]}>
+              <View style={{ flex: 1, marginRight: 12 }}>
+                <AppText weight="bold">Verified Farms Only</AppText>
+                <AppText variant="caption" color={colors.text.secondary}>
+                  Admin-verified Farmket producers
+                </AppText>
+              </View>
+              <Switch
+                value={verifiedFarmerOnly}
+                onValueChange={onToggleVerifiedFarmer}
+                trackColor={{
+                  false: colors.border.strong,
+                  true: colors.brand.primary,
+                }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+          )}
+
+          {onSelectAvailability && (
+            <View style={{ marginTop: 14 }}>
+              <AppText variant="caption" color={colors.text.secondary}>
+                Availability
+              </AppText>
+              <View style={styles.categoryWrap}>
+                {([
+                  { label: 'All', value: '' },
+                  { label: 'In Stock Now', value: 'in_stock' },
+                  { label: 'Pre-Book', value: 'prebook' },
+                ] as { label: string; value: '' | 'in_stock' | 'prebook' }[]).map((opt) => {
+                  const selected = availability === opt.value;
+                  return (
+                    <TouchableOpacity
+                      key={opt.label}
+                      style={[
+                        styles.catChip,
+                        {
+                          borderRadius: radius.pill,
+                          backgroundColor: selected
+                            ? colors.semantic.primaryContainer
+                            : colors.background.container,
+                          borderColor: selected ? colors.brand.primary : colors.border.subtle,
+                        },
+                      ]}
+                      onPress={() => onSelectAvailability(opt.value)}
+                      activeOpacity={0.75}
+                    >
+                      <AppText
+                        variant="caption"
+                        weight={selected ? 'bold' : 'medium'}
+                        color={selected ? colors.semantic.onPrimaryContainer : colors.text.primary}
+                      >
+                        {opt.label}
+                      </AppText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          {onChangeMinPrice && onChangeMaxPrice ? (
+            <View style={styles.coordRow}>
+              <View style={styles.coordField}>
+                <AppInput
+                  label="Min Price (₹)"
+                  value={minPrice}
+                  onChangeText={onChangeMinPrice}
+                  keyboardType="numeric"
+                  placeholder="0"
+                />
+              </View>
+              <View style={styles.coordField}>
+                <AppInput
+                  label="Max Price (₹)"
+                  value={maxPrice}
+                  onChangeText={onChangeMaxPrice}
+                  keyboardType="numeric"
+                  placeholder="Any"
+                />
+              </View>
+            </View>
+          ) : null}
+
+          {onSelectMinRating ? (
+            <View style={{ marginTop: 10 }}>
+              <AppText variant="caption" color={colors.text.secondary}>
+                Minimum Rating
+              </AppText>
+              <View style={styles.categoryWrap}>
+                {([
+                  { label: 'Any', value: null },
+                  { label: '4★ & up', value: 4 },
+                  { label: '3★ & up', value: 3 },
+                ] as { label: string; value: number | null }[]).map((opt) => {
+                  const selected = minRating === opt.value;
+                  return (
+                    <TouchableOpacity
+                      key={opt.label}
+                      style={[
+                        styles.catChip,
+                        {
+                          borderRadius: radius.pill,
+                          backgroundColor: selected
+                            ? colors.semantic.primaryContainer
+                            : colors.background.container,
+                          borderColor: selected ? colors.brand.primary : colors.border.subtle,
+                        },
+                      ]}
+                      onPress={() => onSelectMinRating(opt.value)}
+                      activeOpacity={0.75}
+                    >
+                      <AppText
+                        variant="caption"
+                        weight={selected ? 'bold' : 'medium'}
+                        color={selected ? colors.semantic.onPrimaryContainer : colors.text.primary}
+                      >
+                        {opt.label}
+                      </AppText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
         </View>
 
         {/* Location & Proximity */}

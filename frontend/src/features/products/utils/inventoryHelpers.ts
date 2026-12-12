@@ -61,8 +61,15 @@ export function getPrimaryProductImage(
   return product.images.find((image) => image.is_primary) ?? product.images[0] ?? null;
 }
 
-export function isLowStockProduct(product: Pick<Product, 'stock_quantity'>): boolean {
-  return product.stock_quantity > 0 && product.stock_quantity <= LOW_STOCK_THRESHOLD;
+export function isLowStockProduct(
+  product: Pick<Product, 'stock_quantity' | 'low_stock_threshold' | 'is_low_stock'>
+): boolean {
+  if (typeof product.is_low_stock === 'boolean') return product.is_low_stock;
+  const threshold =
+    typeof product.low_stock_threshold === 'number'
+      ? product.low_stock_threshold
+      : LOW_STOCK_THRESHOLD;
+  return product.stock_quantity > 0 && product.stock_quantity <= threshold;
 }
 
 export function filterInventoryProducts(

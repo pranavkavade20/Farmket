@@ -8,8 +8,8 @@ import { AppCard } from './AppCard';
 import { AppBadge } from './AppBadge';
 import { formatCurrency } from '../../utils/format';
 import {
-  followProduct,
-  unfollowProduct,
+  saveProduct,
+  unsaveProduct,
   getProductRatingSummary,
   type Product,
 } from '../../api/products';
@@ -18,13 +18,14 @@ import {
   SpinachIllustration,
   CarrotsIllustration,
 } from '../illustrations/ProduceIllustrations';
-import { Star, Heart, Plus, Leaf } from 'lucide-react-native';
+import { Star, Bookmark, Plus, Leaf, ShieldCheck } from 'lucide-react-native';
 
 export interface AppProductCardProps {
   product: Product;
   onPress?: (product: Product) => void;
   onQuickAdd?: (product: Product) => void;
   onToggleFavorite?: (product: Product, nextState: boolean) => void;
+  onRequireAuth?: () => void;
   action?: React.ReactNode;
   layout?: 'horizontal' | 'vertical' | 'grid';
   style?: ViewStyle;
@@ -35,6 +36,7 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
   onPress,
   onQuickAdd,
   onToggleFavorite,
+  onRequireAuth,
   action,
   layout = 'horizontal',
   style,
@@ -43,7 +45,13 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
   const { colors, radius, shadows } = useTheme();
   const isFarmer = user?.user_type === 'farmer';
 
-  const [isFavorited, setIsFavorited] = useState(Boolean(product.is_following));
+  const [syncedSaved, setSyncedSaved] = useState(Boolean(product.is_saved));
+  const [isFavorited, setIsFavorited] = useState(Boolean(product.is_saved));
+  if (Boolean(product.is_saved) !== syncedSaved) {
+    const next = Boolean(product.is_saved);
+    setSyncedSaved(next);
+    setIsFavorited(next);
+  }
   const primaryImage =
     product.images?.find((img) => img.is_primary)?.image ||
     product.images?.[0]?.image;
@@ -74,18 +82,23 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
   const isAvailable = product.is_available && product.in_stock;
 
   const handleFavoritePress = async () => {
+    if (!user) {
+      onRequireAuth?.();
+      return;
+    }
+    if (user.user_type !== 'buyer') return;
     const nextState = !isFavorited;
     setIsFavorited(nextState);
     if (onToggleFavorite) {
       onToggleFavorite(product, nextState);
       return;
     }
-    if (user?.user_type === 'buyer' && product.slug && product.active_crop_growth_id) {
+    if (product.slug) {
       try {
         if (nextState) {
-          await followProduct(product.slug);
+          await saveProduct(product.slug);
         } else {
-          await unfollowProduct(product.slug);
+          await unsaveProduct(product.slug);
         }
       } catch {
         setIsFavorited(!nextState);
@@ -176,13 +189,13 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             activeOpacity={0.75}
             accessibilityLabel={
-              isFavorited ? `Unfollow ${product.name}` : `Follow ${product.name}`
+              isFavorited ? `Unsave ${product.name}` : `Save ${product.name}`
             }
           >
-            <Heart
+            <Bookmark
               size={14}
-              color={isFavorited ? colors.status.danger : colors.text.muted}
-              fill={isFavorited ? colors.status.danger : 'none'}
+              color={isFavorited ? colors.brand.primary : colors.text.muted}
+              fill={isFavorited ? colors.brand.primary : 'none'}
               strokeWidth={2}
             />
           </TouchableOpacity>
@@ -234,18 +247,23 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
           {product.name}
         </AppText>
 
-        <AppText
-          variant="caption"
-          color={colors.text.secondary}
-          numberOfLines={1}
-          style={styles.farmer}
-        >
-          {typeof product.distance_km === 'number'
-            ? `${farmerName} • ${product.distance_km.toFixed(1)} km`
-            : product.farm_location
-              ? `${farmerName} • ${product.farm_location}`
-              : farmerName}
-        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <AppText
+            variant="caption"
+            color={colors.text.secondary}
+            numberOfLines={1}
+            style={[styles.farmer, { flexShrink: 1 }]}
+          >
+            {typeof product.distance_km === 'number'
+              ? `${farmerName} • ${product.distance_km.toFixed(1)} km`
+              : product.farm_location
+                ? `${farmerName} • ${product.farm_location}`
+                : farmerName}
+          </AppText>
+          {product.is_farmer_verified ? (
+            <ShieldCheck size={12} color={colors.brand.primary} />
+          ) : null}
+        </View>
 
         <View style={styles.bottomRow}>
           <View style={styles.priceCol}>

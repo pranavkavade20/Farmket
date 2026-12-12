@@ -298,6 +298,15 @@ class SelfServiceAccountDeletionTests(APITestCase):
             platform='android',
             is_active=True,
         )
+        from accounts.models import SavedFarmer
+        from notifications.models import UserNotificationPreference
+        from products.models import SavedProduct
+
+        SavedProduct.objects.create(buyer=self.buyer, product=self.product)
+        SavedFarmer.objects.create(buyer=self.buyer, farmer_profile=self.farmer_profile)
+        UserNotificationPreference.objects.create(user=self.buyer, followed_farm_updates=False)
+        self.buyer.preferred_language = 'mr'
+        self.buyer.save(update_fields=['preferred_language'])
 
         headers, tokens = self._auth_headers(self.buyer)
         old_token_version = self.buyer.token_version
@@ -342,6 +351,10 @@ class SelfServiceAccountDeletionTests(APITestCase):
         self.assertEqual(self.buyer_profile.company_name, '')
         self.assertEqual(self.buyer_profile.delivery_address, '')
         self.assertFalse(push_token.is_active)
+        self.assertEqual(self.buyer.preferred_language, 'en')
+        self.assertFalse(SavedProduct.objects.filter(buyer=self.buyer).exists())
+        self.assertFalse(SavedFarmer.objects.filter(buyer=self.buyer).exists())
+        self.assertFalse(UserNotificationPreference.objects.filter(user=self.buyer).exists())
 
         # Session & refresh token are revoked
         me_res = self.client.get('/api/accounts/me/', **headers)

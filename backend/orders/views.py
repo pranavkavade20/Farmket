@@ -83,6 +83,16 @@ class CartViewSet(viewsets.ModelViewSet):
             if not active_growth:
                 return Response({'error': 'Product is not available for prebooking'}, status=status.HTTP_400_BAD_REQUEST)
             growth = CropGrowth.objects.select_for_update().get(pk=active_growth.pk)
+            if growth.is_within_prebook_cutoff():
+                return Response(
+                    {
+                        'error': (
+                            f"Pre-booking closed {growth.prebook_cutoff_days} day(s) before expected harvest "
+                            f"({growth.prebook_closes_on})."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             if growth.available_quantity < Decimal(quantity):
                 return Response({'error': 'Not enough reservable quantity available'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -138,8 +148,20 @@ class CartItemViewSet(viewsets.ModelViewSet):
                 quantity = int(quantity)
             except (TypeError, ValueError):
                 return Response({'error': 'Invalid quantity'}, status=status.HTTP_400_BAD_REQUEST)
+            if quantity < 1:
+                return Response({'error': 'Quantity must be at least 1'}, status=status.HTTP_400_BAD_REQUEST)
             if instance.is_prebooking and instance.crop_growth_id:
                 growth = CropGrowth.objects.select_for_update().get(pk=instance.crop_growth_id)
+                if growth.is_within_prebook_cutoff():
+                    return Response(
+                        {
+                            'error': (
+                                f"Pre-booking closed {growth.prebook_cutoff_days} day(s) before expected harvest "
+                                f"({growth.prebook_closes_on})."
+                            )
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
                 if growth.available_quantity < Decimal(quantity):
                     return Response({'error': 'Not enough reservable quantity available'}, status=status.HTTP_400_BAD_REQUEST)
             else:
@@ -154,7 +176,7 @@ class OrderViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == 'invoice_download':
             return [permissions.AllowAny()]
-        if self.action in ['create', 'cancel', 'update', 'partial_update', 'destroy']:
+        if self.action in ['create', 'cancel', 'reorder', 'update', 'partial_update', 'destroy']:
             return [permissions.IsAuthenticated(), IsBuyer()]
         return [permissions.IsAuthenticated()]
 
@@ -399,6 +421,41 @@ class OrderViewSet(viewsets.ModelViewSet):
             return Response({'error': str(detail)}, status=status.HTTP_400_BAD_REQUEST)
 
         return Response(OrderSerializer(updated_order, context=self.get_serializer_context()).data)
+
+    @action(detail=True, methods=['post'])
+    def reorder(self, request, pk=None):
+        """
+        Safely revalidate and copy eligible items from a previous buyer Order into
+        the active Cart using live prices, stock/prebook capacity, and MOQ rules.
+        """
+        from services.order_service import OrderService
+
+        try:
+            result = OrderService.reorder_order(pk, request.user)
+        except LookupError as exc:
+            return Response({'error': str(exc)}, status=status.HTTP_404_NOT_FOUND)
+        except PermissionDenied as exc:
+            return Response({'error': str(exc)}, status=status.HTTP_403_FORBIDDEN)
+        except ValidationError as exc:
+            detail = exc.detail[0] if isinstance(exc.detail, list) else exc.detail
+            return Response({'error': str(detail)}, status=status.HTTP_400_BAD_REQUEST)
+
+        cart_data = CartSerializer(result['cart'], context=self.get_serializer_context()).data
+        return Response(
+            {
+                'status': result['status'],
+                'message': result['message'],
+                'order_id': result['order_id'],
+                'order_number': result['order_number'],
+                'added_count': result['added_count'],
+                'skipped_count': result['skipped_count'],
+                'added_items': result['added_items'],
+                'adjusted_items': result['adjusted_items'],
+                'skipped_items': result['skipped_items'],
+                'cart': cart_data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class OrderItemViewSet(viewsets.ModelViewSet):

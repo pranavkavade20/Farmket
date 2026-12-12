@@ -4,8 +4,10 @@ import { useTheme } from '@/context';
 import { useCart } from '@/features/buyer';
 import { AppIcon } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
+import { useI18n } from '@/i18n/I18nContext';
 import farmketLogo from '@/assets/images/farmket_logo.png';
 import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import NotificationCenter from './NotificationCenter';
 import NavUserDropdown from './NavUserDropdown';
 
@@ -16,6 +18,7 @@ export interface DashboardNavbarProps {
 export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
   const { user } = useAuth();
   const { isDark, toggle: toggleDark } = useTheme();
+  const { t } = useI18n();
   const { itemCount } = useCart();
 
   return (
@@ -60,8 +63,10 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
           className="hidden min-[840px]:inline-flex items-center gap-2 h-[var(--size-control-h)] px-3 rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target"
         >
           <AppIcon name="store" size="nav" />
-          <span>Marketplace</span>
+          <span>{t('nav.marketplace')}</span>
         </Link>
+
+        <LanguageSwitcher className="hidden sm:inline-flex" />
 
         <button
           type="button"

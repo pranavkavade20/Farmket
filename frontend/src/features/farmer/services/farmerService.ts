@@ -32,6 +32,9 @@ export interface FarmerProfileData {
   rating: string | number;
   total_sales: number;
   is_farmer_verified?: boolean;
+  is_saved?: boolean;
+  receive_updates?: boolean;
+  followers_count?: number;
   verification_status?: FarmerVerificationStatus;
   verification_notes?: string;
   verified_at?: string | null;
@@ -72,6 +75,53 @@ export const farmerService = {
       params: { farmer: farmerUserId },
     });
     return response.data.results;
+  },
+
+  getFarmers: async (params?: {
+    search?: string;
+    location?: string;
+    organic_certified?: boolean;
+    verified_only?: boolean;
+    ordering?: string;
+    page?: number;
+  }): Promise<PaginatedResponse<FarmerProfileData>> => {
+    const response = await api.get<PaginatedResponse<FarmerProfileData>>('/accounts/farmers/', {
+      params,
+    });
+    return response.data;
+  },
+
+  getSavedFarmers: async (page = 1): Promise<PaginatedResponse<FarmerProfileData>> => {
+    const response = await api.get<PaginatedResponse<FarmerProfileData>>('/accounts/farmers/saved/', {
+      params: { page },
+    });
+    return response.data;
+  },
+
+  saveFarmer: async (farmerProfileId: number): Promise<{ saved: boolean; already_saved?: boolean }> => {
+    const response = await api.post<{ saved: boolean; already_saved?: boolean }>(
+      `/accounts/farmers/${farmerProfileId}/save/`
+    );
+    return response.data;
+  },
+
+  unsaveFarmer: async (farmerProfileId: number): Promise<{ saved: boolean }> => {
+    const response = await api.delete<{ saved: boolean }>(
+      `/accounts/farmers/${farmerProfileId}/save/`
+    );
+    return response.data;
+  },
+
+  toggleFollowUpdates: async (
+    farmerProfileId: number,
+    receive_updates: boolean
+  ): Promise<{ saved: boolean; farmer_profile: number; receive_updates: boolean }> => {
+    const response = await api.patch<{
+      saved: boolean;
+      farmer_profile: number;
+      receive_updates: boolean;
+    }>(`/accounts/farmers/${farmerProfileId}/follow-updates/`, { receive_updates });
+    return response.data;
   },
 };
 

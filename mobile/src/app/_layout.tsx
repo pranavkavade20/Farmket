@@ -21,6 +21,7 @@ import {
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
+import { I18nProvider } from '../i18n/I18nContext';
 import { AppSplashScreen } from '../components/startup/AppSplashScreen';
 import { markNotificationAsRead, type NotificationDataPayload } from '../api/notifications';
 import { useNotificationWebSocket } from '../hooks/useNotificationWebSocket';
@@ -221,6 +222,7 @@ function RootNavigator() {
         <Stack.Screen name="farmer/product-form" />
         <Stack.Screen name="farmer/analytics" />
         <Stack.Screen name="buyer-analytics" />
+        <Stack.Screen name="saved" />
         <Stack.Screen name="farmer/posts" />
         <Stack.Screen name="prebookings" />
         <Stack.Screen name="feed" />
@@ -259,9 +261,11 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
             <AuthProvider>
-              <CartProvider>
-                <RootNavigator />
-              </CartProvider>
+              <I18nProvider>
+                <CartProvider>
+                  <RootNavigator />
+                </CartProvider>
+              </I18nProvider>
             </AuthProvider>
           </ThemeProvider>
         </QueryClientProvider>

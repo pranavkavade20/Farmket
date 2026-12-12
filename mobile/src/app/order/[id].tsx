@@ -36,6 +36,8 @@ import {
   getPaymentStatusMeta,
   isFarmerAcceptBlocked,
   OrderItem,
+  reorderOrder,
+  type ReorderResult,
   retryOrderPayment,
   updateOrderItemStatus,
 } from '../../api/orders';
@@ -45,6 +47,7 @@ import {
   AppHeader,
   AppText,
   Avatar,
+  BottomSheet,
   ConfirmationDialog,
   ErrorState,
   LoadingState,
@@ -52,6 +55,7 @@ import {
   SecondaryButton,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 import { useTheme } from '../../context/ThemeContext';
 import { formatCurrency, formatDate, formatTime } from '../../utils/format';
 
@@ -64,10 +68,13 @@ export default function OrderDetailScreen() {
   const queryClient = useQueryClient();
   const { colors, radius } = useTheme();
   const { user } = useAuth();
+  const { refreshCart } = useCart();
 
   const [busyItemId, setBusyItemId] = useState<number | null>(null);
   const [confirmCancelOrder, setConfirmCancelOrder] = useState(false);
   const [cancellingOrder, setCancellingOrder] = useState(false);
+  const [reordering, setReordering] = useState(false);
+  const [reorderResult, setReorderResult] = useState<ReorderResult | null>(null);
   const [confirmItemAction, setConfirmItemAction] = useState<{
     item: OrderItem;
     nextStatus: 'processing' | 'shipped' | 'delivered' | 'cancelled';
@@ -183,6 +190,30 @@ export default function OrderDetailScreen() {
       );
     } finally {
       setPaying(false);
+    }
+  };
+
+  const handleReorder = async () => {
+    if (!order || reordering) return;
+    setReordering(true);
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const result = await reorderOrder(order.id);
+      setReorderResult(result);
+      if (result.added_count > 0) {
+        await refreshCart();
+        setActionNotice(result.message);
+      }
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
+      setActionError(
+        apiErr?.response?.data?.detail ||
+          apiErr?.response?.data?.error ||
+          'Unable to reorder items right now.'
+      );
+    } finally {
+      setReordering(false);
     }
   };
 
@@ -905,6 +936,16 @@ export default function OrderDetailScreen() {
           </AppCard>
         ) : null}
 
+        {!isFarmer && items.length > 0 ? (
+          <SecondaryButton
+            title="Reorder Items to Basket"
+            size="lg"
+            loading={reordering}
+            leftIcon={<RefreshCw size={16} color={colors.brand.text} />}
+            onPress={handleReorder}
+          />
+        ) : null}
+
         {!isFarmer && (orderStatus === 'pending' || orderStatus === 'processing') ? (
           <SecondaryButton
             title="Cancel Entire Order"
@@ -913,6 +954,103 @@ export default function OrderDetailScreen() {
           />
         ) : null}
       </ScrollView>
+
+      <BottomSheet
+        visible={Boolean(reorderResult)}
+        onClose={() => setReorderResult(null)}
+        title="Reorder Summary"
+        subtitle={reorderResult?.order_number}
+        footer={
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <SecondaryButton
+              title="Close"
+              size="md"
+              onPress={() => setReorderResult(null)}
+              style={{ flex: 1 }}
+            />
+            {reorderResult &&
+            (reorderResult.added_count > 0 ||
+              reorderResult.skipped_items.some((s) => s.reason_code === 'already_in_cart')) ? (
+              <PrimaryButton
+                title="Review Basket"
+                size="md"
+                onPress={() => {
+                  setReorderResult(null);
+                  router.push('/cart');
+                }}
+                style={{ flex: 1 }}
+              />
+            ) : null}
+          </View>
+        }
+      >
+        {reorderResult ? (
+          <ScrollView style={{ paddingHorizontal: 20, maxHeight: 380 }}>
+            <AppText variant="bodySmall" weight="semibold" style={{ marginBottom: 12 }}>
+              {reorderResult.message}
+            </AppText>
+
+            {reorderResult.added_items.length > 0 ? (
+              <View style={{ gap: 8, marginBottom: 14 }}>
+                <AppText variant="label" weight="bold" color={colors.text.secondary}>
+                  ADDED TO BASKET ({reorderResult.added_items.length})
+                </AppText>
+                {reorderResult.added_items.map((it) => (
+                  <View
+                    key={`re-added-${it.product_id}`}
+                    style={{
+                      padding: 10,
+                      borderRadius: radius.md,
+                      backgroundColor: colors.background.container,
+                      borderWidth: 1,
+                      borderColor: colors.border.subtle,
+                    }}
+                  >
+                    <AppText variant="bodySmall" weight="bold">
+                      {it.product_name}
+                    </AppText>
+                    <AppText variant="caption" color={colors.text.secondary}>
+                      Added {it.added_quantity} {it.unit || ''} (Basket total: {it.final_cart_quantity})
+                      {it.quantity_adjusted ? ` • Requested ${it.requested_quantity}` : ''}
+                    </AppText>
+                    {it.price_changed && it.previous_price && it.current_price ? (
+                      <AppText variant="caption" color={colors.status.warningText}>
+                        Price updated: {formatCurrency(Number(it.previous_price))} →{' '}
+                        {formatCurrency(Number(it.current_price))}
+                      </AppText>
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {reorderResult.skipped_items.length > 0 ? (
+              <View style={{ gap: 8, marginBottom: 12 }}>
+                <AppText variant="label" weight="bold" color={colors.status.dangerText}>
+                  UNAVAILABLE / SKIPPED ({reorderResult.skipped_items.length})
+                </AppText>
+                {reorderResult.skipped_items.map((it) => (
+                  <View
+                    key={`re-skip-${it.product_id}`}
+                    style={{
+                      padding: 10,
+                      borderRadius: radius.md,
+                      backgroundColor: colors.status.dangerMuted,
+                    }}
+                  >
+                    <AppText variant="bodySmall" weight="bold">
+                      {it.product_name} (qty {it.requested_quantity})
+                    </AppText>
+                    <AppText variant="caption" color={colors.status.dangerText}>
+                      {it.reason || 'Currently unavailable.'}
+                    </AppText>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </ScrollView>
+        ) : null}
+      </BottomSheet>
 
       <ConfirmationDialog
         visible={confirmCancelOrder}

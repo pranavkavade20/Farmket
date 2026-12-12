@@ -1,13 +1,14 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AppIcon, Button, ProgressBar } from '@/components/ui';
+import { AppIcon, Badge, Button, ProgressBar } from '@/components/ui';
 import type { Product, User } from '@/types';
 import type { CropGrowth } from '@/types/crops';
 import CropTimeline from '@/features/products/components/CropTimeline';
 import { HarvestCountdown } from '@/features/products/components/HarvestCountdown';
 import { DemandMeter } from '@/features/products/components/DemandMeter';
+import { productService } from '@/features/products/services/productService';
 import { cn } from '@/lib/utils/cn';
-import { formatDate, formatNumber } from '@/lib/utils/format';
+import { formatCurrencyINR, formatDate, formatNumber } from '@/lib/utils/format';
 
 export interface ProductPurchasePanelProps {
   product: Product;
@@ -20,10 +21,13 @@ export interface ProductPurchasePanelProps {
   onDecreaseQuantity: () => void;
   onIncreaseQuantity: () => void;
   isFollowing: boolean;
+  isSaved?: boolean;
+  savingBookmark?: boolean;
   onAddToCart: () => void;
   onOpenReservation: () => void;
   onOpenWaitlist: () => void;
   onToggleFollow: () => void;
+  onToggleSave?: () => void;
   onMessageFarmer: () => void;
   onNavigateLogin: () => void;
 }
@@ -39,10 +43,13 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
   onDecreaseQuantity,
   onIncreaseQuantity,
   isFollowing,
+  isSaved = false,
+  savingBookmark = false,
   onAddToCart,
   onOpenReservation,
   onOpenWaitlist,
   onToggleFollow,
+  onToggleSave,
   onMessageFarmer,
   onNavigateLogin,
 }) => {
@@ -52,6 +59,40 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
     ? product.stock_quantity || 0
     : product.available_quantity || 0;
   const cropStage = product.crop_stage ?? product.stage ?? null;
+
+  const [mandiCmp, setMandiCmp] = useState<{
+    comparable: boolean;
+    primary_benchmark?: {
+      commodity_name: string;
+      market_name: string;
+      modal_price: string;
+      min_price: string;
+      max_price: string;
+      unit: string;
+      reference_date: string;
+      source_label: string;
+    };
+    delta_percent?: number;
+    price_position?: 'below_mandi' | 'above_mandi' | 'at_mandi';
+    source_label?: string;
+    reference_date?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!product?.slug) return;
+    let active = true;
+    productService
+      .getMandiComparison(product.slug)
+      .then((res) => {
+        if (active) setMandiCmp(res);
+      })
+      .catch(() => {
+        if (active) setMandiCmp(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product?.slug]);
   const cropProgress = product.progress_percentage ?? product.progress ?? 0;
   const canAdjustQuantity =
     ['AVAILABLE_NOW', 'LOW_STOCK'].includes(product.market_state) &&
@@ -245,6 +286,45 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             <span>Harvest date: {formatDate(product.harvest_date)}</span>
           </p>
         )}
+
+        {(product.harvest_grade ||
+          product.shelf_life_days ||
+          product.harvest_lot_code ||
+          product.storage_tip) && (
+          <div className="mt-[var(--space-3)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container-low p-[var(--space-3)] space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2 type-caption text-on-surface">
+              {product.harvest_grade && (
+                <span className="inline-flex items-center gap-1 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container px-2.5 py-0.5 font-medium">
+                  <AppIcon name="tag" size="xs" />
+                  {product.harvest_grade === 'grade_a'
+                    ? 'Grade A'
+                    : product.harvest_grade === 'grade_b'
+                    ? 'Grade B'
+                    : product.harvest_grade === 'heirloom'
+                    ? 'Heirloom Select'
+                    : product.harvest_grade}
+                </span>
+              )}
+              {typeof product.shelf_life_days === 'number' && product.shelf_life_days > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-[var(--radius-chip)] bg-surface border border-outline-variant px-2.5 py-0.5 tabular-nums">
+                  <AppIcon name="clock" size="xs" className="text-primary" />
+                  Best within {formatNumber(product.shelf_life_days, 0)} day
+                  {product.shelf_life_days === 1 ? '' : 's'}
+                </span>
+              )}
+              {product.harvest_lot_code && (
+                <span className="inline-flex items-center gap-1 rounded-[var(--radius-chip)] bg-surface border border-outline-variant px-2.5 py-0.5 font-mono">
+                  Lot: {product.harvest_lot_code}
+                </span>
+              )}
+            </div>
+            {product.storage_tip && (
+              <p className="type-caption text-on-surface-variant m-0">
+                Storage tip: {product.storage_tip}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Crop Growth & Pre-booking card if linked */}
@@ -300,6 +380,29 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               </p>
             </div>
           </div>
+
+          {(product.expected_harvest_date || (product.prebook_cutoff_days ?? 0) > 0) && (
+            <div className="mb-[var(--space-3)] rounded-[var(--radius-md)] border border-outline-variant bg-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2 type-caption">
+              {product.expected_harvest_date && (
+                <span className="text-on-surface-variant tabular-nums">
+                  Expected harvest ETA: <strong className="text-on-surface">{formatDate(product.expected_harvest_date)}</strong>
+                </span>
+              )}
+              {(product.prebook_cutoff_days ?? 0) > 0 && product.prebook_closes_on && (
+                <span
+                  className={
+                    product.is_prebook_cutoff_reached
+                      ? 'font-medium text-warning'
+                      : 'text-on-surface-variant tabular-nums'
+                  }
+                >
+                  {product.is_prebook_cutoff_reached
+                    ? `Pre-booking closed on ${formatDate(product.prebook_closes_on)}`
+                    : `Pre-book closes ${formatDate(product.prebook_closes_on)} (${product.prebook_cutoff_days}d before harvest)`}
+                </span>
+              )}
+            </div>
+          )}
 
           {product.reservation_count > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] pt-[var(--space-3)] border-t border-outline-variant">
@@ -357,30 +460,53 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           <div className="w-full">{renderPrimaryCTA()}</div>
         )}
 
-        {user?.user_type !== 'farmer' && (
+        {user?.user_type !== 'farmer' && user?.user_type !== 'admin' && (
           <div className="flex flex-col min-[600px]:flex-row items-center gap-[var(--space-3)]">
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              fullWidth
-              leftIcon={
-                <AppIcon
-                  name="heart"
-                  filled={isFollowing}
-                  size="sm"
-                  className={isFollowing ? 'text-error' : undefined}
-                />
-              }
-              className={cn(
-                isFollowing
-                  ? 'bg-error-container text-on-error-container border-error/40'
-                  : 'text-on-surface-variant hover:text-on-surface'
-              )}
-              onClick={onToggleFollow}
-            >
-              {isFollowing ? 'Following Harvest' : 'Follow Harvest'}
-            </Button>
+            {onToggleSave && (
+              <Button
+                type="button"
+                variant={isSaved ? 'tonal' : 'outline'}
+                size="md"
+                fullWidth
+                isLoading={savingBookmark}
+                leftIcon={
+                  <AppIcon
+                    name="bookmark"
+                    filled={isSaved}
+                    size="sm"
+                    className={isSaved ? 'text-primary' : undefined}
+                  />
+                }
+                onClick={onToggleSave}
+              >
+                {isSaved ? 'Saved Produce' : 'Save Produce'}
+              </Button>
+            )}
+
+            {product.active_crop_growth_id && (
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                fullWidth
+                leftIcon={
+                  <AppIcon
+                    name="heart"
+                    filled={isFollowing}
+                    size="sm"
+                    className={isFollowing ? 'text-error' : undefined}
+                  />
+                }
+                className={cn(
+                  isFollowing
+                    ? 'bg-error-container text-on-error-container border-error/40'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                )}
+                onClick={onToggleFollow}
+              >
+                {isFollowing ? 'Following Harvest' : 'Follow Harvest'}
+              </Button>
+            )}
 
             <Button
               type="button"
@@ -395,6 +521,44 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           </div>
         )}
       </div>
+
+      {/* Local Mandi Reference Comparison (P7-MND-01) */}
+      {mandiCmp?.comparable && mandiCmp.primary_benchmark && (
+        <div className="mt-[var(--space-5)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container-low p-[var(--space-4)] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AppIcon name="scale" size="sm" className="text-primary shrink-0" />
+              <span className="type-label text-on-surface">vs. Local Mandi Reference</span>
+            </div>
+            <Badge
+              variant={
+                mandiCmp.price_position === 'below_mandi'
+                  ? 'success'
+                  : mandiCmp.price_position === 'above_mandi'
+                    ? 'warning'
+                    : 'neutral'
+              }
+              size="sm"
+            >
+              {mandiCmp.price_position === 'below_mandi'
+                ? `${Math.abs(mandiCmp.delta_percent ?? 0)}% below mandi modal`
+                : mandiCmp.price_position === 'above_mandi'
+                  ? `${Math.abs(mandiCmp.delta_percent ?? 0)}% above mandi modal`
+                  : 'At mandi modal price'}
+            </Badge>
+          </div>
+          <p className="type-body-small text-on-surface tabular-nums m-0">
+            {mandiCmp.primary_benchmark.market_name} modal:{' '}
+            <strong>{formatCurrencyINR(mandiCmp.primary_benchmark.modal_price)}</strong> /{' '}
+            {mandiCmp.primary_benchmark.unit} (range{' '}
+            {formatCurrencyINR(mandiCmp.primary_benchmark.min_price)}–
+            {formatCurrencyINR(mandiCmp.primary_benchmark.max_price)})
+          </p>
+          <p className="type-caption text-on-surface-variant m-0">
+            Source: {mandiCmp.source_label} · Updated {formatDate(mandiCmp.reference_date || mandiCmp.primary_benchmark.reference_date)}
+          </p>
+        </div>
+      )}
 
       {/* Authentic Sourcing & Communication Highlights */}
       <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)] mt-[var(--space-8)] pt-[var(--space-6)] border-t border-outline-variant">

@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import AdminAuditLog, BuyerProfile, FarmerProfile, PasswordHistory, SecurityToken, User
+from .models import AdminAuditLog, BuyerProfile, FarmerProfile, PasswordHistory, SavedFarmer, SecurityToken, User
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
@@ -81,3 +81,11 @@ class AdminAuditLogAdmin(admin.ModelAdmin):
         actions = super().get_actions(request)
         actions.pop('delete_selected', None)
         return actions
+
+
+@admin.register(SavedFarmer)
+class SavedFarmerAdmin(admin.ModelAdmin):
+    list_display = ['buyer', 'farmer_profile', 'created_at']
+    search_fields = ['buyer__username', 'buyer__email', 'farmer_profile__farm_name']
+    autocomplete_fields = ['buyer', 'farmer_profile']
+    readonly_fields = ['created_at']

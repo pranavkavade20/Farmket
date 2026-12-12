@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useCart } from '@/features/buyer';
 import { useAuth } from '@/features/auth';
+import { productService } from '@/features/products/services/productService';
 import { AppIcon, Button, Badge } from '@/components/ui';
 import { cn } from '@/lib/utils/cn';
 import { formatCurrencyINR, formatNumber, parseNumericValue } from '@/lib/utils/format';
@@ -12,16 +13,60 @@ import { resolveMediaUrl } from '@/lib/utils/media';
 export interface ProductCardProps {
   product: Product;
   onAddToCart?: (product: Product) => void;
+  onSaveChange?: (product: Product, nextSaved: boolean) => void;
   hideAddToCart?: boolean;
   className?: string;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = React.memo(
-  ({ product, onAddToCart, hideAddToCart = false, className }) => {
+  ({ product, onAddToCart, onSaveChange, hideAddToCart = false, className }) => {
     const navigate = useNavigate();
     const { cart, addToCart, updateQuantity } = useCart();
     const { user } = useAuth();
     const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+    const [syncedSavedProp, setSyncedSavedProp] = useState<boolean>(Boolean(product.is_saved));
+    const [isSaved, setIsSaved] = useState<boolean>(Boolean(product.is_saved));
+    const [savingFavorite, setSavingFavorite] = useState(false);
+
+    if (Boolean(product.is_saved) !== syncedSavedProp) {
+      const next = Boolean(product.is_saved);
+      setSyncedSavedProp(next);
+      setIsSaved(next);
+    }
+
+    const handleToggleSave = async (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!user) {
+        toast.error('Please sign in as a buyer to save produce.', {
+          action: { label: 'Sign In', onClick: () => navigate('/login') },
+        });
+        return;
+      }
+      if (user.user_type !== 'buyer') {
+        toast.info('Saving produce is available on buyer accounts.');
+        return;
+      }
+      if (savingFavorite) return;
+      const nextSaved = !isSaved;
+      setIsSaved(nextSaved);
+      setSavingFavorite(true);
+      try {
+        if (nextSaved) {
+          await productService.saveProduct(product.slug);
+          toast.success(`Saved ${product.name}`);
+        } else {
+          await productService.unsaveProduct(product.slug);
+          toast.success(`Removed ${product.name} from saved items`);
+        }
+        onSaveChange?.(product, nextSaved);
+      } catch {
+        setIsSaved(!nextSaved);
+        toast.error('Could not update saved item right now.');
+      } finally {
+        setSavingFavorite(false);
+      }
+    };
 
     const rawPrimaryImage =
       product.images?.find((img) => img.is_primary)?.image ??
@@ -76,8 +121,14 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
         const avg = (sum / product.reviews.length).toFixed(1);
         return { ratingText: avg, ratingCount: product.reviews.length };
       }
+      if (typeof product.average_rating === 'number' && product.reviews_count) {
+        return {
+          ratingText: product.average_rating.toFixed(1),
+          ratingCount: product.reviews_count,
+        };
+      }
       return { ratingText: null, ratingCount: 0 };
-    }, [product.reviews]);
+    }, [product.reviews, product.average_rating, product.reviews_count]);
 
     const formattedPrice = useMemo(
       () => formatCurrencyINR(parseNumericValue(product.price)),
@@ -116,7 +167,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
         )}
       >
         {/* Top Priority Badges (max 2 for calm scannability) */}
-        <div className="absolute left-[var(--space-3)] top-[var(--space-3)] z-10 flex flex-wrap gap-[var(--space-1)] max-w-[calc(100%-24px)]">
+        <div className="absolute left-[var(--space-3)] top-[var(--space-3)] z-10 flex flex-wrap gap-[var(--space-1)] max-w-[calc(100%-56px)]">
           {product.is_organic && (
             <Badge variant="success" size="sm" icon={<AppIcon name="leaf" size="xs" />}>
               Organic
@@ -137,6 +188,26 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             </Badge>
           ) : null}
         </div>
+
+        {/* Save Product Control (Buyer & Guest) */}
+        {user?.user_type !== 'farmer' && user?.user_type !== 'admin' && (
+          <button
+            type="button"
+            onClick={handleToggleSave}
+            disabled={savingFavorite}
+            aria-label={isSaved ? `Unsave ${product.name}` : `Save ${product.name}`}
+            aria-pressed={isSaved}
+            title={isSaved ? 'Saved' : 'Save produce'}
+            className={cn(
+              'absolute right-[var(--space-3)] top-[var(--space-3)] z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors state focus-ring cursor-pointer disabled:opacity-60',
+              isSaved
+                ? 'bg-primary text-on-primary border-primary'
+                : 'bg-surface/90 text-on-surface-variant border-outline-variant hover:text-primary'
+            )}
+          >
+            <AppIcon name="bookmark" filled={isSaved} size="sm" />
+          </button>
+        )}
 
         {/* Thumbnail Image Container */}
         <Link
@@ -214,12 +285,20 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                   className="type-caption text-on-surface-variant hover:text-primary transition-colors truncate focus-ring rounded-[var(--radius-xs)]"
                   title={`Visit ${product.farmer_name || 'farmer'}'s storefront`}
                 >
-                  {product.farmer_name || 'Farmket Grower'}
+                  {product.farm_name || product.farmer_name || 'Farmket Grower'}
                 </Link>
               ) : (
                 <span className="type-caption text-on-surface-variant truncate">
-                  {product.farmer_name || 'Farmket Grower'}
+                  {product.farm_name || product.farmer_name || 'Farmket Grower'}
                 </span>
+              )}
+              {product.is_farmer_verified && (
+                <AppIcon
+                  name="shield-check"
+                  size="xs"
+                  className="text-primary shrink-0"
+                  aria-label="Verified Farmket Producer"
+                />
               )}
             </div>
 

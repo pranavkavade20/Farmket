@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Category, Product, ProductImage, Review
+from .models import Category, InventoryAdjustment, MandiPriceBenchmark, Product, ProductImage, Review, SavedProduct
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -32,3 +32,26 @@ class ReviewAdmin(admin.ModelAdmin):
     autocomplete_fields = ['product', 'buyer']
     readonly_fields = ['created_at']
     date_hierarchy = 'created_at'
+
+
+@admin.register(SavedProduct)
+class SavedProductAdmin(admin.ModelAdmin):
+    list_display = ['buyer', 'product', 'created_at']
+    search_fields = ['buyer__username', 'buyer__email', 'product__name']
+    autocomplete_fields = ['buyer', 'product']
+    readonly_fields = ['created_at']
+
+
+@admin.register(InventoryAdjustment)
+class InventoryAdjustmentAdmin(admin.ModelAdmin):
+    list_display = ['product', 'delta', 'previous_stock', 'new_stock', 'reason', 'lot_code', 'actor', 'created_at']
+    list_filter = ['reason', 'created_at']
+    search_fields = ['product__name', 'product__slug', 'lot_code', 'reason']
+    readonly_fields = ['product', 'actor', 'delta', 'previous_stock', 'new_stock', 'reason', 'lot_code', 'created_at']
+
+
+@admin.register(MandiPriceBenchmark)
+class MandiPriceBenchmarkAdmin(admin.ModelAdmin):
+    list_display = ['commodity_name', 'market_name', 'unit', 'modal_price', 'reference_date', 'source_label', 'is_active']
+    list_filter = ['is_active', 'unit', 'state', 'reference_date']
+    search_fields = ['commodity_name', 'market_name', 'source_label']

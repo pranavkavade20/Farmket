@@ -420,6 +420,7 @@ class GovernanceService:
             user.address = ''
             user.is_active = False
             user.is_verified = False
+            user.preferred_language = 'en'
             user.deleted_at = timezone.now()
             user.set_unusable_password()
             user.save()
@@ -452,10 +453,20 @@ class GovernanceService:
                 buyer_profile.preferences = ''
                 buyer_profile.save(update_fields=['company_name', 'delivery_address', 'preferences'])
 
-            # Remove personal cart, waitlist, follows, auth tokens, and password history
+            # Remove personal cart, waitlist, follows, saved favorites, auth tokens, and password history
+            from accounts.models import SavedFarmer
+            from notifications.models import UserNotificationPreference
+            from products.models import SavedProduct
+
             Cart.objects.filter(buyer=user).delete()
             Waitlist.objects.filter(buyer=user).delete()
             CropFollower.objects.filter(buyer=user).delete()
+            SavedProduct.objects.filter(buyer=user).delete()
+            SavedFarmer.objects.filter(buyer=user).delete()
+            UserNotificationPreference.objects.filter(user=user).delete()
+            if farmer_profile is not None:
+                SavedFarmer.objects.filter(farmer_profile=farmer_profile).delete()
+                SavedProduct.objects.filter(product__farmer=user).delete()
             SecurityToken.objects.filter(user=user).delete()
             PasswordHistory.objects.filter(user=user).delete()
 

@@ -14,6 +14,11 @@ class User(AbstractUser):
         ("male","Male"),
         ("others","Others")
     )
+    PREFERRED_LANGUAGE_CHOICES = (
+        ('en', 'English'),
+        ('hi', 'Hindi'),
+        ('mr', 'Marathi'),
+    )
     email = models.EmailField(unique=True)
     gender = models.CharField(max_length=10,choices=GENDER)
     user_type = models.CharField(max_length=10, choices=USER_TYPE_CHOICES)
@@ -25,6 +30,11 @@ class User(AbstractUser):
     address = models.TextField(blank=True)
     profile_picture = models.ImageField(upload_to='profiles/', blank=True, null=True)
     is_verified = models.BooleanField(default=False)
+    preferred_language = models.CharField(
+        max_length=5,
+        choices=PREFERRED_LANGUAGE_CHOICES,
+        default='en',
+    )
     token_version = models.PositiveIntegerField(default=1, help_text="Incremented to invalidate all active sessions/tokens.")
     deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -219,3 +229,35 @@ class AdminAuditLog(models.Model):
 
     def __str__(self):
         return f"[{self.created_at}] {self.actor_email or 'system'} -> {self.action} ({self.target_type}:{self.target_id})"
+
+
+class SavedFarmer(models.Model):
+    """Stores a Buyer's saved Farm / FarmerProfile entries with duplicate prevention."""
+
+    buyer = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='saved_farmers',
+    )
+    farmer_profile = models.ForeignKey(
+        FarmerProfile,
+        on_delete=models.CASCADE,
+        related_name='saved_by_buyers',
+    )
+    receive_updates = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['buyer', 'farmer_profile'],
+                name='uniq_saved_farmer_buyer_target',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['buyer', '-created_at'], name='saved_farmer_buyer_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.buyer.username} saved {self.farmer_profile.farm_name}"
