@@ -16,10 +16,20 @@ export const FarmketLogoIcon: React.FC<{
   size?: number;
   style?: StyleProp<ImageStyle>;
 }> = ({ size = 32, style }) => {
+  const iconRadius = Math.max(4, Math.round(size * 0.24));
+
   return (
     <Image
       source={require('../../../assets/images/mobile-farmket.png')}
-      style={[{ width: size, height: size }, style]}
+      style={[
+        {
+          width: size,
+          height: size,
+          borderRadius: iconRadius,
+          overflow: 'hidden',
+        },
+        style,
+      ]}
       contentFit="contain"
       accessibilityLabel="Farmket"
     />
