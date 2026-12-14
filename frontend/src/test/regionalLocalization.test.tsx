@@ -12,22 +12,34 @@ import { PublicNavbar } from '@/components/common/PublicNavbar';
 const mockUpdateProfile = vi.fn();
 const mockUpdateUser = vi.fn();
 
-let mockAuthUser: { id: number; user_type: 'buyer' | 'farmer'; preferred_language?: 'en' | 'hi' | 'mr' } | null = {
+let mockAuthUser: {
+  id: number;
+  username: string;
+  email: string;
+  user_type: 'buyer' | 'farmer';
+  preferred_language?: 'en' | 'hi' | 'mr';
+} | null = {
   id: 50,
+  username: 'buyer_demo',
+  email: 'buyer@farmket.test',
   user_type: 'buyer',
   preferred_language: 'en',
 };
 
 vi.mock('@/context', () => ({
-  useTheme: () => ({ isDark: false, toggle: vi.fn() }),
+  useTheme: () => ({ mode: 'system', setMode: vi.fn(), isDark: false, toggle: vi.fn() }),
 }));
 
 vi.mock('@/features/buyer', () => ({
   useCart: () => ({ itemCount: 0 }),
 }));
 
+vi.mock('@/features/crops/cropsApi', () => ({
+  useGetReservationsQuery: () => ({ data: [] }),
+}));
+
 vi.mock('@/features/auth', () => ({
-  useAuth: () => ({ user: mockAuthUser, updateUser: mockUpdateUser }),
+  useAuth: () => ({ user: mockAuthUser, updateUser: mockUpdateUser, logout: vi.fn() }),
   authService: {
     updateProfile: (...args: unknown[]) => mockUpdateProfile(...args),
   },
@@ -35,10 +47,6 @@ vi.mock('@/features/auth', () => ({
 
 vi.mock('@/components/common/NotificationCenter', () => ({
   default: () => <div data-testid="notif-center" />,
-}));
-
-vi.mock('@/components/common/NavUserDropdown', () => ({
-  default: () => <div data-testid="user-dropdown" />,
 }));
 
 function flattenKeys(obj: Record<string, unknown>, prefix = ''): string[] {
@@ -58,7 +66,13 @@ describe('P7-LOC-01 Regional Localization (Web)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
-    mockAuthUser = { id: 50, user_type: 'buyer', preferred_language: 'en' };
+    mockAuthUser = {
+      id: 50,
+      username: 'buyer_demo',
+      email: 'buyer@farmket.test',
+      user_type: 'buyer',
+      preferred_language: 'en',
+    };
   });
 
   it('maintains identical key parity and fallback across en, hi, and mr locales', () => {
@@ -87,7 +101,10 @@ describe('P7-LOC-01 Regional Localization (Web)', () => {
 
     expect(screen.getByText('Marketplace')).toBeInTheDocument();
 
-    const select = screen.getByLabelText('Language');
+    const menuTrigger = screen.getByRole('button', { name: 'User navigation menu' });
+    await user.click(menuTrigger);
+
+    const select = await screen.findByLabelText('Language');
     await user.selectOptions(select, 'hi');
 
     await waitFor(() => {

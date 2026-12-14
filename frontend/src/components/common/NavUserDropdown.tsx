@@ -17,6 +17,8 @@ import { AppIcon, type AppIconName } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import { useGetReservationsQuery } from '@/features/crops/cropsApi';
+import { useI18n } from '@/i18n/I18nContext';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import type { ThemeMode } from '@/features/theme/themeSlice';
 
 export interface NavUserDropdownProps {
@@ -34,6 +36,7 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
   const { user, logout } = useAuth();
   const { itemCount } = useCart();
   const { mode, setMode } = useTheme();
+  const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -281,6 +284,19 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
                 );
               })}
             </div>
+          </div>
+
+          {/* Language Switcher */}
+          <div className="px-2 py-1.5">
+            <div className="flex items-center justify-between px-1 mb-1.5">
+              <span className="type-caption font-medium text-on-surface-variant">
+                {t('common.language')}
+              </span>
+            </div>
+            <LanguageSwitcher
+              compact={false}
+              className="w-full h-9 rounded-xl bg-surface-container border-outline-variant/60 px-2.5"
+            />
           </div>
 
           <MenuSeparator className="mx-2 my-1.5" />

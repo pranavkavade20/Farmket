@@ -28,7 +28,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
         onChange={(e) => {
           void setLocale(e.target.value as SupportedLocale);
         }}
-        className="bg-transparent type-label-small text-on-surface focus:outline-none cursor-pointer pr-1"
+        className="min-w-0 flex-1 bg-transparent type-label-small text-on-surface focus:outline-none cursor-pointer pr-1"
       >
         {SUPPORTED_LOCALES.map((opt) => (
           <option key={opt.code} value={opt.code}>

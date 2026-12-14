@@ -1,12 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
-import { useTheme } from '@/context';
 import { useCart } from '@/features/buyer';
 import { AppIcon } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import { useI18n } from '@/i18n/I18nContext';
 import { FarmketLogo } from './FarmketLogo';
-import { LanguageSwitcher } from './LanguageSwitcher';
 import NotificationCenter from './NotificationCenter';
 import NavUserDropdown from './NavUserDropdown';
 
@@ -16,7 +14,6 @@ export interface DashboardNavbarProps {
 
 export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
   const { user } = useAuth();
-  const { isDark, toggle: toggleDark } = useTheme();
   const { t } = useI18n();
   const { itemCount } = useCart();
 
@@ -32,7 +29,7 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
         <FarmketLogo size="sm" className="min-[840px]:hidden p-1" />
       </div>
 
-      {/* Right: Quick Marketplace Link, Theme Toggle, Notifications, Cart, User */}
+      {/* Right: Quick Marketplace Link, Notifications, Cart, User */}
       <div className="ml-auto flex items-center gap-1 min-[600px]:gap-2 shrink-0">
         <Link
           to="/marketplace"
@@ -42,17 +39,6 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
           <AppIcon name="store" size="nav" />
           <span>{t('nav.marketplace')}</span>
         </Link>
-
-        <LanguageSwitcher className="hidden sm:inline-flex" />
-
-        <button
-          type="button"
-          onClick={toggleDark}
-          aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface transition-standard state focus-ring touch-target cursor-pointer"
-        >
-          <AppIcon name={isDark ? 'sun' : 'moon'} size="nav" />
-        </button>
 
         {user && (
           <>

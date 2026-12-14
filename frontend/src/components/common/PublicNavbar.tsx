@@ -1,14 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
-import { useTheme } from '@/context';
 import { useCart } from '@/features/buyer';
 import { Container } from '@/components/ui';
 import { AppIcon } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import { useI18n } from '@/i18n/I18nContext';
 import { FarmketLogo } from './FarmketLogo';
-import { LanguageSwitcher } from './LanguageSwitcher';
 import NotificationCenter from './NotificationCenter';
 import NavUserDropdown from './NavUserDropdown';
 
@@ -18,7 +16,6 @@ export interface PublicNavbarProps {
 
 export const PublicNavbar = ({ className }: PublicNavbarProps) => {
   const { user } = useAuth();
-  const { isDark, toggle: toggleDark } = useTheme();
   const { t } = useI18n();
   const { itemCount } = useCart();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -79,19 +76,8 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
           </nav>
         </div>
 
-        {/* Right: Language, Theme, Notifications, Cart, Auth CTAs / User Dropdown */}
+        {/* Right: Notifications, Cart, Auth CTAs / User Dropdown */}
         <div className="flex items-center gap-1 min-[600px]:gap-2 shrink-0">
-          <LanguageSwitcher className="hidden sm:inline-flex" />
-
-          <button
-            type="button"
-            onClick={toggleDark}
-            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface transition-standard state focus-ring touch-target cursor-pointer"
-          >
-            <AppIcon name={isDark ? 'sun' : 'moon'} size="nav" />
-          </button>
-
           {user ? (
             <>
               <NotificationCenter />
