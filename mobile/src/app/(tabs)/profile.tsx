@@ -74,7 +74,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { ThemeMode, useTheme } from '../../context/ThemeContext';
 import { SUPPORTED_LOCALES, useI18n } from '../../i18n/I18nContext';
-import { formatCurrency } from '../../utils/format';
 
 interface SettingsMenuItem {
   id: string;
@@ -1164,8 +1163,8 @@ export default function ProfileScreen() {
           </View>
         ) : null}
 
-        {/* Meta Accounts Center-style Identity Card */}
-        {showAccountCenterCard ? (
+        {/* Meta Accounts Center-style Identity Card (Buyers) */}
+        {!isFarmer && showAccountCenterCard ? (
           <View
             style={[
               styles.topSurfaceBlock,
@@ -1195,11 +1194,7 @@ export default function ProfileScreen() {
                   </AppText>
                 </View>
 
-                <AppBadge
-                  label={isFarmer ? 'Farmer' : 'Buyer'}
-                  variant={isFarmer ? 'brand' : 'info'}
-                  size="xs"
-                />
+                <AppBadge label="Buyer" variant="info" size="xs" />
               </View>
 
               {/* Tappable Profile Row */}
@@ -1307,32 +1302,14 @@ export default function ProfileScreen() {
                       { backgroundColor: colors.border.subtle },
                     ]}
                   />
-                  {isFarmer ? (
-                    <View style={styles.statCell}>
-                      <AppText
-                        variant="h3"
-                        weight="bold"
-                        tabularNums
-                        numberOfLines={1}
-                      >
-                        {stats.total_revenue !== undefined
-                          ? formatCurrency(stats.total_revenue)
-                          : stats.total_products ?? 0}
-                      </AppText>
-                      <AppText variant="caption" color={colors.text.muted}>
-                        {stats.total_revenue !== undefined ? 'Revenue' : 'Products'}
-                      </AppText>
-                    </View>
-                  ) : (
-                    <View style={styles.statCell}>
-                      <AppText variant="h3" weight="bold" tabularNums>
-                        {itemCount}
-                      </AppText>
-                      <AppText variant="caption" color={colors.text.muted}>
-                        In Basket
-                      </AppText>
-                    </View>
-                  )}
+                  <View style={styles.statCell}>
+                    <AppText variant="h3" weight="bold" tabularNums>
+                      {itemCount}
+                    </AppText>
+                    <AppText variant="caption" color={colors.text.muted}>
+                      In Basket
+                    </AppText>
+                  </View>
                 </View>
               ) : null}
 
@@ -1363,20 +1340,14 @@ export default function ProfileScreen() {
                 />
 
                 <TouchableOpacity
-                  onPress={() =>
-                    router.push(isFarmer ? `/farmer/${user.id}` : '/cart')
-                  }
+                  onPress={() => router.push('/cart')}
                   activeOpacity={0.7}
                   accessibilityRole="button"
                   style={styles.cardFooterAction}
                 >
-                  {isFarmer ? (
-                    <Store size={15} color={colors.text.primary} strokeWidth={2} />
-                  ) : (
-                    <ShoppingBag size={15} color={colors.text.primary} strokeWidth={2} />
-                  )}
+                  <ShoppingBag size={15} color={colors.text.primary} strokeWidth={2} />
                   <AppText variant="bodySmall" weight="semibold" color={colors.text.primary}>
-                    {isFarmer ? 'View storefront' : 'Open basket'}
+                    Open basket
                   </AppText>
                 </TouchableOpacity>
               </View>
@@ -1385,7 +1356,7 @@ export default function ProfileScreen() {
         ) : null}
 
         {/* Grouped Settings & Activity Sections */}
-        {filteredGroups.length === 0 && !showAccountCenterCard ? (
+        {filteredGroups.length === 0 && (isFarmer || !showAccountCenterCard) ? (
           <View style={styles.emptySearchWrap}>
             <EmptyState
               icon={<Search size={30} color={colors.brand.text} />}
@@ -1400,7 +1371,7 @@ export default function ProfileScreen() {
             <SettingsSection
               key={group.id}
               title={group.title}
-              showTopDivider={showAccountCenterCard || groupIdx > 0}
+              showTopDivider={(!isFarmer && showAccountCenterCard) || groupIdx > 0}
             >
               {group.items.map((item, idx) => (
                 <SettingsRow

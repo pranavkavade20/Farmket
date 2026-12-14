@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { fetchConversations } from '../../api/chat';
 import { getDashboardStatsApi } from '../../api/auth';
 import { AppText } from '../ui/AppText';
+import { Avatar } from '../ui/Avatar';
 import {
   Home,
   Store,
@@ -110,6 +111,24 @@ export function BottomTabBar({
         );
       case 'profile':
       default:
+        if (isFarmer && user?.profile_picture) {
+          return (
+            <View
+              style={[
+                styles.avatarTabRing,
+                {
+                  borderColor: focused ? colors.brand.primary : colors.border.subtle,
+                },
+              ]}
+            >
+              <Avatar
+                src={user.profile_picture}
+                name={user.first_name || user.username || 'Farmer'}
+                size={21}
+              />
+            </View>
+          );
+        }
         return <User size={size} color={iconColor} strokeWidth={strokeWidth} />;
     }
   };
@@ -141,7 +160,8 @@ export function BottomTabBar({
     return 0;
   };
 
-  const activeColor = colors.brand.text; // #075E45 light / #16C85A dark (high-contrast web match)
+  const activeIconColor = isFarmer ? colors.brand.primary : colors.brand.text;
+  const activeLabelColor = colors.brand.text; // #075E45 light / #16C85A dark (high-contrast accessible label)
   const inactiveColor = colors.text.secondary;
 
   return (
@@ -183,7 +203,8 @@ export function BottomTabBar({
           });
         };
 
-        const iconColor = isFocused ? activeColor : inactiveColor;
+        const iconColor = isFocused ? activeIconColor : inactiveColor;
+        const labelColor = isFocused ? activeLabelColor : inactiveColor;
 
         return (
           <TouchableOpacity
@@ -230,7 +251,7 @@ export function BottomTabBar({
             <AppText
               variant="label"
               weight={isFocused ? 'bold' : 'medium'}
-              color={iconColor}
+              color={labelColor}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.82}
@@ -266,6 +287,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
     paddingHorizontal: 12,
+  },
+  avatarTabRing: {
+    padding: 1.5,
+    borderRadius: 14,
+    borderWidth: 1.5,
   },
   badge: {
     position: 'absolute',

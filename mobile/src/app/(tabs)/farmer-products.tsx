@@ -501,53 +501,60 @@ export default function FarmerProductsScreen() {
 
                 <View
                   style={[
-                    styles.actionsRow,
+                    styles.actionsSection,
                     { borderTopColor: colors.border.subtle },
                   ]}
                 >
-                  <IconButton
-                    icon={<PlusCircle size={17} color={colors.brand.text} />}
-                    variant="container"
-                    size={38}
-                    accessibilityLabel={`Quick restock ${item.name}`}
-                    onPress={() => openRestock(item)}
-                  />
-                  <SecondaryButton
-                    title="Quick Edit"
-                    size="sm"
-                    leftIcon={<SlidersHorizontal size={14} color={colors.brand.text} />}
-                    onPress={() => openQuickEdit(item)}
-                    style={styles.flexOne}
-                  />
-                  <PrimaryButton
-                    title="Full Edit"
-                    size="sm"
-                    leftIcon={<Edit3 size={14} color={colors.text.onPrimary} />}
-                    onPress={() => router.push(`/farmer/product-form?slug=${item.slug}`)}
-                    style={styles.flexOne}
-                  />
-                  <IconButton
-                    icon={<Copy size={16} color={colors.text.secondary} />}
-                    variant="container"
-                    size={38}
-                    disabled={busyToggle}
-                    accessibilityLabel={`Duplicate ${item.name}`}
-                    onPress={() => handleDuplicate(item)}
-                  />
-                  <IconButton
-                    icon={<Clock size={16} color={colors.text.secondary} />}
-                    variant="container"
-                    size={38}
-                    accessibilityLabel={`Inventory history for ${item.name}`}
-                    onPress={() => setHistoryTarget(item)}
-                  />
-                  <IconButton
-                    icon={<Trash2 size={17} color={colors.status.danger} />}
-                    variant="container"
-                    size={38}
-                    accessibilityLabel={`Delete ${item.name}`}
-                    onPress={() => setDeleteTarget(item)}
-                  />
+                  <View style={styles.primaryActionsRow}>
+                    <SecondaryButton
+                      title="Quick Edit"
+                      size="sm"
+                      leftIcon={<SlidersHorizontal size={14} color={colors.brand.text} />}
+                      onPress={() => openQuickEdit(item)}
+                      style={styles.flexOne}
+                    />
+                    <PrimaryButton
+                      title="Full Edit"
+                      size="sm"
+                      leftIcon={<Edit3 size={14} color={colors.text.onPrimary} />}
+                      onPress={() => router.push(`/farmer/product-form?slug=${item.slug}`)}
+                      style={styles.flexOne}
+                    />
+                  </View>
+
+                  <View style={styles.utilityActionsRow}>
+                    <View style={styles.utilityActionsLeft}>
+                      <IconButton
+                        icon={<PlusCircle size={17} color={colors.brand.text} />}
+                        variant="container"
+                        size={38}
+                        accessibilityLabel={`Quick restock ${item.name}`}
+                        onPress={() => openRestock(item)}
+                      />
+                      <IconButton
+                        icon={<Copy size={16} color={colors.text.secondary} />}
+                        variant="container"
+                        size={38}
+                        disabled={busyToggle}
+                        accessibilityLabel={`Duplicate ${item.name}`}
+                        onPress={() => handleDuplicate(item)}
+                      />
+                      <IconButton
+                        icon={<Clock size={16} color={colors.text.secondary} />}
+                        variant="container"
+                        size={38}
+                        accessibilityLabel={`Inventory history for ${item.name}`}
+                        onPress={() => setHistoryTarget(item)}
+                      />
+                    </View>
+                    <IconButton
+                      icon={<Trash2 size={17} color={colors.status.danger} />}
+                      variant="container"
+                      size={38}
+                      accessibilityLabel={`Delete ${item.name}`}
+                      onPress={() => setDeleteTarget(item)}
+                    />
+                  </View>
                 </View>
               </AppCard>
             );
@@ -776,6 +783,7 @@ const styles = StyleSheet.create({
   },
   flexOne: {
     flex: 1,
+    minWidth: 0,
   },
   priceStockRow: {
     flexDirection: 'row',
@@ -795,12 +803,26 @@ const styles = StyleSheet.create({
     gap: 3,
     marginLeft: 2,
   },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  actionsSection: {
     gap: 8,
     paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  primaryActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  utilityActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  utilityActionsLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   separator: {
     height: 12,

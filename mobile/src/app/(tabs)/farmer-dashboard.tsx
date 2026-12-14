@@ -1,52 +1,76 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  LayoutAnimation,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
+  UIManager,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  BarChart3,
   CalendarClock,
   ClipboardList,
   Compass,
   IndianRupee,
+  LayoutGrid,
+  Menu,
   Newspaper,
   Package,
   PlusCircle,
   Sprout,
-  Store,
+  Users,
 } from 'lucide-react-native';
 import { fetchFarmerAnalytics } from '../../api/analytics';
 import { getDashboardStatsApi } from '../../api/auth';
 import { fetchCrops, fetchReservations } from '../../api/crops';
 import { fetchOrders } from '../../api/orders';
 import { fetchProducts } from '../../api/products';
+import { FarmerProfileHeader } from '../../components/farmer/FarmerProfileHeader';
+import { FarmerStorefrontContent } from '../../components/farmer/FarmerStorefrontContent';
+import {
+  WorkspaceTabStrip,
+  type WorkspaceTabItem,
+} from '../../components/farmer/WorkspaceTabStrip';
+import { FarmketLogo } from '../../components/illustrations/FarmketLogo';
 import { TopBarActions } from '../../components/navigation/TopBarActions';
 import {
-  AppBadge,
   AppCard,
   AppHeader,
   AppText,
   EmptyState,
+  HeaderIconButton,
   LoadingState,
   OrderCard,
   PrimaryButton,
+  SecondaryButton,
   SectionHeader,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { formatCurrency } from '../../utils/format';
 
+if (
+  Platform.OS === 'android' &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+type WorkspaceTab = 'overview' | 'orders' | 'farm';
+
 export default function FarmerDashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, radius } = useTheme();
+  const queryClient = useQueryClient();
+  const { colors, radius, isReduceMotionEnabled } = useTheme();
   const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
 
   const isFarmer = user?.user_type === 'farmer';
 
@@ -110,6 +134,7 @@ export default function FarmerDashboardScreen() {
     () => products.filter((p) => p.is_available).length,
     [products]
   );
+  const pausedProductsCount = Math.max(0, products.length - activeProductsCount);
 
   const totalRevenue =
     analytics?.kpis?.total_revenue ?? stats?.total_revenue ?? 0;
@@ -121,7 +146,17 @@ export default function FarmerDashboardScreen() {
       refetchProducts(),
       refetchCrops(),
       refetchRes(),
+      queryClient.invalidateQueries({ queryKey: ['farmer-profile', String(user?.id)] }),
+      queryClient.invalidateQueries({ queryKey: ['farmer-store-products', user?.id] }),
+      queryClient.invalidateQueries({ queryKey: ['farmer-store-crops', user?.id] }),
     ]);
+  };
+
+  const handleSelectTab = (tab: WorkspaceTab) => {
+    if (!isReduceMotionEnabled) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
+    setActiveTab(tab);
   };
 
   if (!user || !isFarmer) {
@@ -147,62 +182,92 @@ export default function FarmerDashboardScreen() {
 
   const quickOps = [
     {
-      id: 'products',
-      label: 'My Products',
-      route: '/(tabs)/farmer-products',
-      icon: <Package size={20} color={colors.brand.text} />,
-    },
-    {
-      id: 'add-product',
-      label: 'Add Produce',
-      route: '/farmer/product-form',
-      icon: <PlusCircle size={20} color={colors.brand.text} />,
-    },
-    {
-      id: 'crops',
-      label: 'Live Crops',
-      route: '/farmer/crops',
-      icon: <Sprout size={20} color={colors.brand.text} />,
-    },
-    {
       id: 'prebookings',
       label: 'Pre-Bookings',
+      subtitle: 'Buyer requests',
       route: '/prebookings',
-      icon: <CalendarClock size={20} color={colors.brand.text} />,
-    },
-    {
-      id: 'analytics',
-      label: 'Analytics',
-      route: '/farmer/analytics',
-      icon: <BarChart3 size={20} color={colors.brand.text} />,
+      icon: <CalendarClock size={19} color={colors.brand.text} strokeWidth={1.85} />,
     },
     {
       id: 'posts',
       label: 'My Posts',
+      subtitle: 'Farm stories',
       route: '/farmer/posts',
-      icon: <Newspaper size={20} color={colors.brand.text} />,
+      icon: <Newspaper size={19} color={colors.brand.text} strokeWidth={1.85} />,
     },
     {
       id: 'feed',
       label: 'Farm Feed',
+      subtitle: 'Community',
       route: '/feed',
-      icon: <Store size={20} color={colors.brand.text} />,
+      icon: <Users size={19} color={colors.brand.text} strokeWidth={1.85} />,
     },
     {
       id: 'marketplace',
       label: 'Marketplace',
+      subtitle: 'Browse listings',
       route: '/marketplace',
-      icon: <Compass size={20} color={colors.brand.text} />,
+      icon: <Compass size={19} color={colors.brand.text} strokeWidth={1.85} />,
     },
   ];
 
+  const workspaceTabs: WorkspaceTabItem<WorkspaceTab>[] = [
+    {
+      key: 'overview',
+      label: 'Overview',
+      icon: (color, active) => (
+        <LayoutGrid size={18} color={color} strokeWidth={active ? 2.2 : 1.75} />
+      ),
+    },
+    {
+      key: 'orders',
+      label: 'Orders',
+      icon: (color, active) => (
+        <ClipboardList size={18} color={color} strokeWidth={active ? 2.2 : 1.75} />
+      ),
+    },
+    {
+      key: 'farm',
+      label: 'Farm Stock',
+      icon: (color, active) => (
+        <Sprout size={18} color={color} strokeWidth={active ? 2.2 : 1.75} />
+      ),
+    },
+  ];
+
+  const isBrandNewWorkspace =
+    products.length === 0 && crops.length === 0 && orders.length === 0;
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
+      {/* Clean Top Navigation Header */}
       <AppHeader
-        title="Farm Workspace"
-        subtitle={`Welcome back, ${displayName}`}
+        leftElement={
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => router.push('/(tabs)')}
+            accessibilityRole="button"
+            accessibilityLabel="Farmket Home"
+          >
+            <FarmketLogo size={28} wordmarkSize="md" />
+          </TouchableOpacity>
+        }
         includeSafeTop
-        rightActions={<TopBarActions showCart={false} showNotifications />}
+        rightActions={
+          <TopBarActions
+            showCart={false}
+            showNotifications
+            onAddPress={() => router.push('/farmer/product-form')}
+            addAccessibilityLabel="Add New Produce"
+            rightExtra={
+              <HeaderIconButton
+                icon={<Menu size={21} color={colors.text.primary} strokeWidth={1.9} />}
+                onPress={() => router.push('/(tabs)/profile')}
+                accessibilityLabel="Open settings and profile"
+              />
+            }
+          />
+        }
       />
 
       {loadingStats && !stats && products.length === 0 ? (
@@ -210,10 +275,7 @@ export default function FarmerDashboardScreen() {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: Math.max(insets.bottom, 16) + 92 },
-          ]}
+          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 92 }}
           refreshControl={
             <RefreshControl
               refreshing={refetchingStats}
@@ -222,301 +284,404 @@ export default function FarmerDashboardScreen() {
             />
           }
         >
-          {/* Farmer Hero Card */}
-          <View
-            style={[
-              styles.heroBanner,
+          {/* Instagram-Inspired Farmer Profile Section */}
+          <FarmerProfileHeader
+            name={displayName}
+            farmName={user.farm_name}
+            avatarUri={user.profile_picture}
+            isVerified={user.is_verified === true}
+            isFarmerVerified={user.is_farmer_verified === true}
+            locationText={user.address?.trim() || undefined}
+            stats={[
               {
-                backgroundColor: colors.brand.deep,
-                borderRadius: radius.xl,
+                id: 'products',
+                label: 'Products',
+                value: products.length,
+                onPress: () => router.push('/(tabs)/farmer-products'),
+              },
+              {
+                id: 'crops',
+                label: 'Crops',
+                value: crops.length,
+                onPress: () => router.push('/farmer/crops'),
+              },
+              {
+                id: 'orders',
+                label: 'Orders',
+                value: orders.length,
+                onPress: () => router.push('/(tabs)/orders'),
               },
             ]}
-          >
-            <View style={styles.heroTopRow}>
-              <AppBadge label="Verified Farmer" variant="brand" size="xs" />
-              <TouchableOpacity onPress={() => router.push(`/farmer/${user.id}`)}>
-                <AppText variant="label" color="#FFFFFF" weight="semibold">
-                  View Storefront →
-                </AppText>
-              </TouchableOpacity>
-            </View>
+            primaryActionLabel="Add New Produce"
+            primaryActionIcon={<PlusCircle size={15} color={colors.text.onPrimary} />}
+            onPrimaryAction={() => router.push('/farmer/product-form')}
+            secondaryActionLabel="+ Track Crop"
+            onSecondaryAction={() => router.push('/farmer/add-crop')}
+          />
 
-            <AppText variant="h2" weight="bold" color="#FFFFFF">
-              Harvest Operations & Orders
-            </AppText>
-            <AppText variant="bodySmall" color="rgba(255,255,255,0.85)">
-              {activeProductsCount} active produce listings • {crops.length} live crop cycles
-            </AppText>
+          {/* Horizontal Workspace Navigation Tabs */}
+          <WorkspaceTabStrip
+            tabs={workspaceTabs}
+            activeTab={activeTab}
+            onSelect={handleSelectTab}
+          />
 
-            <View style={styles.heroActions}>
-              <PrimaryButton
-                title="Add New Produce"
-                size="md"
-                leftIcon={<PlusCircle size={16} color={colors.text.onPrimary} />}
-                onPress={() => router.push('/farmer/product-form')}
-                style={styles.flexOne}
-              />
+          {/* Tab Content Area */}
+          <View style={styles.contentArea}>
+            {/* Pending Pre-Booking Requests Alert */}
+            {pendingReservations.length > 0 ? (
               <TouchableOpacity
-                onPress={() => router.push('/farmer/add-crop')}
+                onPress={() => router.push('/prebookings')}
+                activeOpacity={0.85}
                 style={[
-                  styles.heroSecondaryBtn,
+                  styles.alertCard,
                   {
-                    borderColor: 'rgba(255,255,255,0.35)',
-                    backgroundColor: 'rgba(255,255,255,0.12)',
-                    borderRadius: radius.full,
+                    backgroundColor: colors.status.warningMuted,
+                    borderColor: colors.status.warning,
+                    borderRadius: radius.lg,
                   },
                 ]}
               >
-                <AppText variant="label" color="#FFFFFF" weight="bold">
-                  + Track Crop
+                <CalendarClock size={20} color={colors.status.warningText} />
+                <View style={styles.flexOne}>
+                  <AppText variant="bodySmall" weight="bold" color={colors.status.warningText}>
+                    {pendingReservations.length} pending crop pre-booking{' '}
+                    {pendingReservations.length === 1 ? 'request' : 'requests'}
+                  </AppText>
+                  <AppText variant="caption" color={colors.status.warningText}>
+                    Review buyer reservations and confirm expected harvest availability.
+                  </AppText>
+                </View>
+                <AppText variant="label" weight="bold" color={colors.status.warningText}>
+                  Review →
                 </AppText>
               </TouchableOpacity>
-            </View>
-          </View>
+            ) : null}
 
-          {/* 4 KPI Cards (Symmetric 2x2 Grid) */}
-          <View style={styles.kpiGrid}>
-            <View style={styles.kpiRow}>
-              <AppCard
-                variant="elevated"
-                padding="md"
-                style={styles.kpiCard}
-                onPress={() => router.push('/farmer/analytics')}
-              >
-                <View style={styles.kpiHead}>
-                  <View
-                    style={[
-                      styles.kpiIconBadge,
-                      { backgroundColor: colors.brand.soft, borderRadius: radius.md },
-                    ]}
-                  >
-                    <IndianRupee size={16} color={colors.brand.text} />
-                  </View>
-                  <AppText
-                    variant="caption"
-                    weight="semibold"
-                    color={colors.text.secondary}
-                    numberOfLines={1}
-                    style={styles.flexOne}
-                  >
-                    Revenue
-                  </AppText>
-                </View>
-                <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums numberOfLines={1}>
-                  {formatCurrency(totalRevenue)}
-                </AppText>
-                <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
-                  View analytics →
-                </AppText>
-              </AppCard>
-
-              <AppCard
-                variant="elevated"
-                padding="md"
-                style={styles.kpiCard}
-                onPress={() => router.push('/(tabs)/orders')}
-              >
-                <View style={styles.kpiHead}>
-                  <View
-                    style={[
-                      styles.kpiIconBadge,
-                      { backgroundColor: colors.status.warningMuted, borderRadius: radius.md },
-                    ]}
-                  >
-                    <ClipboardList size={16} color={colors.status.warningText} />
-                  </View>
-                  <AppText
-                    variant="caption"
-                    weight="semibold"
-                    color={colors.text.secondary}
-                    numberOfLines={1}
-                    style={styles.flexOne}
-                  >
-                    Pending Orders
-                  </AppText>
-                </View>
-                <AppText
-                  variant="h2"
-                  weight="bold"
-                  color={colors.status.warningText}
-                  tabularNums
-                  numberOfLines={1}
-                >
-                  {pendingOrdersCount}
-                </AppText>
-                <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
-                  {orders.length} total orders →
-                </AppText>
-              </AppCard>
-            </View>
-
-            <View style={styles.kpiRow}>
-              <AppCard
-                variant="elevated"
-                padding="md"
-                style={styles.kpiCard}
-                onPress={() => router.push('/(tabs)/farmer-products')}
-              >
-                <View style={styles.kpiHead}>
-                  <View
-                    style={[
-                      styles.kpiIconBadge,
-                      { backgroundColor: colors.brand.soft, borderRadius: radius.md },
-                    ]}
-                  >
-                    <Package size={16} color={colors.brand.text} />
-                  </View>
-                  <AppText
-                    variant="caption"
-                    weight="semibold"
-                    color={colors.text.secondary}
-                    numberOfLines={1}
-                    style={styles.flexOne}
-                  >
-                    Active Products
-                  </AppText>
-                </View>
-                <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
-                  {activeProductsCount}
-                  <AppText variant="bodySmall" color={colors.text.muted}>
-                    /{products.length}
-                  </AppText>
-                </AppText>
-                <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
-                  Manage stock →
-                </AppText>
-              </AppCard>
-
-              <AppCard
-                variant="elevated"
-                padding="md"
-                style={styles.kpiCard}
-                onPress={() => router.push('/farmer/crops')}
-              >
-                <View style={styles.kpiHead}>
-                  <View
-                    style={[
-                      styles.kpiIconBadge,
-                      { backgroundColor: colors.brand.soft, borderRadius: radius.md },
-                    ]}
-                  >
-                    <Sprout size={16} color={colors.brand.text} />
-                  </View>
-                  <AppText
-                    variant="caption"
-                    weight="semibold"
-                    color={colors.text.secondary}
-                    numberOfLines={1}
-                    style={styles.flexOne}
-                  >
-                    Crop Batches
-                  </AppText>
-                </View>
-                <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
-                  {crops.length}
-                </AppText>
-                <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
-                  Update stages →
-                </AppText>
-              </AppCard>
-            </View>
-          </View>
-
-          {/* Pending Pre-Booking Requests Alert */}
-          {pendingReservations.length > 0 ? (
-            <TouchableOpacity
-              onPress={() => router.push('/prebookings')}
-              activeOpacity={0.85}
-              style={[
-                styles.alertCard,
-                {
-                  backgroundColor: colors.status.warningMuted,
-                  borderColor: colors.status.warning,
-                  borderRadius: radius.lg,
-                },
-              ]}
-            >
-              <CalendarClock size={20} color={colors.status.warningText} />
-              <View style={styles.flexOne}>
-                <AppText variant="bodySmall" weight="bold" color={colors.status.warningText}>
-                  {pendingReservations.length} pending crop pre-booking{' '}
-                  {pendingReservations.length === 1 ? 'request' : 'requests'}
-                </AppText>
-                <AppText variant="caption" color={colors.status.warningText}>
-                  Review buyer reservations and confirm expected harvest availability.
-                </AppText>
-              </View>
-              <AppText variant="label" weight="bold" color={colors.status.warningText}>
-                Review →
-              </AppText>
-            </TouchableOpacity>
-          ) : null}
-
-          {/* Quick Operations Grid (Symmetric 2x4 Grid) */}
-          <View style={styles.opsSection}>
-            <SectionHeader title="Quick Operations" subtitle="All farm workflows in one tap" />
-            <View style={styles.opsGrid}>
-              {[quickOps.slice(0, 4), quickOps.slice(4, 8)].map((row, rowIdx) => (
-                <View key={rowIdx} style={styles.opsRow}>
-                  {row.map((op) => (
-                    <TouchableOpacity
-                      key={op.id}
-                      onPress={() => router.push(op.route as never)}
-                      activeOpacity={0.82}
-                      style={[
-                        styles.opTile,
-                        {
-                          backgroundColor: colors.background.surface,
-                          borderColor: colors.border.subtle,
-                          borderRadius: radius.lg,
-                        },
-                      ]}
+            {activeTab === 'overview' ? (
+              <>
+                {/* 4 KPI Cards (Symmetric 2x2 Grid) */}
+                <View style={styles.kpiGrid}>
+                  <View style={styles.kpiRow}>
+                    <AppCard
+                      variant="default"
+                      padding="md"
+                      borderRadius={radius.lg}
+                      style={styles.kpiCard}
+                      onPress={() => router.push('/farmer/analytics')}
                     >
-                      <View
-                        style={[
-                          styles.opIconCircle,
-                          { backgroundColor: colors.brand.soft, borderRadius: radius.full },
-                        ]}
-                      >
-                        {op.icon}
+                      <View style={styles.kpiHead}>
+                        <View
+                          style={[
+                            styles.kpiIconBadge,
+                            { backgroundColor: colors.brand.soft, borderRadius: radius.md },
+                          ]}
+                        >
+                          <IndianRupee size={16} color={colors.brand.text} strokeWidth={2} />
+                        </View>
+                        <AppText
+                          variant="caption"
+                          weight="semibold"
+                          color={colors.text.secondary}
+                          numberOfLines={1}
+                          style={styles.flexOne}
+                        >
+                          Revenue
+                        </AppText>
                       </View>
-                      <AppText variant="caption" weight="semibold" align="center" numberOfLines={1}>
-                        {op.label}
+                      <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums numberOfLines={1}>
+                        {formatCurrency(totalRevenue)}
                       </AppText>
-                    </TouchableOpacity>
-                  ))}
+                      <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
+                        View analytics →
+                      </AppText>
+                    </AppCard>
+
+                    <AppCard
+                      variant="default"
+                      padding="md"
+                      borderRadius={radius.lg}
+                      style={styles.kpiCard}
+                      onPress={() => router.push('/(tabs)/orders')}
+                    >
+                      <View style={styles.kpiHead}>
+                        <View
+                          style={[
+                            styles.kpiIconBadge,
+                            { backgroundColor: colors.status.warningMuted, borderRadius: radius.md },
+                          ]}
+                        >
+                          <ClipboardList size={16} color={colors.status.warningText} strokeWidth={2} />
+                        </View>
+                        <AppText
+                          variant="caption"
+                          weight="semibold"
+                          color={colors.text.secondary}
+                          numberOfLines={1}
+                          style={styles.flexOne}
+                        >
+                          Pending Orders
+                        </AppText>
+                      </View>
+                      <AppText
+                        variant="h2"
+                        weight="bold"
+                        color={colors.status.warningText}
+                        tabularNums
+                        numberOfLines={1}
+                      >
+                        {pendingOrdersCount}
+                      </AppText>
+                      <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
+                        Review queue →
+                      </AppText>
+                    </AppCard>
+                  </View>
+
+                  <View style={styles.kpiRow}>
+                    <AppCard
+                      variant="default"
+                      padding="md"
+                      borderRadius={radius.lg}
+                      style={styles.kpiCard}
+                      onPress={() => router.push('/(tabs)/farmer-products')}
+                    >
+                      <View style={styles.kpiHead}>
+                        <View
+                          style={[
+                            styles.kpiIconBadge,
+                            { backgroundColor: colors.brand.soft, borderRadius: radius.md },
+                          ]}
+                        >
+                          <Package size={16} color={colors.brand.text} strokeWidth={2} />
+                        </View>
+                        <AppText
+                          variant="caption"
+                          weight="semibold"
+                          color={colors.text.secondary}
+                          numberOfLines={1}
+                          style={styles.flexOne}
+                        >
+                          Live Listings
+                        </AppText>
+                      </View>
+                      <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
+                        {activeProductsCount}
+                      </AppText>
+                      <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
+                        {pausedProductsCount > 0
+                          ? `${pausedProductsCount} paused · Manage →`
+                          : 'Manage stock →'}
+                      </AppText>
+                    </AppCard>
+
+                    <AppCard
+                      variant="default"
+                      padding="md"
+                      borderRadius={radius.lg}
+                      style={styles.kpiCard}
+                      onPress={() => router.push('/farmer/crops')}
+                    >
+                      <View style={styles.kpiHead}>
+                        <View
+                          style={[
+                            styles.kpiIconBadge,
+                            { backgroundColor: colors.brand.soft, borderRadius: radius.md },
+                          ]}
+                        >
+                          <Sprout size={16} color={colors.brand.text} strokeWidth={2} />
+                        </View>
+                        <AppText
+                          variant="caption"
+                          weight="semibold"
+                          color={colors.text.secondary}
+                          numberOfLines={1}
+                          style={styles.flexOne}
+                        >
+                          Crop Batches
+                        </AppText>
+                      </View>
+                      <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
+                        {crops.length}
+                      </AppText>
+                      <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
+                        Update stages →
+                      </AppText>
+                    </AppCard>
+                  </View>
                 </View>
-              ))}
-            </View>
-          </View>
 
-          {/* Recent Incoming Orders */}
-          <View style={styles.recentSection}>
-            <SectionHeader
-              title="Recent Incoming Orders"
-              subtitle="Tap any order to accept or ship"
-              actionTitle="See All"
-              onAction={() => router.push('/(tabs)/orders')}
-            />
-
-            {orders.length === 0 ? (
-              <EmptyState
-                icon={<ClipboardList size={30} color={colors.brand.text} />}
-                title="No orders yet"
-                description="Once buyers order your produce, incoming orders will appear here."
-              />
-            ) : (
-              <View style={styles.ordersStack}>
-                {orders.slice(0, 4).map((ord) => (
-                  <OrderCard
-                    key={ord.id}
-                    order={ord}
-                    isFarmerView
-                    onPress={(o) => router.push(`/order/${o.id}`)}
+                {/* Compact Quick Operations Grid (Distinct Secondary Destinations, 2x2) */}
+                <View style={styles.opsSection}>
+                  <SectionHeader
+                    title="Quick Operations"
+                    subtitle="Secondary workflows & community"
+                    style={styles.sectionHeaderCompact}
                   />
-                ))}
+                  <View style={styles.opsGrid}>
+                    {[quickOps.slice(0, 2), quickOps.slice(2, 4)].map((row, rowIdx) => (
+                      <View key={rowIdx} style={styles.opsRow}>
+                        {row.map((op) => (
+                          <TouchableOpacity
+                            key={op.id}
+                            onPress={() => router.push(op.route as never)}
+                            activeOpacity={0.82}
+                            accessibilityRole="button"
+                            accessibilityLabel={op.label}
+                            style={[
+                              styles.opTile,
+                              {
+                                backgroundColor: colors.background.surface,
+                                borderColor: colors.border.subtle,
+                                borderRadius: radius.lg,
+                              },
+                            ]}
+                          >
+                            <View
+                              style={[
+                                styles.opIconBadge,
+                                { backgroundColor: colors.brand.soft, borderRadius: radius.md },
+                              ]}
+                            >
+                              {op.icon}
+                            </View>
+                            <View style={styles.flexOne}>
+                              <AppText variant="bodySmall" weight="semibold" numberOfLines={1}>
+                                {op.label}
+                              </AppText>
+                              <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
+                                {op.subtitle}
+                              </AppText>
+                            </View>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    ))}
+                  </View>
+                </View>
+
+                {/* Recent Incoming Orders */}
+                <View style={styles.recentSection}>
+                  <SectionHeader
+                    title="Recent Incoming Orders"
+                    subtitle="Tap any order to accept or ship"
+                    actionTitle="See All"
+                    onAction={() => router.push('/(tabs)/orders')}
+                    style={styles.sectionHeaderCompact}
+                  />
+
+                  {orders.length === 0 ? (
+                    <AppCard
+                      variant="default"
+                      padding="lg"
+                      borderRadius={radius.lg}
+                      style={styles.workspaceEmptyCard}
+                    >
+                      <Image
+                        source={require('../../../assets/images/modern_farmer.png')}
+                        style={styles.emptyIllustration}
+                        contentFit="contain"
+                        accessibilityLabel="Farmer working with fresh harvest"
+                      />
+                      <View style={styles.emptyTextGroup}>
+                        <AppText variant="h3" weight="bold" align="center">
+                          {isBrandNewWorkspace ? 'Your farm workspace' : 'No orders yet'}
+                        </AppText>
+                        <AppText
+                          variant="bodySmall"
+                          color={colors.text.secondary}
+                          align="center"
+                          style={styles.emptyDescription}
+                        >
+                          {isBrandNewWorkspace
+                            ? 'Publish your first produce listing and incoming buyer orders will appear here.'
+                            : 'Once buyers order your produce, incoming orders will appear here.'}
+                        </AppText>
+                      </View>
+                      {products.length === 0 ? (
+                        <PrimaryButton
+                          title="Add New Produce"
+                          size="sm"
+                          onPress={() => router.push('/farmer/product-form')}
+                        />
+                      ) : null}
+                    </AppCard>
+                  ) : (
+                    <View style={styles.ordersStack}>
+                      {orders.slice(0, 4).map((ord) => (
+                        <OrderCard
+                          key={ord.id}
+                          order={ord}
+                          isFarmerView
+                          onPress={(o) => router.push(`/order/${o.id}`)}
+                        />
+                      ))}
+                    </View>
+                  )}
+                </View>
+              </>
+            ) : null}
+
+            {activeTab === 'orders' ? (
+              <View style={styles.recentSection}>
+                <SectionHeader
+                  title="Incoming Orders"
+                  subtitle={`${pendingOrdersCount} pending · ${orders.length} total`}
+                  actionTitle="Manage All"
+                  onAction={() => router.push('/(tabs)/orders')}
+                  style={styles.sectionHeaderCompact}
+                />
+
+                {orders.length === 0 ? (
+                  <AppCard
+                    variant="default"
+                    padding="lg"
+                    borderRadius={radius.lg}
+                    style={styles.workspaceEmptyCard}
+                  >
+                    <Image
+                      source={require('../../../assets/images/modern_farmer.png')}
+                      style={styles.emptyIllustration}
+                      contentFit="contain"
+                      accessibilityLabel="Farmer working with fresh harvest"
+                    />
+                    <View style={styles.emptyTextGroup}>
+                      <AppText variant="h3" weight="bold" align="center">
+                        No orders yet
+                      </AppText>
+                      <AppText
+                        variant="bodySmall"
+                        color={colors.text.secondary}
+                        align="center"
+                        style={styles.emptyDescription}
+                      >
+                        Once buyers order your produce, incoming orders will appear here.
+                      </AppText>
+                    </View>
+                    <SecondaryButton
+                      title="Open Orders Tab"
+                      size="sm"
+                      onPress={() => router.push('/(tabs)/orders')}
+                    />
+                  </AppCard>
+                ) : (
+                  <View style={styles.ordersStack}>
+                    {orders.map((ord) => (
+                      <OrderCard
+                        key={ord.id}
+                        order={ord}
+                        isFarmerView
+                        onPress={(o) => router.push(`/order/${o.id}`)}
+                      />
+                    ))}
+                  </View>
+                )}
               </View>
-            )}
+            ) : null}
+
+            {activeTab === 'farm' ? (
+              <FarmerStorefrontContent farmerId={String(user.id)} embedded />
+            ) : null}
           </View>
         </ScrollView>
       )}
@@ -528,36 +693,14 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  scrollContent: {
+  contentArea: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 16,
     gap: 16,
-  },
-  heroBanner: {
-    padding: 18,
-    gap: 8,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 2,
-  },
-  heroActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 8,
   },
   flexOne: {
     flex: 1,
-  },
-  heroSecondaryBtn: {
-    height: 44,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    minWidth: 0,
   },
   kpiGrid: {
     gap: 12,
@@ -576,10 +719,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   kpiIconBadge: {
-    width: 30,
-    height: 30,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  sectionHeaderCompact: {
+    marginTop: 4,
+    marginBottom: 4,
   },
   alertCard: {
     flexDirection: 'row',
@@ -589,7 +736,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   opsSection: {
-    gap: 10,
+    gap: 8,
   },
   opsGrid: {
     gap: 10,
@@ -600,17 +747,17 @@ const styles = StyleSheet.create({
   },
   opTile: {
     flex: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    borderWidth: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 82,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    gap: 10,
+    minHeight: 60,
   },
-  opIconCircle: {
-    width: 40,
-    height: 40,
+  opIconBadge: {
+    width: 38,
+    height: 38,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -619,5 +766,23 @@ const styles = StyleSheet.create({
   },
   ordersStack: {
     gap: 12,
+  },
+  workspaceEmptyCard: {
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 20,
+  },
+  emptyIllustration: {
+    height: 152,
+    aspectRatio: 1227 / 1281,
+    alignSelf: 'center',
+  },
+  emptyTextGroup: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  emptyDescription: {
+    maxWidth: 270,
+    lineHeight: 19,
   },
 });

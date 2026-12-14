@@ -1,28 +1,26 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "Farmket",
+    "slug": "farmket",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/mobile-farmket.png",
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/images/mobile-farmket.png"
     },
     "android": {
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#0C1814",
+        "foregroundImage": "./assets/images/mobile-farmket.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/mobile-farmket.png"
     },
     "plugins": [
       "expo-router",
@@ -30,12 +28,12 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#F7FAF7",
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/mobile-farmket.png",
           "imageWidth": 136,
           "resizeMode": "contain",
           "dark": {
             "backgroundColor": "#0B1220",
-            "image": "./assets/images/splash-icon.png"
+            "image": "./assets/images/mobile-farmket.png"
           }
         }
       ],

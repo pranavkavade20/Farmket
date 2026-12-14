@@ -156,6 +156,7 @@ export function AppButton({
           <AppText
             weight="bold"
             color={getTextColor()}
+            numberOfLines={1}
             style={[
               styles.text,
               size === 'xs' && styles.textXs,
@@ -268,16 +269,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    maxWidth: '100%',
+    flexShrink: 1,
   },
   leftIconWrapper: {
     marginRight: 8,
+    flexShrink: 0,
   },
   rightIconWrapper: {
     marginLeft: 8,
+    flexShrink: 0,
   },
   text: {
     textAlign: 'center',
     fontSize: 14,
+    flexShrink: 1,
   },
   textXs: {
     fontSize: 12,
