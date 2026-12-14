@@ -201,10 +201,10 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             aria-pressed={isSaved}
             title={isSaved ? 'Saved' : 'Save produce'}
             className={cn(
-              'absolute right-[var(--space-3)] top-[var(--space-3)] z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors state focus-ring cursor-pointer disabled:opacity-60',
+              'absolute right-[var(--space-3)] top-[var(--space-3)] z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border shadow-e1 transition-colors state focus-ring cursor-pointer disabled:opacity-60',
               isSaved
                 ? 'bg-primary text-on-primary border-primary'
-                : 'bg-surface/90 text-on-surface-variant border-outline-variant hover:text-primary'
+                : 'bg-surface/90 backdrop-blur-sm text-on-surface border-outline-variant/80 hover:text-primary hover:bg-surface'
             )}
           >
             <AppIcon name="bookmark" filled={isSaved} size="sm" />
@@ -239,97 +239,99 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
         {/* Card Body */}
         <div className="flex flex-1 flex-col p-[var(--space-4)] min-w-0">
-          {/* Category & Rating */}
-          <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-1)] min-w-0">
-            <span className="type-caption font-medium uppercase tracking-wider text-on-surface-variant truncate">
-              {product.category_name || 'Farm Harvest'}
-            </span>
+          <div className="flex flex-col pb-[var(--space-3)] min-w-0">
+            {/* Category & Rating */}
+            <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-1)] min-w-0">
+              <span className="type-caption font-medium uppercase tracking-wider text-on-surface-variant truncate">
+                {product.category_name || 'Farm Harvest'}
+              </span>
 
-            {ratingText ? (
-              <div className="flex items-center gap-[var(--space-1)] text-warning shrink-0 tabular-nums">
-                <AppIcon name="star" filled size="xs" />
-                <span className="type-caption font-medium text-on-surface">
-                  {ratingText}
+              {ratingText ? (
+                <div className="flex items-center gap-[var(--space-1)] text-warning shrink-0 tabular-nums">
+                  <AppIcon name="star" filled size="xs" />
+                  <span className="type-caption font-medium text-on-surface">
+                    {ratingText}
+                  </span>
+                  <span className="type-caption text-on-surface-variant">
+                    ({formatNumber(ratingCount, 0)})
+                  </span>
+                </div>
+              ) : (
+                <span className="type-caption font-medium text-on-primary-container bg-primary-container px-[var(--space-2)] py-0.5 rounded-[var(--radius-chip)] shrink-0">
+                  Fresh
                 </span>
-                <span className="type-caption text-on-surface-variant">
-                  ({formatNumber(ratingCount, 0)})
+              )}
+            </div>
+
+            {/* Product Title */}
+            <Link
+              to={`/marketplace/${product.slug}`}
+              className="block min-w-0 focus-ring rounded-[var(--radius-xs)]"
+              title={product.name}
+            >
+              <h3 className="type-subtitle text-on-surface line-clamp-1 group-hover:text-primary transition-colors m-0">
+                {product.name}
+              </h3>
+            </Link>
+
+            {/* Farmer Storefront Attribution & Location/Distance */}
+            <div className="flex items-center justify-between gap-[var(--space-2)] mt-[var(--space-1)] min-w-0">
+              <div className="flex items-center gap-[var(--space-1)] min-w-0">
+                <AppIcon
+                  name="store"
+                  size="xs"
+                  className="text-on-surface-variant shrink-0"
+                />
+                {product.farmer ? (
+                  <Link
+                    to={`/farmers/${product.farmer}`}
+                    className="type-caption text-on-surface-variant hover:text-primary transition-colors truncate focus-ring rounded-[var(--radius-xs)]"
+                    title={`Visit ${product.farmer_name || 'farmer'}'s storefront`}
+                  >
+                    {product.farm_name || product.farmer_name || 'Farmket Grower'}
+                  </Link>
+                ) : (
+                  <span className="type-caption text-on-surface-variant truncate">
+                    {product.farm_name || product.farmer_name || 'Farmket Grower'}
+                  </span>
+                )}
+                {product.is_farmer_verified && (
+                  <AppIcon
+                    name="shield-check"
+                    size="xs"
+                    className="text-primary shrink-0"
+                    aria-label="Verified Farmket Producer"
+                  />
+                )}
+              </div>
+
+              {typeof product.distance_km === 'number' ? (
+                <span className="inline-flex items-center gap-0.5 type-caption font-medium text-brand-text shrink-0 tabular-nums">
+                  <AppIcon name="map-pin" size="xs" className="shrink-0" />
+                  <span>{formatNumber(product.distance_km, 1)} km</span>
+                </span>
+              ) : product.farm_location ? (
+                <span className="inline-flex items-center gap-0.5 type-caption text-on-surface-variant truncate max-w-[110px]">
+                  <AppIcon name="map-pin" size="xs" className="shrink-0" />
+                  <span className="truncate">{product.farm_location}</span>
+                </span>
+              ) : null}
+            </div>
+
+            {/* Harvest Countdown if growing */}
+            {product.harvest_countdown > 0 && isGrowing && (
+              <div className="flex items-center gap-[var(--space-1)] mt-[var(--space-2)] type-caption font-medium text-primary tabular-nums">
+                <AppIcon name="clock" size="xs" className="shrink-0" />
+                <span>
+                  Ready in {formatNumber(product.harvest_countdown, 0)}{' '}
+                  {product.harvest_countdown === 1 ? 'day' : 'days'}
                 </span>
               </div>
-            ) : (
-              <span className="type-caption font-medium text-on-primary-container bg-primary-container px-[var(--space-2)] py-0.5 rounded-[var(--radius-chip)] shrink-0">
-                Fresh
-              </span>
             )}
           </div>
 
-          {/* Product Title */}
-          <Link
-            to={`/marketplace/${product.slug}`}
-            className="block min-w-0 focus-ring rounded-[var(--radius-xs)]"
-            title={product.name}
-          >
-            <h3 className="type-subtitle text-on-surface line-clamp-1 group-hover:text-primary transition-colors m-0">
-              {product.name}
-            </h3>
-          </Link>
-
-          {/* Farmer Storefront Attribution & Location/Distance */}
-          <div className="flex items-center justify-between gap-[var(--space-2)] mt-[var(--space-1)] min-w-0">
-            <div className="flex items-center gap-[var(--space-1)] min-w-0">
-              <AppIcon
-                name="store"
-                size="xs"
-                className="text-on-surface-variant shrink-0"
-              />
-              {product.farmer ? (
-                <Link
-                  to={`/farmers/${product.farmer}`}
-                  className="type-caption text-on-surface-variant hover:text-primary transition-colors truncate focus-ring rounded-[var(--radius-xs)]"
-                  title={`Visit ${product.farmer_name || 'farmer'}'s storefront`}
-                >
-                  {product.farm_name || product.farmer_name || 'Farmket Grower'}
-                </Link>
-              ) : (
-                <span className="type-caption text-on-surface-variant truncate">
-                  {product.farm_name || product.farmer_name || 'Farmket Grower'}
-                </span>
-              )}
-              {product.is_farmer_verified && (
-                <AppIcon
-                  name="shield-check"
-                  size="xs"
-                  className="text-primary shrink-0"
-                  aria-label="Verified Farmket Producer"
-                />
-              )}
-            </div>
-
-            {typeof product.distance_km === 'number' ? (
-              <span className="inline-flex items-center gap-0.5 type-caption font-medium text-brand-text shrink-0 tabular-nums">
-                <AppIcon name="map-pin" size="xs" className="shrink-0" />
-                <span>{formatNumber(product.distance_km, 1)} km</span>
-              </span>
-            ) : product.farm_location ? (
-              <span className="inline-flex items-center gap-0.5 type-caption text-on-surface-variant truncate max-w-[110px]">
-                <AppIcon name="map-pin" size="xs" className="shrink-0" />
-                <span className="truncate">{product.farm_location}</span>
-              </span>
-            ) : null}
-          </div>
-
-          {/* Harvest Countdown if growing */}
-          {product.harvest_countdown > 0 && isGrowing && (
-            <div className="flex items-center gap-[var(--space-1)] mt-[var(--space-2)] type-caption font-medium text-primary tabular-nums">
-              <AppIcon name="clock" size="xs" className="shrink-0" />
-              <span>
-                Ready in {formatNumber(product.harvest_countdown, 0)}{' '}
-                {product.harvest_countdown === 1 ? 'day' : 'days'}
-              </span>
-            </div>
-          )}
-
           {/* Price, Stock & Action Footer */}
-          <div className="pt-[var(--space-3)] mt-[var(--space-3)] border-t border-outline-variant flex flex-col gap-[var(--space-3)]">
+          <div className="mt-auto pt-[var(--space-3)] border-t border-outline-variant flex flex-col gap-[var(--space-3)]">
             <div className="flex items-baseline justify-between gap-[var(--space-2)] min-w-0">
               <div className="flex items-baseline gap-[var(--space-1)] truncate min-w-0">
                 <span className="type-title tabular-nums text-on-surface">

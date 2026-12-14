@@ -18,10 +18,10 @@ export const FarmketLogoIcon: React.FC<{
 }> = ({ size = 32, style }) => {
   return (
     <Image
-      source={require('../../../assets/images/logo.png')}
+      source={require('../../../assets/images/mobile-farmket.png')}
       style={[{ width: size, height: size }, style]}
       contentFit="contain"
-      accessibilityLabel="Farmket Logo"
+      accessibilityLabel="Farmket"
     />
   );
 };

@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import farmketLogo from '@/assets/images/farmket_logo.png';
-import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
 import { AppIcon, Button, Container, Input } from '@/components/ui';
+import { FarmketLogo } from './FarmketLogo';
 
 const EXPLORE_LINKS = [
   { name: 'Marketplace', to: '/marketplace' },
@@ -42,22 +41,7 @@ const Footer = () => {
         <div className="grid grid-cols-1 min-[600px]:grid-cols-12 gap-8 min-[840px]:gap-10">
           {/* Brand Column */}
           <div className="col-span-1 min-[600px]:col-span-12 min-[840px]:col-span-4 min-[840px]:pr-6">
-            <Link
-              to="/"
-              className="inline-flex items-center mb-4 p-1 -ml-1 rounded-[var(--radius-sm)] focus-ring"
-              aria-label="Farmket Home"
-            >
-              <img
-                src={farmketLogo}
-                alt="Farmket"
-                className="h-9 min-[600px]:h-10 w-auto object-contain dark:hidden"
-              />
-              <img
-                src={farmketLogoDark}
-                alt="Farmket"
-                className="h-9 min-[600px]:h-10 w-auto object-contain hidden dark:block"
-              />
-            </Link>
+            <FarmketLogo size="lg" className="mb-4 p-1 -ml-1" />
             <p className="type-body text-on-surface-variant max-w-sm m-0">
               Connecting farmers directly with buyers for a transparent,
               traceable, and fresh agricultural marketplace without unnecessary

@@ -326,8 +326,11 @@
 
   /* State Layer Overlay (hover 8%, focus/pressed 12%) */
   .state {
-    position: relative;
     isolation: isolate;
+  }
+
+  .state:not(.absolute):not(.fixed):not(.sticky) {
+    position: relative;
   }
 
   .state::before {

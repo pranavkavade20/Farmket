@@ -7,8 +7,7 @@ import { Container } from '@/components/ui';
 import { AppIcon } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import { useI18n } from '@/i18n/I18nContext';
-import farmketLogo from '@/assets/images/farmket_logo.png';
-import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
+import { FarmketLogo } from './FarmketLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import NotificationCenter from './NotificationCenter';
 import NavUserDropdown from './NavUserDropdown';
@@ -56,22 +55,7 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
       <Container maxWidth="wide" className="flex h-full items-center justify-between gap-2 min-[600px]:gap-3">
         {/* Left: Brand Logo & Expanded Navigation (>=840px) */}
         <div className="flex items-center gap-4 min-[840px]:gap-6 shrink-0">
-          <Link
-            to="/"
-            className="flex items-center py-1 px-1 rounded-[var(--radius-sm)] state focus-ring"
-            aria-label="Farmket Home"
-          >
-            <img
-              src={farmketLogo}
-              alt="Farmket"
-              className="h-7 min-[600px]:h-8 w-auto object-contain dark:hidden"
-            />
-            <img
-              src={farmketLogoDark}
-              alt="Farmket"
-              className="h-7 min-[600px]:h-8 w-auto object-contain hidden dark:block"
-            />
-          </Link>
+          <FarmketLogo size="md" className="p-1" />
 
           <nav className="hidden min-[840px]:flex items-center gap-1" aria-label="Main Navigation">
             {navLinks.map(({ to, label }) => {

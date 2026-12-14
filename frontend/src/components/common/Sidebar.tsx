@@ -7,8 +7,7 @@ import { AppIcon, type AppIconName } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import { useGetReservationsQuery } from '@/features/crops/cropsApi';
-import farmketLogo from '@/assets/images/farmket_logo.png';
-import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
+import { FarmketLogo } from './FarmketLogo';
 
 export interface SidebarProps {
   className?: string;
@@ -271,22 +270,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
     >
       {/* Brand Header (height matches topbarH 64px) */}
       <div className="h-[var(--size-topbar-h)] flex items-center justify-between px-4 shrink-0">
-        <Link
-          to="/"
-          className="flex items-center gap-2 py-1 focus-ring rounded-[var(--radius-sm)]"
-          aria-label="Farmket Home"
-        >
-          <img
-            src={farmketLogo}
-            alt="Farmket"
-            className="h-7 w-auto object-contain dark:hidden"
-          />
-          <img
-            src={farmketLogoDark}
-            alt="Farmket"
-            className="h-7 w-auto object-contain hidden dark:block"
-          />
-        </Link>
+        <FarmketLogo size="sm" className="p-1" />
 
         <Badge
           variant={isFarmer ? 'brand' : isAdmin ? 'warning' : 'default'}

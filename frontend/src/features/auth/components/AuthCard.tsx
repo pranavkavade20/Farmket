@@ -1,9 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { AppIcon } from '@/components/icons';
+import { FarmketLogo } from '@/components/common';
 import { cn } from '@/lib/utils/cn';
-import farmketLogo from '@/assets/images/farmket_logo.png';
-import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
 
 export interface AuthCardProps {
   children: React.ReactNode;
@@ -28,22 +27,10 @@ export const AuthCard: React.FC<AuthCardProps> = ({
   >
     {showLogo && (
       <div className="flex justify-center mb-5">
-        <Link
-          to="/"
-          className="inline-flex items-center justify-center py-1 px-2.5 rounded-[var(--radius-md)] state focus-ring"
-          aria-label="Farmket Home"
-        >
-          <img
-            src={farmketLogo}
-            alt="Farmket"
-            className="h-8 min-[600px]:h-9 w-auto object-contain dark:hidden"
-          />
-          <img
-            src={farmketLogoDark}
-            alt="Farmket"
-            className="h-8 min-[600px]:h-9 w-auto object-contain hidden dark:block"
-          />
-        </Link>
+        <FarmketLogo
+          size="lg"
+          className="py-1 px-2.5 rounded-[var(--radius-md)]"
+        />
       </div>
     )}
     {children}

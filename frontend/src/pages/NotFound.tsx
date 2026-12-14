@@ -2,9 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useSEO } from '@/hooks';
 import { AppIcon, Button, Container } from '@/components/ui';
-
-import farmketLogo from '@/assets/images/farmket_logo.png';
-import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
+import { FarmketLogo } from '@/components/common';
 
 const NotFound = () => {
   const prefersReducedMotion = useReducedMotion();
@@ -23,22 +21,7 @@ const NotFound = () => {
         className="w-full max-w-md min-w-0"
       >
         <div className="mb-[var(--space-6)] flex justify-center">
-          <Link
-            to="/"
-            aria-label="Farmket Home"
-            className="inline-flex items-center justify-center rounded-[var(--radius-sm)] focus-ring"
-          >
-            <img
-              src={farmketLogo}
-              alt="Farmket Logo"
-              className="h-12 min-[600px]:h-14 w-auto object-contain dark:hidden"
-            />
-            <img
-              src={farmketLogoDark}
-              alt="Farmket Logo"
-              className="h-12 min-[600px]:h-14 w-auto object-contain hidden dark:block"
-            />
-          </Link>
+          <FarmketLogo size="xl" />
         </div>
 
         {/* Display error numeral */}

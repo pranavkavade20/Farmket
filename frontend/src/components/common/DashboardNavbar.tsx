@@ -5,8 +5,7 @@ import { useCart } from '@/features/buyer';
 import { AppIcon } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import { useI18n } from '@/i18n/I18nContext';
-import farmketLogo from '@/assets/images/farmket_logo.png';
-import farmketLogoDark from '@/assets/images/farmket_logo_dark.png';
+import { FarmketLogo } from './FarmketLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import NotificationCenter from './NotificationCenter';
 import NavUserDropdown from './NavUserDropdown';
@@ -30,29 +29,7 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
     >
       {/* Left: Brand Mark (<840px when Sidebar is collapsed) */}
       <div className="flex items-center min-w-0">
-        <Link
-          to="/"
-          aria-label="Farmket Home"
-          className="min-[840px]:hidden flex items-center p-1 rounded-[var(--radius-sm)] state focus-ring shrink-0"
-        >
-          <img
-            src="/logo.png"
-            alt="Farmket"
-            className="h-8 w-8 rounded-[var(--radius-sm)] object-cover min-[600px]:hidden"
-          />
-          <span className="hidden min-[600px]:inline-flex items-center">
-            <img
-              src={farmketLogo}
-              alt="Farmket"
-              className="h-7 w-auto object-contain dark:hidden"
-            />
-            <img
-              src={farmketLogoDark}
-              alt="Farmket"
-              className="h-7 w-auto object-contain hidden dark:block"
-            />
-          </span>
-        </Link>
+        <FarmketLogo size="sm" className="min-[840px]:hidden p-1" />
       </div>
 
       {/* Right: Quick Marketplace Link, Theme Toggle, Notifications, Cart, User */}

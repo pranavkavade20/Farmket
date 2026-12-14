@@ -1,7 +1,6 @@
 import { useTheme } from '@/context';
 import farmerImg from '@/assets/images/hero/indian_farmer.png';
 import buyerImg from '@/assets/images/hero/young_buyer.png';
-import farmketHubLogo from '@/assets/images/farmket_icon.png';
 import {
   Check,
   Connector,
@@ -124,7 +123,7 @@ export const FarmerBuyerStoryStage = () => {
                       data-active={isHubActive || undefined}
                     >
                       <img
-                        src={farmketHubLogo}
+                        src="/web-farmket.png"
                         alt=""
                         aria-hidden="true"
                         className="fk-story-hub-logo"
