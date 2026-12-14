@@ -150,6 +150,13 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           </Button>
         );
       case 'READY_FOR_PREBOOKING':
+        if (product.is_prebook_cutoff_reached) {
+          return (
+            <Button type="button" variant="outline" size="lg" fullWidth disabled>
+              Pre-booking Closed
+            </Button>
+          );
+        }
         return (
           <Button
             type="button"
@@ -163,6 +170,13 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           </Button>
         );
       case 'READY_TO_HARVEST':
+        if (product.is_prebook_cutoff_reached) {
+          return (
+            <Button type="button" variant="outline" size="lg" fullWidth disabled>
+              Pre-booking Closed
+            </Button>
+          );
+        }
         return (
           <Button
             type="button"

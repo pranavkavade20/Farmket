@@ -1020,3 +1020,17 @@ class MandiPriceBenchmarkTests(TestCase):
         cmp_mismatch = self.client.get(f'/api/products/products/{self.tomato_dozen.slug}/mandi-comparison/')
         self.assertEqual(cmp_mismatch.status_code, status.HTTP_200_OK)
         self.assertFalse(cmp_mismatch.data['comparable'])
+
+        # Re-importing CSV with updated prices for the same unique key must upsert (updated=1)
+        from .models import MandiPriceBenchmark
+        self.client.force_authenticate(user=self.admin)
+        updated_csv = (
+            "commodity_name,market_name,state,unit,min_price,modal_price,max_price,reference_date,source_label\n"
+            "Red Tomato,Pune APMC,Maharashtra,kg,32.00,45.00,52.00,2026-04-12,Pune Reference Benchmark\n"
+        )
+        reimp_res = self.client.post('/api/products/mandi-benchmarks/import-csv/', {'csv_content': updated_csv}, format='json')
+        self.assertEqual(reimp_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(reimp_res.data['imported'], 0)
+        self.assertEqual(reimp_res.data['updated'], 1)
+        bm = MandiPriceBenchmark.objects.get(commodity_name='Red Tomato', market_name='Pune APMC', unit='kg')
+        self.assertEqual(bm.modal_price, Decimal('45.00'))

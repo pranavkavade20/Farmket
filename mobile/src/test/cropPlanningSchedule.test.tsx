@@ -121,16 +121,20 @@ describe('P7-CRP-01 Crop Planning & Schedule Cutoff (Mobile)', () => {
       in_stock: false,
       farmer: 19,
       farmer_name: 'Ramesh',
+      market_state: 'READY_FOR_PREBOOKING',
       crop_stage: 'GROWING',
       progress_percentage: 50,
       harvest_countdown: 2,
+      is_prebookable: false,
       prebook_cutoff_days: 3,
       prebook_closes_on: '2026-04-14',
       is_prebook_cutoff_reached: true,
       expected_harvest_date: '2026-04-17',
     });
 
-    const { getByText } = await render(<ProductDetailScreen />);
-    expect(getByText(/Pre-booking closed/i)).toBeTruthy();
+    const { getByText, queryByText } = await render(<ProductDetailScreen />);
+    expect(getByText(/Pre-booking closed \(/i)).toBeTruthy();
+    expect(getByText('Pre-booking Closed')).toBeTruthy();
+    expect(queryByText('Pre-Book to Basket')).toBeNull();
   });
 });

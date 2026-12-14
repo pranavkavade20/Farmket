@@ -136,7 +136,8 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
     );
 
     const isPrebookable =
-      product.is_prebookable || product.market_state === 'READY_FOR_PREBOOKING';
+      !product.is_prebook_cutoff_reached &&
+      (product.is_prebookable || product.market_state === 'READY_FOR_PREBOOKING');
     const cropStage = product.crop_stage ?? product.stage ?? null;
     const cropProgress = product.progress_percentage ?? product.progress ?? 0;
     const isGrowing =
@@ -155,8 +156,9 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
           : 'In stock';
       }
       if (isPrebookable) return 'Reserve now';
+      if (product.is_prebook_cutoff_reached) return 'Pre-book closed';
       return 'Sold out';
-    }, [isAvailable, isPrebookable, maxStock, product.unit]);
+    }, [isAvailable, isPrebookable, maxStock, product.is_prebook_cutoff_reached, product.unit]);
 
     return (
       <article
@@ -397,7 +399,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                   fullWidth
                   disabled
                 >
-                  Out of Stock
+                  {product.is_prebook_cutoff_reached ? 'Pre-book Closed' : 'Out of Stock'}
                 </Button>
               ))}
           </div>

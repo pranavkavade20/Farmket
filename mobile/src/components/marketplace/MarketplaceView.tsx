@@ -230,7 +230,8 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
     }
     try {
       const isPrebook = Boolean(
-        product.is_prebookable || product.market_state === 'READY_FOR_PREBOOKING'
+        !product.is_prebook_cutoff_reached &&
+          (product.is_prebookable || product.market_state === 'READY_FOR_PREBOOKING')
       );
       await addToCart(product.id, Math.max(1, product.minimum_order || 1), isPrebook);
       Alert.alert(

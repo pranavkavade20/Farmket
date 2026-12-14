@@ -24,6 +24,7 @@ from .serializers import (
     CategoryStatusActionSerializer,
     DuplicateProductSerializer,
     InventoryAdjustmentSerializer,
+    MandiPriceBenchmarkCsvRowSerializer,
     MandiPriceBenchmarkSerializer,
     ModerationReasonSerializer,
     ProductSerializer,
@@ -1079,7 +1080,7 @@ class MandiPriceBenchmarkViewSet(viewsets.ModelViewSet):
                     'source_label': (row.get('source_label') or 'Reference Local Benchmark').strip()[:120],
                     'is_active': True,
                 }
-                ser = MandiPriceBenchmarkSerializer(data=payload)
+                ser = MandiPriceBenchmarkCsvRowSerializer(data=payload)
                 if not ser.is_valid():
                     errors.append(f'Row {idx}: {ser.errors}')
                     continue

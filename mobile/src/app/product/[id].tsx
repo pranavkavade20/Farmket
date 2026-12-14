@@ -140,6 +140,7 @@ export default function ProductDetailScreen() {
 
   const isPrebookable = useMemo(() => {
     if (!product) return false;
+    if (product.is_prebook_cutoff_reached) return false;
     return (
       Boolean(product.is_prebookable) ||
       product.market_state === 'READY_FOR_PREBOOKING' ||
@@ -1004,6 +1005,23 @@ export default function ProductDetailScreen() {
           <AppText variant="bodySmall" color={colors.text.secondary} align="center">
             Signed in as a Farmer. Switch to a Buyer account to order or reserve produce.
           </AppText>
+        ) : !product.in_stock && product.is_prebook_cutoff_reached ? (
+          <View style={styles.bottomRow}>
+            <View style={styles.flexOne}>
+              <AppText variant="bodySmall" weight="bold">
+                Pre-booking Window Closed
+              </AppText>
+              <AppText variant="caption" color={colors.text.secondary}>
+                Pre-booking closed ahead of harvest. Follow this crop for ready-stock updates.
+              </AppText>
+            </View>
+            <PrimaryButton
+              title="Pre-booking Closed"
+              size="lg"
+              disabled
+              onPress={() => {}}
+            />
+          </View>
         ) : isSoldOut ? (
           <View style={styles.bottomRow}>
             <View style={styles.flexOne}>

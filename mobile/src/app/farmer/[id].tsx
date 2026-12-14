@@ -182,7 +182,10 @@ export default function FarmerProfileScreen() {
       setAuthModalOpen(true);
       return;
     }
-    const isPrebook = Boolean(prod.is_prebookable || prod.market_state === 'READY_FOR_PREBOOKING');
+    const isPrebook = Boolean(
+      !prod.is_prebook_cutoff_reached &&
+        (prod.is_prebookable || prod.market_state === 'READY_FOR_PREBOOKING')
+    );
     try {
       await addToCart(prod.id, Math.max(1, prod.minimum_order || 1), isPrebook);
       setBannerMsg(

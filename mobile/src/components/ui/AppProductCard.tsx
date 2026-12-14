@@ -78,7 +78,8 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
   const normalizedName = (product.name || '').toLowerCase();
   const ratingSummary = getProductRatingSummary(product);
   const isPrebookable =
-    product.is_prebookable || product.market_state === 'READY_FOR_PREBOOKING';
+    !product.is_prebook_cutoff_reached &&
+    (product.is_prebookable || product.market_state === 'READY_FOR_PREBOOKING');
   const isAvailable = product.is_available && product.in_stock;
 
   const handleFavoritePress = async () => {
@@ -305,7 +306,11 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
                 <Plus size={18} color={colors.text.onPrimary} strokeWidth={2.5} />
               </TouchableOpacity>
             ) : !isAvailable && !isPrebookable ? (
-              <AppBadge label="Sold Out" variant="danger" size="xs" />
+              <AppBadge
+                label={product.is_prebook_cutoff_reached ? 'Pre-book Closed' : 'Sold Out'}
+                variant={product.is_prebook_cutoff_reached ? 'warning' : 'danger'}
+                size="xs"
+              />
             ) : null)}
         </View>
       </View>

@@ -392,3 +392,10 @@ class MandiPriceBenchmarkSerializer(serializers.ModelSerializer):
         if max_p is not None and modal_p is not None and modal_p > max_p:
             raise serializers.ValidationError({'modal_price': 'modal_price cannot exceed max_price.'})
         return attrs
+
+
+class MandiPriceBenchmarkCsvRowSerializer(MandiPriceBenchmarkSerializer):
+    """Validates CSV rows for Mandi upsert without rejecting existing unique keys."""
+
+    class Meta(MandiPriceBenchmarkSerializer.Meta):
+        validators = []

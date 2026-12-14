@@ -121,5 +121,7 @@ describe('P7-CRP-01 Crop Planning & Pre-Book Cutoff (Web)', () => {
 
     expect(screen.getByText(/Expected harvest ETA:/i)).toBeInTheDocument();
     expect(screen.getByText(/Pre-booking closed on/i)).toBeInTheDocument();
+    const closedBtn = screen.getByRole('button', { name: /Pre-booking Closed/i });
+    expect(closedBtn).toBeDisabled();
   });
 });
