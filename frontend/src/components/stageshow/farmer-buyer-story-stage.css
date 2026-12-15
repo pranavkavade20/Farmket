@@ -1,326 +1,848 @@
-/* StageShow choreography for Farmket's Farmer -> Hub -> Buyer online business story */
+/* StageShow choreography for Farmket's Farmer -> Farmket -> Buyer Hero Stage */
 
 .fk-story-stage {
   width: 100%;
-  max-width: 576px;
-  margin-inline: auto;
 
   & .ss-stage {
+    border-radius: 28px;
+    border: 0;
+    box-shadow: 0 0 0 1px var(--ss-line);
+    background: color-mix(in srgb, var(--ss-surface) 58%, var(--ss-canvas));
     overflow: hidden;
-    background: transparent;
+  }
+
+  & .ss-stage[data-theme="dark"] {
+    background: color-mix(in srgb, var(--ss-surface) 72%, var(--ss-canvas));
   }
 
   & .fk-story {
+    position: relative;
     width: 100%;
     height: 100%;
-    padding: 16px;
-    box-sizing: border-box;
-    background: var(--color-background);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 18px;
-  }
-
-  & .fk-story--compact {
-    padding: 12px;
-    gap: 14px;
-  }
-
-  /* Main 3-column horizontal flow */
-  & .fk-story-flow {
-    position: relative;
-    display: grid;
-    grid-template-columns: 184px minmax(0, 1fr) 184px;
-    align-items: start;
-    gap: 12px;
-    width: 100%;
-  }
-
-  & .fk-story--compact .fk-story-flow {
-    grid-template-columns: 128px minmax(0, 1fr) 128px;
-    gap: 6px;
-  }
-
-  & .fk-story-col {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
-  }
-
-  & .fk-story--compact .fk-story-col {
-    gap: 8px;
-  }
-
-  /* Portrait frames */
-  & .fk-story-photo {
-    position: relative;
-    width: 100%;
-    height: 236px;
-    border-radius: 16px;
     overflow: hidden;
-    background: var(--ss-accent-soft);
-    border: 1px solid var(--ss-line);
-    transition: border-color 240ms ease, box-shadow 240ms ease;
   }
 
-  & .fk-story-photo[data-active] {
-    border-color: var(--ss-accent);
-    box-shadow: var(--ss-shadow-ground);
+  /* ── Atmospheric Horizon Backdrop ── */
+  & .fk-story-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
   }
 
-  & .fk-story--compact .fk-story-photo {
-    height: 148px;
-    border-radius: 12px;
-  }
-
-  & .fk-story-photo img {
+  & .fk-story-bg-img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: top center;
+    object-position: center 62%;
+    opacity: 0.44;
     display: block;
   }
 
-  & .fk-story-role {
+  & .fk-story-bg::after {
+    content: "";
     position: absolute;
-    top: 10px;
-    left: 10px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 22px;
-    padding: 0 9px;
+    inset: 0;
+    background:
+      radial-gradient(
+        ellipse 62% 58% at 50% 42%,
+        color-mix(in srgb, var(--ss-surface) 58%, transparent) 0%,
+        transparent 74%
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--ss-canvas) 54%, transparent) 0%,
+        color-mix(in srgb, var(--ss-canvas) 22%, transparent) 52%,
+        color-mix(in srgb, var(--ss-canvas) 42%, transparent) 100%
+      );
+    pointer-events: none;
+  }
+
+  & .ss-stage[data-theme="dark"] .fk-story-bg-img {
+    opacity: 0.28;
+  }
+
+  & .ss-stage[data-theme="dark"] .fk-story-bg::after {
+    background:
+      radial-gradient(
+        ellipse 64% 60% at 50% 42%,
+        color-mix(in srgb, var(--ss-surface) 44%, transparent) 0%,
+        transparent 75%
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--ss-canvas) 68%, transparent) 0%,
+        color-mix(in srgb, var(--ss-canvas) 46%, transparent) 55%,
+        color-mix(in srgb, var(--ss-canvas) 72%, transparent) 100%
+      );
+  }
+
+  & .fk-story-contours {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  & .fk-story-glow {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    width: 440px;
+    height: 280px;
+    transform: translate(-50%, -50%);
+    border-radius: 999px;
+    background: radial-gradient(circle, var(--ss-accent-soft) 0%, transparent 72%);
+    opacity: 0.7;
+    filter: blur(24px);
+  }
+
+  & .ss-stage[data-theme="dark"] .fk-story-glow {
+    opacity: 0.25;
+  }
+
+  /* ── SVG Organic Curved Paths ── */
+  & .fk-story-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  & .fk-curve-guide {
+    fill: none;
+    stroke: color-mix(in srgb, var(--ss-text) 24%, transparent);
+    stroke-width: 2;
+    stroke-dasharray: 5 7;
+    stroke-linecap: round;
+    opacity: 0.9;
+  }
+
+  & .fk-curve-active {
+    fill: none;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition:
+      stroke-dashoffset 1150ms cubic-bezier(0.45, 0, 0.1, 1),
+      opacity 320ms ease;
+  }
+
+  & .fk-curve-active[data-drawn] {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  /* Unwind (step 5): smoothly fade out curves while keeping length drawn before snap reset */
+  & .fk-story[data-step="5"] .fk-curve-active {
+    stroke-dashoffset: 0;
+    opacity: 0;
+    transition: opacity 480ms ease;
+  }
+
+  & .fk-story[data-step="0"] .fk-curve-active {
+    transition: none;
+  }
+
+  & .fk-curve-node {
+    fill: var(--ss-surface);
+    stroke: var(--ss-accent);
+    stroke-width: 2;
+    transition: fill 240ms ease, stroke 240ms ease;
+  }
+
+  & .fk-curve-node[data-active] {
+    fill: var(--ss-accent);
+  }
+
+  /* ── CSS Offset-Path Traveling Produce Parcel & Particles ── */
+  & .fk-parcel {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 60px;
+    height: 60px;
+    margin-left: -30px;
+    margin-top: -30px;
     border-radius: 999px;
     background: var(--ss-surface);
-    color: var(--ss-text-strong);
-    border: 1px solid var(--ss-line);
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1;
-    box-shadow: var(--ss-shadow-card);
+    border: 1px solid color-mix(in srgb, var(--ss-accent) 45%, var(--ss-line));
+    box-shadow: var(--ss-shadow-satellite);
+    padding: 6px;
+    display: grid;
+    place-items: center;
+    z-index: 9;
+    pointer-events: none;
+    offset-path: path('M 440 219 C 498 219, 544 132, 608 132 C 672 132, 684 216, 738 216');
+    offset-rotate: 0deg;
+    offset-distance: 0%;
+    opacity: 0;
+    transform: scale(0.75);
   }
 
-  & .fk-story--compact .fk-story-role {
-    top: 8px;
-    left: 8px;
-    height: 20px;
-    padding: 0 7px;
-    font-size: 10.5px;
+  & .fk-parcel img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
   }
 
-  & .fk-story-dot {
-    width: 6px;
-    height: 6px;
+  & .fk-parcel[data-step="0"] {
+    offset-distance: 0%;
+    opacity: 0;
+    transform: scale(0.75);
+    transition: none;
+  }
+
+  & .fk-parcel[data-step="1"] {
+    offset-distance: 50%;
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      offset-distance 1180ms cubic-bezier(0.45, 0, 0.1, 1),
+      opacity 1060ms cubic-bezier(0.32, 0.08, 0.45, 1),
+      transform 980ms cubic-bezier(0.22, 0.85, 0.25, 1);
+  }
+
+  & .fk-parcel[data-step="2"] {
+    offset-distance: 50%;
+    opacity: 0;
+    transform: scale(0.72);
+    transition:
+      opacity 420ms ease,
+      transform 420ms ease;
+  }
+
+  & .fk-parcel[data-step="3"] {
+    offset-distance: 100%;
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      offset-distance 1180ms cubic-bezier(0.45, 0, 0.1, 1),
+      opacity 1060ms cubic-bezier(0.32, 0.08, 0.45, 1),
+      transform 980ms cubic-bezier(0.22, 0.85, 0.25, 1);
+  }
+
+  & .fk-parcel[data-step="4"],
+  & .fk-parcel[data-step="5"] {
+    offset-distance: 100%;
+    opacity: 0;
+    transform: scale(0.78);
+    transition:
+      opacity 420ms ease,
+      transform 420ms ease;
+  }
+
+  & .fk-particle {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    margin-top: -5px;
     border-radius: 999px;
     background: var(--ss-accent);
-    flex: none;
+    box-shadow: 0 0 12px 3px color-mix(in srgb, var(--ss-accent) 55%, transparent);
+    z-index: 8;
+    pointer-events: none;
+    offset-path: path('M 440 219 C 498 219, 544 132, 608 132 C 672 132, 684 216, 738 216');
+    offset-rotate: 0deg;
+    offset-distance: 0%;
+    opacity: 0;
   }
 
-  /* Status card under each portrait */
-  & .fk-story-card {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 12px;
+  & .fk-particle--2 {
+    width: 7px;
+    height: 7px;
+    margin-left: -3.5px;
+    margin-top: -3.5px;
+    background: var(--color-brand-lime);
+  }
+
+  & .fk-particle[data-step="0"] {
+    offset-distance: 0%;
+    opacity: 0;
+    transition: none;
+  }
+
+  & .fk-particle--1[data-step="1"] {
+    offset-distance: 46%;
+    opacity: 0.9;
+    transition:
+      offset-distance 1240ms cubic-bezier(0.45, 0, 0.1, 1) 70ms,
+      opacity 680ms ease 70ms;
+  }
+
+  & .fk-particle--2[data-step="1"] {
+    offset-distance: 36%;
+    opacity: 0.65;
+    transition:
+      offset-distance 1280ms cubic-bezier(0.45, 0, 0.1, 1) 140ms,
+      opacity 680ms ease 140ms;
+  }
+
+  & .fk-particle[data-step="2"] {
+    offset-distance: 46%;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+
+  & .fk-particle--2[data-step="2"] {
+    offset-distance: 36%;
+  }
+
+  & .fk-particle--1[data-step="3"] {
+    offset-distance: 96%;
+    opacity: 0.9;
+    transition:
+      offset-distance 1240ms cubic-bezier(0.45, 0, 0.1, 1) 70ms,
+      opacity 680ms ease 70ms;
+  }
+
+  & .fk-particle--2[data-step="3"] {
+    offset-distance: 86%;
+    opacity: 0.65;
+    transition:
+      offset-distance 1280ms cubic-bezier(0.45, 0, 0.1, 1) 140ms,
+      opacity 680ms ease 140ms;
+  }
+
+  & .fk-particle--1[data-step="4"],
+  & .fk-particle--1[data-step="5"] {
+    offset-distance: 96%;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+
+  & .fk-particle--2[data-step="4"],
+  & .fk-particle--2[data-step="5"] {
+    offset-distance: 86%;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+
+  /* ── Scene 1: Bottom-Grounded Farmer Portal & Lot Anchor ── */
+  & .fk-farmer-figure {
+    position: absolute;
+    left: 24px;
+    bottom: -1px;
+    width: 256px;
+    height: 298px;
+    border-radius: 132px 132px 0 0;
+    overflow: hidden;
     background: var(--ss-surface);
     border: 1px solid var(--ss-line);
-    transition: border-color 240ms ease, background-color 240ms ease;
+    border-bottom: 0;
+    box-shadow: var(--ss-shadow-ground);
+    z-index: 6;
+    pointer-events: none;
+    transition: border-color 300ms ease, box-shadow 300ms ease;
   }
 
-  & .fk-story-card[data-active] {
-    border-color: color-mix(in srgb, var(--ss-accent) 45%, transparent);
-    background: color-mix(in srgb, var(--ss-accent) 7%, var(--ss-surface));
+  & .fk-farmer-figure[data-active] {
+    border-color: color-mix(in srgb, var(--ss-accent) 55%, var(--ss-line));
+    box-shadow: var(--ss-shadow-satellite);
   }
 
-  & .fk-story--compact .fk-story-card {
-    padding: 8px 8px;
-    gap: 6px;
-    border-radius: 10px;
+  & .fk-farmer-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 10%;
+    display: block;
   }
 
-  & .fk-story-card-meta {
+  & .fk-lot-card {
+    position: absolute;
+    left: 262px;
+    top: 186px;
+    width: 178px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--ss-surface);
+    border: 1px solid var(--ss-line);
+    box-shadow: var(--ss-shadow-ground);
+    z-index: 10;
+    transition: border-color 240ms ease, box-shadow 240ms ease;
+  }
+
+  & .fk-lot-card[data-active] {
+    border-color: color-mix(in srgb, var(--ss-accent) 55%, var(--ss-line));
+    box-shadow: var(--ss-shadow-satellite);
+  }
+
+  & .fk-lot-head {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1;
-    min-width: 0;
+    align-items: center;
+    gap: 8px;
   }
 
-  & .fk-story-card-title {
-    font-size: 12.5px;
+  & .fk-lot-title {
+    font-size: 13px;
     font-weight: 600;
     line-height: 1.3;
     color: var(--ss-text-strong);
     white-space: nowrap;
   }
 
-  & .fk-story-card-sub {
-    font-size: 11px;
-    line-height: 1.3;
-    color: var(--ss-text-faint);
-    white-space: nowrap;
-  }
-
-  & .fk-story-card-sub--accent {
-    color: var(--ss-accent-text);
+  & .fk-lot-sub {
+    margin-top: 4px;
+    padding-left: 23px;
+    font-size: 12px;
     font-weight: 500;
+    line-height: 1.35;
+    color: var(--ss-accent-text);
   }
 
-  & .fk-story--compact .fk-story-card-title {
-    font-size: 10.5px;
-  }
-
-  & .fk-story--compact .fk-story-card-sub {
-    font-size: 10px;
-  }
-
-  /* Center Farmket Hub column */
-  & .fk-story-hub-col {
+  /* ── Scene 3: Central Farmket Hub ── */
+  & .fk-hub-wrap {
+    position: absolute;
+    left: 608px;
+    top: 132px;
+    transform: translate(-50%, -50%);
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 96px;
-    gap: 8px;
+    z-index: 10;
   }
 
-  & .fk-story--compact .fk-story-hub-col {
-    padding-top: 52px;
-    gap: 6px;
-  }
-
-  & .fk-story-hub {
-    width: 56px;
-    height: 56px;
-    border-radius: 16px;
-    background: var(--ss-surface);
-    border: 1px solid var(--ss-line);
-    color: var(--ss-accent-text);
+  & .fk-hub-rings {
+    position: relative;
+    width: 78px;
+    height: 78px;
     display: grid;
     place-items: center;
-    box-shadow: var(--ss-shadow-card);
-    transition: border-color 240ms ease, background-color 240ms ease, box-shadow 240ms ease;
   }
 
-  & .fk-story-hub[data-active] {
-    border-color: var(--ss-accent);
-    background: var(--ss-accent-soft);
+  & .fk-hub-ring {
+    position: absolute;
+    border-radius: 999px;
+    pointer-events: none;
+    transition: border-color 300ms ease, opacity 300ms ease, transform 360ms ease;
+  }
+
+  & .fk-hub-ring--outer {
+    width: 128px;
+    height: 128px;
+    border: 1px solid var(--ss-line);
+    opacity: 0.65;
+  }
+
+  & .fk-hub-ring--inner {
+    width: 104px;
+    height: 104px;
+    border: 1px dashed var(--ss-line);
+    opacity: 0.75;
+  }
+
+  & .fk-hub-wrap[data-active] .fk-hub-ring--outer {
+    border-color: color-mix(in srgb, var(--ss-accent) 32%, transparent);
+    opacity: 1;
+  }
+
+  & .fk-hub-wrap[data-active] .fk-hub-ring--inner {
+    border-color: color-mix(in srgb, var(--ss-accent) 52%, transparent);
+    opacity: 1;
+  }
+
+  & .fk-hub-wave {
+    position: absolute;
+    width: 82px;
+    height: 82px;
+    border-radius: 999px;
+    border: 2px solid var(--ss-accent);
+    opacity: 0;
+    transform: scale(0.9);
+    pointer-events: none;
+  }
+
+  & .fk-hub-wave[data-pulse] {
+    animation: fkHubWave 1050ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+
+  & .fk-hub-medallion {
+    position: absolute;
+    left: 50%;
+    top: 39px;
+    width: 78px;
+    height: 78px;
+    transform: translate(-50%, -50%) scale(1);
+    border-radius: 22px;
+    background: var(--ss-surface);
+    border: 1px solid var(--ss-line);
     box-shadow: var(--ss-shadow-ground);
+    display: grid;
+    place-items: center;
+    transition:
+      transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 280ms ease,
+      background-color 280ms ease,
+      box-shadow 280ms ease;
   }
 
-  & .fk-story-hub-logo {
-    width: 34px;
-    height: 34px;
-    object-fit: contain;
-    display: block;
-    transition: transform 240ms ease;
+  & .fk-hub-wrap[data-active] .fk-hub-medallion {
+    transform: translate(-50%, -50%) scale(1.06);
+    border-color: color-mix(in srgb, var(--ss-accent) 65%, var(--ss-line));
+    background: color-mix(in srgb, var(--ss-accent-soft) 36%, var(--ss-surface));
+    box-shadow: var(--ss-shadow-satellite);
   }
 
-  & .fk-story-hub[data-active] .fk-story-hub-logo {
-    transform: scale(1.06);
-  }
-
-  & .fk-story--compact .fk-story-hub {
+  & .fk-hub-medallion img {
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    object-fit: contain;
+    display: block;
   }
 
-  & .fk-story--compact .fk-story-hub-logo {
-    width: 26px;
-    height: 26px;
-  }
-
-  & .fk-story-hub-label {
-    font-size: 11.5px;
-    font-weight: 500;
-    line-height: 1.3;
-    color: var(--ss-text);
+  & .fk-hub-caption {
+    position: absolute;
+    top: 108px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
     white-space: nowrap;
   }
 
-  & .fk-story--compact .fk-story-hub-label {
-    font-size: 10.5px;
-  }
-
-  & .fk-story-hub-pill {
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: var(--ss-surface);
-    border: 1px solid var(--ss-line);
-    font-size: 10.5px;
-    font-weight: 500;
-    line-height: 1.25;
+  & .fk-hub-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--ss-text-faint);
     white-space: nowrap;
   }
 
-  & .fk-story-hub-pill[data-active] {
-    border-color: color-mix(in srgb, var(--ss-accent) 40%, transparent);
+  & .fk-hub-eyebrow--top {
+    position: absolute;
+    left: 608px;
+    top: 24px;
+    transform: translateX(-50%);
+    color: var(--ss-text-strong);
+    z-index: 10;
+  }
+
+  & .fk-hub-badge {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--ss-surface);
+    border: 1px solid var(--ss-line);
+    box-shadow: var(--ss-shadow-ground);
+    transition: border-color 260ms ease;
+  }
+
+  & .fk-hub-badge[data-active] {
+    border-color: color-mix(in srgb, var(--ss-accent) 50%, var(--ss-line));
+  }
+
+  & .fk-hub-badge-text {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ss-text);
+  }
+
+  & .fk-hub-badge[data-active] .fk-hub-badge-text {
     color: var(--ss-accent-text);
   }
 
-  /* Measured connectors */
-  & .fk-story-conn path {
-    stroke: var(--ss-accent);
+  /* ── Scene 4: Bottom-Grounded Buyer Portal & Straddling Order Card ── */
+  & .fk-buyer-portal {
+    position: absolute;
+    right: 24px;
+    bottom: -1px;
+    width: 264px;
+    height: 298px;
+    border-radius: 134px 134px 0 0;
+    overflow: hidden;
+    background: var(--ss-surface);
+    border: 1px solid var(--ss-line);
+    border-bottom: 0;
+    box-shadow: var(--ss-shadow-ground);
+    z-index: 6;
+    transition: border-color 300ms ease, box-shadow 300ms ease;
   }
 
-  & .fk-story-rule {
+  & .fk-buyer-portal[data-active] {
+    border-color: color-mix(in srgb, var(--ss-accent) 55%, var(--ss-line));
+    box-shadow: var(--ss-shadow-satellite);
+  }
+
+  & .fk-buyer-img {
     width: 100%;
-    height: 1px;
-    background: var(--ss-line);
+    height: 100%;
+    object-fit: cover;
+    object-position: 54% 12%;
+    display: block;
+  }
+
+  & .fk-order-card {
+    position: absolute;
+    left: 738px;
+    top: 184px;
+    width: auto;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--ss-surface);
+    border: 1px solid var(--ss-line);
+    box-shadow: var(--ss-shadow-satellite);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 10;
+    transition: border-color 260ms ease, box-shadow 260ms ease;
+  }
+
+  & .fk-order-card[data-active] {
+    border-color: color-mix(in srgb, var(--ss-accent) 60%, var(--ss-line));
+  }
+
+  & .fk-order-slot {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--ss-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--ss-accent) 25%, var(--ss-line));
+    display: grid;
+    place-items: center;
+    flex: none;
+    overflow: hidden;
+  }
+
+  & .fk-order-thumb {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    opacity: 0;
+    transform: scale(0.75);
+    transition: opacity 280ms ease, transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  & .fk-order-thumb[data-landed] {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  & .fk-order-check {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    transition: opacity 220ms ease;
+  }
+
+  & .fk-order-card[data-active] .fk-order-check {
+    background: color-mix(in srgb, var(--ss-surface) 38%, transparent);
+  }
+
+  & .fk-order-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  & .fk-order-title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ss-text-strong);
+    white-space: nowrap;
+  }
+
+  & .fk-order-sub {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ss-text-faint);
+    white-space: nowrap;
+  }
+
+  & .fk-order-card[data-active] .fk-order-sub {
+    color: var(--ss-accent-text);
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     Compact (< 820px): Vertical Serpentine Composition (358 × 436)
+     ══════════════════════════════════════════════════════════════════════════ */
+  & .fk-story--compact .fk-story-glow {
+    top: 50%;
+    width: 260px;
+    height: 200px;
+  }
+
+  & .fk-story--compact .fk-curve-active {
+    stroke-width: 2.8;
+  }
+
+  & .fk-story--compact .fk-parcel {
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    margin-top: -22px;
+    padding: 4px;
+    offset-path: path('M 190 92 C 190 144, 179 162, 179 214 C 179 272, 114 294, 114 344');
+  }
+
+  & .fk-story--compact .fk-particle {
+    offset-path: path('M 190 92 C 190 144, 179 162, 179 214 C 179 272, 114 294, 114 344');
+  }
+
+  & .fk-story--compact .fk-farmer-figure {
+    left: 12px;
+    top: 10px;
+    bottom: auto;
+    width: 112px;
+    height: 134px;
+    border-radius: 56px 56px 18px 18px;
+    border-bottom: 1px solid var(--ss-line);
+  }
+
+  & .fk-story--compact .fk-farmer-img {
+    object-position: center 10%;
+  }
+
+  & .fk-story--compact .fk-lot-card {
+    left: 132px;
+    right: 12px;
+    top: 26px;
+    width: auto;
+    padding: 8px 12px;
+  }
+
+  & .fk-story--compact .fk-lot-title {
+    font-size: 12.5px;
+  }
+
+  & .fk-story--compact .fk-lot-sub {
+    margin-top: 2px;
+    font-size: 11.5px;
+    padding-left: 22px;
+  }
+
+  & .fk-story--compact .fk-hub-wrap {
+    left: 50%;
+    top: 214px;
+    width: calc(100% - 24px);
+    max-width: none;
+  }
+
+  & .fk-hub-pill-compact {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--ss-surface);
+    border: 1px solid var(--ss-line);
+    box-shadow: var(--ss-shadow-ground);
+    transition: border-color 260ms ease, box-shadow 260ms ease;
+  }
+
+  & .fk-hub-wrap[data-active] .fk-hub-pill-compact {
+    border-color: color-mix(in srgb, var(--ss-accent) 55%, var(--ss-line));
+    box-shadow: var(--ss-shadow-satellite);
+  }
+
+  & .fk-hub-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: var(--ss-accent-soft);
+    display: grid;
+    place-items: center;
     flex: none;
   }
 
-  /* Bottom 3-step sequential progress strip */
-  & .fk-story-steps {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+  & .fk-hub-mark img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    display: block;
   }
 
-  & .fk-story--compact .fk-story-steps {
-    gap: 10px;
-  }
-
-  & .fk-story-step {
+  & .fk-hub-compact-meta {
     display: flex;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
+    flex: 1;
   }
 
-  & .fk-story-meter {
-    width: 100%;
-    height: 4px;
-    margin-bottom: 4px;
-  }
-
-  & .fk-story-step-title {
-    font-size: 12.5px;
-    font-weight: 500;
-    line-height: 1.3;
-    color: var(--ss-text-faint);
-    transition: color 200ms ease;
-    white-space: nowrap;
-  }
-
-  & .fk-story-step-title[data-active] {
+  & .fk-hub-title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
     color: var(--ss-text-strong);
   }
 
-  & .fk-story--compact .fk-story-step-title {
-    font-size: 11px;
+  & .fk-hub-sub {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--ss-text-faint);
   }
 
-  & .fk-story-step-sub {
+  & .fk-hub-wrap[data-active] .fk-hub-sub {
+    color: var(--ss-accent-text);
+  }
+
+  & .fk-story--compact .fk-buyer-portal {
+    right: 12px;
+    bottom: 0;
+    width: 132px;
+    height: 148px;
+    border-radius: 66px 66px 0 0;
+  }
+
+  & .fk-story--compact .fk-order-card {
+    left: 12px;
+    right: 116px;
+    top: auto;
+    bottom: 16px;
+    width: auto;
+    padding: 9px 12px;
+    gap: 8px;
+  }
+
+  & .fk-story--compact .fk-order-slot {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  & .fk-story--compact .fk-order-thumb {
+    width: 28px;
+    height: 28px;
+  }
+
+  & .fk-story--compact .fk-order-title {
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  & .fk-story--compact .fk-order-sub {
     font-size: 11px;
-    line-height: 1.3;
-    color: var(--ss-text-faint);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+  }
+}
+
+@keyframes fkHubWave {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.52);
   }
 }

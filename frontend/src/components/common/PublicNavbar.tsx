@@ -42,19 +42,19 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 w-full h-[var(--size-topbar-h)] flex items-center transition-colors duration-[var(--motion-base)]',
+        'sticky top-0 z-40 w-full h-[var(--size-topbar-h)] flex items-center backdrop-blur-md transition-all duration-[var(--motion-base)]',
         isScrolled
-          ? 'bg-surface border-b border-outline-variant'
-          : 'bg-background border-b border-transparent',
+          ? 'bg-surface/92 border-b border-outline-variant shadow-[0_1px_12px_rgba(15,23,42,0.05)] dark:shadow-[0_1px_14px_rgba(0,0,0,0.35)]'
+          : 'bg-background/85 border-b border-outline-variant/40',
         className
       )}
     >
       <Container maxWidth="wide" className="flex h-full items-center justify-between gap-2 min-[600px]:gap-3">
         {/* Left: Brand Logo & Expanded Navigation (>=840px) */}
-        <div className="flex items-center gap-4 min-[840px]:gap-6 shrink-0">
+        <div className="flex items-center gap-4 min-[840px]:gap-7 shrink-0">
           <FarmketLogo size="md" className="p-1" />
 
-          <nav className="hidden min-[840px]:flex items-center gap-1" aria-label="Main Navigation">
+          <nav className="hidden min-[840px]:flex items-center gap-1.5" aria-label="Main Navigation">
             {navLinks.map(({ to, label }) => {
               const active = isActive(to);
               return (
@@ -63,13 +63,19 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
                   to={to}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'inline-flex items-center h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] type-label transition-standard state focus-ring',
+                    'relative inline-flex items-center h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] type-label transition-standard state focus-ring',
                     active
-                      ? 'bg-surface-container text-on-surface font-medium'
-                      : 'text-on-surface-variant hover:text-on-surface'
+                      ? 'bg-primary-container/75 text-brand-text font-medium'
+                      : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60'
                   )}
                 >
-                  {label}
+                  <span>{label}</span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-1 left-4 right-4 h-[2px] rounded-full bg-primary"
+                    />
+                  )}
                 </Link>
               );
             })}
