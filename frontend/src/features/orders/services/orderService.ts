@@ -101,9 +101,46 @@ export const orderService = {
   },
 
   // ── Orders ────────────────────────────────────────────────────────────────
-  getOrders: async (params?: { payment_status?: string; refund_status?: string }): Promise<PaginatedResponse<Order>> => {
-    const res = await api.get<PaginatedResponse<Order>>('/orders/orders/', { params });
-    return res.data;
+  getOrders: async (params?: {
+    payment_status?: string;
+    refund_status?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<PaginatedResponse<Order>> => {
+    const allResults: Order[] = [];
+    let page = params?.page ?? 1;
+    let totalCount = 0;
+    let hasMore = true;
+    const maxPages = 10;
+
+    while (hasMore && page <= maxPages) {
+      const res = await api.get<PaginatedResponse<Order> | Order[]>('/orders/orders/', {
+        params: { ...params, page, page_size: params?.page_size ?? 100 },
+      });
+      if (Array.isArray(res.data)) {
+        return {
+          count: res.data.length,
+          next: null,
+          previous: null,
+          results: res.data,
+        };
+      }
+      const results = res.data.results || [];
+      allResults.push(...results);
+      totalCount = res.data.count ?? allResults.length;
+      if (!res.data.next || params?.page !== undefined || results.length === 0) {
+        hasMore = false;
+      } else {
+        page += 1;
+      }
+    }
+
+    return {
+      count: totalCount,
+      next: null,
+      previous: null,
+      results: allResults,
+    };
   },
 
   getOrder: async (id: number): Promise<Order> => {

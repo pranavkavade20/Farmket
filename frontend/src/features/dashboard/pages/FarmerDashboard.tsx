@@ -68,6 +68,7 @@ const FarmerDashboard = () => {
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
   const [statsRetry, setStatsRetry] = useState(0);
   const [ordersRetry, setOrdersRetry] = useState(0);
+  const [liveSyncCount, setLiveSyncCount] = useState(0);
   const [settledStatsKey, setSettledStatsKey] = useState('');
   const [settledOrdersKey, setSettledOrdersKey] = useState('');
   const [statsErrorState, setStatsErrorState] = useState<{
@@ -78,6 +79,16 @@ const FarmerDashboard = () => {
     key: string;
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    const handleOrdersUpdated = () => {
+      setLiveSyncCount((prev) => prev + 1);
+    };
+    window.addEventListener('farmket:orders-updated', handleOrdersUpdated);
+    return () => {
+      window.removeEventListener('farmket:orders-updated', handleOrdersUpdated);
+    };
+  }, []);
 
   const statsKey = `farmer-stats:${statsRetry}`;
   const ordersKey = `farmer-orders:${ordersRetry}`;
@@ -111,7 +122,7 @@ const FarmerDashboard = () => {
     return () => {
       active = false;
     };
-  }, [statsKey]);
+  }, [statsKey, liveSyncCount]);
 
   useEffect(() => {
     let active = true;
@@ -136,7 +147,7 @@ const FarmerDashboard = () => {
     return () => {
       active = false;
     };
-  }, [ordersKey]);
+  }, [ordersKey, liveSyncCount]);
 
   const displayName = user?.first_name || user?.username || 'Grower';
 

@@ -220,9 +220,33 @@ export const createOrder = async (payload: PlaceOrderPayload | string): Promise<
 };
 
 export const fetchOrders = async (): Promise<Order[]> => {
-  const response = await apiClient.get<{ results: Order[] } | Order[]>('orders/orders/');
-  if (Array.isArray(response.data)) return response.data;
-  return response.data.results || [];
+  const allOrders: Order[] = [];
+  let nextPath: string | null = 'orders/orders/?page_size=100';
+  let pageCount = 0;
+
+  while (nextPath && pageCount < 10) {
+    pageCount += 1;
+    const response: { data: { results: Order[]; next?: string | null } | Order[] } =
+      await apiClient.get<{ results: Order[]; next?: string | null } | Order[]>(nextPath);
+    const payload = response.data;
+    if (Array.isArray(payload)) {
+      return payload;
+    }
+    const pageResults = payload.results || [];
+    allOrders.push(...pageResults);
+
+    const rawNext: string | null | undefined = payload.next;
+    if (!rawNext || pageResults.length === 0) {
+      nextPath = null;
+    } else if (rawNext.startsWith('http')) {
+      const parsed = new URL(rawNext);
+      nextPath = (parsed.pathname + parsed.search).replace(/^\/?api\//, '');
+    } else {
+      nextPath = rawNext.replace(/^\/?api\//, '');
+    }
+  }
+
+  return allOrders;
 };
 
 export const fetchOrderDetail = async (id: number): Promise<Order> => {

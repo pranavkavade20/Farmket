@@ -184,6 +184,8 @@ class ProductViewSet(viewsets.ModelViewSet):
         'description',
         'category__name',
         'farmer__username',
+        'farmer__first_name',
+        'farmer__last_name',
         'farmer__farmer_profile__location',
         'farmer__farmer_profile__farm_name',
     ]

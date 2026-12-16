@@ -1241,3 +1241,102 @@ class SafeReorderTests(PaymentAndInvoiceTests):
         self.assertEqual(susp_res.data['skipped_items'][0]['reason_code'], 'unavailable')
 
 
+class FarmerOrderVisibilityAndPaginationTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.farmer1 = User.objects.create_user(
+            username='vis_farmer1',
+            email='vis_farmer1@example.com',
+            password='Password123!',
+            first_name='Vis',
+            last_name='FarmerOne',
+            user_type='farmer',
+            gender='male',
+        )
+        self.farmer2 = User.objects.create_user(
+            username='vis_farmer2',
+            email='vis_farmer2@example.com',
+            password='Password123!',
+            first_name='Vis',
+            last_name='FarmerTwo',
+            user_type='farmer',
+            gender='female',
+        )
+        self.buyer = User.objects.create_user(
+            username='vis_buyer',
+            email='vis_buyer@example.com',
+            password='Password123!',
+            first_name='Vis',
+            last_name='Buyer',
+            user_type='buyer',
+            gender='female',
+        )
+        cat = Category.objects.create(name='Produce', slug='vis-produce')
+        self.prod1 = Product.objects.create(
+            farmer=self.farmer1,
+            category=cat,
+            name='Vis Onion',
+            description='Fresh',
+            price='30.00',
+            stock_quantity=200,
+            is_available=True,
+        )
+        self.prod2 = Product.objects.create(
+            farmer=self.farmer2,
+            category=cat,
+            name='Vis Potato',
+            description='Fresh',
+            price='20.00',
+            stock_quantity=200,
+            is_available=True,
+        )
+
+    def test_farmer_receives_scoped_orders_and_page_size_returns_more_than_ten(self):
+        self.client.force_authenticate(user=self.buyer)
+
+        # Create 12 COD orders (first one contains items from BOTH farmers)
+        for idx in range(12):
+            self.client.post(
+                '/api/orders/carts/add-item/',
+                {'product_id': self.prod1.id, 'quantity': 1, 'is_prebooking': False},
+                format='json',
+            )
+            if idx == 0:
+                self.client.post(
+                    '/api/orders/carts/add-item/',
+                    {'product_id': self.prod2.id, 'quantity': 2, 'is_prebooking': False},
+                    format='json',
+                )
+            res = self.client.post(
+                '/api/orders/orders/',
+                {'delivery_address': '42 Market Road, Pune', 'payment_method': 'cod'},
+                format='json',
+            )
+            self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+
+        # Farmer 1 sees all 12 orders with page_size=100 (and only their own items)
+        self.client.force_authenticate(user=self.farmer1)
+        res_f1 = self.client.get('/api/orders/orders/?page_size=100')
+        self.assertEqual(res_f1.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_f1.data['count'], 12)
+        self.assertEqual(len(res_f1.data['results']), 12)
+        for ord_row in res_f1.data['results']:
+            self.assertTrue(all(it['farmer'] == self.farmer1.id for it in ord_row['items']))
+
+        # Farmer 2 sees only the 1 order containing prod2 with farmer-scoped total (2 * 20 = 40.00)
+        self.client.force_authenticate(user=self.farmer2)
+        res_f2 = self.client.get('/api/orders/orders/?page_size=100')
+        self.assertEqual(res_f2.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_f2.data['count'], 1)
+        self.assertEqual(len(res_f2.data['results'][0]['items']), 1)
+        self.assertEqual(res_f2.data['results'][0]['total_amount'], '40.00')
+
+    def test_product_search_finds_products_by_farmer_full_name(self):
+        res = self.client.get('/api/products/products/?search=FarmerOne')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        names = [p['name'] for p in res.data['results']]
+        self.assertIn('Vis Onion', names)
+        self.assertNotIn('Vis Potato', names)
+
+
+

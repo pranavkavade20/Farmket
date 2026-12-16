@@ -138,7 +138,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-[var(--space-2)]">
                           <Link
-                            to={`/marketplace/${item.product_details.id}`}
+                            to={`/marketplace/${item.product_details.slug || item.product_details.id}`}
                             className="type-title text-on-surface hover:text-primary transition-standard line-clamp-1 focus-ring rounded-[var(--radius-xs)]"
                           >
                             {item.product_details.name}

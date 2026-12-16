@@ -58,11 +58,22 @@ const Orders: React.FC = () => {
   const [activeTab, setActiveTab] = useState<OrderFilterTab>('all');
   const [failedRefundsOnly, setFailedRefundsOnly] = useState(false);
   const [updatingItemId, setUpdatingItemId] = useState<number | null>(null);
+  const [liveSyncCount, setLiveSyncCount] = useState(0);
 
   const requestKey = `orders:${user?.id ?? 'guest'}:${failedRefundsOnly ? 'rf_failed' : 'all'}:${retryCount}`;
   const loading = settledKey !== requestKey;
   const fetchError =
     fetchErrorState?.key === requestKey ? fetchErrorState.message : null;
+
+  useEffect(() => {
+    const handleOrdersUpdated = () => {
+      setLiveSyncCount((prev) => prev + 1);
+    };
+    window.addEventListener('farmket:orders-updated', handleOrdersUpdated);
+    return () => {
+      window.removeEventListener('farmket:orders-updated', handleOrdersUpdated);
+    };
+  }, []);
 
   const searchQuery = searchParams.get('search') ?? '';
   const setSearchQuery = useCallback(
@@ -109,7 +120,7 @@ const Orders: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [requestKey, isAdmin, failedRefundsOnly]);
+  }, [requestKey, isAdmin, failedRefundsOnly, liveSyncCount]);
 
   const handleItemTransition = async (
     itemId: number,

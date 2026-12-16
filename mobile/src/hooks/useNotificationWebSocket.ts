@@ -83,6 +83,9 @@ export function useNotificationWebSocket({
   const reconcileQueries = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['notifications'] });
     queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] });
+    queryClient.invalidateQueries({ queryKey: ['orders'] });
+    queryClient.invalidateQueries({ queryKey: ['farmer-dashboard-stats'] });
+    queryClient.invalidateQueries({ queryKey: ['farmer-analytics-summary'] });
   }, [queryClient]);
 
   const handleEvent = useCallback(
@@ -100,6 +103,8 @@ export function useNotificationWebSocket({
         const nType = incoming.notification_type?.toLowerCase();
         if (nType === 'order_update' || nType === 'payment_update' || nType === 'refund_update') {
           queryClient.invalidateQueries({ queryKey: ['orders'] });
+          queryClient.invalidateQueries({ queryKey: ['farmer-dashboard-stats'] });
+          queryClient.invalidateQueries({ queryKey: ['farmer-analytics-summary'] });
           if (incoming.data?.order_id) {
             queryClient.invalidateQueries({ queryKey: ['order', String(incoming.data.order_id)] });
           }

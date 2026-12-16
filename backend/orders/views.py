@@ -2,6 +2,7 @@ from decimal import Decimal
 import html
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.db import transaction
+from django.db.models import Q
 from django.http import HttpResponse, HttpResponseRedirect
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
@@ -10,6 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
@@ -171,8 +173,16 @@ class CartItemViewSet(viewsets.ModelViewSet):
         return super().update(request, *args, **kwargs)
 
 
+class OrderPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+
 class OrderViewSet(viewsets.ModelViewSet):
     serializer_class = OrderSerializer
+    pagination_class = OrderPagination
+
     def get_permissions(self):
         if self.action == 'invoice_download':
             return [permissions.AllowAny()]
@@ -196,10 +206,7 @@ class OrderViewSet(viewsets.ModelViewSet):
         if is_admin_user(user):
             filtered = qs.all()
         else:
-            filtered = (
-                qs.filter(buyer=user) |
-                qs.filter(items__farmer=user)
-            ).distinct()
+            filtered = qs.filter(Q(buyer=user) | Q(items__farmer=user)).distinct()
 
         payment_status = self.request.query_params.get('payment_status')
         if payment_status:

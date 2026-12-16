@@ -296,6 +296,13 @@ export default function NotificationCenter() {
             description: incoming.message,
           });
         }
+        if (
+          incoming.notification_type === 'order_update' ||
+          incoming.notification_type === 'payment_update' ||
+          incoming.notification_type === 'refund_update'
+        ) {
+          window.dispatchEvent(new CustomEvent('farmket:orders-updated'));
+        }
         return;
       }
 
@@ -329,6 +336,7 @@ export default function NotificationCenter() {
 
   const handleWsReconnectSync = useCallback(() => {
     void refreshNotifications({ silent: true, force: true });
+    window.dispatchEvent(new CustomEvent('farmket:orders-updated'));
   }, [refreshNotifications]);
 
   const { isConnected: isWsConnected } = useNotificationWebSocket({
