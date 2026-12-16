@@ -34,7 +34,7 @@
     height: 100%;
     object-fit: cover;
     object-position: center 62%;
-    opacity: 0.44;
+    opacity: 0.85;
     display: block;
   }
 
@@ -44,35 +44,35 @@
     inset: 0;
     background:
       radial-gradient(
-        ellipse 62% 58% at 50% 42%,
-        color-mix(in srgb, var(--ss-surface) 58%, transparent) 0%,
-        transparent 74%
+        ellipse 56% 52% at 50% 42%,
+        color-mix(in srgb, var(--ss-surface) 22%, transparent) 0%,
+        transparent 72%
       ),
       linear-gradient(
         to bottom,
-        color-mix(in srgb, var(--ss-canvas) 54%, transparent) 0%,
-        color-mix(in srgb, var(--ss-canvas) 22%, transparent) 52%,
-        color-mix(in srgb, var(--ss-canvas) 42%, transparent) 100%
+        color-mix(in srgb, var(--ss-canvas) 24%, transparent) 0%,
+        color-mix(in srgb, var(--ss-canvas) 6%, transparent) 45%,
+        color-mix(in srgb, var(--ss-canvas) 14%, transparent) 100%
       );
     pointer-events: none;
   }
 
   & .ss-stage[data-theme="dark"] .fk-story-bg-img {
-    opacity: 0.28;
+    opacity: 0.68;
   }
 
   & .ss-stage[data-theme="dark"] .fk-story-bg::after {
     background:
       radial-gradient(
-        ellipse 64% 60% at 50% 42%,
-        color-mix(in srgb, var(--ss-surface) 44%, transparent) 0%,
-        transparent 75%
+        ellipse 58% 52% at 50% 42%,
+        color-mix(in srgb, var(--ss-surface) 20%, transparent) 0%,
+        transparent 72%
       ),
       linear-gradient(
         to bottom,
-        color-mix(in srgb, var(--ss-canvas) 68%, transparent) 0%,
-        color-mix(in srgb, var(--ss-canvas) 46%, transparent) 55%,
-        color-mix(in srgb, var(--ss-canvas) 72%, transparent) 100%
+        color-mix(in srgb, var(--ss-canvas) 42%, transparent) 0%,
+        color-mix(in srgb, var(--ss-canvas) 16%, transparent) 48%,
+        color-mix(in srgb, var(--ss-canvas) 32%, transparent) 100%
       );
   }
 
@@ -92,12 +92,12 @@
     transform: translate(-50%, -50%);
     border-radius: 999px;
     background: radial-gradient(circle, var(--ss-accent-soft) 0%, transparent 72%);
-    opacity: 0.7;
+    opacity: 0.25;
     filter: blur(24px);
   }
 
   & .ss-stage[data-theme="dark"] .fk-story-glow {
-    opacity: 0.25;
+    opacity: 0.15;
   }
 
   /* ── SVG Organic Curved Paths ── */

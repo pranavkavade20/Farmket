@@ -50,13 +50,13 @@ export const HeroEditorialContent = ({ stats }: HeroEditorialContentProps) => {
         {...enterProps(0.04)}
         className="w-full text-[2rem] leading-[1.08] tracking-[-0.03em] font-semibold min-[600px]:text-[2.375rem] min-[600px]:leading-[1.06] min-[960px]:text-[2.625rem] min-[1100px]:text-[2.95rem] min-[1280px]:text-[3.375rem] min-[1024px]:leading-[1.05] min-[1280px]:tracking-[-0.032em] min-[1024px]:whitespace-nowrap text-on-surface m-0"
       >
-        Buy Fresh.
+        Connecting  
         <br className="min-[600px]:hidden" />{' '}
         <span className="text-brand-secondary dark:text-primary whitespace-nowrap">
-          Support Farmers.
+          Farms to Markets.
         </span>
         <br className="min-[600px]:hidden" />{' '}
-        <span className="whitespace-nowrap">Grow Together.</span>
+        <span className="whitespace-nowrap">Bringing Freshness to You.</span>
       </motion.h1>
 
       <motion.div
