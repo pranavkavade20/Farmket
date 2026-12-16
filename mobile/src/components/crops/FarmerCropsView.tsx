@@ -28,6 +28,7 @@ import {
   rejectReservation,
 } from '../../api/crops';
 import { StageUpdateModal } from '../../components/crops/StageUpdateModal';
+import { WeatherAdvisoryCard } from '../../components/crops/WeatherAdvisoryCard';
 import { TopBarActions } from '../../components/navigation/TopBarActions';
 import {
   AppBadge,
@@ -113,6 +114,11 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
   });
 
   const crops = useMemo(() => cropsRes?.results ?? [], [cropsRes]);
+  const primaryWeatherCropId = useMemo(() => {
+    if (crops.length === 0) return null;
+    const active = crops.find((c) => c.stage !== 'HARVESTED');
+    return (active ?? crops[0]).id;
+  }, [crops]);
   const pendingResCount = useMemo(
     () =>
       reservations.filter(
@@ -265,6 +271,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                     </AppText>
                   </AppCard>
                 ) : null}
+                <WeatherAdvisoryCard cropId={primaryWeatherCropId} />
                 <SearchBar
                   value={search}
                   onChangeText={setSearch}

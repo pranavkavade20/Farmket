@@ -7,8 +7,13 @@ from rest_framework.response import Response
 from accounts.permissions import is_admin_user
 from .models import CropGrowth, CropReservation, CropFollower
 from zoneinfo import ZoneInfo
-from .serializers import CropGrowthSerializer, CropReservationSerializer
+from .serializers import (
+    CropGrowthSerializer,
+    CropReservationSerializer,
+    CropWeatherAdvisorySerializer,
+)
 from .tasks import schedule_waitlist_notification
+from .weather_service import get_weather_advisory_for_crop
 from products.models import Product
 from products.permissions import IsFarmerOwnerOrReadOnly
 
@@ -138,6 +143,45 @@ class CropGrowthViewSet(viewsets.ModelViewSet):
             },
             'timeline': timeline,
         })
+
+    @action(
+        detail=True,
+        methods=['get'],
+        url_path='weather-advisory',
+        permission_classes=[permissions.IsAuthenticated],
+    )
+    def weather_advisory(self, request, pk=None):
+        """
+        Farmer-only endpoint returning normalized OpenWeather current conditions,
+        5-day forecast, and Farmket general weather advisories for the owner's farm.
+        """
+        user = request.user
+        if is_admin_user(user) or getattr(user, 'user_type', None) != 'farmer':
+            return Response(
+                {'error': 'Weather advisory is only available to farmers.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        crop = (
+            CropGrowth.objects.select_related('farmer', 'farmer__farmer_profile', 'product')
+            .filter(pk=pk)
+            .first()
+        )
+        if not crop:
+            return Response(
+                {'error': 'Crop batch not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if crop.farmer_id != user.id:
+            return Response(
+                {'error': 'You do not have permission to view weather advisory for this crop.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        force_refresh = str(request.query_params.get('refresh', '')).lower() in ('1', 'true', 'yes')
+        payload, http_status = get_weather_advisory_for_crop(crop, force_refresh=force_refresh)
+        return Response(CropWeatherAdvisorySerializer(payload).data, status=http_status)
 
     @transaction.atomic
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated, IsFarmerOwnerOrReadOnly])

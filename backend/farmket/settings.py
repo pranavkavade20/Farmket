@@ -214,37 +214,62 @@ AUTH_USER_MODEL = 'accounts.User'
 REDIS_HOST = os.getenv('REDIS_HOST', '127.0.0.1')
 REDIS_PORT = int(os.getenv('REDIS_PORT', 6379))
 USE_REDIS_CHANNEL_LAYER = os.getenv('USE_REDIS_CHANNEL_LAYER', 'True').lower() in ('true', '1', 't')
+USE_REDIS_CACHE = os.getenv('USE_REDIS_CACHE', 'True').lower() in ('true', '1', 't')
+REDIS_CACHE_DB = os.getenv('REDIS_CACHE_DB', '1')
 HEALTHCHECK_REQUIRE_REDIS = os.getenv(
     'HEALTHCHECK_REQUIRE_REDIS',
     'False' if (DEBUG or TESTING) else 'True',
 ).lower() in ('true', '1', 't')
 
+
+def _is_redis_reachable() -> bool:
+    try:
+        import socket
+
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.settimeout(0.2)
+        result = sock.connect_ex((REDIS_HOST, REDIS_PORT))
+        sock.close()
+        return result == 0
+    except Exception:
+        return False
+
+
 def _init_channel_layer():
-    if USE_REDIS_CHANNEL_LAYER:
-        try:
-            import socket
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(0.2)
-            result = sock.connect_ex((REDIS_HOST, REDIS_PORT))
-            sock.close()
-            if result == 0:
-                return {
-                    'default': {
-                        'BACKEND': 'channels_redis.core.RedisChannelLayer',
-                        'CONFIG': {
-                            "hosts": [(REDIS_HOST, REDIS_PORT)],
-                        },
-                    },
-                }
-        except Exception:
-            pass
+    if USE_REDIS_CHANNEL_LAYER and _is_redis_reachable():
+        return {
+            'default': {
+                'BACKEND': 'channels_redis.core.RedisChannelLayer',
+                'CONFIG': {
+                    "hosts": [(REDIS_HOST, REDIS_PORT)],
+                },
+            },
+        }
     return {
         'default': {
             'BACKEND': 'channels.layers.InMemoryChannelLayer'
         }
     }
 
+
+def _init_caches():
+    if not TESTING and USE_REDIS_CACHE and _is_redis_reachable():
+        return {
+            'default': {
+                'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+                'LOCATION': os.getenv('REDIS_CACHE_URL', f'redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_CACHE_DB}'),
+            }
+        }
+    return {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'farmket-local-cache',
+        }
+    }
+
+
 CHANNEL_LAYERS = _init_channel_layer()
+CACHES = _init_caches()
 
 # Security Settings
 SECURE_BROWSER_XSS_FILTER = True
@@ -420,6 +445,20 @@ CELERY_BEAT_SCHEDULE = {
 EXPO_PUSH_API_URL = os.getenv('EXPO_PUSH_API_URL', 'https://exp.host/--/api/v2/push').rstrip('/')
 EXPO_PUSH_ACCESS_TOKEN = os.getenv('EXPO_PUSH_ACCESS_TOKEN', '').strip()
 EXPO_PUSH_ENABLED = os.getenv('EXPO_PUSH_ENABLED', 'True').lower() in ('true', '1', 't')
+
+# OpenWeather Weather & Crop Advisory Configuration (P7-WTH-01)
+OPENWEATHER_API_KEY = os.getenv('OPENWEATHER_API_KEY', '').strip()
+OPENWEATHER_BASE_URL = os.getenv(
+    'OPENWEATHER_BASE_URL',
+    'https://api.openweathermap.org/data/2.5',
+).strip().rstrip('/')
+OPENWEATHER_ENABLED = os.getenv('OPENWEATHER_ENABLED', 'True').lower() in ('true', '1', 't')
+OPENWEATHER_TIMEOUT_SECONDS = float(os.getenv('OPENWEATHER_TIMEOUT_SECONDS', '5.0'))
+OPENWEATHER_MAX_RETRIES = int(os.getenv('OPENWEATHER_MAX_RETRIES', '2'))
+WEATHER_CURRENT_CACHE_TTL = int(os.getenv('WEATHER_CURRENT_CACHE_TTL', str(30 * 60)))
+WEATHER_FORECAST_CACHE_TTL = int(os.getenv('WEATHER_FORECAST_CACHE_TTL', str(3 * 60 * 60)))
+WEATHER_STALE_CACHE_TTL = int(os.getenv('WEATHER_STALE_CACHE_TTL', str(24 * 60 * 60)))
+WEATHER_COORDINATE_DECIMALS = int(os.getenv('WEATHER_COORDINATE_DECIMALS', '2'))
 
 if TESTING:
     EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'

@@ -133,3 +133,85 @@ class CropGrowthSerializer(serializers.ModelSerializer):
         if cutoff is not None and (cutoff < 0 or cutoff > 60):
             raise serializers.ValidationError({'prebook_cutoff_days': 'Pre-book cutoff days must be between 0 and 60.'})
         return data
+
+
+class WeatherCropSummarySerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    stage = serializers.CharField()
+    expected_harvest_date = serializers.CharField(allow_null=True)
+
+
+class WeatherLocationSummarySerializer(serializers.Serializer):
+    label = serializers.CharField()
+    timezone_offset_seconds = serializers.IntegerField(allow_null=True)
+
+
+class WeatherCurrentObservationSerializer(serializers.Serializer):
+    observed_at = serializers.CharField(allow_null=True)
+    temperature_c = serializers.FloatField(allow_null=True)
+    feels_like_c = serializers.FloatField(allow_null=True)
+    temp_min_c = serializers.FloatField(allow_null=True)
+    temp_max_c = serializers.FloatField(allow_null=True)
+    humidity_pct = serializers.IntegerField(allow_null=True)
+    wind_speed_ms = serializers.FloatField(allow_null=True)
+    wind_speed_kmh = serializers.FloatField(allow_null=True)
+    rain_1h_mm = serializers.FloatField(allow_null=True)
+    rain_3h_mm = serializers.FloatField(allow_null=True)
+    cloudiness_pct = serializers.IntegerField(allow_null=True)
+    condition = serializers.CharField(allow_null=True)
+    description = serializers.CharField(allow_null=True)
+    icon = serializers.CharField(allow_null=True)
+
+
+class WeatherForecastDaySerializer(serializers.Serializer):
+    date = serializers.CharField()
+    temp_min_c = serializers.FloatField(allow_null=True)
+    temp_max_c = serializers.FloatField(allow_null=True)
+    condition = serializers.CharField(allow_null=True)
+    description = serializers.CharField(allow_null=True)
+    icon = serializers.CharField(allow_null=True)
+    rain_probability_pct = serializers.IntegerField(allow_null=True)
+    rain_volume_mm = serializers.FloatField(allow_null=True)
+    humidity_avg_pct = serializers.IntegerField(allow_null=True)
+    wind_speed_max_ms = serializers.FloatField(allow_null=True)
+    wind_speed_max_kmh = serializers.FloatField(allow_null=True)
+    slots_count = serializers.IntegerField()
+
+
+class WeatherAdvisoryItemSerializer(serializers.Serializer):
+    advisory_type = serializers.CharField()
+    severity = serializers.CharField()
+    title = serializers.CharField()
+    description = serializers.CharField()
+    relevant_window = serializers.CharField()
+    source = serializers.CharField()
+    generated_at = serializers.CharField()
+    is_alert = serializers.BooleanField()
+
+
+class WeatherCacheMetaSerializer(serializers.Serializer):
+    current_hit = serializers.BooleanField()
+    forecast_hit = serializers.BooleanField()
+    current_ttl_seconds = serializers.IntegerField()
+    forecast_ttl_seconds = serializers.IntegerField()
+    is_stale = serializers.BooleanField()
+    stale_reason = serializers.CharField(allow_null=True)
+    source_label = serializers.CharField()
+
+
+class CropWeatherAdvisorySerializer(serializers.Serializer):
+    status = serializers.CharField()
+    provider = serializers.CharField()
+    configured = serializers.BooleanField()
+    location_available = serializers.BooleanField()
+    crop = WeatherCropSummarySerializer()
+    location = WeatherLocationSummarySerializer()
+    retrieved_at = serializers.CharField()
+    forecast_updated_at = serializers.CharField(allow_null=True)
+    current = WeatherCurrentObservationSerializer(allow_null=True)
+    forecast = WeatherForecastDaySerializer(many=True)
+    advisories = WeatherAdvisoryItemSerializer(many=True)
+    cache = WeatherCacheMetaSerializer()
+    disclaimer = serializers.CharField()
+    message = serializers.CharField(allow_null=True)

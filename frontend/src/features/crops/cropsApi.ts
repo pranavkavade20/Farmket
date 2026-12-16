@@ -1,5 +1,9 @@
 import { apiSlice } from '@/app/api/apiSlice';
-import type { CropGrowth, CropReservation } from '@/types/crops';
+import type {
+  CropGrowth,
+  CropReservation,
+  CropWeatherAdvisoryResponse,
+} from '@/types/crops';
 
 export interface CropPlanningSummaryResponse {
   as_of_ist_date: string;
@@ -64,6 +68,34 @@ export const cropsApi = apiSlice.injectEndpoints({
     getCropPlanningSummary: builder.query<CropPlanningSummaryResponse, void>({
       query: () => '/crops/planning-summary/',
       providesTags: [{ type: 'Crop', id: 'LIST' }],
+    }),
+    getCropWeatherAdvisory: builder.query<
+      CropWeatherAdvisoryResponse,
+      { cropId: number; refresh?: boolean }
+    >({
+      query: ({ cropId, refresh }) =>
+        refresh
+          ? `/crops/${cropId}/weather-advisory/?refresh=true`
+          : `/crops/${cropId}/weather-advisory/`,
+      serializeQueryArgs: ({ queryArgs }) => `crop-weather-${queryArgs.cropId}`,
+      async onQueryStarted(arg, { dispatch, queryFulfilled }) {
+        if (!arg.refresh) return;
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            cropsApi.util.upsertQueryData(
+              'getCropWeatherAdvisory',
+              { cropId: arg.cropId },
+              data
+            )
+          );
+        } catch {
+          // Handled cleanly by component error state
+        }
+      },
+      providesTags: (_result, _error, { cropId }) => [
+        { type: 'Crop', id: `WEATHER_${cropId}` },
+      ],
     }),
     createCrop: builder.mutation<CropGrowth, Partial<CropGrowth>>({
       query: (initialCrop) => ({
@@ -144,6 +176,8 @@ export const {
   useGetUpcomingHarvestsQuery,
   useGetCropDetailsQuery,
   useGetCropPlanningSummaryQuery,
+  useGetCropWeatherAdvisoryQuery,
+  useLazyGetCropWeatherAdvisoryQuery,
   useCreateCropMutation,
   useUpdateCropStageMutation,
   useReserveCropMutation,

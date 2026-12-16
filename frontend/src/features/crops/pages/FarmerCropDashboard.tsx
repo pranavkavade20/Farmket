@@ -29,6 +29,7 @@ import { CropOverviewStrip } from '../components/CropOverviewStrip';
 import { CropTable } from '../components/CropTable';
 import { ReservationManagement } from '../components/ReservationManagement';
 import { StageUpdateModal } from '../components/StageUpdateModal';
+import { WeatherAdvisoryPanel } from '../components/WeatherAdvisoryPanel';
 import { useGetCropPlanningSummaryQuery, useGetCropsQuery } from '../cropsApi';
 import { openAddTrackingModal, openCropDetail, openStageUpdateModal } from '../cropsSlice';
 import {
@@ -89,6 +90,11 @@ export default function FarmerCropDashboard() {
   );
 
   const attentionItems = useMemo(() => getCropAttentionItems(crops ?? []), [crops]);
+  const primaryWeatherCropId = useMemo(() => {
+    if (!crops || crops.length === 0) return null;
+    const active = crops.find((c) => c.stage !== 'HARVESTED');
+    return (active ?? crops[0]).id;
+  }, [crops]);
 
   if (error) {
     return (
@@ -254,6 +260,9 @@ export default function FarmerCropDashboard() {
           </div>
         </div>
       )}
+
+      {/* 2c. Farm Weather & Crop Advisory (P7-WTH-01) */}
+      <WeatherAdvisoryPanel cropId={primaryWeatherCropId} />
 
       {/* 3. Needs Attention Section */}
       <CropNeedsAttention

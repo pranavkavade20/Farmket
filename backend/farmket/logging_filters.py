@@ -1,12 +1,12 @@
 import logging
 import re
 
-_QUERY_TOKEN_RE = re.compile(r'((?:^|[?&])token=)[^&\s"\']+', re.IGNORECASE)
+_QUERY_TOKEN_RE = re.compile(r'((?:^|[?&])(?:token|appid|api_key)=)[^&\s"\']+', re.IGNORECASE)
 _BEARER_TOKEN_RE = re.compile(r'(Bearer\s+)[A-Za-z0-9\-_=]+\.[A-Za-z0-9\-_=]+\.?[A-Za-z0-9\-_=]*', re.IGNORECASE)
 
 
 def redact_sensitive_tokens(text: str) -> str:
-    """Scrub signed download/WebSocket ?token= parameters and JWT Bearer headers."""
+    """Scrub signed download/WebSocket ?token=, provider ?appid= parameters, and JWT Bearer headers."""
     if not text:
         return text
     cleaned = _QUERY_TOKEN_RE.sub(r'\1[REDACTED]', text)
