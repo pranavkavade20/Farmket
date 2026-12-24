@@ -37,6 +37,8 @@ import {
   PrimaryButton,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getUnitLabel } from '../../i18n/labels';
 import { useTheme } from '../../context/ThemeContext';
 
 const UNITS: ProductUnit[] = ['kg', 'g', 'l', 'unit', 'dozen'];
@@ -48,6 +50,7 @@ interface LocalPhoto {
 }
 
 export default function FarmerProductFormScreen() {
+  const { t } = useI18n();
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const isEditing = Boolean(slug);
   const router = useRouter();
@@ -68,12 +71,12 @@ export default function FarmerProductFormScreen() {
   if (!user || user.user_type !== 'farmer') {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Produce Listing" showBack />
+        <AppHeader title={t('productForm.mobileAddTitle')} showBack />
         <EmptyState
           icon={<Package size={36} color={colors.brand.text} />}
-          title="Farmer Access Required"
-          description="Only registered farmers can create or modify farm listings."
-          actionTitle="Go Back"
+          title={t('productForm.mobileFarmerOnlyTitle')}
+          description={t('productForm.mobileFarmerOnlyDesc')}
+          actionTitle={t('common.goBack')}
           onAction={() => router.back()}
         />
       </View>
@@ -83,8 +86,8 @@ export default function FarmerProductFormScreen() {
   if (isEditing && loadingProduct && !existingProduct) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Edit Produce" showBack />
-        <LoadingState message="Loading product details..." />
+        <AppHeader title={t('productForm.mobileEditTitle')} showBack />
+        <LoadingState message={t('productForm.mobileLoading')} />
       </View>
     );
   }
@@ -106,6 +109,7 @@ interface EditorProps {
 }
 
 function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorProps) {
+  const { t } = useI18n();
   const isEditing = Boolean(slug);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -170,7 +174,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
   const handlePickPhoto = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      setFormError('Photo library permission is needed to attach produce photos.');
+      setFormError(t('productForm.mobilePhotoPermError'));
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -201,7 +205,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
       await queryClient.invalidateQueries({ queryKey: ['product', slug] });
       setDeleteImageId(null);
     } catch {
-      setFormError('Could not remove image right now.');
+      setFormError(t('productForm.photoRemoveError'));
     } finally {
       setDeletingImage(false);
     }
@@ -209,7 +213,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
 
   const handleSave = async () => {
     if (!name.trim()) {
-      setFormError('Produce name is required.');
+      setFormError(t('productForm.mobileErrNameReq'));
       return;
     }
     const priceNum = Number(price);
@@ -217,19 +221,19 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
     const minOrderNum = Math.max(1, Number(minimumOrder) || 1);
 
     if (!Number.isFinite(priceNum) || priceNum <= 0) {
-      setFormError('Enter a valid selling price greater than 0.');
+      setFormError(t('productForm.mobileErrPrice'));
       return;
     }
     if (!Number.isFinite(stockNum) || stockNum < 0) {
-      setFormError('Stock quantity cannot be negative.');
+      setFormError(t('inventory.errNegativeStock'));
       return;
     }
     if (!description.trim()) {
-      setFormError('Provide a short description of freshness, grade, or origin.');
+      setFormError(t('productForm.mobileErrDesc'));
       return;
     }
     if (harvestDate.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(harvestDate.trim())) {
-      setFormError('Harvest date must follow YYYY-MM-DD format.');
+      setFormError(t('productForm.mobileErrDateFmt'));
       return;
     }
 
@@ -238,7 +242,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
     try {
       const shelfLifeNum = shelfLifeDays.trim() ? Number(shelfLifeDays) : null;
       if (shelfLifeNum !== null && (!Number.isInteger(shelfLifeNum) || shelfLifeNum < 1 || shelfLifeNum > 365)) {
-        setFormError('Shelf life must be a whole number between 1 and 365 days.');
+        setFormError(t('productForm.mobileErrShelf'));
         return;
       }
       const thresholdNum = Math.max(0, Math.floor(Number(lowStockThreshold) || 0));
@@ -287,7 +291,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
       setFormError(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Unable to save produce listing. Please verify all fields.'
+          t('productForm.mobileErrSave')
       );
     } finally {
       setSubmitting(false);
@@ -300,8 +304,8 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <AppHeader
-        title={isEditing ? 'Edit Produce' : 'Add Farm Produce'}
-        subtitle={isEditing ? existingProduct?.name : 'List harvest for buyers & pre-bookings'}
+        title={isEditing ? t('productForm.mobileEditTitle') : t('productForm.mobileAddTitle')}
+        subtitle={isEditing ? existingProduct?.name : t('productForm.mobileAddSubtitle')}
         showBack
       />
 
@@ -335,10 +339,10 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
           <View style={styles.photoHeader}>
             <View style={styles.flexOne}>
               <AppText variant="h3" weight="bold">
-                Produce Photos
+                {t('productForm.mobilePhotosTitle')}
               </AppText>
               <AppText variant="caption" color={colors.text.secondary}>
-                Clear daylight harvest photos boost buyer trust
+                {t('productForm.mobilePhotosDesc')}
               </AppText>
             </View>
             <TouchableOpacity
@@ -354,7 +358,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
             >
               <Camera size={16} color={colors.brand.text} />
               <AppText variant="label" weight="bold" color={colors.brand.text}>
-                Add Photo
+                {t('productForm.mobileAddPhotoBtn')}
               </AppText>
             </TouchableOpacity>
           </View>
@@ -373,12 +377,12 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
                   />
                   {img.is_primary ? (
                     <View style={styles.primaryTag}>
-                      <AppBadge label="Primary" variant="brand" size="xs" />
+                      <AppBadge label={t('productForm.primaryBadge')} variant="brand" size="xs" />
                     </View>
                   ) : null}
                   <TouchableOpacity
                     onPress={() => setDeleteImageId(img.id)}
-                    accessibilityLabel="Delete existing photo"
+                    accessibilityLabel={t('productForm.removeGalleryAria')}
                     style={[styles.removePhotoBtn, { backgroundColor: colors.status.danger }]}
                   >
                     <Trash2 size={12} color="#FFFFFF" />
@@ -393,13 +397,13 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
                     style={[styles.photoImg, { borderRadius: radius.lg }]}
                   />
                   <View style={styles.primaryTag}>
-                    <AppBadge label="New" variant="info" size="xs" />
+                    <AppBadge label={t('productForm.newBadge')} variant="info" size="xs" />
                   </View>
                   <TouchableOpacity
                     onPress={() =>
                       setPendingPhotos((prev) => prev.filter((_, idx) => idx !== index))
                     }
-                    accessibilityLabel="Remove pending photo"
+                    accessibilityLabel={t('productForm.removeGalleryAria')}
                     style={[styles.removePhotoBtn, { backgroundColor: colors.text.primary }]}
                   >
                     <X size={12} color="#FFFFFF" />
@@ -421,7 +425,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
             >
               <Leaf size={26} color={colors.brand.text} />
               <AppText variant="bodySmall" color={colors.text.secondary}>
-                Tap to select produce images from your gallery
+                {t('productForm.mobileTapGallery')}
               </AppText>
             </TouchableOpacity>
           )}
@@ -430,19 +434,19 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
         {/* Core Product Details */}
         <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
           <AppText variant="h3" weight="bold">
-            Harvest Details
+            {t('productForm.mobileHarvestDetails')}
           </AppText>
 
           <AppInput
-            label="Produce Title"
-            placeholder="e.g., Fresh Alphonso Mangoes or Vine Tomatoes"
+            label={t('productForm.produceName')}
+            placeholder={t('productForm.produceNamePlaceholder')}
             value={name}
             onChangeText={setName}
           />
 
           <View style={styles.fieldBlock}>
             <AppText variant="label" weight="semibold" color={colors.text.secondary}>
-              Category
+              {t('productForm.category')}
             </AppText>
             <ScrollView
               horizontal
@@ -484,7 +488,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
           <View style={styles.rowTwo}>
             <View style={styles.flexOne}>
               <AppInput
-                label="Price (₹)"
+                label={t('productForm.priceMobile')}
                 placeholder="80"
                 value={price}
                 onChangeText={setPrice}
@@ -493,7 +497,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
             </View>
             <View style={styles.flexOne}>
               <AppInput
-                label="Stock Quantity"
+                label={t('productForm.availableStock')}
                 placeholder="50"
                 value={stockQty}
                 onChangeText={setStockQty}
@@ -504,7 +508,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
 
           <View style={styles.fieldBlock}>
             <AppText variant="label" weight="semibold" color={colors.text.secondary}>
-              Selling Unit
+              {t('productForm.sellingUnit')}
             </AppText>
             <ScrollView
               horizontal
@@ -535,7 +539,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
                       weight="bold"
                       color={selected ? colors.text.onPrimary : colors.text.secondary}
                     >
-                      per {u}
+                      {t('inventory.perUnit', { unit: getUnitLabel(t, u) })}
                     </AppText>
                   </TouchableOpacity>
                 );
@@ -546,7 +550,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
           <View style={styles.rowTwo}>
             <View style={styles.flexOne}>
               <AppInput
-                label="Minimum Order"
+                label={t('productForm.minOrder')}
                 placeholder="1"
                 value={minimumOrder}
                 onChangeText={setMinimumOrder}
@@ -555,8 +559,8 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
             </View>
             <View style={styles.flexOne}>
               <AppInput
-                label="Harvest Date"
-                placeholder="YYYY-MM-DD"
+                label={t('productForm.harvestDate')}
+                placeholder={t('productForm.harvestDatePlaceholder')}
                 value={harvestDate}
                 onChangeText={setHarvestDate}
               />
@@ -565,7 +569,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
 
           <View style={styles.fieldBlock}>
             <AppText variant="label" weight="semibold" color={colors.text.secondary}>
-              Harvest Grade (optional)
+              {t('productForm.harvestGradeOptional')}
             </AppText>
             <ScrollView
               horizontal
@@ -574,10 +578,10 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
             >
               {(
                 [
-                  { value: '', label: 'Standard' },
-                  { value: 'grade_a', label: 'Grade A' },
-                  { value: 'grade_b', label: 'Grade B' },
-                  { value: 'heirloom', label: 'Heirloom' },
+                  { value: '', label: t('productForm.gradeStandard') },
+                  { value: 'grade_a', label: t('productForm.gradeAOption') },
+                  { value: 'grade_b', label: t('productForm.gradeBOption') },
+                  { value: 'heirloom', label: t('productForm.gradeHeirloomOption') },
                 ] as const
               ).map((opt) => {
                 const selected = harvestGrade === opt.value;
@@ -614,7 +618,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
           <View style={styles.rowTwo}>
             <View style={styles.flexOne}>
               <AppInput
-                label="Low-Stock Threshold"
+                label={t('productForm.lowStockThreshold')}
                 placeholder="5"
                 value={lowStockThreshold}
                 onChangeText={setLowStockThreshold}
@@ -623,7 +627,7 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
             </View>
             <View style={styles.flexOne}>
               <AppInput
-                label="Shelf Life (Days)"
+                label={t('productForm.shelfLifeDays')}
                 placeholder="e.g. 7"
                 value={shelfLifeDays}
                 onChangeText={setShelfLifeDays}
@@ -635,16 +639,16 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
           <View style={styles.rowTwo}>
             <View style={styles.flexOne}>
               <AppInput
-                label="Harvest Lot Code"
-                placeholder="e.g. LOT-2026-A1"
+                label={t('inventory.harvestLotCodeLabel')}
+                placeholder={t('inventory.harvestLotPlaceholder')}
                 value={harvestLotCode}
                 onChangeText={setHarvestLotCode}
               />
             </View>
             <View style={styles.flexOne}>
               <AppInput
-                label="Storage Tip"
-                placeholder="e.g. Store in cool dry place"
+                label={t('productForm.storageTip')}
+                placeholder={t('productForm.storageTipPlaceholder')}
                 value={storageTip}
                 onChangeText={setStorageTip}
               />
@@ -652,8 +656,8 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
           </View>
 
           <AppInput
-            label="Description"
-            placeholder="Describe cultivation method, sweetness/grade, harvest timing, and packaging..."
+            label={t('productForm.description')}
+            placeholder={t('productForm.descriptionPlaceholder')}
             value={description}
             onChangeText={setDescription}
             multiline
@@ -667,10 +671,10 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
           <View style={styles.switchRow}>
             <View style={styles.flexOne}>
               <AppText variant="body" weight="bold">
-                100% Organic Grown
+                {t('productForm.mobileOrganicTitle')}
               </AppText>
               <AppText variant="caption" color={colors.text.secondary}>
-                Highlight organic badge to health-conscious buyers
+                {t('productForm.mobileOrganicDesc')}
               </AppText>
             </View>
             <Switch
@@ -693,10 +697,10 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
           >
             <View style={styles.flexOne}>
               <AppText variant="body" weight="bold">
-                Visible in Marketplace
+                {t('productForm.mobileVisibleTitle')}
               </AppText>
               <AppText variant="caption" color={colors.text.secondary}>
-                Buyers can browse and place orders immediately
+                {t('productForm.mobileVisibleDesc')}
               </AppText>
             </View>
             <Switch
@@ -711,10 +715,10 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
         <PrimaryButton
           title={
             submitting
-              ? 'Saving Listing...'
+              ? t('productForm.mobileSaving')
               : isEditing
-              ? 'Save Produce Updates'
-              : 'Publish Farm Produce'
+              ? t('productForm.mobileSaveBtn')
+              : t('productForm.mobilePublishBtn')
           }
           size="lg"
           loading={submitting}
@@ -725,9 +729,9 @@ function FarmerProductFormEditor({ slug, existingProduct, categories }: EditorPr
 
       <ConfirmationDialog
         visible={deleteImageId !== null}
-        title="Remove photo?"
-        description="This image will be permanently deleted from your listing."
-        confirmLabel="Remove"
+        title={t('productForm.mobileDeletePhotoTitle')}
+        description={t('productForm.mobileDeletePhotoDesc')}
+        confirmLabel={t('common.remove')}
         destructive
         loading={deletingImage}
         onConfirm={handleConfirmDeleteImage}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { getIntlLocale, useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import { Button } from './Button';
 import { IconButton } from './IconButton';
@@ -20,6 +21,8 @@ export interface CalendarProps {
 }
 
 export function Calendar({ events = [], className, onEventClick }: CalendarProps) {
+  const { t, locale } = useI18n();
+  const intlLocale = getIntlLocale(locale);
   const [currentDate, setCurrentDate] = React.useState(new Date());
 
   const today = new Date();
@@ -44,7 +47,17 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
     setCurrentDate(new Date(today.getFullYear(), today.getMonth(), 1));
   };
 
-  const monthName = currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+  const monthName = new Intl.DateTimeFormat(intlLocale, {
+    month: 'long',
+    year: 'numeric',
+    numberingSystem: 'latn',
+  }).format(currentDate);
+
+  const weekdayFormatter = new Intl.DateTimeFormat(intlLocale, { weekday: 'short' });
+  // 2024-01-07 is a Sunday
+  const weekdayLabels = Array.from({ length: 7 }, (_, i) =>
+    weekdayFormatter.format(new Date(2024, 0, 7 + i))
+  );
 
   const getEventsForDay = (day: number) => {
     const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
@@ -76,18 +89,18 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
         <div className="flex items-center gap-[var(--space-1)] shrink-0">
           {!isCurrentMonth && (
             <Button variant="tonal" size="sm" onClick={goToToday}>
-              Today
+              {t('calendar.today', 'Today')}
             </Button>
           )}
           <IconButton
             icon="chevron-left"
-            label="Previous month"
+            label={t('calendar.prevMonthAria', 'Previous month')}
             onClick={prevMonth}
             className="rounded-full hover:bg-surface-container active:scale-95 transition-standard"
           />
           <IconButton
             icon="chevron-right"
-            label="Next month"
+            label={t('calendar.nextMonthAria', 'Next month')}
             onClick={nextMonth}
             className="rounded-full hover:bg-surface-container active:scale-95 transition-standard"
           />
@@ -98,9 +111,9 @@ export function Calendar({ events = [], className, onEventClick }: CalendarProps
         role="row"
         className="grid grid-cols-7 border-b border-outline-variant bg-surface-container"
       >
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+        {weekdayLabels.map((day, idx) => (
           <div
-            key={day}
+            key={idx}
             role="columnheader"
             className="min-w-0 px-[var(--space-1)] min-[600px]:px-[var(--space-2)] py-[var(--space-2)] text-center type-caption font-semibold text-on-surface-variant"
           >

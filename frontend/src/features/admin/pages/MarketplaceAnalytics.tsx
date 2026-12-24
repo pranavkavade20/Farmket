@@ -39,6 +39,8 @@ import {
   type ColumnDef,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
+import { translateActive, useI18n } from '@/i18n/I18nContext';
+import { getOrderStatusLabel } from '@/i18n/labels';
 import { extractApiErrorMessage, formatNumber } from '@/lib/utils';
 import { AdminAnalyticsNav } from '../components';
 import {
@@ -63,31 +65,31 @@ interface OrderStatusRow extends OrderStatusData {
 
 const STATUS_COLOR_MAP: Record<
   string,
-  { color: string; label: string; badgeVariant: BadgeVariant }
+  { color: string; labelKey: string; badgeVariant: BadgeVariant }
 > = {
   delivered: {
     color: 'var(--color-success)',
-    label: 'Delivered',
+    labelKey: 'adminMarketplace.statusDelivered',
     badgeVariant: 'success',
   },
   shipped: {
     color: CHART_SERIES_COLORS[1],
-    label: 'In Transit / Shipped',
+    labelKey: 'adminMarketplace.statusShipped',
     badgeVariant: 'brand',
   },
   processing: {
     color: CHART_SERIES_COLORS[3],
-    label: 'Processing',
+    labelKey: 'adminMarketplace.statusProcessing',
     badgeVariant: 'info',
   },
   pending: {
     color: CHART_SERIES_COLORS[2],
-    label: 'Pending Confirmation',
+    labelKey: 'adminMarketplace.statusPending',
     badgeVariant: 'warning',
   },
   cancelled: {
     color: 'var(--color-error)',
-    label: 'Cancelled',
+    labelKey: 'adminMarketplace.statusCancelled',
     badgeVariant: 'danger',
   },
 };
@@ -97,16 +99,17 @@ function getStatusConfig(rawStatus: string) {
   return (
     STATUS_COLOR_MAP[key] || {
       color: 'var(--color-outline)',
-      label: rawStatus,
+      labelKey: '',
       badgeVariant: 'outline' as BadgeVariant,
     }
   );
 }
 
 export const MarketplaceAnalytics: React.FC = () => {
+  const { t } = useI18n();
   useSEO({
-    title: 'Marketplace & Order Pipeline',
-    description: 'Order fulfillment metrics, stage distribution, and produce category demand shares.',
+    title: t('adminMarketplace.seoTitle'),
+    description: t('adminMarketplace.seoDesc'),
   });
 
   const prefersReducedMotion = useReducedMotion() ?? false;
@@ -143,7 +146,7 @@ export const MarketplaceAnalytics: React.FC = () => {
           settledKey: requestKey,
           data: prev.data,
           demandOverview: prev.demandOverview,
-          error: extractApiErrorMessage(error, 'Failed to load marketplace analytics data.'),
+          error: extractApiErrorMessage(error, translateActive('adminMarketplace.loadErrorFallback')),
         }));
       });
 
@@ -156,9 +159,9 @@ export const MarketplaceAnalytics: React.FC = () => {
     setExporting(true);
     try {
       await adminAnalyticsService.exportReport('orders');
-      toast.success('Marketplace orders report exported');
+      toast.success(t('adminMarketplace.exportSuccess'));
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to export orders report.'));
+      toast.error(extractApiErrorMessage(error, t('adminMarketplace.exportError')));
     } finally {
       setExporting(false);
     }
@@ -187,7 +190,7 @@ export const MarketplaceAnalytics: React.FC = () => {
       <WorkspacePage>
         <WorkspaceState>
           <ErrorState
-            title="Could not load marketplace analytics"
+            title={t('adminMarketplace.loadErrorTitle')}
             description={fetchState.error}
             onRetry={() => setReloadTick((tick) => tick + 1)}
             retrying={loading}
@@ -203,7 +206,7 @@ export const MarketplaceAnalytics: React.FC = () => {
   const orderChartData = statusRows.map((item) => {
     const config = getStatusConfig(item.status);
     return {
-      name: config.label,
+      name: config.labelKey ? t(config.labelKey) : getOrderStatusLabel(t, item.status),
       rawStatus: item.status,
       value: item.count,
       color: config.color,
@@ -213,20 +216,22 @@ export const MarketplaceAnalytics: React.FC = () => {
   const columns: ColumnDef<OrderStatusRow>[] = [
     {
       key: 'status',
-      header: 'Lifecycle Stage',
+      header: t('adminMarketplace.colStage'),
       render: (row) => {
         const config = getStatusConfig(row.status);
         return (
           <div className="flex items-center gap-2">
             <ChartSwatch color={config.color} size="md" />
-            <span className="type-label text-on-surface capitalize">{row.status}</span>
+            <span className="type-label text-on-surface capitalize">
+              {getOrderStatusLabel(t, row.status)}
+            </span>
           </div>
         );
       },
     },
     {
       key: 'count',
-      header: 'Orders',
+      header: t('adminMarketplace.colOrders'),
       align: 'right',
       render: (row) => (
         <span className="type-label text-on-surface tabular-nums">
@@ -236,7 +241,7 @@ export const MarketplaceAnalytics: React.FC = () => {
     },
     {
       key: 'share',
-      header: 'Volume Share',
+      header: t('adminMarketplace.colShare'),
       align: 'right',
       render: (row) => {
         const pct =
@@ -250,7 +255,7 @@ export const MarketplaceAnalytics: React.FC = () => {
     },
     {
       key: 'health',
-      header: 'Pipeline State',
+      header: t('adminMarketplace.colHealth'),
       align: 'right',
       render: (row) => {
         const key = row.status.toLowerCase();
@@ -258,10 +263,10 @@ export const MarketplaceAnalytics: React.FC = () => {
         return (
           <Badge variant={config.badgeVariant} size="sm">
             {key === 'cancelled'
-              ? 'Cancelled'
+              ? t('adminMarketplace.statusCancelled')
               : key === 'delivered'
-              ? 'Fulfilled'
-              : 'In Pipeline'}
+              ? t('adminMarketplace.stateFulfilled')
+              : t('adminMarketplace.stateInPipeline')}
           </Badge>
         );
       },
@@ -279,14 +284,23 @@ export const MarketplaceAnalytics: React.FC = () => {
         <div className="flex items-center gap-2.5 min-w-0">
           <ChartSwatch color={config.color} size="md" />
           <div className="min-w-0">
-            <p className="type-label text-on-surface capitalize truncate">{row.status}</p>
+            <p className="type-label text-on-surface capitalize truncate">
+              {getOrderStatusLabel(t, row.status)}
+            </p>
             <p className="type-caption text-on-surface-variant tabular-nums">
-              {formatNumber(row.count, 0)} orders ({pct}%)
+              {t('adminMarketplace.mobileRowOrders', {
+                count: formatNumber(row.count, 0),
+                pct,
+              })}
             </p>
           </div>
         </div>
         <Badge variant={config.badgeVariant} size="sm">
-          {key === 'cancelled' ? 'Cancelled' : key === 'delivered' ? 'Fulfilled' : 'Active'}
+          {key === 'cancelled'
+            ? t('adminMarketplace.statusCancelled')
+            : key === 'delivered'
+            ? t('adminMarketplace.stateFulfilled')
+            : t('adminMarketplace.stateActive')}
         </Badge>
       </div>
     );
@@ -296,9 +310,9 @@ export const MarketplaceAnalytics: React.FC = () => {
     <WorkspacePage>
       {/* 1. Header */}
       <PageHeader
-        title="Marketplace & Order Pipeline"
-        description="Comprehensive order lifecycle fulfillment, stage distribution, category demand shares, and transaction health."
-        badge={<Badge variant="brand">Marketplace Intelligence</Badge>}
+        title={t('adminMarketplace.title')}
+        description={t('adminMarketplace.description')}
+        badge={<Badge variant="brand">{t('adminMarketplace.badge')}</Badge>}
         actions={
           <Button
             type="button"
@@ -308,7 +322,7 @@ export const MarketplaceAnalytics: React.FC = () => {
             onClick={handleExport}
             isLoading={exporting}
           >
-            Export Orders CSV
+            {t('adminMarketplace.exportBtn')}
           </Button>
         }
       />
@@ -319,37 +333,37 @@ export const MarketplaceAnalytics: React.FC = () => {
       {/* 2. Top Metric Bento */}
       <div className="grid grid-cols-1 sm:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
         <KPICard
-          title="Total Orders"
+          title={t('adminMarketplace.kpiTotalOrders')}
           value={formatNumber(summary.totalOrders, 0)}
           icon={<AppIcon name="bag" size="md" />}
-          description="All recorded platform orders"
+          description={t('adminMarketplace.kpiTotalOrdersDesc')}
           variant="brand"
           delay={0}
         />
         <KPICard
-          title="Delivered / Fulfilled"
+          title={t('adminMarketplace.kpiDelivered')}
           value={formatNumber(summary.deliveredCount, 0)}
           icon={<AppIcon name="check-circle" size="md" />}
-          deltaLabel={`${summary.fulfillmentRate}% fulfillment rate`}
-          description="Completed deliveries"
+          deltaLabel={t('adminMarketplace.kpiFulfillmentDelta', { rate: summary.fulfillmentRate })}
+          description={t('adminMarketplace.kpiDeliveredDesc')}
           variant="emerald"
           delay={0.05}
         />
         <KPICard
-          title="In-Flight Pipeline"
+          title={t('adminMarketplace.kpiPipeline')}
           value={formatNumber(summary.activePipelineCount, 0)}
           icon={<AppIcon name="clock" size="md" />}
-          deltaLabel={`${summary.pendingCount} awaiting processing`}
-          description="Pending, processing, or in-transit"
+          deltaLabel={t('adminMarketplace.kpiAwaitingDelta', { count: summary.pendingCount })}
+          description={t('adminMarketplace.kpiPipelineDesc')}
           variant="info"
           delay={0.1}
         />
         <KPICard
-          title="Cancelled"
+          title={t('adminMarketplace.kpiCancelled')}
           value={formatNumber(summary.cancelledCount, 0)}
           icon={<AppIcon name="alert-circle" size="md" />}
-          deltaLabel={`${summary.cancellationRate}% cancellation share`}
-          description="Cancelled orders"
+          deltaLabel={t('adminMarketplace.kpiCancelDelta', { rate: summary.cancellationRate })}
+          description={t('adminMarketplace.kpiCancelledDesc')}
           variant="warning"
           delay={0.15}
         />
@@ -360,11 +374,11 @@ export const MarketplaceAnalytics: React.FC = () => {
         <ChartCard
           className="min-[1200px]:col-span-6"
           icon="chart-bar"
-          title="Order Status Distribution"
-          description="Proportion of order fulfillment states across all transactions."
+          title={t('adminMarketplace.statusChartTitle')}
+          description={t('adminMarketplace.statusChartDesc')}
           loading={loading}
           isEmpty={orderChartData.length === 0}
-          emptyMessage="No orders recorded yet."
+          emptyMessage={t('adminMarketplace.statusChartEmpty')}
           heightClassName="h-auto"
           footer={
             <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -383,7 +397,7 @@ export const MarketplaceAnalytics: React.FC = () => {
                     <div className="flex items-center gap-2 min-w-0">
                       <ChartSwatch color={config.color} size="md" />
                       <span className="type-caption font-medium text-on-surface capitalize truncate">
-                        {item.status}
+                        {getOrderStatusLabel(t, item.status)}
                       </span>
                     </div>
                     <div className="text-right shrink-0 tabular-nums">
@@ -421,11 +435,13 @@ export const MarketplaceAnalytics: React.FC = () => {
                   content={
                     <ChartTooltip
                       valueFormatter={(val) =>
-                        `${formatNumber(val, 0)} orders (${
-                          summary.totalOrders > 0
-                            ? ((val / summary.totalOrders) * 100).toFixed(1)
-                            : 0
-                        }%)`
+                        t('adminMarketplace.tooltipOrders', {
+                          count: formatNumber(val, 0),
+                          pct:
+                            summary.totalOrders > 0
+                              ? ((val / summary.totalOrders) * 100).toFixed(1)
+                              : 0,
+                        })
                       }
                     />
                   }
@@ -434,7 +450,9 @@ export const MarketplaceAnalytics: React.FC = () => {
             </ResponsiveContainer>
 
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="type-overline text-on-surface-variant">Total</span>
+              <span className="type-overline text-on-surface-variant">
+                {t('adminMarketplace.totalLabel')}
+              </span>
               <span className="type-title font-medium text-on-surface tabular-nums">
                 {formatNumber(summary.totalOrders, 0)}
               </span>
@@ -445,11 +463,11 @@ export const MarketplaceAnalytics: React.FC = () => {
         <ChartCard
           className="min-[1200px]:col-span-6"
           icon="tag"
-          title="Top Agricultural Categories"
-          description="Catalog depth and listing volume ranked by major crop categories."
+          title={t('adminMarketplace.topCatsTitle')}
+          description={t('adminMarketplace.topCatsDesc')}
           loading={loading}
           isEmpty={topCategories.length === 0}
-          emptyMessage="No category listings found."
+          emptyMessage={t('adminMarketplace.topCatsEmpty')}
           heightClassName="h-auto"
           footer={
             <div className="w-full space-y-2">
@@ -465,7 +483,7 @@ export const MarketplaceAnalytics: React.FC = () => {
                     <span className="font-medium text-on-surface truncate">{cat.name}</span>
                   </div>
                   <span className="font-medium text-on-surface tabular-nums shrink-0">
-                    {formatNumber(cat.value, 0)} items
+                    {t('adminMarketplace.itemsCount', { count: formatNumber(cat.value, 0) })}
                   </span>
                 </div>
               ))}
@@ -499,12 +517,12 @@ export const MarketplaceAnalytics: React.FC = () => {
                   width={96}
                 />
                 <Tooltip
-                  content={<ChartTooltip suffix=" listings" />}
+                  content={<ChartTooltip suffix={t('adminMarketplace.listingsSuffix')} />}
                   cursor={CHART_BAR_CURSOR}
                 />
                 <Bar
                   dataKey="value"
-                  name="Listings"
+                  name={t('adminMarketplace.seriesListings')}
                   radius={[0, 6, 6, 0]}
                   maxBarSize={28}
                   isAnimationActive={!prefersReducedMotion}
@@ -525,10 +543,10 @@ export const MarketplaceAnalytics: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AppIcon name="bag" size="md" className="text-primary shrink-0" />
-              <h3 className="type-subtitle text-on-surface">Order Lifecycle Breakdown</h3>
+              <h3 className="type-subtitle text-on-surface">{t('adminMarketplace.tableTitle')}</h3>
             </div>
             <span className="type-caption font-medium text-on-surface-variant tabular-nums">
-              {statusRows.length} Stages Monitored
+              {t('adminMarketplace.stagesMonitored', { count: statusRows.length })}
             </span>
           </div>
         }
@@ -539,8 +557,8 @@ export const MarketplaceAnalytics: React.FC = () => {
         renderMobileRow={renderMobileRow}
         emptyState={{
           icon: <AppIcon name="bag" size="xl" className="text-on-surface-variant" />,
-          title: 'No order statuses recorded yet',
-          description: 'Status distribution rows appear automatically once orders are placed.',
+          title: t('adminMarketplace.emptyTableTitle'),
+          description: t('adminMarketplace.emptyTableDesc'),
         }}
       />
 
@@ -550,7 +568,7 @@ export const MarketplaceAnalytics: React.FC = () => {
           <div className="px-4 min-[600px]:px-6 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="type-subtitle text-on-surface">
-                Category Supply vs. Waitlist Demand ({fetchState.demandOverview.window_days}d)
+                {t('adminMarketplace.demandTitle', { days: fetchState.demandOverview.window_days })}
               </h3>
               <p className="type-caption text-on-surface-variant mt-0.5">
                 {fetchState.demandOverview.methodology_note}
@@ -560,8 +578,9 @@ export const MarketplaceAnalytics: React.FC = () => {
               variant={fetchState.demandOverview.summary.tight_supply_categories > 0 ? 'warning' : 'success'}
               size="sm"
             >
-              {fetchState.demandOverview.summary.tight_supply_categories} tight supply{' '}
-              {fetchState.demandOverview.summary.tight_supply_categories === 1 ? 'category' : 'categories'}
+              {t('adminMarketplace.tightSupplyBadge', {
+                count: fetchState.demandOverview.summary.tight_supply_categories,
+              })}
             </Badge>
           </div>
 
@@ -574,8 +593,12 @@ export const MarketplaceAnalytics: React.FC = () => {
                 <div>
                   <p className="type-label text-on-surface">{cat.category_name}</p>
                   <p className="type-caption text-on-surface-variant tabular-nums">
-                    {cat.units_ordered_30d} units ordered · {cat.total_available_stock} stock across{' '}
-                    {cat.active_listings} live listings · {cat.waitlist_buyers} waitlisted
+                    {t('adminMarketplace.demandRowStats', {
+                      ordered: cat.units_ordered_30d,
+                      stock: cat.total_available_stock,
+                      listings: cat.active_listings,
+                      waitlisted: cat.waitlist_buyers,
+                    })}
                   </p>
                 </div>
                 <Badge
@@ -589,10 +612,10 @@ export const MarketplaceAnalytics: React.FC = () => {
                   size="sm"
                 >
                   {cat.supply_gap_indicator === 'tight'
-                    ? 'Tight Supply'
+                    ? t('adminMarketplace.gapTight')
                     : cat.supply_gap_indicator === 'surplus'
-                      ? 'Surplus'
-                      : 'Balanced'}
+                      ? t('adminMarketplace.gapSurplus')
+                      : t('adminMarketplace.gapBalanced')}
                 </Badge>
               </div>
             ))}

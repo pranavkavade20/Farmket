@@ -13,18 +13,20 @@ import {
   FeedCardSkeleton,
   Button,
 } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import { MOTION_DURATION } from '@/styles/motion';
 import type { PaginatedResponse, Post, Product } from '@/types';
 import {
   extractNextFeedCursor,
-  FEED_FILTER_TABS,
   filterFeedPosts,
+  getFeedFilterTabs,
   mergeFeedPosts,
   type FeedFilter,
 } from '../utils/feedHelpers';
 
 export const SocialFeed: React.FC = () => {
+  const { t } = useI18n();
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [posts, setPosts] = useState<Post[]>([]);
   const [lastFeedData, setLastFeedData] = useState<PaginatedResponse<Post> | undefined>(
@@ -84,15 +86,16 @@ export const SocialFeed: React.FC = () => {
     [posts, activeFilter]
   );
 
+  const filterTabs = useMemo(() => getFeedFilterTabs(t), [t]);
   const activeFilterMeta =
-    FEED_FILTER_TABS.find((tab) => tab.key === activeFilter) || FEED_FILTER_TABS[0];
+    filterTabs.find((tab) => tab.key === activeFilter) || filterTabs[0];
 
   return (
     <div className="max-w-[var(--size-feed-max)] mx-auto min-w-0 relative">
       {/* Category Filter Chips */}
       <div
         role="region"
-        aria-label="Filter community feed"
+        aria-label={t('socialFeed.filterAria')}
         className="flex items-center gap-[var(--space-2)] overflow-x-auto py-[var(--space-2)] mb-[var(--space-4)] custom-scrollbar select-none"
       >
         {user?.user_type === 'buyer' && (
@@ -112,10 +115,10 @@ export const SocialFeed: React.FC = () => {
             )}
           >
             <AppIcon name="bookmark" filled={followingOnly} size="sm" />
-            <span>Followed Farms</span>
+            <span>{t('socialFeed.followedFarms')}</span>
           </button>
         )}
-        {FEED_FILTER_TABS.map((tab) => {
+        {filterTabs.map((tab) => {
           const isActive = activeFilter === tab.key;
           return (
             <button
@@ -157,8 +160,8 @@ export const SocialFeed: React.FC = () => {
                     setShowComposer(true);
                   }}
                   className="relative h-[var(--size-fab)] w-[var(--size-fab)] rounded-[var(--radius-fab)] bg-primary-container text-on-primary-container shadow-e3 flex items-center justify-center state focus-ring touch-target cursor-pointer group"
-                  title="Create a new farm update"
-                  aria-label="Create a new farm update"
+                  title={t('socialFeed.createUpdateAria')}
+                  aria-label={t('socialFeed.createUpdateAria')}
                 >
                   <AppIcon
                     name="plus"
@@ -188,7 +191,7 @@ export const SocialFeed: React.FC = () => {
 
       {/* Initial Fetch Skeletons */}
       {isFetching && posts.length === 0 ? (
-        <div className="space-y-[var(--space-6)]" aria-busy="true" aria-label="Loading community feed">
+        <div className="space-y-[var(--space-6)]" aria-busy="true" aria-label={t('socialFeed.loadingAria')}>
           {[1, 2].map((i) => (
             <FeedCardSkeleton key={i} />
           ))}
@@ -197,9 +200,9 @@ export const SocialFeed: React.FC = () => {
         <div className="py-[var(--space-8)]">
           <ErrorState
             tone="error"
-            title="Unable to Load Community Feed"
-            description="Could not load farm stories right now. Check your connection and try again."
-            retryLabel="Try Again"
+            title={t('socialFeed.loadErrorTitle')}
+            description={t('socialFeed.loadErrorDesc')}
+            retryLabel={t('common.tryAgain')}
             onRetry={() => refetch()}
           />
         </div>
@@ -210,13 +213,13 @@ export const SocialFeed: React.FC = () => {
             iconVariant="brand"
             title={
               activeFilter === 'all'
-                ? 'No farm stories yet'
-                : `No stories found under ${activeFilterMeta.emptyLabel}`
+                ? t('socialFeed.emptyAllTitle')
+                : t('socialFeed.emptyFilteredTitle', { label: activeFilterMeta.emptyLabel })
             }
             description={
               user?.user_type === 'farmer'
-                ? 'Share crop growth updates, harvest schedules, and farming milestones directly with buyers.'
-                : 'Producers have not posted any updates under this filter yet. Check back soon for harvest updates.'
+                ? t('socialFeed.emptyFarmerDesc')
+                : t('socialFeed.emptyBuyerDesc')
             }
             action={
               user?.user_type === 'farmer' && activeFilter === 'all' ? (
@@ -226,7 +229,7 @@ export const SocialFeed: React.FC = () => {
                   onClick={() => setShowComposer(true)}
                   leftIcon={<AppIcon name="plus" size="sm" />}
                 >
-                  Share First Update
+                  {t('socialFeed.shareFirstUpdateBtn')}
                 </Button>
               ) : (
                 <Button
@@ -234,7 +237,7 @@ export const SocialFeed: React.FC = () => {
                   variant="outline"
                   onClick={() => setActiveFilter('all')}
                 >
-                  View All Stories
+                  {t('socialFeed.viewAllStoriesBtn')}
                 </Button>
               )
             }
@@ -267,14 +270,14 @@ export const SocialFeed: React.FC = () => {
             size="sm"
             className="text-primary"
           />
-          <span>Loading more farm stories...</span>
+          <span>{t('socialFeed.loadingMore')}</span>
         </div>
       )}
 
       {isError && posts.length > 0 && (
         <div className="flex flex-col items-center justify-center gap-[var(--space-3)] py-[var(--space-6)]">
           <p className="type-caption text-error m-0">
-            Could not load older updates.
+            {t('socialFeed.loadOlderError')}
           </p>
           <Button
             type="button"
@@ -283,7 +286,7 @@ export const SocialFeed: React.FC = () => {
             onClick={() => refetch()}
             leftIcon={<AppIcon name="refresh" size="sm" />}
           >
-            Retry Loading
+            {t('socialFeed.retryLoading')}
           </Button>
         </div>
       )}

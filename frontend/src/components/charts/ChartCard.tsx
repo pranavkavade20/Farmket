@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 import { AppIcon, Skeleton, EmptyState, type AppIconName } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 
 export interface ChartCardProps {
   title: string;
@@ -24,11 +25,14 @@ export const ChartCard: React.FC<ChartCardProps> = ({
   footer,
   loading = false,
   isEmpty = false,
-  emptyMessage = 'No data available for this period.',
+  emptyMessage,
   heightClassName = 'h-72 min-[600px]:h-80',
   className,
   children,
 }) => {
+  const { t } = useI18n();
+  const resolvedEmptyMessage =
+    emptyMessage ?? t('charts.emptyDefault', 'No data available for this period.');
   return (
     <section
       aria-label={title}
@@ -61,15 +65,20 @@ export const ChartCard: React.FC<ChartCardProps> = ({
 
       <div className={cn('w-full min-w-0', heightClassName)}>
         {loading ? (
-          <div role="status" aria-busy="true" aria-label={`Loading ${title}`} className="h-full w-full flex flex-col justify-end gap-[var(--space-2)]">
+          <div
+            role="status"
+            aria-busy="true"
+            aria-label={t('charts.loadingAria', { title })}
+            className="h-full w-full flex flex-col justify-end gap-[var(--space-2)]"
+          >
             <Skeleton rounded="card" className="h-full w-full" />
           </div>
         ) : isEmpty ? (
           <div className="h-full flex items-center justify-center">
             <EmptyState
               icon={<AppIcon name="chart-bar" size="xl" />}
-              title="No chart data"
-              description={emptyMessage}
+              title={t('charts.emptyTitle', 'No chart data')}
+              description={resolvedEmptyMessage}
               size="sm"
               className="border-0 bg-transparent"
             />

@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { cn } from '@/lib/utils/cn';
 import { AppIcon, type AppIconName } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 
 interface AdminAnalyticsNavProps {
   className?: string;
@@ -9,49 +10,49 @@ interface AdminAnalyticsNavProps {
 
 const navItems: Array<{
   to: string;
-  label: string;
+  labelKey: string;
   icon: AppIconName;
   exact?: boolean;
 }> = [
   {
     to: '/dashboard/admin/executive',
-    label: 'Overview',
+    labelKey: 'adminNav.overviewShort',
     icon: 'dashboard',
     exact: true,
   },
   {
     to: '/dashboard/admin/users',
-    label: 'Users & Demographics',
+    labelKey: 'adminNav.usersDemographics',
     icon: 'users',
   },
   {
     to: '/dashboard/admin/marketplace',
-    label: 'Marketplace & Orders',
+    labelKey: 'adminNav.marketplaceOrders',
     icon: 'bag',
   },
   {
     to: '/dashboard/admin/crops',
-    label: 'Crop Intelligence',
+    labelKey: 'adminNav.cropIntelligence',
     icon: 'leaf',
   },
   {
     to: '/dashboard/admin/revenue',
-    label: 'Revenue & Finance',
+    labelKey: 'adminNav.revenueFinance',
     icon: 'trending-up',
   },
   {
     to: '/dashboard/admin/orders',
-    label: 'Orders & Refunds',
+    labelKey: 'adminNav.ordersRefunds',
     icon: 'cart',
   },
   {
     to: '/dashboard/admin/governance',
-    label: 'Governance',
+    labelKey: 'adminNav.governance',
     icon: 'shield-check',
   },
   {
     to: '/dashboard/admin/moderation',
-    label: 'Moderation',
+    labelKey: 'adminNav.moderation',
     icon: 'layers',
   },
 ];
@@ -61,9 +62,10 @@ const navItems: Array<{
  * desktop Sidebar is collapsed, avoiding multi-nav duplication on large screens.
  */
 export const AdminAnalyticsNav: React.FC<AdminAnalyticsNavProps> = ({ className = '' }) => {
+  const { t } = useI18n();
   return (
     <nav
-      aria-label="Admin analytics modules"
+      aria-label={t('adminNav.modulesAria')}
       className={cn(
         'min-[840px]:hidden flex items-center gap-1 overflow-x-auto p-1 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant scrollbar-none',
         className
@@ -86,7 +88,7 @@ export const AdminAnalyticsNav: React.FC<AdminAnalyticsNavProps> = ({ className 
           {({ isActive }) => (
             <>
               <AppIcon name={item.icon} active={isActive} size="sm" className="shrink-0" />
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </>
           )}
         </NavLink>

@@ -36,6 +36,7 @@ import {
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { formatDate } from '../../utils/format';
 
 export default function FarmerPostsScreen() {
@@ -44,6 +45,7 @@ export default function FarmerPostsScreen() {
   const queryClient = useQueryClient();
   const { colors, radius } = useTheme();
   const { user } = useAuth();
+  const { t, locale } = useI18n();
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
@@ -89,7 +91,7 @@ export default function FarmerPostsScreen() {
       await queryClient.invalidateQueries({ queryKey: ['farmer-my-posts'] });
       await queryClient.invalidateQueries({ queryKey: ['social-feed'] });
     } catch {
-      setActionError('Unable to delete post right now.');
+      setActionError(t('posts.mobileDeleteError'));
     } finally {
       setDeleting(false);
     }
@@ -98,12 +100,12 @@ export default function FarmerPostsScreen() {
   if (!user || !isFarmer) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="My Posts" showBack />
+        <AppHeader title={t('farmerDashboard.opMyPosts')} showBack />
         <EmptyState
           icon={<Newspaper size={36} color={colors.brand.text} />}
-          title="Farmer Studio Only"
-          description="Sign in as a Farmer to publish and manage field stories."
-          actionTitle="Go Back"
+          title={t('posts.farmerOnlyTitle')}
+          description={t('posts.farmerOnlyDesc')}
+          actionTitle={t('common.goBack')}
           onAction={() => router.back()}
         />
       </View>
@@ -113,13 +115,13 @@ export default function FarmerPostsScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <AppHeader
-        title="My Farm Posts"
-        subtitle={`${posts.length} published & draft stories`}
+        title={t('posts.mobileTitle')}
+        subtitle={t('posts.mobileSubtitle', { count: posts.length })}
         showBack
         rightActions={
           <HeaderIconButton
             icon={<PlusCircle size={22} color={colors.text.primary} strokeWidth={2} />}
-            accessibilityLabel="Create new post"
+            accessibilityLabel={t('socialFeed.createPostAria')}
             onPress={() => {
               setEditingPost(null);
               setComposerOpen(true);
@@ -129,7 +131,7 @@ export default function FarmerPostsScreen() {
       />
 
       {isLoading && posts.length === 0 ? (
-        <LoadingState message="Loading your farm posts..." />
+        <LoadingState message={t('posts.loadingMyPosts')} />
       ) : (
         <FlatList<Post>
           data={posts}
@@ -171,7 +173,7 @@ export default function FarmerPostsScreen() {
                     {posts.length}
                   </AppText>
                   <AppText variant="caption" color={colors.text.muted}>
-                    Posts
+                    {t('posts.kpiPostsShort')}
                   </AppText>
                 </AppCard>
                 <AppCard variant="elevated" padding="sm" style={styles.kpiTile}>
@@ -179,7 +181,7 @@ export default function FarmerPostsScreen() {
                     {metrics.likes}
                   </AppText>
                   <AppText variant="caption" color={colors.text.muted}>
-                    Likes
+                    {t('posts.kpiLikesShort')}
                   </AppText>
                 </AppCard>
                 <AppCard variant="elevated" padding="sm" style={styles.kpiTile}>
@@ -187,7 +189,7 @@ export default function FarmerPostsScreen() {
                     {metrics.comments}
                   </AppText>
                   <AppText variant="caption" color={colors.text.muted}>
-                    Comments
+                    {t('posts.kpiCommentsShort')}
                   </AppText>
                 </AppCard>
                 <AppCard variant="elevated" padding="sm" style={styles.kpiTile}>
@@ -195,7 +197,7 @@ export default function FarmerPostsScreen() {
                     {metrics.shares}
                   </AppText>
                   <AppText variant="caption" color={colors.text.muted}>
-                    Shares
+                    {t('posts.kpiSharesShort')}
                   </AppText>
                 </AppCard>
               </View>
@@ -213,13 +215,17 @@ export default function FarmerPostsScreen() {
                       </AppText>
                     ) : null}
                     <AppText variant="caption" color={colors.text.muted}>
-                      {formatDate(item.created_at)}
+                      {formatDate(item.created_at, locale)}
                       {item.visibility ? ` • ${item.visibility}` : ''}
                     </AppText>
                   </View>
 
                   <AppBadge
-                    label={(item.status || 'active').toUpperCase()}
+                    label={
+                      item.status === 'draft'
+                        ? t('posts.statusDraft')
+                        : t('posts.statusActive')
+                    }
                     variant={item.status === 'draft' ? 'warning' : 'success'}
                     size="xs"
                   />
@@ -268,13 +274,13 @@ export default function FarmerPostsScreen() {
                   ]}
                 >
                   <SecondaryButton
-                    title="Comments"
+                    title={t('comments.title')}
                     size="sm"
                     onPress={() => setCommentsPostId(item.id)}
                     style={styles.flexOne}
                   />
                   <SecondaryButton
-                    title="Edit"
+                    title={t('common.edit')}
                     size="sm"
                     leftIcon={<Edit3 size={14} color={colors.brand.text} />}
                     onPress={() => {
@@ -287,7 +293,7 @@ export default function FarmerPostsScreen() {
                     icon={<Trash2 size={16} color={colors.status.danger} />}
                     variant="container"
                     size={38}
-                    accessibilityLabel="Delete post"
+                    accessibilityLabel={t('posts.deletePostAria')}
                     onPress={() => setDeleteTarget(item)}
                   />
                 </View>
@@ -298,17 +304,17 @@ export default function FarmerPostsScreen() {
           ListEmptyComponent={
             isError ? (
               <ErrorState
-                title="Could not load posts"
-                description="Please try again."
+                title={t('posts.mobileLoadErrorTitle')}
+                description={t('common.tryAgain')}
                 onRetry={() => refetch()}
                 retrying={isRefetching}
               />
             ) : (
               <EmptyState
                 icon={<Newspaper size={36} color={colors.brand.text} />}
-                title="No farm posts yet"
-                description="Share photos of your crops, organic practices, or harvest days to attract buyers."
-                actionTitle="Create Post"
+                title={t('posts.mobileEmptyTitle')}
+                description={t('posts.mobileEmptyDesc')}
+                actionTitle={t('posts.createPostBtn')}
                 onAction={() => {
                   setEditingPost(null);
                   setComposerOpen(true);
@@ -342,9 +348,9 @@ export default function FarmerPostsScreen() {
 
       <ConfirmationDialog
         visible={Boolean(deleteTarget)}
-        title="Delete farm post?"
-        description="This story and all its likes and comments will be permanently removed."
-        confirmLabel="Delete"
+        title={t('posts.deleteMobileTitle')}
+        description={t('posts.deleteMobileDesc')}
+        confirmLabel={t('common.delete')}
         destructive
         loading={deleting}
         onConfirm={handleConfirmDelete}

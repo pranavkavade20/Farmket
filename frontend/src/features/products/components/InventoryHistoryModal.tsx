@@ -9,7 +9,9 @@ import {
   Modal,
   Skeleton,
 } from '@/components/ui';
-import { extractApiErrorMessage } from '@/lib/utils';
+import { getIntlLocale, useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
+import { extractApiErrorMessage, formatDate } from '@/lib/utils';
 import { productService } from '../services/productService';
 
 export interface InventoryHistoryEntry {
@@ -29,14 +31,14 @@ export interface InventoryHistoryModalProps {
   onClose: () => void;
 }
 
-const REASON_LABELS: Record<string, string> = {
-  initial_listing: 'Initial listing',
-  quick_restock: 'Quick restock',
-  manual_adjustment: 'Manual stock edit',
-  harvest_credited: 'Harvest credited',
-  order_reserved: 'Order placed',
-  order_cancelled: 'Order cancelled',
-  duplicate_listing: 'Listing duplicated',
+const REASON_KEYS: Record<string, string> = {
+  initial_listing: 'inventory.reasonInitial',
+  quick_restock: 'inventory.reasonQuickRestock',
+  manual_adjustment: 'inventory.reasonManual',
+  harvest_credited: 'inventory.reasonHarvest',
+  order_reserved: 'inventory.reasonOrderReserved',
+  order_cancelled: 'inventory.reasonOrderCancelled',
+  duplicate_listing: 'inventory.reasonDuplicate',
 };
 
 export const InventoryHistoryModal: React.FC<InventoryHistoryModalProps> = ({
@@ -44,6 +46,7 @@ export const InventoryHistoryModal: React.FC<InventoryHistoryModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { t, locale } = useI18n();
   const [entries, setEntries] = useState<InventoryHistoryEntry[]>([]);
   const [settledSlug, setSettledSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,23 +68,28 @@ export const InventoryHistoryModal: React.FC<InventoryHistoryModalProps> = ({
       })
       .catch((err) => {
         if (!active) return;
-        setError(extractApiErrorMessage(err, 'Unable to load inventory history.'));
+        setError(
+          extractApiErrorMessage(err, t('inventory.historyError', 'Unable to load inventory history.'))
+        );
         setSettledSlug(activeSlug);
       });
 
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSlug]);
 
   if (!product) return null;
+
+  const unitLabel = getUnitLabel(t, product.unit);
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Inventory History · ${product.name}`}
-      description={`Audit trail of stock updates and harvest lot additions (${product.unit}).`}
+      title={t('inventory.historyTitle', { name: product.name })}
+      description={t('inventory.historyDesc', { unit: unitLabel })}
       size="lg"
     >
       <div className="space-y-[var(--space-4)]">
@@ -96,14 +104,18 @@ export const InventoryHistoryModal: React.FC<InventoryHistoryModalProps> = ({
         ) : entries.length === 0 ? (
           <EmptyState
             icon={<AppIcon name="clock" size="xl" />}
-            title="No inventory changes recorded yet"
-            description="Quick restocks, manual stock adjustments, and harvest credits appear here automatically."
+            title={t('inventory.historyEmptyTitle', 'No inventory changes recorded yet')}
+            description={t(
+              'inventory.historyEmptyDesc',
+              'Quick restocks, manual stock adjustments, and harvest credits appear here automatically.'
+            )}
           />
         ) : (
           <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
             {entries.map((entry) => {
               const isPositive = entry.delta > 0;
               const isNegative = entry.delta < 0;
+              const reasonKey = REASON_KEYS[entry.reason];
               return (
                 <div
                   key={entry.id}
@@ -115,26 +127,35 @@ export const InventoryHistoryModal: React.FC<InventoryHistoryModalProps> = ({
                         variant={isPositive ? 'success' : isNegative ? 'warning' : 'neutral'}
                         size="sm"
                       >
-                        {isPositive ? `+${entry.delta}` : entry.delta} {product.unit}
+                        {isPositive ? `+${entry.delta}` : entry.delta} {unitLabel}
                       </Badge>
                       <span className="type-label text-on-surface">
-                        {REASON_LABELS[entry.reason] || entry.reason}
+                        {reasonKey ? t(reasonKey, entry.reason) : entry.reason}
                       </span>
                       {entry.lot_code && (
                         <Badge variant="neutral" size="sm">
-                          Lot {entry.lot_code}
+                          {t('inventory.lotBadge', { code: entry.lot_code })}
                         </Badge>
                       )}
                     </div>
                     <p className="type-caption text-on-surface-variant">
-                      {new Date(entry.created_at).toLocaleString()}
-                      {entry.actor_username ? ` · by ${entry.actor_username}` : ''}
+                      {t('orders.dateAtTime', {
+                        date: formatDate(entry.created_at, undefined, locale),
+                        time: new Date(entry.created_at).toLocaleTimeString(getIntlLocale(locale), {
+                          numberingSystem: 'latn',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        }),
+                      })}
+                      {entry.actor_username
+                        ? t('inventory.historyByActor', { actor: entry.actor_username })
+                        : ''}
                     </p>
                   </div>
 
                   <div className="text-right tabular-nums">
                     <p className="type-label-medium text-on-surface">
-                      {entry.previous_stock} → {entry.new_stock} {product.unit}
+                      {entry.previous_stock} → {entry.new_stock} {unitLabel}
                     </p>
                   </div>
                 </div>
@@ -145,7 +166,7 @@ export const InventoryHistoryModal: React.FC<InventoryHistoryModalProps> = ({
 
         <div className="flex justify-end border-t border-outline-variant pt-[var(--space-3)]">
           <Button type="button" variant="outline" onClick={onClose}>
-            Close
+            {t('common.close', 'Close')}
           </Button>
         </div>
       </div>

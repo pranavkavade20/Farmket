@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { AppIcon } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import type { PostMedia } from '@/types';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
@@ -16,6 +17,7 @@ export const FeedMediaCarousel: React.FC<FeedMediaCarouselProps> = ({
   media,
   title,
 }) => {
+  const { t } = useI18n();
   const prefersReducedMotion = useReducedMotion();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
@@ -62,7 +64,7 @@ export const FeedMediaCarousel: React.FC<FeedMediaCarouselProps> = ({
       {isFailed || !mediaSrc ? (
         <div className="w-full h-full flex flex-col items-center justify-center gap-[var(--space-1)] text-on-surface-variant p-[var(--space-6)]">
           <AppIcon name="image" size="xl" />
-          <span className="type-caption">Media unavailable</span>
+          <span className="type-caption">{t('mediaUpload.mediaUnavailable')}</span>
         </div>
       ) : isVideo ? (
         <>
@@ -87,8 +89,8 @@ export const FeedMediaCarousel: React.FC<FeedMediaCarouselProps> = ({
                 setIsMuted((m) => !m);
               }}
               className="relative h-9 w-9 rounded-full bg-surface/90 text-on-surface border border-outline-variant shadow-e2 grid place-items-center state focus-ring touch-target cursor-pointer"
-              title={isMuted ? 'Unmute audio' : 'Mute audio'}
-              aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
+              title={isMuted ? t('socialFeed.unmuteAria') : t('socialFeed.muteAria')}
+              aria-label={isMuted ? t('socialFeed.unmuteAria') : t('socialFeed.muteAria')}
             >
               <AppIcon name={isMuted ? 'volume-off' : 'volume-on'} size="sm" />
             </button>
@@ -98,7 +100,7 @@ export const FeedMediaCarousel: React.FC<FeedMediaCarouselProps> = ({
         <img
           key={currentMedia.id}
           src={mediaSrc}
-          alt={title || 'Produce update'}
+          alt={title || t('socialFeed.produceUpdateAlt')}
           loading="lazy"
           decoding="async"
           onError={() =>
@@ -127,7 +129,7 @@ export const FeedMediaCarousel: React.FC<FeedMediaCarouselProps> = ({
                     setCurrentIndex((p) => Math.max(0, p - 1));
                   }}
                   className="relative h-9 w-9 rounded-full bg-surface/90 text-on-surface border border-outline-variant shadow-e2 grid place-items-center state focus-ring touch-target cursor-pointer"
-                  aria-label="Previous media"
+                  aria-label={t('socialFeed.prevMediaAria')}
                 >
                   <AppIcon name="chevron-left" size="sm" />
                 </motion.button>
@@ -151,7 +153,7 @@ export const FeedMediaCarousel: React.FC<FeedMediaCarouselProps> = ({
                     setCurrentIndex((p) => Math.min(media.length - 1, p + 1));
                   }}
                   className="relative h-9 w-9 rounded-full bg-surface/90 text-on-surface border border-outline-variant shadow-e2 grid place-items-center state focus-ring touch-target cursor-pointer"
-                  aria-label="Next media"
+                  aria-label={t('socialFeed.nextMediaAria')}
                 >
                   <AppIcon name="chevron-right" size="sm" />
                 </motion.button>

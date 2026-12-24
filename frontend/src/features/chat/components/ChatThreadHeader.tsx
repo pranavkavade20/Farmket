@@ -1,5 +1,7 @@
 import React from 'react';
 import { Badge, IconButton } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getRoleLabel } from '@/i18n/labels';
 import type { ChatUser } from '../services/chatService';
 import { ChatAvatar } from './ChatAvatar';
 
@@ -28,6 +30,7 @@ export const ChatThreadHeader: React.FC<ChatThreadHeaderProps> = ({
   onBack,
   onToggleInfo,
 }) => {
+  const { t } = useI18n();
   const isParticipantFarmer = otherParticipant?.user_type === 'farmer';
 
   return (
@@ -35,7 +38,7 @@ export const ChatThreadHeader: React.FC<ChatThreadHeaderProps> = ({
       <div className="flex items-center gap-[var(--space-3)] min-w-0">
         <IconButton
           icon="arrow-left"
-          label="Back to conversations"
+          label={t('chat.backToConversationsAria')}
           onClick={onBack}
           className="min-[840px]:hidden -ml-2 shrink-0"
         />
@@ -57,9 +60,9 @@ export const ChatThreadHeader: React.FC<ChatThreadHeaderProps> = ({
                 variant={isParticipantFarmer ? 'brand' : 'default'}
                 size="sm"
                 autoIcon={false}
-                className="capitalize hidden min-[600px]:inline-flex shrink-0"
+                className="hidden min-[600px]:inline-flex shrink-0"
               >
-                {isParticipantFarmer ? 'Farmer' : otherParticipant.user_type}
+                {getRoleLabel(t, otherParticipant.user_type)}
               </Badge>
             )}
           </div>
@@ -67,7 +70,7 @@ export const ChatThreadHeader: React.FC<ChatThreadHeaderProps> = ({
           <p className="type-caption text-on-surface-variant flex items-center gap-1.5 m-0 mt-0.5">
             {typingUser ? (
               <span className="text-primary font-medium">
-                {typingUser.name} is typing...
+                {t('chat.userTyping', { name: typingUser.name })}
               </span>
             ) : isParticipantOnline ? (
               <>
@@ -75,10 +78,10 @@ export const ChatThreadHeader: React.FC<ChatThreadHeaderProps> = ({
                   className="h-2 w-2 rounded-full bg-success inline-block shrink-0"
                   aria-hidden="true"
                 />
-                <span className="text-success font-medium">Active now</span>
+                <span className="text-success font-medium">{t('chat.activeNow')}</span>
               </>
             ) : (
-              <span>Offline</span>
+              <span>{t('chat.offline')}</span>
             )}
           </p>
         </div>
@@ -87,7 +90,7 @@ export const ChatThreadHeader: React.FC<ChatThreadHeaderProps> = ({
       <div className="flex items-center gap-[var(--space-1)] shrink-0">
         <IconButton
           icon="info"
-          label="Conversation info"
+          label={t('chat.conversationInfoAria')}
           selected={showInfoDrawer}
           onClick={onToggleInfo}
         />

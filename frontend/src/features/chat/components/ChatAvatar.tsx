@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useI18n } from '@/i18n/I18nContext';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import { cn } from '@/lib/utils/cn';
 
@@ -40,6 +41,7 @@ export const ChatAvatar: React.FC<ChatAvatarProps> = ({
   online,
   className,
 }) => {
+  const { t } = useI18n();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const resolvedSrc = resolveMediaUrl(src);
   const imageError = Boolean(resolvedSrc && failedSrc === resolvedSrc);
@@ -86,7 +88,7 @@ export const ChatAvatar: React.FC<ChatAvatarProps> = ({
             'absolute bottom-0 right-0 rounded-full bg-success ring-2 ring-surface',
             dotSizeClass
           )}
-          title="Online"
+          title={t('chat.online')}
           aria-hidden="true"
         />
       )}

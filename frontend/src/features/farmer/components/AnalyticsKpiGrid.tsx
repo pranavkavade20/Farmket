@@ -1,6 +1,7 @@
 import React from 'react';
 import { KPICard, computeAverageOrderValue } from '@/components/charts';
 import { AppIcon, Skeleton } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { formatCurrencyINR, formatNumber } from '@/lib/utils';
 import type { FarmerAnalyticsKPIs } from '../services/analyticsService';
 
@@ -10,6 +11,7 @@ export interface AnalyticsKpiGridProps {
 }
 
 export const AnalyticsKpiGrid: React.FC<AnalyticsKpiGridProps> = ({ kpis, isLoading }) => {
+  const { t, locale } = useI18n();
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 min-[840px]:grid-cols-3 min-[1200px]:grid-cols-6 gap-4">
@@ -35,55 +37,61 @@ export const AnalyticsKpiGrid: React.FC<AnalyticsKpiGridProps> = ({ kpis, isLoad
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 min-[840px]:grid-cols-3 min-[1200px]:grid-cols-6 gap-4">
       <KPICard
-        title="Total Revenue"
-        value={formatCurrencyINR(kpis?.total_revenue ?? 0)}
+        title={t('farmerAnalytics.kpiTotalRevenue')}
+        value={formatCurrencyINR(kpis?.total_revenue ?? 0, { locale })}
         icon={<AppIcon name="rupee" size="md" />}
-        description="Delivered orders"
+        description={t('farmerAnalytics.kpiDeliveredOrders')}
         variant="brand"
         delay={0}
       />
 
       <KPICard
-        title="Total Orders"
+        title={t('orders.kpiTotalOrders')}
         value={formatNumber(kpis?.total_orders ?? 0, 0)}
         icon={<AppIcon name="bag" size="md" />}
-        description={`${kpis?.pending_orders ?? 0} pending fulfillment`}
+        description={t('farmerAnalytics.kpiPendingFulfillment', {
+          count: kpis?.pending_orders ?? 0,
+        })}
         variant="info"
         delay={0.04}
       />
 
       <KPICard
-        title="Avg. Order Value"
-        value={formatCurrencyINR(avgOrderValue)}
+        title={t('farmerAnalytics.kpiAvgOrderValue')}
+        value={formatCurrencyINR(avgOrderValue, { locale })}
         icon={<AppIcon name="trending-up" size="md" />}
-        description="Per fulfilled order"
+        description={t('farmerAnalytics.kpiPerFulfilled')}
         variant="emerald"
         delay={0.08}
       />
 
       <KPICard
-        title="Produce Listed"
+        title={t('farmerAnalytics.kpiProduceListed')}
         value={formatNumber(kpis?.total_products ?? 0, 0)}
         icon={<AppIcon name="package" size="md" />}
-        deltaLabel={`${kpis?.active_products ?? 0} live in market`}
+        deltaLabel={t('farmerAnalytics.kpiLiveInMarket', {
+          count: kpis?.active_products ?? 0,
+        })}
         variant="warning"
         delay={0.12}
       />
 
       <KPICard
-        title="Farmer Rating"
+        title={t('farmerAnalytics.kpiFarmerRating')}
         value={kpis?.avg_rating ? `${kpis.avg_rating} / 5` : '—'}
         icon={<AppIcon name="star" size="md" />}
-        description={`${formatNumber(kpis?.total_reviews ?? 0, 0)} reviews`}
+        description={t('farmerAnalytics.kpiReviewsCount', {
+          count: formatNumber(kpis?.total_reviews ?? 0, 0),
+        })}
         variant="warning"
         delay={0.16}
       />
 
       <KPICard
-        title="Buyer Traffic"
+        title={t('farmerAnalytics.kpiBuyerTraffic')}
         value={formatNumber(kpis?.total_views ?? 0, 0)}
         icon={<AppIcon name="eye" size="md" />}
-        description="Catalog views"
+        description={t('farmerAnalytics.kpiCatalogViews')}
         variant="purple"
         delay={0.2}
       />

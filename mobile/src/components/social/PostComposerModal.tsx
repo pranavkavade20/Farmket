@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AppText, AppButton, BottomSheet } from '../ui';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { createPost, updatePost, type Post } from '../../api/social';
 import { fetchProducts } from '../../api/products';
 import { normalizeApiError } from '../../api/client';
@@ -39,6 +40,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
 }) => {
   const { colors, radius } = useTheme();
   const { user } = useAuth();
+  const { t } = useI18n();
   const isEditing = Boolean(editingPost);
 
   const [title, setTitle] = useState(editingPost?.title || '');
@@ -68,8 +70,8 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
       Alert.alert(
-        'Permission Needed',
-        'Please allow photo library access to attach farm photos.'
+        t('posts.photoPermTitle'),
+        t('posts.photoPermDesc')
       );
       return;
     }
@@ -98,7 +100,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
 
   const handlePost = async () => {
     if (!description.trim()) {
-      Alert.alert('Required', 'Please enter a description for your farm update.');
+      Alert.alert(t('common.required'), t('posts.mobileContentRequired'));
       return;
     }
 
@@ -114,7 +116,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
           product_id: selectedProductId,
           is_pinned: isPinned,
         });
-        Alert.alert('Updated', 'Your farm story has been updated.');
+        Alert.alert(t('posts.updatedMobileTitle'), t('posts.updatedMobileDesc'));
       } else {
         await createPost({
           title: title.trim() || undefined,
@@ -125,12 +127,15 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
           is_pinned: isPinned,
           image: pickedImage,
         });
-        Alert.alert('Published', 'Your farm update is now live on the community feed.');
+        Alert.alert(t('posts.publishedMobileTitle'), t('posts.publishedMobileDesc'));
       }
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      Alert.alert('Error', normalizeApiError(err, 'Failed to publish post.'));
+      Alert.alert(
+        t('auth.errorTitle'),
+        normalizeApiError(err, t('posts.mobilePublishError'))
+      );
     } finally {
       setSubmitting(false);
     }
@@ -142,17 +147,21 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={isEditing ? 'Edit Farm Update' : 'Share Farm Update'}
-      subtitle="Connect with buyers through real field stories"
+      title={
+        isEditing
+          ? t('posts.composerEditTitle')
+          : t('posts.composerMobileCreateTitle')
+      }
+      subtitle={t('posts.composerMobileDesc')}
       headerLeft={<Sparkles size={19} color={colors.brand.primary} />}
       footer={
         <AppButton
           title={
             submitting
-              ? 'Saving...'
+              ? t('posts.savingBtn')
               : isEditing
-              ? 'Save Changes'
-              : 'Publish Update'
+              ? t('common.saveChanges')
+              : t('posts.publishUpdateBtn')
           }
           onPress={handlePost}
           loading={submitting}
@@ -168,7 +177,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
         contentContainerStyle={{ paddingBottom: 18 }}
       >
         <TextInput
-          placeholder="Headline (optional)"
+          placeholder={t('posts.headlineOptionalPlaceholder')}
           placeholderTextColor={colors.text.muted}
           value={title}
           onChangeText={setTitle}
@@ -184,7 +193,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
         />
 
         <TextInput
-          placeholder="What's growing on your farm today? Share harvest progress, weather, or freshness tips..."
+          placeholder={t('posts.storyMobilePlaceholder')}
           placeholderTextColor={colors.text.muted}
           value={description}
           onChangeText={setDescription}
@@ -215,6 +224,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
                     { backgroundColor: colors.background.surface },
                   ]}
                   onPress={() => setPickedImage(null)}
+                  accessibilityLabel={t('posts.removeMediaTitle')}
                 >
                   <X size={16} color={colors.text.primary} />
                 </TouchableOpacity>
@@ -239,7 +249,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
                   color={colors.brand.text}
                   style={{ marginLeft: 8 }}
                 >
-                  Attach Field Photo
+                  {t('posts.attachFieldPhoto')}
                 </AppText>
               </TouchableOpacity>
             )}
@@ -259,7 +269,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
           >
             <MapPin size={16} color={colors.text.muted} />
             <TextInput
-              placeholder="Location"
+              placeholder={t('posts.locationPlaceholder')}
               placeholderTextColor={colors.text.muted}
               value={location}
               onChangeText={setLocation}
@@ -279,7 +289,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
           >
             <Hash size={16} color={colors.text.muted} />
             <TextInput
-              placeholder="organic, fresh"
+              placeholder={t('posts.hashtagsMobilePlaceholder')}
               placeholderTextColor={colors.text.muted}
               value={hashtagsText}
               onChangeText={setHashtagsText}
@@ -296,7 +306,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
               color={colors.text.secondary}
               style={{ marginBottom: 8 }}
             >
-              TAG PRODUCE LISTING (OPTIONAL)
+              {t('posts.tagProduceCaps')}
             </AppText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.productChips}>
@@ -318,7 +328,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
                   onPress={() => setSelectedProductId(null)}
                 >
                   <AppText variant="caption" weight="semibold">
-                    None
+                    {t('posts.noneOption')}
                   </AppText>
                 </TouchableOpacity>
 
@@ -369,7 +379,7 @@ const PostComposerModalInner: React.FC<PostComposerModalProps> = ({
           <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
             <Pin size={16} color={colors.text.secondary} />
             <AppText variant="bodySmall" weight="semibold" style={{ marginLeft: 8 }}>
-              Pin to top of my farm stories
+              {t('posts.pinMobileLabel')}
             </AppText>
           </View>
           <Switch

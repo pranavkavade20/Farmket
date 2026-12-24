@@ -67,6 +67,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useChatWebSocket } from '../../hooks/useChatWebSocket';
+import { useI18n, type SupportedLocale, type TranslateFn } from '../../i18n/I18nContext';
 import { formatDate } from '../../utils/format';
 
 const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
@@ -135,7 +136,7 @@ function inferMimeFromExtension(ext: string, fallbackType: ChatUploadMediaType):
   return 'application/octet-stream';
 }
 
-function extractUploadErrorMessage(err: unknown): string {
+function extractUploadErrorMessage(err: unknown, t: TranslateFn): string {
   const apiErr = err as {
     response?: { data?: { error?: string; detail?: string; file?: string | string[] } };
     message?: string;
@@ -146,7 +147,7 @@ function extractUploadErrorMessage(err: unknown): string {
   return (
     apiErr?.response?.data?.error ||
     apiErr?.response?.data?.detail ||
-    'Media upload failed. Check your connection and try again.'
+    t('mediaUpload.uploadFailedRetry')
   );
 }
 
@@ -166,19 +167,24 @@ function getDayKey(iso: string): string {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-function getDateChipLabel(iso: string): string {
+function getDateChipLabel(
+  iso: string,
+  t: TranslateFn,
+  locale: SupportedLocale
+): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'Today';
+  if (Number.isNaN(d.getTime())) return t('chat.today');
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diffDays = Math.round((todayStart - dayStart) / 86400000);
-  if (diffDays === 0) return 'Today';
-  if (diffDays === 1) return 'Yesterday';
-  return formatDate(iso);
+  if (diffDays === 0) return t('chat.today');
+  if (diffDays === 1) return t('chat.yesterday');
+  return formatDate(iso, locale);
 }
 
 export default function ChatRoomScreen() {
+  const { t, locale } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const convId = Number(id);
   const router = useRouter();
@@ -239,8 +245,8 @@ export default function ChatRoomScreen() {
   );
 
   const peerTitle = conversation?.is_group
-    ? conversation.group_name || 'Group Chat'
-    : peer?.full_name || peer?.username || 'Farmket Chat';
+    ? conversation.group_name || t('chat.groupChatFallback')
+    : peer?.full_name || peer?.username || t('chat.farmketChatFallback');
 
   const isPeerOnline =
     !conversation?.is_group && peer
@@ -342,14 +348,22 @@ export default function ChatRoomScreen() {
         const allowedLabel = Array.from(ALLOWED_EXTENSIONS_BY_TYPE[messageType])
           .map((e) => e.toUpperCase())
           .join(', ');
-        setSendError(`Unsupported ${messageType} format. Allowed: ${allowedLabel}.`);
+        setSendError(
+          t('mediaUpload.unsupportedFormat', {
+            type: messageType,
+            allowed: allowedLabel,
+          })
+        );
         return;
       }
 
       const maxBytes = CHAT_MEDIA_MAX_BYTES[messageType];
       if (fileSize && fileSize > maxBytes) {
         setSendError(
-          `${messageType.charAt(0).toUpperCase() + messageType.slice(1)} exceeds the ${formatAttachmentSize(maxBytes)} limit.`
+          t('mediaUpload.fileSizeLimit', {
+            type: messageType.charAt(0).toUpperCase() + messageType.slice(1),
+            limit: formatAttachmentSize(maxBytes),
+          })
         );
         return;
       }
@@ -371,7 +385,7 @@ export default function ChatRoomScreen() {
         clientMessageId: generateClientMessageId(),
       });
     },
-    []
+    [t]
   );
 
   const handlePickCamera = async () => {
@@ -380,7 +394,7 @@ export default function ChatRoomScreen() {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
       setPermissionNotice({
-        message: 'Camera permission is needed to take photos for chat.',
+        message: t('mediaUpload.cameraPermission'),
         canOpenSettings: perm.canAskAgain === false,
       });
       return;
@@ -401,7 +415,7 @@ export default function ChatRoomScreen() {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
       setPermissionNotice({
-        message: 'Photo library permission is needed to attach photos and videos.',
+        message: t('mediaUpload.libraryPermission'),
         canOpenSettings: perm.canAskAgain === false,
       });
       return;
@@ -437,7 +451,7 @@ export default function ChatRoomScreen() {
       const asset = res.assets[0];
       stageValidatedAsset('document', asset.uri, asset.name, asset.mimeType, asset.size);
     } catch {
-      setSendError('Could not access device documents. Please check file permissions.');
+      setSendError(t('mediaUpload.docPermissionError'));
     }
   };
 
@@ -449,7 +463,7 @@ export default function ChatRoomScreen() {
     setUploadProgress(null);
     setSending(false);
     setUploadFailed(false);
-    setSendError('Upload cancelled. You can edit, send again, or remove the attachment.');
+    setSendError(t('mediaUpload.uploadCancelled'));
   };
 
   const handleClearStagedAttachment = () => {
@@ -501,7 +515,7 @@ export default function ChatRoomScreen() {
         }
 
         if (!targetUrl) {
-          setSendError('Attachment is unavailable.');
+          setSendError(t('messages.attachmentUnavailable'));
           return;
         }
 
@@ -511,12 +525,12 @@ export default function ChatRoomScreen() {
           await Linking.openURL(targetUrl);
         }
       } catch {
-        setSendError('Could not open attachment.');
+        setSendError(t('messages.couldNotOpenAttachment'));
       } finally {
         setOpeningAttachmentId((prev) => (prev === msg.id ? null : prev));
       }
     },
-    [convId, queryClient]
+    [convId, queryClient, t]
   );
 
   const handleSend = async () => {
@@ -564,7 +578,7 @@ export default function ChatRoomScreen() {
       } catch (err) {
         if (!isCancel(err)) {
           setUploadFailed(true);
-          setSendError(extractUploadErrorMessage(err));
+          setSendError(extractUploadErrorMessage(err, t));
         }
       } finally {
         uploadAbortRef.current = null;
@@ -596,7 +610,7 @@ export default function ChatRoomScreen() {
       await queryClient.invalidateQueries({ queryKey: ['messages', convId] });
       await queryClient.invalidateQueries({ queryKey: ['conversations'] });
     } catch {
-      setSendError('Failed to send message. Please try again.');
+      setSendError(t('messages.sendErrorRetry'));
     } finally {
       setSending(false);
     }
@@ -617,7 +631,7 @@ export default function ChatRoomScreen() {
       }
       await queryClient.invalidateQueries({ queryKey: ['messages', convId] });
     } catch {
-      setSendError('Could not update reaction.');
+      setSendError(t('messages.reactError'));
     }
   };
 
@@ -630,7 +644,7 @@ export default function ChatRoomScreen() {
       await queryClient.invalidateQueries({ queryKey: ['messages', convId] });
       await queryClient.invalidateQueries({ queryKey: ['conversations'] });
     } catch {
-      setSendError('Could not delete message.');
+      setSendError(t('messages.deleteError'));
     } finally {
       setDeleting(false);
     }
@@ -650,7 +664,7 @@ export default function ChatRoomScreen() {
         items.push({
           kind: 'date',
           id: `date-${day}-${m.id}`,
-          label: getDateChipLabel(m.created_at),
+          label: getDateChipLabel(m.created_at, t, locale),
         });
       }
       const prev = i > 0 ? sorted[i - 1] : null;
@@ -673,7 +687,7 @@ export default function ChatRoomScreen() {
       });
     }
     return items;
-  }, [messages]);
+  }, [messages, t, locale]);
 
   return (
     <KeyboardAvoidingView
@@ -684,14 +698,14 @@ export default function ChatRoomScreen() {
         title={peerTitle}
         subtitle={
           peerTyping
-            ? 'typing...'
+            ? t('chat.typingLower')
             : isPeerOnline
-            ? 'online'
+            ? t('chat.onlineLower')
             : isPeerFarmer
-            ? 'Verified Farmer • tap for storefront'
+            ? t('chat.verifiedFarmerTapStorefront')
             : peer?.user_type === 'buyer'
-            ? 'Farmket Buyer'
-            : 'Direct conversation'
+            ? t('chat.farmketBuyer')
+            : t('chat.directConversation')
         }
         subtitleTone={peerTyping || isPeerOnline ? 'brand' : 'default'}
         showBack
@@ -712,13 +726,13 @@ export default function ChatRoomScreen() {
             ? () => router.push(`/farmer/${peer.id}`)
             : undefined
         }
-        titlePressAccessibilityLabel="Visit farmer storefront"
+        titlePressAccessibilityLabel={t('chat.visitStorefrontAria')}
         rightActions={
           isPeerFarmer && peer?.id ? (
             <HeaderIconButton
               icon={<Store size={20} color={colors.brand.text} strokeWidth={2} />}
               onPress={() => router.push(`/farmer/${peer.id}`)}
-              accessibilityLabel="Visit farmer storefront"
+              accessibilityLabel={t('chat.visitStorefrontAria')}
               tinted
             />
           ) : undefined
@@ -727,11 +741,11 @@ export default function ChatRoomScreen() {
 
       {/* Message Canvas */}
       {isLoading && messages.length === 0 ? (
-        <LoadingState message="Loading messages..." />
+        <LoadingState message={t('messages.loadingMessages')} />
       ) : isError ? (
         <ErrorState
-          title="Could not load conversation"
-          description="Please check your connection and try again."
+          title={t('messages.loadConvErrorTitle')}
+          description={t('chat.mobileLoadErrorDesc')}
           onRetry={() => refetch()}
           retrying={isRefetching}
         />
@@ -790,8 +804,8 @@ export default function ChatRoomScreen() {
           }}
           ListEmptyComponent={
             <EmptyState
-              title="Say hello!"
-              description={`Start your direct conversation with ${peerTitle}.`}
+              title={t('chat.sayHelloTitle')}
+              description={t('chat.sayHelloDesc', { name: peerTitle })}
             />
           }
         />
@@ -850,20 +864,20 @@ export default function ChatRoomScreen() {
               <TouchableOpacity
                 onPress={() => void Linking.openSettings()}
                 accessibilityRole="button"
-                accessibilityLabel="Open device settings"
+                accessibilityLabel={t('chat.openSettingsAria')}
                 style={[
                   styles.inlineActionChip,
                   { backgroundColor: colors.background.surface, borderRadius: radius.sm },
                 ]}
               >
                 <AppText variant="label" weight="bold" color={colors.brand.text}>
-                  Settings
+                  {t('chat.openSettingsBtn')}
                 </AppText>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity
               onPress={() => setPermissionNotice(null)}
-              accessibilityLabel="Dismiss permission notice"
+              accessibilityLabel={t('chat.dismissNoticeAria')}
               style={styles.dismissBtn}
             >
               <X size={14} color={colors.status.warningText} />
@@ -894,7 +908,7 @@ export default function ChatRoomScreen() {
               <TouchableOpacity
                 onPress={() => void handleSend()}
                 accessibilityRole="button"
-                accessibilityLabel="Retry media upload"
+                accessibilityLabel={t('mediaUpload.retryUploadAria')}
                 style={[
                   styles.inlineActionChip,
                   { backgroundColor: colors.background.surface, borderRadius: radius.sm },
@@ -902,7 +916,7 @@ export default function ChatRoomScreen() {
               >
                 <RotateCcw size={13} color={colors.brand.text} />
                 <AppText variant="label" weight="bold" color={colors.brand.text}>
-                  Retry
+                  {t('common.retry')}
                 </AppText>
               </TouchableOpacity>
             ) : null}
@@ -911,7 +925,7 @@ export default function ChatRoomScreen() {
                 setSendError(null);
                 setUploadFailed(false);
               }}
-              accessibilityLabel="Dismiss error"
+              accessibilityLabel={t('chat.dismissErrorAria')}
               style={styles.dismissBtn}
             >
               <X size={14} color={colors.status.dangerText} />
@@ -944,15 +958,15 @@ export default function ChatRoomScreen() {
               >
                 <View style={styles.flexOne}>
                   <AppText variant="label" weight="bold" color={colors.brand.text}>
-                    {replyTo.sender_details?.full_name || 'Message'}
+                    {replyTo.sender_details?.full_name || t('messages.messageFallback')}
                   </AppText>
                   <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                    {formatChatMessagePreview(replyTo)}
+                    {formatChatMessagePreview(replyTo, t)}
                   </AppText>
                 </View>
                 <TouchableOpacity
                   onPress={() => setReplyTo(null)}
-                  accessibilityLabel="Cancel reply"
+                  accessibilityLabel={t('messages.cancelReplyAria')}
                   style={styles.dismissBtn}
                 >
                   <X size={15} color={colors.text.muted} />
@@ -973,7 +987,7 @@ export default function ChatRoomScreen() {
               >
                 <View style={styles.flexOne}>
                   <AppText variant="label" weight="bold" color={colors.status.infoText}>
-                    Editing message
+                    {t('messages.editingMessage')}
                   </AppText>
                   <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
                     {editingMsg.content}
@@ -984,7 +998,7 @@ export default function ChatRoomScreen() {
                     setEditingMsg(null);
                     setDraft('');
                   }}
-                  accessibilityLabel="Cancel edit"
+                  accessibilityLabel={t('messages.cancelEditAria')}
                   style={styles.dismissBtn}
                 >
                   <X size={15} color={colors.text.muted} />
@@ -1034,12 +1048,14 @@ export default function ChatRoomScreen() {
                   </AppText>
                   <AppText variant="caption" color={colors.text.secondary} tabularNums numberOfLines={1}>
                     {uploadProgress !== null
-                      ? `Uploading ${uploadProgress}%`
-                      : `${stagedAttachment.messageType.toUpperCase()}${
-                          stagedAttachment.fileSize
-                            ? ` · ${formatAttachmentSize(stagedAttachment.fileSize)}`
-                            : ''
-                        } · Ready to send`}
+                      ? t('mediaUpload.uploadingPct', { pct: uploadProgress })
+                      : t('mediaUpload.readyToSendMeta', {
+                          meta: `${stagedAttachment.messageType.toUpperCase()}${
+                            stagedAttachment.fileSize
+                              ? ` · ${formatAttachmentSize(stagedAttachment.fileSize)}`
+                              : ''
+                          }`,
+                        })}
                   </AppText>
                   {uploadProgress !== null ? (
                     <View
@@ -1066,21 +1082,21 @@ export default function ChatRoomScreen() {
                   <TouchableOpacity
                     onPress={handleCancelUpload}
                     accessibilityRole="button"
-                    accessibilityLabel="Cancel upload"
+                    accessibilityLabel={t('mediaUpload.cancelUploadAria')}
                     style={[
                       styles.inlineActionChip,
                       { backgroundColor: colors.status.dangerMuted, borderRadius: radius.sm },
                     ]}
                   >
                     <AppText variant="label" weight="bold" color={colors.status.dangerText}>
-                      Cancel
+                      {t('common.cancel')}
                     </AppText>
                   </TouchableOpacity>
                 ) : (
                   <TouchableOpacity
                     onPress={handleClearStagedAttachment}
                     accessibilityRole="button"
-                    accessibilityLabel="Remove attached file"
+                    accessibilityLabel={t('mediaUpload.removeFileAria')}
                     style={styles.dismissBtn}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
@@ -1093,7 +1109,7 @@ export default function ChatRoomScreen() {
             <View style={styles.inputInnerRow}>
               <TouchableOpacity
                 onPress={() => setShowQuickEmoji((prev) => !prev)}
-                accessibilityLabel="Insert quick reaction emoji"
+                accessibilityLabel={t('chat.insertQuickEmojiAria')}
                 style={styles.emojiToggleBtn}
               >
                 <Smile
@@ -1109,7 +1125,7 @@ export default function ChatRoomScreen() {
                 }}
                 disabled={Boolean(editingMsg) || sending}
                 accessibilityRole="button"
-                accessibilityLabel="Attach photo, video, or document"
+                accessibilityLabel={t('mediaUpload.attachMediaAria')}
                 style={[styles.emojiToggleBtn, Boolean(editingMsg) && styles.disabledControl]}
               >
                 <Paperclip
@@ -1123,10 +1139,10 @@ export default function ChatRoomScreen() {
                 onChangeText={handleTextChange}
                 placeholder={
                   editingMsg
-                    ? 'Edit message'
+                    ? t('messages.editPlaceholder')
                     : stagedAttachment
-                    ? 'Add a caption (optional)'
-                    : 'Message'
+                    ? t('messages.captionMobilePlaceholder')
+                    : t('messages.messageFallback')
                 }
                 placeholderTextColor={colors.text.muted}
                 multiline
@@ -1140,7 +1156,7 @@ export default function ChatRoomScreen() {
             onPress={() => void handleSend()}
             disabled={(!draft.trim() && !stagedAttachment) || sending}
             accessibilityRole="button"
-            accessibilityLabel={editingMsg ? 'Save message edit' : 'Send message'}
+            accessibilityLabel={editingMsg ? t('messages.saveEditAria') : t('messages.sendAria')}
             style={[
               styles.sendCircleBtn,
               shadows.xs,
@@ -1180,14 +1196,14 @@ export default function ChatRoomScreen() {
       <BottomSheet
         visible={attachSheetVisible}
         onClose={() => setAttachSheetVisible(false)}
-        title="Share Attachment"
+        title={t('mediaUpload.shareAttachmentTitle')}
       >
         <View style={styles.sheetActions}>
           <TouchableOpacity
             onPress={() => void handlePickCamera()}
             style={[styles.sheetOption, { borderBottomColor: colors.border.subtle }]}
             accessibilityRole="button"
-            accessibilityLabel="Take Photo"
+            accessibilityLabel={t('mediaUpload.takePhoto')}
           >
             <View
               style={[
@@ -1199,10 +1215,10 @@ export default function ChatRoomScreen() {
             </View>
             <View style={styles.flexOne}>
               <AppText variant="body" weight="semibold">
-                Take Photo
+                {t('mediaUpload.takePhoto')}
               </AppText>
               <AppText variant="caption" color={colors.text.muted}>
-                Use camera to capture produce or receipt (max 10 MB)
+                {t('mediaUpload.takePhotoHint')}
               </AppText>
             </View>
           </TouchableOpacity>
@@ -1211,7 +1227,7 @@ export default function ChatRoomScreen() {
             onPress={() => void handlePickLibrary()}
             style={[styles.sheetOption, { borderBottomColor: colors.border.subtle }]}
             accessibilityRole="button"
-            accessibilityLabel="Choose photo or video from library"
+            accessibilityLabel={t('mediaUpload.libraryAria')}
           >
             <View
               style={[
@@ -1223,10 +1239,10 @@ export default function ChatRoomScreen() {
             </View>
             <View style={styles.flexOne}>
               <AppText variant="body" weight="semibold">
-                Photo or Video Library
+                {t('mediaUpload.libraryTitle')}
               </AppText>
               <AppText variant="caption" color={colors.text.muted}>
-                JPG, PNG, WebP (10 MB) · MP4, MOV, WebM (25 MB)
+                {t('mediaUpload.libraryHint')}
               </AppText>
             </View>
           </TouchableOpacity>
@@ -1235,7 +1251,7 @@ export default function ChatRoomScreen() {
             onPress={() => void handlePickDocument()}
             style={styles.sheetOption}
             accessibilityRole="button"
-            accessibilityLabel="Choose document file"
+            accessibilityLabel={t('mediaUpload.chooseDocAria')}
           >
             <View
               style={[
@@ -1247,10 +1263,10 @@ export default function ChatRoomScreen() {
             </View>
             <View style={styles.flexOne}>
               <AppText variant="body" weight="semibold">
-                Choose Document
+                {t('mediaUpload.chooseDoc')}
               </AppText>
               <AppText variant="caption" color={colors.text.muted}>
-                PDF, DOC, DOCX, XLS, XLSX, TXT (max 15 MB)
+                {t('mediaUpload.chooseDocHint')}
               </AppText>
             </View>
           </TouchableOpacity>
@@ -1274,7 +1290,7 @@ export default function ChatRoomScreen() {
             <TouchableOpacity
               onPress={() => setViewerImage(null)}
               accessibilityRole="button"
-              accessibilityLabel="Close image viewer"
+              accessibilityLabel={t('mediaUpload.viewerCloseAria')}
               style={styles.viewerIconBtn}
             >
               <X size={24} color={colors.text.inverse} />
@@ -1286,7 +1302,7 @@ export default function ChatRoomScreen() {
               numberOfLines={1}
               style={styles.flexOne}
             >
-              {viewerImage?.message.file_name || 'Shared Image'}
+              {viewerImage?.message.file_name || t('mediaUpload.sharedImageFallback')}
             </AppText>
             {viewerImage ? (
               <TouchableOpacity
@@ -1296,7 +1312,7 @@ export default function ChatRoomScreen() {
                   void handleOpenAttachment(target);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Open image in browser"
+                accessibilityLabel={t('mediaUpload.viewerOpenBrowserAria')}
                 style={styles.viewerIconBtn}
               >
                 <ExternalLink size={21} color={colors.text.inverse} />
@@ -1332,7 +1348,7 @@ export default function ChatRoomScreen() {
       <BottomSheet
         visible={Boolean(selectedMsg)}
         onClose={() => setSelectedMsg(null)}
-        title="Message Actions"
+        title={t('messages.actionsTitle')}
       >
         <View style={styles.sheetActions}>
           <View style={styles.reactionRow}>
@@ -1366,7 +1382,7 @@ export default function ChatRoomScreen() {
           >
             <Reply size={18} color={colors.text.primary} />
             <AppText variant="body" weight="semibold">
-              Reply
+              {t('messages.reply')}
             </AppText>
           </TouchableOpacity>
 
@@ -1388,7 +1404,7 @@ export default function ChatRoomScreen() {
                 >
                   <Pencil size={18} color={colors.brand.text} />
                   <AppText variant="body" weight="semibold">
-                    Edit message
+                    {t('messages.editMessage')}
                   </AppText>
                 </TouchableOpacity>
               ) : null}
@@ -1403,7 +1419,7 @@ export default function ChatRoomScreen() {
               >
                 <Trash2 size={18} color={colors.status.danger} />
                 <AppText variant="body" weight="semibold" color={colors.status.danger}>
-                  Delete message
+                  {t('messages.deleteMessage')}
                 </AppText>
               </TouchableOpacity>
             </>
@@ -1413,9 +1429,9 @@ export default function ChatRoomScreen() {
 
       <ConfirmationDialog
         visible={Boolean(confirmDeleteMsg)}
-        title="Delete message?"
-        description="This will remove the message content for the conversation."
-        confirmLabel="Delete"
+        title={t('messages.deleteConfirmTitle')}
+        description={t('messages.deleteConfirmDesc')}
+        confirmLabel={t('common.delete')}
         destructive
         loading={deleting}
         onConfirm={handleDeleteConfirm}

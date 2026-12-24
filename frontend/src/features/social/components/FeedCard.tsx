@@ -10,6 +10,7 @@ import {
 import { useAppSelector } from '@/app/hooks';
 import type { Post, Product } from '@/types';
 import { AppIcon, Avatar, Badge, Button } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import { formatRelativeTime } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
@@ -32,6 +33,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
   onBuyNowClick,
   isActive = false,
 }) => {
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
   const [likePost] = useLikePostMutation();
@@ -63,10 +65,10 @@ export const FeedCard: React.FC<FeedCardProps> = ({
       : Math.max(0, post.likes_count + (pendingLike ? 1 : -1));
   const isSaved = pendingSave !== null ? pendingSave : post.is_saved;
 
-  const promptSignIn = (actionText: string) => {
-    toast.error(`Please sign in to ${actionText}.`, {
+  const promptSignIn = (messageKey: string) => {
+    toast.error(t(messageKey), {
       action: {
-        label: 'Sign In',
+        label: t('auth.signInBtn'),
         onClick: () => navigate('/login'),
       },
     });
@@ -74,7 +76,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
 
   const handleLike = async () => {
     if (!user) {
-      promptSignIn('like updates');
+      promptSignIn('socialFeed.signInToLike');
       return;
     }
     const nextLiked = !isLiked;
@@ -87,13 +89,13 @@ export const FeedCard: React.FC<FeedCardProps> = ({
       }
     } catch {
       setPendingLike(null);
-      toast.error('Could not update like status');
+      toast.error(t('socialFeed.likeErrorToast'));
     }
   };
 
   const handleSave = async () => {
     if (!user) {
-      promptSignIn('save farm stories');
+      promptSignIn('socialFeed.signInToSave');
       return;
     }
     const nextSaved = !isSaved;
@@ -101,14 +103,14 @@ export const FeedCard: React.FC<FeedCardProps> = ({
     try {
       if (nextSaved) {
         await savePost(post.id).unwrap();
-        toast.success('Post saved to bookmarks');
+        toast.success(t('socialFeed.savedToast'));
       } else {
         await unsavePost(post.id).unwrap();
-        toast.info('Post removed from saved collection');
+        toast.info(t('socialFeed.unsavedToast'));
       }
     } catch {
       setPendingSave(null);
-      toast.error('Could not update bookmark status');
+      toast.error(t('socialFeed.saveErrorToast'));
     }
   };
 
@@ -117,8 +119,8 @@ export const FeedCard: React.FC<FeedCardProps> = ({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: post.title || 'Farmket Farmer Story',
-          text: post.description || 'Check out this fresh farm update on Farmket.',
+          title: post.title || t('socialFeed.shareTitleFallback'),
+          text: post.description || t('socialFeed.shareTextFallback'),
           url: postUrl,
         });
         return;
@@ -127,15 +129,15 @@ export const FeedCard: React.FC<FeedCardProps> = ({
       }
     }
     await navigator.clipboard.writeText(postUrl);
-    toast.success('Post link copied to clipboard');
+    toast.success(t('socialFeed.shareCopiedToast'));
   };
 
   const farmerName =
     post.farmer?.first_name || post.farmer?.username
       ? `${post.farmer?.first_name || ''} ${post.farmer?.last_name || ''}`.trim() ||
         post.farmer?.username ||
-        'Local Producer'
-      : 'Local Producer';
+        t('socialFeed.localProducerFallback')
+      : t('socialFeed.localProducerFallback');
   const farmerInitials = (farmerName || 'F').charAt(0).toUpperCase();
   const farmerAvatarUrl = resolveMediaUrl(post.farmer?.profile_picture);
 
@@ -197,14 +199,14 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                       icon={<AppIcon name="shield-check" size="xs" />}
                     >
                       <span className="hidden min-[600px]:inline">
-                        Verified Producer
+                        {t('socialFeed.verifiedProducer')}
                       </span>
                     </Badge>
                   )}
                   {post.is_pinned && (
                     <span
-                      title="Pinned Announcement"
-                      aria-label="Pinned Announcement"
+                      title={t('socialFeed.pinnedAnnouncement')}
+                      aria-label={t('socialFeed.pinnedAnnouncement')}
                       className="text-primary inline-flex items-center"
                     >
                       <AppIcon name="pin" active size="sm" className="rotate-45" />
@@ -222,7 +224,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                       <span aria-hidden="true">&bull;</span>
                     </>
                   )}
-                  <span>{formatRelativeTime(post.created_at)}</span>
+                  <span>{formatRelativeTime(post.created_at, { locale, t })}</span>
                 </p>
               </div>
             </button>
@@ -236,7 +238,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                 onClick={navigateToFarmerProfile}
                 className="hidden min-[600px]:inline-flex shrink-0"
               >
-                View Farm
+                {t('socialFeed.viewFarmBtn')}
               </Button>
             )}
           </div>
@@ -255,7 +257,7 @@ export const FeedCard: React.FC<FeedCardProps> = ({
                   onClick={() => setIsCaptionExpanded((e) => !e)}
                   className="ml-1.5 type-label text-primary hover:underline cursor-pointer focus-ring rounded-[var(--radius-xs)]"
                 >
-                  {isCaptionExpanded ? 'Show less' : 'Read more'}
+                  {isCaptionExpanded ? t('socialFeed.showLess') : t('socialFeed.readMore')}
                 </button>
               )}
             </div>

@@ -52,6 +52,7 @@ import {
   SectionHeader,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
 import { formatCurrency } from '../../utils/format';
 
@@ -65,6 +66,7 @@ if (
 type WorkspaceTab = 'overview' | 'orders' | 'farm';
 
 export default function FarmerDashboardScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -162,12 +164,12 @@ export default function FarmerDashboardScreen() {
   if (!user || !isFarmer) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Farm Dashboard" includeSafeTop />
+        <AppHeader title={t('farmerDashboard.mobileTitle')} includeSafeTop />
         <EmptyState
           icon={<Sprout size={36} color={colors.brand.text} />}
-          title="Farmer Workspace Only"
-          description="Sign in with a Farmer account to manage produce, crop stages, and buyer orders."
-          actionTitle={user ? 'Go to Buyer Home' : 'Sign In'}
+          title={t('farmerDashboard.farmerOnlyTitle')}
+          description={t('farmerDashboard.farmerOnlyDesc')}
+          actionTitle={user ? t('farmerDashboard.goToBuyerHome') : t('auth.signInBtn')}
           onAction={() => router.replace(user ? '/(tabs)' : '/(auth)/login')}
         />
       </View>
@@ -178,34 +180,34 @@ export default function FarmerDashboardScreen() {
     user.full_name ||
     `${user.first_name || ''} ${user.last_name || ''}`.trim() ||
     user.username ||
-    'Grower';
+    t('farmerDashboard.growerFallback');
 
   const quickOps = [
     {
       id: 'prebookings',
-      label: 'Pre-Bookings',
-      subtitle: 'Buyer requests',
+      label: t('farmerDashboard.qaPreBookings'),
+      subtitle: t('farmerDashboard.opPreBookingsSub'),
       route: '/prebookings',
       icon: <CalendarClock size={19} color={colors.brand.text} strokeWidth={1.85} />,
     },
     {
       id: 'posts',
-      label: 'My Posts',
-      subtitle: 'Farm stories',
+      label: t('farmerDashboard.opMyPosts'),
+      subtitle: t('farmerDashboard.opMyPostsSub'),
       route: '/farmer/posts',
       icon: <Newspaper size={19} color={colors.brand.text} strokeWidth={1.85} />,
     },
     {
       id: 'feed',
-      label: 'Farm Feed',
-      subtitle: 'Community',
+      label: t('farmerDashboard.opFarmFeed'),
+      subtitle: t('farmerDashboard.opFarmFeedSub'),
       route: '/feed',
       icon: <Users size={19} color={colors.brand.text} strokeWidth={1.85} />,
     },
     {
       id: 'marketplace',
-      label: 'Marketplace',
-      subtitle: 'Browse listings',
+      label: t('nav.marketplace'),
+      subtitle: t('farmerDashboard.opMarketplaceSub'),
       route: '/marketplace',
       icon: <Compass size={19} color={colors.brand.text} strokeWidth={1.85} />,
     },
@@ -214,21 +216,21 @@ export default function FarmerDashboardScreen() {
   const workspaceTabs: WorkspaceTabItem<WorkspaceTab>[] = [
     {
       key: 'overview',
-      label: 'Overview',
+      label: t('farmerDashboard.tabOverview'),
       icon: (color, active) => (
         <LayoutGrid size={18} color={color} strokeWidth={active ? 2.2 : 1.75} />
       ),
     },
     {
       key: 'orders',
-      label: 'Orders',
+      label: t('farmerDashboard.tabOrders'),
       icon: (color, active) => (
         <ClipboardList size={18} color={color} strokeWidth={active ? 2.2 : 1.75} />
       ),
     },
     {
       key: 'farm',
-      label: 'Farm Stock',
+      label: t('farmerDashboard.tabFarmStock'),
       icon: (color, active) => (
         <Sprout size={18} color={color} strokeWidth={active ? 2.2 : 1.75} />
       ),
@@ -247,7 +249,7 @@ export default function FarmerDashboardScreen() {
             activeOpacity={0.8}
             onPress={() => router.push('/(tabs)')}
             accessibilityRole="button"
-            accessibilityLabel="Farmket Home"
+            accessibilityLabel={t('farmerDashboard.homeAria')}
           >
             <FarmketLogo size={28} wordmarkSize="md" />
           </TouchableOpacity>
@@ -258,12 +260,12 @@ export default function FarmerDashboardScreen() {
             showCart={false}
             showNotifications
             onAddPress={() => router.push('/farmer/product-form')}
-            addAccessibilityLabel="Add New Produce"
+            addAccessibilityLabel={t('farmerDashboard.addNewProduce')}
             rightExtra={
               <HeaderIconButton
                 icon={<Menu size={21} color={colors.text.primary} strokeWidth={1.9} />}
                 onPress={() => router.push('/(tabs)/profile')}
-                accessibilityLabel="Open settings and profile"
+                accessibilityLabel={t('farmerDashboard.openSettingsAria')}
               />
             }
           />
@@ -271,7 +273,7 @@ export default function FarmerDashboardScreen() {
       />
 
       {loadingStats && !stats && products.length === 0 ? (
-        <LoadingState message="Loading farm command center..." />
+        <LoadingState message={t('farmerDashboard.loadingCommandCenter')} />
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -295,27 +297,27 @@ export default function FarmerDashboardScreen() {
             stats={[
               {
                 id: 'products',
-                label: 'Products',
+                label: t('farmerDashboard.statProducts'),
                 value: products.length,
                 onPress: () => router.push('/(tabs)/farmer-products'),
               },
               {
                 id: 'crops',
-                label: 'Crops',
+                label: t('farmerDashboard.statCrops'),
                 value: crops.length,
                 onPress: () => router.push('/farmer/crops'),
               },
               {
                 id: 'orders',
-                label: 'Orders',
+                label: t('farmerDashboard.statOrders'),
                 value: orders.length,
                 onPress: () => router.push('/(tabs)/orders'),
               },
             ]}
-            primaryActionLabel="Add New Produce"
+            primaryActionLabel={t('farmerDashboard.addNewProduce')}
             primaryActionIcon={<PlusCircle size={15} color={colors.text.onPrimary} />}
             onPrimaryAction={() => router.push('/farmer/product-form')}
-            secondaryActionLabel="+ Track Crop"
+            secondaryActionLabel={t('farmerDashboard.trackCropBtn')}
             onSecondaryAction={() => router.push('/farmer/add-crop')}
           />
 
@@ -345,15 +347,16 @@ export default function FarmerDashboardScreen() {
                 <CalendarClock size={20} color={colors.status.warningText} />
                 <View style={styles.flexOne}>
                   <AppText variant="bodySmall" weight="bold" color={colors.status.warningText}>
-                    {pendingReservations.length} pending crop pre-booking{' '}
-                    {pendingReservations.length === 1 ? 'request' : 'requests'}
+                    {t('farmerDashboard.pendingPrebookAlert', {
+                      count: pendingReservations.length,
+                    })}
                   </AppText>
                   <AppText variant="caption" color={colors.status.warningText}>
-                    Review buyer reservations and confirm expected harvest availability.
+                    {t('farmerDashboard.pendingPrebookAlertDesc')}
                   </AppText>
                 </View>
                 <AppText variant="label" weight="bold" color={colors.status.warningText}>
-                  Review →
+                  {t('farmerDashboard.reviewArrow')}
                 </AppText>
               </TouchableOpacity>
             ) : null}
@@ -386,14 +389,14 @@ export default function FarmerDashboardScreen() {
                           numberOfLines={1}
                           style={styles.flexOne}
                         >
-                          Revenue
+                          {t('farmerDashboard.kpiRevenue')}
                         </AppText>
                       </View>
                       <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums numberOfLines={1}>
                         {formatCurrency(totalRevenue)}
                       </AppText>
                       <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
-                        View analytics →
+                        {t('farmerDashboard.viewAnalyticsArrow')}
                       </AppText>
                     </AppCard>
 
@@ -420,7 +423,7 @@ export default function FarmerDashboardScreen() {
                           numberOfLines={1}
                           style={styles.flexOne}
                         >
-                          Pending Orders
+                          {t('farmerDashboard.kpiPendingOrders')}
                         </AppText>
                       </View>
                       <AppText
@@ -433,7 +436,7 @@ export default function FarmerDashboardScreen() {
                         {pendingOrdersCount}
                       </AppText>
                       <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
-                        Review queue →
+                        {t('farmerDashboard.reviewQueueArrow')}
                       </AppText>
                     </AppCard>
                   </View>
@@ -462,7 +465,7 @@ export default function FarmerDashboardScreen() {
                           numberOfLines={1}
                           style={styles.flexOne}
                         >
-                          Live Listings
+                          {t('farmerDashboard.liveListings')}
                         </AppText>
                       </View>
                       <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
@@ -470,8 +473,10 @@ export default function FarmerDashboardScreen() {
                       </AppText>
                       <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
                         {pausedProductsCount > 0
-                          ? `${pausedProductsCount} paused · Manage →`
-                          : 'Manage stock →'}
+                          ? t('farmerDashboard.pausedManageArrow', {
+                              count: pausedProductsCount,
+                            })
+                          : t('farmerDashboard.manageStockArrow')}
                       </AppText>
                     </AppCard>
 
@@ -498,14 +503,14 @@ export default function FarmerDashboardScreen() {
                           numberOfLines={1}
                           style={styles.flexOne}
                         >
-                          Crop Batches
+                          {t('farmerDashboard.cropBatches')}
                         </AppText>
                       </View>
                       <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
                         {crops.length}
                       </AppText>
                       <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
-                        Update stages →
+                        {t('farmerDashboard.updateStagesArrow')}
                       </AppText>
                     </AppCard>
                   </View>
@@ -514,8 +519,8 @@ export default function FarmerDashboardScreen() {
                 {/* Compact Quick Operations Grid (Distinct Secondary Destinations, 2x2) */}
                 <View style={styles.opsSection}>
                   <SectionHeader
-                    title="Quick Operations"
-                    subtitle="Secondary workflows & community"
+                    title={t('farmerDashboard.quickOperations')}
+                    subtitle={t('farmerDashboard.quickOperationsSub')}
                     style={styles.sectionHeaderCompact}
                   />
                   <View style={styles.opsGrid}>
@@ -563,9 +568,9 @@ export default function FarmerDashboardScreen() {
                 {/* Recent Incoming Orders */}
                 <View style={styles.recentSection}>
                   <SectionHeader
-                    title="Recent Incoming Orders"
-                    subtitle="Tap any order to accept or ship"
-                    actionTitle="See All"
+                    title={t('farmerDashboard.recentIncomingOrders')}
+                    subtitle={t('farmerDashboard.recentIncomingOrdersSub')}
+                    actionTitle={t('common.seeAll')}
                     onAction={() => router.push('/(tabs)/orders')}
                     style={styles.sectionHeaderCompact}
                   />
@@ -581,11 +586,13 @@ export default function FarmerDashboardScreen() {
                         source={require('../../../assets/images/modern_farmer.png')}
                         style={styles.emptyIllustration}
                         contentFit="contain"
-                        accessibilityLabel="Farmer working with fresh harvest"
+                        accessibilityLabel={t('farmerDashboard.emptyIllustrationAria')}
                       />
                       <View style={styles.emptyTextGroup}>
                         <AppText variant="h3" weight="bold" align="center">
-                          {isBrandNewWorkspace ? 'Your farm workspace' : 'No orders yet'}
+                          {isBrandNewWorkspace
+                            ? t('farmerDashboard.yourFarmWorkspace')
+                            : t('farmerDashboard.noOrdersYet')}
                         </AppText>
                         <AppText
                           variant="bodySmall"
@@ -594,13 +601,13 @@ export default function FarmerDashboardScreen() {
                           style={styles.emptyDescription}
                         >
                           {isBrandNewWorkspace
-                            ? 'Publish your first produce listing and incoming buyer orders will appear here.'
-                            : 'Once buyers order your produce, incoming orders will appear here.'}
+                            ? t('farmerDashboard.brandNewWorkspaceDesc')
+                            : t('farmerDashboard.noOrdersMobileDesc')}
                         </AppText>
                       </View>
                       {products.length === 0 ? (
                         <PrimaryButton
-                          title="Add New Produce"
+                          title={t('farmerDashboard.addNewProduce')}
                           size="sm"
                           onPress={() => router.push('/farmer/product-form')}
                         />
@@ -625,9 +632,9 @@ export default function FarmerDashboardScreen() {
             {activeTab === 'orders' ? (
               <View style={styles.recentSection}>
                 <SectionHeader
-                  title="Incoming Orders"
-                  subtitle={`${pendingOrdersCount} pending · ${orders.length} total`}
-                  actionTitle="Manage All"
+                  title={t('farmerDashboard.incomingOrders')}
+                  subtitle={`${pendingOrdersCount} ${t('reservations.pending').toLowerCase()} · ${orders.length} ${t('common.all').toLowerCase()}`}
+                  actionTitle={t('farmerDashboard.manageAll')}
                   onAction={() => router.push('/(tabs)/orders')}
                   style={styles.sectionHeaderCompact}
                 />
@@ -643,11 +650,11 @@ export default function FarmerDashboardScreen() {
                       source={require('../../../assets/images/modern_farmer.png')}
                       style={styles.emptyIllustration}
                       contentFit="contain"
-                      accessibilityLabel="Farmer working with fresh harvest"
+                      accessibilityLabel={t('farmerDashboard.emptyIllustrationAria')}
                     />
                     <View style={styles.emptyTextGroup}>
                       <AppText variant="h3" weight="bold" align="center">
-                        No orders yet
+                        {t('farmerDashboard.noOrdersYet')}
                       </AppText>
                       <AppText
                         variant="bodySmall"
@@ -655,11 +662,11 @@ export default function FarmerDashboardScreen() {
                         align="center"
                         style={styles.emptyDescription}
                       >
-                        Once buyers order your produce, incoming orders will appear here.
+                        {t('farmerDashboard.noOrdersMobileDesc')}
                       </AppText>
                     </View>
                     <SecondaryButton
-                      title="Open Orders Tab"
+                      title={t('farmerDashboard.openOrdersTab')}
                       size="sm"
                       onPress={() => router.push('/(tabs)/orders')}
                     />

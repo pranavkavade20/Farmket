@@ -17,6 +17,7 @@ import {
   type ChatMessage,
 } from '../../api/chat';
 import { useTheme } from '../../context/ThemeContext';
+import { getIntlLocale, useI18n } from '../../i18n/I18nContext';
 import { AppText } from './AppText';
 
 interface AppChatBubbleProps {
@@ -42,6 +43,7 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
   onRefreshAttachmentUrl,
   openingAttachmentId,
 }) => {
+  const { t, locale } = useI18n();
   const { colors, isDark, radius, shadows } = useTheme();
   const sourceKey = `${message.id}:${message.file_url ?? ''}`;
   const [mediaState, setMediaState] = useState<{
@@ -84,7 +86,8 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
       : colors.semantic.primaryContainer
     : colors.border.subtle;
 
-  const timeString = new Date(message.created_at).toLocaleTimeString([], {
+  const timeString = new Date(message.created_at).toLocaleTimeString(getIntlLocale(locale), {
+    numberingSystem: 'latn',
     hour: 'numeric',
     minute: '2-digit',
   });
@@ -160,7 +163,7 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
             }}
             onLongPress={onLongPress ? () => onLongPress(message) : undefined}
             accessibilityRole="button"
-            accessibilityLabel="Retry loading unavailable image"
+            accessibilityLabel={t('messages.retryImageAria')}
             style={[
               styles.attachmentCard,
               {
@@ -183,10 +186,10 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
             </View>
             <View style={styles.attachmentMeta}>
               <AppText variant="label" weight="semibold" numberOfLines={1}>
-                Image preview unavailable
+                {t('messages.imageUnavailableShort')}
               </AppText>
               <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
-                {message.file_name || 'Tap to open in browser'}
+                {message.file_name || t('messages.tapOpenBrowser')}
               </AppText>
             </View>
             {isOpeningThis ? (
@@ -204,7 +207,11 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
           onPress={() => onOpenImage?.(message, activeMediaUrl)}
           onLongPress={onLongPress ? () => onLongPress(message) : undefined}
           accessibilityRole="button"
-          accessibilityLabel={message.file_name ? `View image ${message.file_name}` : 'View shared image'}
+          accessibilityLabel={
+            message.file_name
+              ? t('messages.viewImageNamedAria', { name: message.file_name })
+              : t('messages.viewSharedImageAria')
+          }
           style={[
             styles.imageWrap,
             {
@@ -243,7 +250,7 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
             ]}
           >
             <AppText variant="caption" color={colors.text.muted}>
-              Attachment unavailable
+              {t('messages.attachmentUnavailable')}
             </AppText>
           </View>
         );
@@ -260,17 +267,17 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
 
       const defaultTitle =
         message.message_type === 'video'
-          ? 'Video attachment'
+          ? t('messages.videoAttachment')
           : message.message_type === 'audio'
-          ? 'Voice note'
-          : 'Document attachment';
+          ? t('messages.voiceNote')
+          : t('messages.documentAttachment');
       const sizeStr = formatAttachmentSize(message.file_size);
       const actionHint =
         message.message_type === 'video'
-          ? 'Tap to play'
+          ? t('messages.tapPlay')
           : message.message_type === 'audio'
-          ? 'Tap to listen'
-          : 'Tap to open';
+          ? t('messages.tapListen')
+          : t('messages.tapOpen');
 
       return (
         <TouchableOpacity
@@ -282,7 +289,9 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
           }}
           onLongPress={onLongPress ? () => onLongPress(message) : undefined}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${message.file_name || defaultTitle}`}
+          accessibilityLabel={t('messages.openAttachmentAria', {
+            name: message.file_name || defaultTitle,
+          })}
           style={[
             styles.attachmentCard,
             {
@@ -345,7 +354,7 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
           </View>
           <View style={styles.attachmentMeta}>
             <AppText variant="label" weight="semibold" numberOfLines={1}>
-              {message.location_name || 'Shared location'}
+              {message.location_name || t('messages.sharedLocation')}
             </AppText>
             {message.latitude != null && message.longitude != null ? (
               <AppText variant="caption" color={metaColor} tabularNums numberOfLines={1}>
@@ -364,7 +373,7 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
     <View style={[styles.footer, canInlineFooter && styles.footerInline]}>
       {message.is_edited && !isDeleted ? (
         <AppText variant="label" color={metaColor} style={styles.editedText}>
-          Edited
+          {t('messages.editedCap')}
         </AppText>
       ) : null}
       <AppText variant="label" color={metaColor} style={styles.time} tabularNums>
@@ -422,7 +431,7 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
               color={colors.text.secondary}
               numberOfLines={2}
             >
-              {formatChatMessagePreview(message.reply_to_details)}
+              {formatChatMessagePreview(message.reply_to_details, t)}
             </AppText>
           </View>
         ) : null}
@@ -438,7 +447,7 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
                 isDeleted && styles.deletedText,
               ]}
             >
-              {isDeleted ? 'This message was deleted' : message.content}
+              {isDeleted ? t('messages.deletedTombstone') : message.content}
             </AppText>
             {metaRow}
           </View>
@@ -453,7 +462,7 @@ export const AppChatBubble: React.FC<AppChatBubbleProps> = ({
                   isDeleted && styles.deletedText,
                 ]}
               >
-                {isDeleted ? 'This message was deleted' : message.content}
+                {isDeleted ? t('messages.deletedTombstone') : message.content}
               </AppText>
             ) : null}
             {metaRow}

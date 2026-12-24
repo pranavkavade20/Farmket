@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { AppIcon, Badge, Button, ProgressBar } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getCropStageLabel, getUnitLabel } from '@/i18n/labels';
 import type { Product, User } from '@/types';
 import { formatCurrencyINR, formatNumber, parseNumericValue } from '@/lib/utils/format';
 
@@ -15,13 +17,15 @@ export const FeedPinnedProductCard: React.FC<FeedPinnedProductCardProps> = ({
   user,
   onActionClick,
 }) => {
+  const { t, locale } = useI18n();
   const showAction =
     user?.user_type !== 'farmer' && user?.user_type !== 'admin';
   const actionLabel = product.is_prebookable
-    ? 'Pre-Book Harvest'
+    ? t('socialFeed.prebookHarvestCta')
     : user?.user_type === 'buyer'
-      ? 'Buy Fresh'
-      : 'View Produce';
+      ? t('socialFeed.buyFreshCta')
+      : t('socialFeed.viewProduceCta');
+  const unitLabel = getUnitLabel(t, product.unit || 'kg');
 
   return (
     <div className="m-[var(--space-4)] min-[600px]:m-[var(--space-5)] bg-surface-container border border-outline-variant p-[var(--space-4)] rounded-[var(--radius-panel)]">
@@ -42,22 +46,25 @@ export const FeedPinnedProductCard: React.FC<FeedPinnedProductCardProps> = ({
             )}
             {product.is_prebookable && (
               <Badge variant="submitted" size="sm" autoIcon={false}>
-                Pre-book
+                {t('socialFeed.prebookBadge')}
               </Badge>
             )}
           </div>
 
           <p className="type-title text-primary mt-0.5 mb-0 tabular-nums">
-            {formatCurrencyINR(parseNumericValue(product.price))}
+            {formatCurrencyINR(parseNumericValue(product.price), { locale })}
             <span className="type-caption text-on-surface-variant ml-1">
-              / {product.unit || 'kg'}
+              / {unitLabel}
             </span>
           </p>
 
           <p className="type-caption text-on-surface-variant mt-0.5 m-0 tabular-nums">
             {product.market_state === 'READY_FOR_PREBOOKING'
-              ? 'Harvest pre-booking currently open'
-              : `${formatNumber(product.available_quantity ?? product.stock_quantity ?? 0, 0)} ${product.unit || 'kg'} in stock`}
+              ? t('socialFeed.prebookOpenLine')
+              : t('socialFeed.inStockLine', {
+                  qty: formatNumber(product.available_quantity ?? product.stock_quantity ?? 0, 0),
+                  unit: unitLabel,
+                })}
           </p>
         </div>
 
@@ -86,12 +93,14 @@ export const FeedPinnedProductCard: React.FC<FeedPinnedProductCardProps> = ({
           <div className="flex flex-wrap justify-between items-center gap-[var(--space-2)]">
             <span className="type-caption font-medium text-primary flex items-center gap-1.5 uppercase tracking-wider">
               <AppIcon name="leaf" size="xs" className="shrink-0" />
-              <span>{product.crop_stage.replace(/_/g, ' ')}</span>
+              <span>{getCropStageLabel(t, product.crop_stage)}</span>
             </span>
             <span className="type-caption text-on-surface-variant flex items-center gap-1 tabular-nums">
               <AppIcon name="calendar" size="xs" className="shrink-0" />
               <span>
-                {formatNumber(product.harvest_countdown ?? 0, 0)} days to harvest
+                {t('socialFeed.daysToHarvest', {
+                  count: formatNumber(product.harvest_countdown ?? 0, 0),
+                })}
               </span>
             </span>
           </div>
@@ -99,7 +108,7 @@ export const FeedPinnedProductCard: React.FC<FeedPinnedProductCardProps> = ({
           <ProgressBar
             value={product.progress_percentage || 0}
             size="sm"
-            ariaLabel="Crop growth progress"
+            ariaLabel={t('crops.growthProgressAria')}
           />
         </div>
       )}

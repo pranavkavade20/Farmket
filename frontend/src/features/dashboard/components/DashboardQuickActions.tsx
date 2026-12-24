@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils/cn';
 import { getFadeUpMotion } from '@/styles/motion';
 
 export interface DashboardQuickAction {
+  key?: string;
   to: string;
   label: string;
   icon: AppIconName;
@@ -32,9 +33,9 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({
         <h2 className="type-subtitle text-on-surface m-0">{title}</h2>
       </div>
       <div className="grid grid-cols-2 min-[600px]:grid-cols-4 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)] flex-1">
-        {items.map((item) => (
+        {items.map((item, idx) => (
           <Link
-            key={item.label}
+            key={item.key ?? `${item.to}-${idx}`}
             to={item.to}
             className="block min-w-0 focus-ring rounded-[var(--radius-card)]"
           >

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AppIcon } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import type { ChatMessage } from '../services/chatService';
 import { formatMessageTimestamp } from '../utils/chatHelpers';
@@ -30,6 +31,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const { t, locale } = useI18n();
   const shouldReduceMotion = Boolean(useReducedMotion());
   const [actionsPinnedOpen, setActionsPinnedOpen] = useState(false);
   const [showReactPicker, setShowReactPicker] = useState(false);
@@ -90,7 +92,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     >
       {!isMe && showAvatar && (
         <ChatAvatar
-          name={msg.sender_details?.full_name || 'Farmer'}
+          name={msg.sender_details?.full_name || t('roles.farmer')}
           src={msg.sender_details?.profile_picture}
           size={32}
         />
@@ -138,8 +140,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               isMe ? 'text-on-primary-container/75' : 'text-on-surface-variant'
             )}
           >
-            {msg.is_edited && <span className="opacity-75 italic">edited</span>}
-            <span>{formatMessageTimestamp(msg.created_at)}</span>
+            {msg.is_edited && <span className="opacity-75 italic">{t('messages.edited')}</span>}
+            <span>{formatMessageTimestamp(msg.created_at, locale)}</span>
             {isMe && (
               <span className="inline-flex items-center">
                 {msg.is_read ? (
@@ -165,8 +167,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                     ? 'bg-secondary-container border-primary text-on-secondary-container'
                     : 'bg-surface border-outline-variant text-on-surface hover:bg-surface-variant/60'
                 )}
-                title={`Reacted ${data.count} time(s)`}
-                aria-label={`React with ${emoji} (${data.count})`}
+                title={t('messages.reactedCountTitle', { count: data.count })}
+                aria-label={t('messages.reactWithCountAria', { emoji, count: data.count })}
               >
                 <span>{emoji}</span>
                 {data.count > 1 && <span className="tabular-nums">{data.count}</span>}
@@ -191,8 +193,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               setShowReactPicker(false);
             }}
             aria-expanded={actionsPinnedOpen}
-            aria-label="Message actions"
-            title="Message actions"
+            aria-label={t('messages.actionsAria')}
+            title={t('messages.actionsAria')}
             className={cn(
               'h-8 w-8 rounded-full flex items-center justify-center border border-outline-variant bg-surface text-on-surface-variant hover:text-primary transition-colors state focus-ring cursor-pointer',
               actionsPinnedOpen
@@ -217,8 +219,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 type="button"
                 onClick={() => setShowReactPicker((prev) => !prev)}
                 className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-surface-variant text-on-surface-variant hover:text-primary transition-colors state focus-ring cursor-pointer"
-                title="Add reaction"
-                aria-label="Add reaction"
+                title={t('messages.addReaction')}
+                aria-label={t('messages.addReaction')}
                 aria-expanded={showReactPicker}
               >
                 <AppIcon name="smile" size="sm" />
@@ -248,7 +250,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                           setActionsPinnedOpen(false);
                         }}
                         className="type-body-large h-8 w-8 flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-surface-variant transition-colors state focus-ring cursor-pointer"
-                        aria-label={`React with ${emoji}`}
+                        aria-label={t('messages.reactWithAria', { emoji })}
                       >
                         {emoji}
                       </button>
@@ -265,8 +267,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 setActionsPinnedOpen(false);
               }}
               className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-surface-variant text-on-surface-variant hover:text-primary transition-colors state focus-ring cursor-pointer"
-              title="Reply"
-              aria-label="Reply to message"
+              title={t('messages.reply')}
+              aria-label={t('messages.replyAria')}
             >
               <AppIcon name="reply" size="sm" />
             </button>
@@ -279,8 +281,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   setActionsPinnedOpen(false);
                 }}
                 className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-surface-variant text-on-surface-variant hover:text-primary transition-colors state focus-ring cursor-pointer"
-                title="Edit message"
-                aria-label="Edit message"
+                title={t('messages.editMessage')}
+                aria-label={t('messages.editMessage')}
               >
                 <AppIcon name="edit" size="sm" />
               </button>
@@ -294,8 +296,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   setActionsPinnedOpen(false);
                 }}
                 className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-surface-variant text-on-surface-variant hover:text-error transition-colors state focus-ring cursor-pointer"
-                title="Delete message"
-                aria-label="Delete message"
+                title={t('messages.deleteMessage')}
+                aria-label={t('messages.deleteMessage')}
               >
                 <AppIcon name="trash" size="sm" />
               </button>

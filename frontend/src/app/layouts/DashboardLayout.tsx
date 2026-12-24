@@ -9,6 +9,7 @@ import {
 import { useAppSelector } from '@/app/hooks';
 import { useAuth } from '@/features/auth';
 import { useGetReservationsQuery } from '@/features/crops/cropsApi';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 
 const CropReservationModal = lazy(
@@ -18,6 +19,7 @@ const CropReservationModal = lazy(
 const DashboardLayout = () => {
   const location = useLocation();
   const { user } = useAuth();
+  const { t } = useI18n();
   const { isReservationModalOpen, selectedCropId } = useAppSelector((state) => state.crops);
   const isChat = location.pathname.startsWith('/messages');
   const isFarmer = user?.user_type === 'farmer';
@@ -37,77 +39,77 @@ const DashboardLayout = () => {
   const bottomDestinations: ShellNavDestination[] = useMemo(() => {
     if (user?.user_type === 'farmer') {
       return [
-        { to: '/dashboard', label: 'Overview', icon: 'dashboard', exact: true },
-        { to: '/dashboard/products', label: 'Products', icon: 'package' },
+        { to: '/dashboard', label: t('adminNav.overviewShort'), icon: 'dashboard', exact: true },
+        { to: '/dashboard/products', label: t('nav.products'), icon: 'package' },
         {
           to: '/farmer/crops',
-          label: 'Crops',
+          label: t('adminNav.cropsShort'),
           icon: 'leaf',
           badgeCount: pendingReservationCount,
         },
-        { to: '/farmer/orders', label: 'Orders', icon: 'cart' },
-        { to: '/messages', label: 'Messages', icon: 'chat' },
+        { to: '/farmer/orders', label: t('nav.orders'), icon: 'cart' },
+        { to: '/messages', label: t('nav.messages'), icon: 'chat' },
       ];
     }
     if (user?.user_type === 'admin') {
       return [
-        { to: '/dashboard/admin/executive', label: 'Overview', icon: 'dashboard', exact: true },
-        { to: '/dashboard/admin/users', label: 'Users', icon: 'users' },
-        { to: '/dashboard/admin/marketplace', label: 'Market', icon: 'store' },
-        { to: '/dashboard/admin/revenue', label: 'Revenue', icon: 'chart-bar' },
-        { to: '/messages', label: 'Messages', icon: 'chat' },
+        { to: '/dashboard/admin/executive', label: t('adminNav.overviewShort'), icon: 'dashboard', exact: true },
+        { to: '/dashboard/admin/users', label: t('adminNav.usersShort'), icon: 'users' },
+        { to: '/dashboard/admin/marketplace', label: t('adminNav.marketShort'), icon: 'store' },
+        { to: '/dashboard/admin/revenue', label: t('adminNav.revenueShort'), icon: 'chart-bar' },
+        { to: '/messages', label: t('nav.messages'), icon: 'chat' },
       ];
     }
     return [
-      { to: '/dashboard', label: 'Overview', icon: 'dashboard', exact: true },
-      { to: '/marketplace', label: 'Market', icon: 'store' },
-      { to: '/dashboard/orders', label: 'Orders', icon: 'cart' },
-      { to: '/feed', label: 'Social', icon: 'feed' },
-      { to: '/messages', label: 'Messages', icon: 'chat' },
+      { to: '/dashboard', label: t('adminNav.overviewShort'), icon: 'dashboard', exact: true },
+      { to: '/marketplace', label: t('adminNav.marketShort'), icon: 'store' },
+      { to: '/dashboard/orders', label: t('nav.orders'), icon: 'cart' },
+      { to: '/feed', label: t('nav.social'), icon: 'feed' },
+      { to: '/messages', label: t('nav.messages'), icon: 'chat' },
     ];
-  }, [user?.user_type, pendingReservationCount]);
+  }, [user?.user_type, pendingReservationCount, t]);
 
   const railDestinations: ShellNavDestination[] = useMemo(() => {
     if (user?.user_type === 'farmer') {
       return [
-        { to: '/dashboard', label: 'Overview', icon: 'dashboard', exact: true },
-        { to: '/dashboard/products', label: 'Products', icon: 'package' },
-        { to: '/farmer/crops', label: 'Crops', icon: 'leaf' },
+        { to: '/dashboard', label: t('adminNav.overviewShort'), icon: 'dashboard', exact: true },
+        { to: '/dashboard/products', label: t('nav.products'), icon: 'package' },
+        { to: '/farmer/crops', label: t('adminNav.cropsShort'), icon: 'leaf' },
         {
           to: '/farmer/prebookings',
-          label: 'Pre-Books',
+          label: t('adminNav.preBooksShort'),
           icon: 'calendar',
           badgeCount: pendingReservationCount,
         },
-        { to: '/farmer/orders', label: 'Orders', icon: 'cart' },
-        { to: '/messages', label: 'Messages', icon: 'chat' },
+        { to: '/farmer/orders', label: t('nav.orders'), icon: 'cart' },
+        { to: '/messages', label: t('nav.messages'), icon: 'chat' },
       ];
     }
     if (user?.user_type === 'admin') {
       return [
-        { to: '/dashboard/admin/executive', label: 'Overview', icon: 'dashboard', exact: true },
-        { to: '/dashboard/admin/users', label: 'Users', icon: 'users' },
-        { to: '/dashboard/admin/marketplace', label: 'Market', icon: 'store' },
-        { to: '/dashboard/admin/crops', label: 'Crops', icon: 'leaf' },
-        { to: '/dashboard/admin/revenue', label: 'Revenue', icon: 'chart-bar' },
-        { to: '/messages', label: 'Messages', icon: 'chat' },
+        { to: '/dashboard/admin/executive', label: t('adminNav.overviewShort'), icon: 'dashboard', exact: true },
+        { to: '/dashboard/admin/users', label: t('adminNav.usersShort'), icon: 'users' },
+        { to: '/dashboard/admin/marketplace', label: t('adminNav.marketShort'), icon: 'store' },
+        { to: '/dashboard/admin/crops', label: t('adminNav.cropsShort'), icon: 'leaf' },
+        { to: '/dashboard/admin/revenue', label: t('adminNav.revenueShort'), icon: 'chart-bar' },
+        { to: '/messages', label: t('nav.messages'), icon: 'chat' },
       ];
     }
     return [
-      { to: '/dashboard', label: 'Overview', icon: 'dashboard', exact: true },
-      { to: '/marketplace', label: 'Market', icon: 'store' },
-      { to: '/dashboard/orders', label: 'Orders', icon: 'cart' },
-      { to: '/dashboard/prebookings', label: 'Pre-Books', icon: 'calendar' },
-      { to: '/feed', label: 'Social', icon: 'feed' },
-      { to: '/messages', label: 'Messages', icon: 'chat' },
+      { to: '/dashboard', label: t('adminNav.overviewShort'), icon: 'dashboard', exact: true },
+      { to: '/marketplace', label: t('adminNav.marketShort'), icon: 'store' },
+      { to: '/dashboard/orders', label: t('nav.orders'), icon: 'cart' },
+      { to: '/dashboard/prebookings', label: t('adminNav.preBooksShort'), icon: 'calendar' },
+      { to: '/feed', label: t('nav.social'), icon: 'feed' },
+      { to: '/messages', label: t('nav.messages'), icon: 'chat' },
     ];
-  }, [user?.user_type, pendingReservationCount]);
+  }, [user?.user_type, pendingReservationCount, t]);
 
   return (
     <div className="relative flex min-h-[100dvh] h-[100dvh] w-full bg-background text-on-surface overflow-hidden">
       {/* Accessibility Skip Link */}
       <a href="#dashboard-main-content" className="skip-link">
-        Skip to main content
+        {t('adminNav.skipToMain')}
       </a>
 
       {/* Expanded (>=840px) Persistent Navigation Drawer */}
@@ -122,7 +124,7 @@ const DashboardLayout = () => {
         <div className="flex-1 min-h-0 overflow-hidden min-[600px]:grid min-[600px]:grid-cols-[var(--size-rail-w)_minmax(0,1fr)] min-[840px]:block min-[840px]:pr-[var(--space-4)] min-[840px]:pb-[var(--space-4)]">
           <NavRail
             destinations={railDestinations}
-            ariaLabel="Workspace navigation rail"
+            ariaLabel={t('adminNav.railAria')}
             sticky={false}
           />
 
@@ -151,7 +153,7 @@ const DashboardLayout = () => {
       </div>
 
       {/* Compact (<600px) Bottom Navigation Bar */}
-      <BottomNav destinations={bottomDestinations} ariaLabel="Workspace bottom navigation" />
+      <BottomNav destinations={bottomDestinations} ariaLabel={t('adminNav.bottomAria')} />
 
       {/* Global Crop Pre-booking Reservation Modal (loaded on demand) */}
       {isReservationModalOpen && selectedCropId ? (

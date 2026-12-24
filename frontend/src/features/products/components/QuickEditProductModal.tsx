@@ -14,10 +14,12 @@ import {
   Select,
   Switch,
 } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { extractApiErrorMessage, formatCurrencyINR, resolveMediaUrl } from '@/lib/utils';
 import {
-  HARVEST_GRADE_OPTIONS,
-  PRODUCT_UNIT_OPTIONS,
+  getHarvestGradeOptions,
+  getProductUnitOptions,
   getQuickEditFormValues,
   productQuickEditSchema,
   type ProductQuickEditFormValues,
@@ -38,6 +40,7 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
   onClose,
   onUpdated,
 }) => {
+  const { t, locale } = useI18n();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
 
@@ -79,11 +82,14 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
         is_available: values.is_available,
         is_organic: values.is_organic,
       });
-      toast.success(`Updated "${updated.name}"`);
+      toast.success(t('inventory.quickEditUpdated', { name: updated.name }));
       onUpdated(updated);
       onClose();
     } catch (error) {
-      const message = extractApiErrorMessage(error, 'Failed to update product details.');
+      const message = extractApiErrorMessage(
+        error,
+        t('inventory.quickEditError', 'Failed to update product details.')
+      );
       setSubmitError(message);
       toast.error(message);
     }
@@ -97,10 +103,10 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
       title={
         <span className="inline-flex items-center gap-2">
           <AppIcon name="sliders" size="md" className="text-primary" />
-          <span>Quick Edit Listing</span>
+          <span>{t('inventory.quickEditTitle', 'Quick Edit Listing')}</span>
         </span>
       }
-      description={`Adjust live pricing, stock, and availability for ${product.name}`}
+      description={t('inventory.quickEditDesc', { name: product.name })}
       showCloseButton
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-[var(--space-5)]">
@@ -125,17 +131,18 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
                 <ProductStatusBadge product={product} size="sm" />
               </div>
               <p className="mt-0.5 type-body-small text-on-surface-variant truncate">
-                {product.category_name || 'Uncategorized'}
+                {product.category_name || t('inventory.uncategorized', 'Uncategorized')}
                 <span aria-hidden="true"> · </span>
                 <span className="tabular-nums">
-                  {formatCurrencyINR(product.price, { maximumFractionDigits: 2 })} / {product.unit}
+                  {formatCurrencyINR(product.price, { maximumFractionDigits: 2, locale })} /{' '}
+                  {getUnitLabel(t, product.unit)}
                 </span>
               </p>
             </div>
           </div>
 
           {submitError && (
-            <Alert variant="danger" title="Could not save changes">
+            <Alert variant="danger" title={t('inventory.quickEditSaveError', 'Could not save changes')}>
               {submitError}
             </Alert>
           )}
@@ -143,7 +150,7 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
           {/* Pricing & Unit */}
           <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
             <Input
-              label="Price (INR)"
+              label={t('productForm.priceInr', 'Price (INR)')}
               type="number"
               step="0.01"
               min="0.01"
@@ -155,8 +162,8 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
             />
 
             <Select
-              label="Measurement Unit"
-              options={PRODUCT_UNIT_OPTIONS.map((opt) => ({
+              label={t('productForm.measurementUnit', 'Measurement Unit')}
+              options={getProductUnitOptions(t).map((opt) => ({
                 label: opt.label,
                 value: opt.value,
               }))}
@@ -169,15 +176,18 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
           {/* Inventory Counts */}
           <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
             <Input
-              label="Available Stock"
+              label={t('productForm.availableStock', 'Available Stock')}
               type="number"
               min="0"
               step="1"
               inputMode="numeric"
               helperText={
                 product.reserved_quantity > 0
-                  ? `${product.reserved_quantity} ${product.unit} reserved in pre-bookings`
-                  : 'Whole units ready for sale'
+                  ? t('inventory.reservedHelper', {
+                      qty: product.reserved_quantity,
+                      unit: getUnitLabel(t, product.unit),
+                    })
+                  : t('inventory.wholeUnitsHelper', 'Whole units ready for sale')
               }
               error={errors.stock_quantity?.message}
               disabled={isSubmitting}
@@ -185,12 +195,12 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
             />
 
             <Input
-              label="Minimum Order Quantity"
+              label={t('productForm.minOrderQty', 'Minimum Order Quantity')}
               type="number"
               min="1"
               step="1"
               inputMode="numeric"
-              helperText="Lowest quantity per checkout"
+              helperText={t('inventory.minOrderHelper', 'Lowest quantity per checkout')}
               error={errors.minimum_order?.message}
               disabled={isSubmitting}
               {...register('minimum_order')}
@@ -199,20 +209,20 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
 
           <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
             <Input
-              label="Low-Stock Threshold"
+              label={t('productForm.lowStockThreshold', 'Low-Stock Threshold')}
               type="number"
               min="0"
               step="1"
               inputMode="numeric"
-              helperText="Alert level (private to you)"
+              helperText={t('inventory.thresholdHelper', 'Alert level (private to you)')}
               error={errors.low_stock_threshold?.message}
               disabled={isSubmitting}
               {...register('low_stock_threshold')}
             />
 
             <Input
-              label="Harvest Lot Code"
-              placeholder="e.g., LOT-2026-A1"
+              label={t('inventory.harvestLotCodeLabel', 'Harvest Lot Code')}
+              placeholder={t('inventory.harvestLotPlaceholder', 'e.g., LOT-2026-B4')}
               error={errors.harvest_lot_code?.message}
               disabled={isSubmitting}
               {...register('harvest_lot_code')}
@@ -221,8 +231,8 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
 
           <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
             <Select
-              label="Harvest Grade"
-              options={HARVEST_GRADE_OPTIONS.map((opt) => ({
+              label={t('productForm.harvestGrade', 'Harvest Grade')}
+              options={getHarvestGradeOptions(t).map((opt) => ({
                 label: opt.label,
                 value: opt.value,
               }))}
@@ -232,13 +242,13 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
             />
 
             <Input
-              label="Shelf Life (Days)"
+              label={t('productForm.shelfLifeDays', 'Shelf Life (Days)')}
               type="number"
               min="1"
               max="365"
               step="1"
               inputMode="numeric"
-              placeholder="Optional"
+              placeholder={t('common.optional', 'Optional')}
               error={errors.shelf_life_days?.message}
               disabled={isSubmitting}
               {...register('shelf_life_days')}
@@ -257,13 +267,18 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
                   disabled={isSubmitting}
                   label={
                     <span className="inline-flex items-center gap-2">
-                      <span>Visible on Marketplace</span>
-                  <Badge variant={field.value ? 'success' : 'neutral'} size="sm">
-                        {field.value ? 'Live' : 'Hidden'}
+                      <span>{t('productForm.mobileVisibleTitle', 'Visible in Marketplace')}</span>
+                      <Badge variant={field.value ? 'success' : 'neutral'} size="sm">
+                        {field.value
+                          ? t('inventory.kpiLive', 'Live')
+                          : t('inventory.filterHidden', 'Hidden')}
                       </Badge>
                     </span>
                   }
-                  description="Buyers can discover and purchase this item when live."
+                  description={t(
+                    'inventory.visibleOnMarketDesc',
+                    'Buyers can discover and purchase this item when live.'
+                  )}
                 />
               )}
             />
@@ -277,8 +292,11 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
                     checked={field.value}
                     onChange={field.onChange}
                     disabled={isSubmitting}
-                    label="Certified Organic Produce"
-                    description="Displays an organic badge on marketplace cards and details."
+                    label={t('productForm.certifiedOrganic', 'Certified Organic Produce')}
+                    description={t(
+                      'inventory.organicBadgeDesc',
+                      'Displays an organic badge on marketplace cards and details.'
+                    )}
                   />
                 )}
               />
@@ -292,7 +310,7 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
               onClick={handleModalClose}
               disabled={isSubmitting}
             >
-              Cancel
+              {t('common.cancel', 'Cancel')}
             </Button>
             <Button
               type="submit"
@@ -301,7 +319,7 @@ export const QuickEditProductModal: React.FC<QuickEditProductModalProps> = ({
               disabled={isSubmitting || !isDirty}
               leftIcon={<AppIcon name="check" size="sm" />}
             >
-              Save Changes
+              {t('common.saveChanges', 'Save Changes')}
             </Button>
           </div>
       </form>

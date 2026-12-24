@@ -43,11 +43,17 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useChatWebSocket } from '../../hooks/useChatWebSocket';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useI18n, type SupportedLocale, type TranslateFn } from '../../i18n/I18nContext';
+import { getRoleLabel } from '../../i18n/labels';
 import { formatDate, formatTime } from '../../utils/format';
 
 type InboxFilter = 'all' | 'unread' | 'farmers' | 'buyers';
 
-function formatInboxTimestamp(iso?: string): string {
+function formatInboxTimestamp(
+  iso: string | undefined,
+  t: TranslateFn,
+  locale: SupportedLocale
+): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
@@ -59,12 +65,13 @@ function formatInboxTimestamp(iso?: string): string {
     date.getDate()
   ).getTime();
   const diffDays = Math.round((todayStart - msgDayStart) / 86400000);
-  if (diffDays === 0) return formatTime(iso);
-  if (diffDays === 1) return 'Yesterday';
-  return formatDate(iso);
+  if (diffDays === 0) return formatTime(iso, locale);
+  if (diffDays === 1) return t('chat.yesterday');
+  return formatDate(iso, locale);
 }
 
 export default function ChatInboxScreen() {
+  const { t, locale } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -175,15 +182,15 @@ export default function ChatInboxScreen() {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
         <AppHeader
-          title="Chats"
+          title={t('chat.mobileTitle')}
           includeSafeTop
           rightActions={<TopBarActions showCart={false} />}
         />
         <EmptyState
           icon={<MessagesSquare size={36} color={colors.brand.text} />}
-          title="Sign in to message farmers"
-          description="Ask about harvest dates, organic practices, bulk pre-bookings, and delivery windows."
-          actionTitle="Sign In"
+          title={t('chat.guestTitle')}
+          description={t('chat.guestDesc')}
+          actionTitle={t('auth.signInBtn')}
           onAction={() => router.push('/(auth)/login')}
         />
       </View>
@@ -191,14 +198,17 @@ export default function ChatInboxScreen() {
   }
 
   const filterChips: { key: InboxFilter; label: string }[] = [
-    { key: 'all', label: 'All' },
+    { key: 'all', label: t('chat.filterAll') },
     {
       key: 'unread',
-      label: unreadTotal > 0 ? `Unread ${unreadTotal}` : 'Unread',
+      label:
+        unreadTotal > 0
+          ? t('chat.filterUnreadCount', { count: unreadTotal })
+          : t('chat.filterUnread'),
     },
     ...(user.user_type === 'farmer'
-      ? ([{ key: 'buyers', label: 'Buyers' }] as const)
-      : ([{ key: 'farmers', label: 'Farmers' }] as const)),
+      ? ([{ key: 'buyers', label: t('chat.filterBuyers') }] as const)
+      : ([{ key: 'farmers', label: t('chat.filterFarmers') }] as const)),
   ];
 
   const headerBg = isDark ? colors.background.main : colors.background.surface;
@@ -206,7 +216,7 @@ export default function ChatInboxScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: headerBg }]}>
       <AppHeader
-        title="Chats"
+        title={t('chat.mobileTitle')}
         includeSafeTop
         showDivider={false}
         backgroundColor={headerBg}
@@ -220,7 +230,7 @@ export default function ChatInboxScreen() {
       />
 
       {isLoading && conversations.length === 0 ? (
-        <LoadingState message="Loading conversations..." />
+        <LoadingState message={t('chat.loadingConversations')} />
       ) : (
         <FlatList<Conversation>
           data={filteredConversations}
@@ -253,7 +263,7 @@ export default function ChatInboxScreen() {
                 <TextInput
                   value={search}
                   onChangeText={setSearch}
-                  placeholder="Search chats..."
+                  placeholder={t('chat.mobileSearchPlaceholder')}
                   placeholderTextColor={colors.text.muted}
                   returnKeyType="search"
                   style={[styles.searchInput, { color: colors.text.primary }]}
@@ -261,7 +271,7 @@ export default function ChatInboxScreen() {
                 {search.length > 0 ? (
                   <TouchableOpacity
                     onPress={() => setSearch('')}
-                    accessibilityLabel="Clear chat search"
+                    accessibilityLabel={t('chat.clearChatSearchAria')}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
                     <X size={16} color={colors.text.muted} />
@@ -312,8 +322,8 @@ export default function ChatInboxScreen() {
           renderItem={({ item }) => {
             const peer = getPeer(item);
             const title = item.is_group
-              ? item.group_name || 'Group Chat'
-              : peer?.full_name || peer?.username || 'Farmket User';
+              ? item.group_name || t('chat.groupChatFallback')
+              : peer?.full_name || peer?.username || t('chat.farmketUserFallback');
             const avatarSrc = item.is_group
               ? item.group_icon_url
               : peer?.profile_picture;
@@ -325,10 +335,12 @@ export default function ChatInboxScreen() {
             const lastMsg = item.last_message;
             const sentByMe = Boolean(lastMsg && lastMsg.sender === user.id);
             const previewText = lastMsg
-              ? formatChatMessagePreview(lastMsg)
-              : 'Tap to start chatting';
+              ? formatChatMessagePreview(lastMsg, t)
+              : t('messages.tapToStart');
             const timeLabel = formatInboxTimestamp(
-              lastMsg?.created_at || item.updated_at
+              lastMsg?.created_at || item.updated_at,
+              t,
+              locale
             );
 
             return (
@@ -378,7 +390,7 @@ export default function ChatInboxScreen() {
                             }
                             style={styles.roleText}
                           >
-                            {peer.user_type === 'farmer' ? 'Farmer' : 'Buyer'}
+                            {getRoleLabel(t, peer.user_type)}
                           </AppText>
                         </View>
                       ) : null}
@@ -448,8 +460,8 @@ export default function ChatInboxScreen() {
           ListEmptyComponent={
             isError ? (
               <ErrorState
-                title="Unable to load chats"
-                description="Please check your connection and try again."
+                title={t('chat.mobileLoadErrorTitle')}
+                description={t('chat.mobileLoadErrorDesc')}
                 onRetry={() => refetch()}
                 retrying={isRefetching}
               />
@@ -458,16 +470,18 @@ export default function ChatInboxScreen() {
                 icon={<MessagesSquare size={36} color={colors.brand.text} />}
                 title={
                   search || filter !== 'all'
-                    ? 'No matching chats'
-                    : 'No conversations yet'
+                    ? t('chat.mobileEmptyFilteredTitle')
+                    : t('chat.mobileEmptyTitle')
                 }
                 description={
                   search || filter !== 'all'
-                    ? 'Try clearing your filter or search query.'
-                    : 'Tap the new chat button at bottom-right to message a farmer or buyer directly.'
+                    ? t('chat.mobileEmptyFilteredDesc')
+                    : t('chat.mobileEmptyDesc')
                 }
                 actionTitle={
-                  search || filter !== 'all' ? 'Show All Chats' : 'Start New Chat'
+                  search || filter !== 'all'
+                    ? t('chat.showAllChatsBtn')
+                    : t('chat.newChatBtn')
                 }
                 onAction={() => {
                   if (search || filter !== 'all') {
@@ -488,7 +502,7 @@ export default function ChatInboxScreen() {
         activeOpacity={0.85}
         onPress={() => setNewChatVisible(true)}
         accessibilityRole="button"
-        accessibilityLabel="Start new chat"
+        accessibilityLabel={t('chat.newChatFabAria')}
         style={[
           styles.fab,
           shadows.floating,
@@ -508,34 +522,34 @@ export default function ChatInboxScreen() {
           setNewChatVisible(false);
           setUserSearch('');
         }}
-        title="New Chat"
+        title={t('chat.newChatBtn')}
         subtitle={
           user.user_type === 'farmer'
-            ? 'Find a buyer or grower on Farmket'
-            : 'Search verified farmers on Farmket'
+            ? t('chat.newChatFarmerSub')
+            : t('chat.newChatBuyerSub')
         }
       >
         <View style={styles.sheetBody}>
           <SearchBar
             value={userSearch}
             onChangeText={setUserSearch}
-            placeholder="Search by name or username..."
+            placeholder={t('chat.searchByNamePlaceholder')}
           />
 
           {searchingUsers ? (
-            <LoadingState size="small" message="Searching Farmket directory..." />
+            <LoadingState size="small" message={t('chat.searchingDirectory')} />
           ) : searchedUsers.length === 0 ? (
             <EmptyState
               icon={<UserIcon size={28} color={colors.brand.text} />}
               title={
                 debouncedUserSearch.trim()
-                  ? 'No contacts found'
-                  : 'Find people to chat with'
+                  ? t('chat.noContactsTitle')
+                  : t('chat.findPeopleTitle')
               }
               description={
                 debouncedUserSearch.trim()
-                  ? 'Try searching a different name or username.'
-                  : 'Contacts from Farmket appear here as you type.'
+                  ? t('chat.noContactsDesc')
+                  : t('chat.findPeopleDesc')
               }
             />
           ) : (
@@ -566,11 +580,11 @@ export default function ChatInboxScreen() {
                     </AppText>
                     <AppText variant="caption" color={colors.text.secondary}>
                       @{candidate.username}
-                      {candidate.user_type ? ` • ${candidate.user_type}` : ''}
+                      {candidate.user_type ? ` • ${getRoleLabel(t, candidate.user_type)}` : ''}
                     </AppText>
                   </View>
                   <AppText variant="label" weight="bold" color={colors.brand.text}>
-                    {startingUserId === candidate.id ? 'Opening...' : 'Message'}
+                    {startingUserId === candidate.id ? t('chat.opening') : t('chat.messageBtn')}
                   </AppText>
                 </TouchableOpacity>
               ))}

@@ -2,14 +2,15 @@ import React from 'react';
 import { SocialFeed } from '../components/SocialFeed';
 import { AppIcon, Container, Badge } from '@/components/ui';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import { useAppSelector } from '@/app/hooks';
 import { Link } from 'react-router-dom';
 
 const SocialFeedPage: React.FC = () => {
+  const { t } = useI18n();
   useSEO({
-    title: 'Farm Life & Community Stories | Farmket',
-    description:
-      'Explore real-time crop lifecycle milestones, harvest dates, and transparent agricultural stories directly from local farmers.',
+    title: t('socialFeed.seoTitle'),
+    description: t('socialFeed.seoDesc'),
   });
 
   const { user } = useAppSelector((state) => state.auth);
@@ -21,15 +22,15 @@ const SocialFeedPage: React.FC = () => {
         {/* Page Header */}
         <header className="mb-[var(--space-8)] flex flex-col items-center justify-center text-center max-w-2xl mx-auto gap-[var(--space-3)] pt-[var(--space-2)]">
           <Badge variant="brand" size="md" icon={<AppIcon name="feed" size="sm" />}>
-            <span>Fresh Farm Stories</span>
+            <span>{t('socialFeed.badge')}</span>
           </Badge>
 
           <h1 className="type-headline min-[600px]:type-display text-on-surface m-0">
-            Community Harvest Feed
+            {t('socialFeed.title')}
           </h1>
 
           <p className="type-body text-on-surface-variant max-w-lg m-0">
-            Follow transparent farm journeys: track live crop growth, pre-booking windows, and harvest announcements directly from local producers.
+            {t('socialFeed.subtitle')}
           </p>
 
           {isFarmer && (
@@ -39,7 +40,7 @@ const SocialFeedPage: React.FC = () => {
                 className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] type-label text-primary hover:underline state focus-ring touch-target"
               >
                 <AppIcon name="book-open" size="sm" />
-                <span>Manage My Published Updates</span>
+                <span>{t('socialFeed.manageMyUpdates')}</span>
                 <AppIcon name="arrow-right" size="sm" />
               </Link>
             </div>

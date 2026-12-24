@@ -107,7 +107,7 @@ export default function OrdersScreen() {
             'orders.guestDesc',
             'Follow fresh harvest dispatches, order receipts, and direct farmer fulfillment updates.'
           )}
-          actionTitle={t('auth.signIn', 'Sign In')}
+          actionTitle={t('auth.signInBtn', 'Sign In')}
           onAction={() => router.push('/(auth)/login')}
         />
       </View>

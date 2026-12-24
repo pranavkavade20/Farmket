@@ -18,6 +18,8 @@ import {
   Select,
   Textarea,
 } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { extractApiErrorMessage, resolveMediaUrl } from '@/lib/utils';
 import { useCreateCropMutation } from '../cropsApi';
 import { closeAddTrackingModal } from '../cropsSlice';
@@ -30,6 +32,7 @@ interface EligibleLoadState {
 }
 
 export const AddTrackingModal: React.FC = () => {
+  const { t } = useI18n();
   const dispatch = useAppDispatch();
   const { user } = useAuth();
   const { isAddTrackingModalOpen } = useAppSelector((state) => state.crops);
@@ -102,14 +105,14 @@ export const AddTrackingModal: React.FC = () => {
         setLoadState((prev) => ({
           settledKey: fetchKey,
           products: prev.products,
-          error: extractApiErrorMessage(error, 'Failed to load eligible produce listings.'),
+          error: extractApiErrorMessage(error, t('cropPlanning.eligibleLoadError')),
         }));
       });
 
     return () => {
       cancelled = true;
     };
-  }, [isAddTrackingModalOpen, user, fetchKey]);
+  }, [isAddTrackingModalOpen, user, fetchKey, t]);
 
   const handleClose = () => {
     setSubmitError(null);
@@ -130,10 +133,10 @@ export const AddTrackingModal: React.FC = () => {
         notes: data.notes || '',
       }).unwrap();
 
-      toast.success('Crop lifecycle tracking started');
+      toast.success(t('cropPlanning.trackingStartedToast'));
       handleClose();
     } catch (error) {
-      const message = extractApiErrorMessage(error, 'Failed to start crop tracking.');
+      const message = extractApiErrorMessage(error, t('cropPlanning.trackingStartError'));
       setSubmitError(message);
       toast.error(message);
     }
@@ -147,13 +150,13 @@ export const AddTrackingModal: React.FC = () => {
     <Modal
       isOpen={isAddTrackingModalOpen}
       onClose={handleClose}
-      title="Track Existing Crop"
-      description="Connect an active catalog listing to a live growth cycle to forecast harvests and accept pre-bookings."
+      title={t('cropPlanning.trackExistingBtn')}
+      description={t('cropPlanning.addTrackingDesc')}
       size="lg"
       footer={
         <>
           <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>
-            Cancel
+            {t('common.cancel')}
           </Button>
 
           <Button
@@ -164,14 +167,14 @@ export const AddTrackingModal: React.FC = () => {
             isLoading={isSubmitting}
             leftIcon={<AppIcon name="sparkles" size="sm" />}
           >
-            Start Tracking
+            {t('cropPlanning.startTrackingBtn')}
           </Button>
         </>
       }
     >
       <form id="tracking-form" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
         {submitError && (
-          <Alert variant="danger" title="Could not start tracking">
+          <Alert variant="danger" title={t('cropPlanning.couldNotStartTitle')}>
             {submitError}
           </Alert>
         )}
@@ -180,14 +183,14 @@ export const AddTrackingModal: React.FC = () => {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="type-overline text-on-surface-variant flex items-center gap-1.5">
-              <AppIcon name="package" size="sm" className="text-primary" /> 1. Crop Selection
+              <AppIcon name="package" size="sm" className="text-primary" /> {t('cropPlanning.step1Selection')}
             </span>
             <Link
               to="/dashboard/products/new"
               onClick={handleClose}
               className="focus-ring rounded-[var(--radius-xs)] type-caption text-primary hover:underline font-medium inline-flex items-center gap-1"
             >
-              <AppIcon name="plus" size="sm" /> Add New Product Listing
+              <AppIcon name="plus" size="sm" /> {t('cropPlanning.addNewListingLink')}
             </Link>
           </div>
 
@@ -198,12 +201,12 @@ export const AddTrackingModal: React.FC = () => {
                 size="sm"
                 className="mr-2 text-primary shrink-0"
               />
-              Loading your eligible produce listings...
+              {t('cropPlanning.loadingEligible')}
             </div>
           ) : loadState.error ? (
             <Alert
               variant="danger"
-              title="Could not load products"
+              title={t('cropPlanning.couldNotLoadProducts')}
               action={
                 <Button
                   type="button"
@@ -211,7 +214,7 @@ export const AddTrackingModal: React.FC = () => {
                   variant="outline"
                   onClick={() => setReloadTick((tick) => tick + 1)}
                 >
-                  Retry
+                  {t('common.retry')}
                 </Button>
               }
             >
@@ -219,12 +222,16 @@ export const AddTrackingModal: React.FC = () => {
             </Alert>
           ) : (
             <Select
-              aria-label="Choose a product to track"
+              aria-label={t('cropPlanning.chooseProductAria')}
               options={[
-                { value: '', label: '-- Choose a product to track --' },
+                { value: '', label: t('cropPlanning.chooseProductPlaceholder') },
                 ...loadState.products.map((p) => ({
                   value: String(p.id),
-                  label: `${p.name} (${p.stock_quantity} ${p.unit} current stock)`,
+                  label: t('cropPlanning.productStockOption', {
+                    name: p.name,
+                    stock: p.stock_quantity,
+                    unit: getUnitLabel(t, p.unit),
+                  }),
                 })),
               ]}
               error={errors.product?.message}
@@ -235,7 +242,7 @@ export const AddTrackingModal: React.FC = () => {
 
           {!isLoadingProducts && !loadState.error && loadState.products.length === 0 && (
             <Alert variant="warning">
-              All of your catalog products currently have active tracking cycles or none exist yet. You can create a new produce listing first.
+              {t('cropPlanning.noEligibleWarning')}
             </Alert>
           )}
 
@@ -257,7 +264,10 @@ export const AddTrackingModal: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <p className="type-label text-on-surface truncate">{selectedProduct.name}</p>
                 <p className="type-caption text-on-surface-variant">
-                  {selectedProduct.category_name || 'Uncategorized'} · Unit: {selectedProduct.unit}
+                  {t('cropPlanning.unitSuffixLine', {
+                    cat: selectedProduct.category_name || t('inventory.uncategorized'),
+                    unit: getUnitLabel(t, selectedProduct.unit),
+                  })}
                 </p>
               </div>
             </div>
@@ -275,7 +285,7 @@ export const AddTrackingModal: React.FC = () => {
                 label={
                   <span className="inline-flex items-center gap-1.5">
                     <AppIcon name="leaf" size="sm" className="text-primary shrink-0" />
-                    <span>Cultivated organically without synthetic chemical pesticides</span>
+                    <span>{t('cropPlanning.organicCheckbox')}</span>
                   </span>
                 }
               />
@@ -286,7 +296,7 @@ export const AddTrackingModal: React.FC = () => {
         {/* 2. Lifecycle Timeline */}
         <div className="space-y-3 pt-3 border-t border-outline-variant">
           <span className="type-overline text-on-surface-variant flex items-center gap-1.5">
-            <AppIcon name="calendar" size="sm" className="text-primary" /> 2. Growing Timeline
+            <AppIcon name="calendar" size="sm" className="text-primary" /> {t('cropPlanning.step2Timeline')}
           </span>
 
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
@@ -295,8 +305,8 @@ export const AddTrackingModal: React.FC = () => {
               control={control}
               render={({ field }) => (
                 <DatePicker
-                  label="Sowing / Planting Date *"
-                  placeholder="Select sowing date"
+                  label={t('cropPlanning.sowingReqLabel')}
+                  placeholder={t('cropPlanning.selectSowingPlaceholder')}
                   error={errors.sowing_date?.message}
                   disabled={isSubmitting}
                   value={field.value}
@@ -311,8 +321,8 @@ export const AddTrackingModal: React.FC = () => {
               control={control}
               render={({ field }) => (
                 <DatePicker
-                  label="Expected Harvest Date *"
-                  placeholder="Select harvest date"
+                  label={t('cropPlanning.harvestReqLabel')}
+                  placeholder={t('cropPlanning.selectHarvestPlaceholder')}
                   min={minExpectedHarvestDate}
                   error={errors.expected_harvest_date?.message}
                   disabled={isSubmitting}
@@ -328,7 +338,7 @@ export const AddTrackingModal: React.FC = () => {
         {/* 3. Production Yield */}
         <div className="space-y-3 pt-3 border-t border-outline-variant">
           <span className="type-overline text-on-surface-variant flex items-center gap-1.5">
-            <AppIcon name="leaf" size="sm" className="text-primary" /> 3. Expected Yield Quantity & Pre-Book Cutoff
+            <AppIcon name="leaf" size="sm" className="text-primary" /> {t('cropPlanning.step3Yield')}
           </span>
 
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
@@ -336,24 +346,24 @@ export const AddTrackingModal: React.FC = () => {
               type="number"
               step="0.01"
               min="0.01"
-              placeholder="e.g. 500"
+              placeholder={t('cropPlanning.expectedYieldPlaceholder')}
               className="pr-20"
               error={errors.expected_quantity?.message}
               disabled={isSubmitting}
               rightElement={
                 <span className="type-caption font-medium text-on-surface-variant uppercase pr-1">
-                  {selectedProduct?.unit || 'units'}
+                  {getUnitLabel(t, selectedProduct?.unit) || t('units.unit')}
                 </span>
               }
               {...register('expected_quantity')}
             />
             <Input
-              label="Pre-book Cutoff (Days Before Harvest)"
+              label={t('cropPlanning.prebookCutoffLabel')}
               type="number"
               step="1"
               min="0"
               max="60"
-              placeholder="0 (no cutoff)"
+              placeholder={t('cropPlanning.prebookCutoffPlaceholder')}
               error={errors.prebook_cutoff_days?.message}
               disabled={isSubmitting}
               {...register('prebook_cutoff_days')}
@@ -364,9 +374,9 @@ export const AddTrackingModal: React.FC = () => {
         {/* 4. Notes & Varieties */}
         <div className="space-y-2 pt-3 border-t border-outline-variant">
           <Textarea
-            label="Field Notes & Seed Variety (Optional)"
+            label={t('cropPlanning.fieldNotesLabel')}
             rows={2}
-            placeholder="e.g. Alphonso graft, drip irrigated, organic compost soil..."
+            placeholder={t('cropPlanning.fieldNotesPlaceholder')}
             error={errors.notes?.message}
             disabled={isSubmitting}
             {...register('notes')}

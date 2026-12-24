@@ -28,12 +28,15 @@ import {
   SegmentedControl,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getOrderStatusLabel, getUnitLabel } from '../../i18n/labels';
 import { useTheme } from '../../context/ThemeContext';
 import { formatCurrency, formatDate } from '../../utils/format';
 
 type RangeFilter = '3' | '6' | 'all';
 
 export default function FarmerAnalyticsScreen() {
+  const { t, locale } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, radius } = useTheme();
@@ -96,12 +99,12 @@ export default function FarmerAnalyticsScreen() {
   if (!user || !isFarmer) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Sales Analytics" showBack />
+        <AppHeader title={t('farmerDashboard.salesAnalytics')} showBack />
         <EmptyState
           icon={<BarChart3 size={36} color={colors.brand.text} />}
-          title="Farmer Analytics Only"
-          description="Sign in with a Farmer account to inspect revenue, views, and category performance."
-          actionTitle="Go Back"
+          title={t('farmerAnalytics.mobileRestrictedTitle')}
+          description={t('farmerAnalytics.mobileRestrictedDesc')}
+          actionTitle={t('common.goBack')}
           onAction={() => router.back()}
         />
       </View>
@@ -111,17 +114,17 @@ export default function FarmerAnalyticsScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <AppHeader
-        title="Sales & Farm Analytics"
-        subtitle="Real revenue, orders & produce insights"
+        title={t('farmerAnalytics.mobileTitle')}
+        subtitle={t('farmerAnalytics.mobileSubtitle')}
         showBack
       />
 
       {isLoading && !analytics ? (
-        <LoadingState message="Loading farm performance insights..." />
+        <LoadingState message={t('farmerAnalytics.mobileLoading')} />
       ) : isError || !analytics ? (
         <ErrorState
-          title="Analytics unavailable"
-          description="Could not load farm performance metrics right now."
+          title={t('farmerAnalytics.mobileErrorTitle')}
+          description={t('farmerAnalytics.mobileErrorDesc')}
           onRetry={() => refetch()}
           retrying={isRefetching}
         />
@@ -147,7 +150,7 @@ export default function FarmerAnalyticsScreen() {
                 <View style={styles.kpiHead}>
                   <IndianRupee size={15} color={colors.brand.text} />
                   <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                    Total Revenue
+                    {t('farmerAnalytics.kpiTotalRevenue')}
                   </AppText>
                 </View>
                 <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums numberOfLines={1}>
@@ -159,14 +162,16 @@ export default function FarmerAnalyticsScreen() {
                 <View style={styles.kpiHead}>
                   <ShoppingBag size={15} color={colors.status.infoText} />
                   <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                    Total Orders
+                    {t('orders.kpiTotalOrders')}
                   </AppText>
                 </View>
                 <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
                   {analytics.kpis.total_orders}
                 </AppText>
                 <AppText variant="caption" color={colors.status.warningText} numberOfLines={1}>
-                  {analytics.kpis.pending_orders} pending
+                  {t('farmerAnalytics.kpiPendingShort', {
+                    count: analytics.kpis.pending_orders,
+                  })}
                 </AppText>
               </AppCard>
             </View>
@@ -176,7 +181,7 @@ export default function FarmerAnalyticsScreen() {
                 <View style={styles.kpiHead}>
                   <Package size={15} color={colors.brand.text} />
                   <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                    Active Listings
+                    {t('farmerDashboard.liveListings')}
                   </AppText>
                 </View>
                 <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
@@ -191,7 +196,7 @@ export default function FarmerAnalyticsScreen() {
                 <View style={styles.kpiHead}>
                   <Eye size={15} color={colors.text.secondary} />
                   <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                    Store Views
+                    {t('farmerAnalytics.kpiStoreViews')}
                   </AppText>
                 </View>
                 <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
@@ -205,12 +210,15 @@ export default function FarmerAnalyticsScreen() {
                 <View style={styles.kpiHead}>
                   <Star size={16} color={colors.brand.yellow} fill={colors.brand.yellow} />
                   <AppText variant="bodySmall" weight="semibold">
-                    Average Buyer Rating
+                    {t('farmerAnalytics.kpiAvgBuyerRating')}
                   </AppText>
                 </View>
                 <AppText variant="h3" weight="bold" tabularNums>
-                  {Number(analytics.kpis.avg_rating || 0).toFixed(1)} ★ ({analytics.kpis.total_reviews}{' '}
-                  reviews)
+                  {Number(analytics.kpis.avg_rating || 0).toFixed(1)} ★ (
+                  {t('farmerAnalytics.kpiReviewsCount', {
+                    count: analytics.kpis.total_reviews,
+                  })}
+                  )
                 </AppText>
               </View>
             </AppCard>
@@ -218,9 +226,9 @@ export default function FarmerAnalyticsScreen() {
 
           <SegmentedControl
             tabs={[
-              { key: '3', label: 'Last 3M' },
-              { key: '6', label: 'Last 6M' },
-              { key: 'all', label: 'All Time' },
+              { key: '3', label: t('farmerAnalytics.rangeLast3m') },
+              { key: '6', label: t('farmerAnalytics.rangeLast6m') },
+              { key: 'all', label: t('farmerAnalytics.rangeAllTime') },
             ]}
             activeTab={range}
             onTabChange={(k) => setRange(k as RangeFilter)}
@@ -229,11 +237,11 @@ export default function FarmerAnalyticsScreen() {
           {/* Monthly Revenue Trend Chart */}
           <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
             <AppText variant="h3" weight="bold">
-              Monthly Revenue Trend
+              {t('farmerAnalytics.monthlyRevenueTitle')}
             </AppText>
             {revenueSeries.length === 0 ? (
               <AppText variant="bodySmall" color={colors.text.muted}>
-                No monthly revenue data recorded yet.
+                {t('farmerAnalytics.monthlyRevEmpty')}
               </AppText>
             ) : (
               <View style={styles.chartRows}>
@@ -285,11 +293,11 @@ export default function FarmerAnalyticsScreen() {
           {/* Monthly Orders Volume */}
           <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
             <AppText variant="h3" weight="bold">
-              Orders Volume
+              {t('farmerAnalytics.ordersVolumeShort')}
             </AppText>
             {ordersSeries.length === 0 ? (
               <AppText variant="bodySmall" color={colors.text.muted}>
-                No monthly orders volume recorded yet.
+                {t('farmerAnalytics.monthlyOrdEmpty')}
               </AppText>
             ) : (
               <View style={styles.chartRows}>
@@ -342,7 +350,7 @@ export default function FarmerAnalyticsScreen() {
           {(analytics.category_distribution ?? []).length > 0 ? (
             <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
               <AppText variant="h3" weight="bold">
-                Produce Categories
+                {t('farmerAnalytics.produceCategoriesTitle')}
               </AppText>
               <View style={styles.chartRows}>
                 {analytics.category_distribution.map((cat) => {
@@ -357,7 +365,7 @@ export default function FarmerAnalyticsScreen() {
                           {cat.name}
                         </AppText>
                         <AppText variant="caption" color={colors.text.secondary} tabularNums>
-                          {cat.value} listings
+                          {t('farmerAnalytics.listingsCount', { count: cat.value })}
                         </AppText>
                       </View>
                       <View
@@ -391,7 +399,7 @@ export default function FarmerAnalyticsScreen() {
           {(analytics.top_products ?? []).length > 0 ? (
             <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
               <AppText variant="h3" weight="bold">
-                Top Viewed Produce
+                {t('farmerAnalytics.topViewedShort')}
               </AppText>
               <View style={styles.listGap}>
                 {analytics.top_products.map((prod, idx) => (
@@ -408,7 +416,10 @@ export default function FarmerAnalyticsScreen() {
                         {prod.name}
                       </AppText>
                       <AppText variant="caption" color={colors.text.secondary}>
-                        {prod.views} views • Stock: {prod.stock_quantity}
+                        {t('farmerAnalytics.viewsAndStock', {
+                          views: prod.views,
+                          stock: prod.stock_quantity,
+                        })}
                       </AppText>
                     </View>
                     <AppText variant="bodySmall" weight="bold" color={colors.brand.text} tabularNums>
@@ -424,43 +435,58 @@ export default function FarmerAnalyticsScreen() {
           {demandSignals ? (
             <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
               <AppText variant="h3" weight="bold">
-                Demand & Waitlist Signals
+                {t('demandSignals.mobileTitle')}
               </AppText>
               <AppText variant="caption" color={colors.text.secondary}>
                 {demandSignals.methodology_note}
               </AppText>
               <View style={styles.listGap}>
                 <AppText variant="bodySmall" weight="semibold" tabularNums>
-                  30d Ordered: {demandSignals.summary.units_ordered_30d} units · Waitlisted:{' '}
-                  {demandSignals.summary.active_waitlist_buyers} buyer(s)
+                  {t('demandSignals.mobileSummaryLine', {
+                    ordered: demandSignals.summary.units_ordered_30d,
+                    waitlisted: demandSignals.summary.active_waitlist_buyers,
+                  })}
                 </AppText>
-                {(demandSignals.restock_suggestions ?? []).slice(0, 4).map((item) => (
-                  <View
-                    key={item.product_id}
-                    style={[
-                      styles.itemRow,
-                      { borderTopColor: colors.border.subtle, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
-                    ]}
-                  >
-                    <View style={styles.flexOne}>
-                      <AppText variant="bodySmall" weight="bold">
-                        {item.product_name}
-                      </AppText>
-                      <AppText variant="caption" color={colors.text.secondary}>
-                        Stock: {item.current_stock} {item.unit} • 30d: {item.units_ordered_30d}
-                      </AppText>
+                {(demandSignals.restock_suggestions ?? []).slice(0, 4).map((item) => {
+                  const unitLabel = getUnitLabel(t, item.unit);
+                  const priorityLabel =
+                    item.priority === 'high'
+                      ? t('demandSignals.priorityHigh')
+                      : item.priority === 'medium'
+                      ? t('demandSignals.priorityMedium')
+                      : t('demandSignals.priorityLow');
+                  return (
+                    <View
+                      key={item.product_id}
+                      style={[
+                        styles.itemRow,
+                        { borderTopColor: colors.border.subtle, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
+                      ]}
+                    >
+                      <View style={styles.flexOne}>
+                        <AppText variant="bodySmall" weight="bold">
+                          {item.product_name}
+                        </AppText>
+                        <AppText variant="caption" color={colors.text.secondary}>
+                          {t('demandSignals.stockOrdersMobileLine', {
+                            stock: item.current_stock,
+                            unit: unitLabel,
+                            ordered: item.units_ordered_30d,
+                          })}
+                        </AppText>
+                      </View>
+                      <AppBadge
+                        label={
+                          item.suggested_restock_units > 0
+                            ? `+${item.suggested_restock_units} ${unitLabel}`
+                            : priorityLabel.toUpperCase()
+                        }
+                        variant={item.priority === 'high' ? 'danger' : item.priority === 'medium' ? 'warning' : 'neutral'}
+                        size="xs"
+                      />
                     </View>
-                    <AppBadge
-                      label={
-                        item.suggested_restock_units > 0
-                          ? `+${item.suggested_restock_units} ${item.unit}`
-                          : item.priority.toUpperCase()
-                      }
-                      variant={item.priority === 'high' ? 'danger' : item.priority === 'medium' ? 'warning' : 'neutral'}
-                      size="xs"
-                    />
-                  </View>
-                ))}
+                  );
+                })}
               </View>
             </AppCard>
           ) : null}
@@ -469,7 +495,7 @@ export default function FarmerAnalyticsScreen() {
           {(analytics.recent_orders ?? []).length > 0 ? (
             <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
               <AppText variant="h3" weight="bold">
-                Recent Completed & Active Orders
+                {t('farmerAnalytics.recentOrdersMobileTitle')}
               </AppText>
               <View style={styles.listGap}>
                 {analytics.recent_orders.map((ord, idx) => (
@@ -487,10 +513,10 @@ export default function FarmerAnalyticsScreen() {
                         weight="bold"
                         onPress={() => router.push(`/order/${ord.id}`)}
                       >
-                        {ord.order_number || `Order #${ord.id}`}
+                        {ord.order_number || t('orders.orderNumberFallback', { id: ord.id })}
                       </AppText>
                       <AppText variant="caption" color={colors.text.muted}>
-                        {formatDate(ord.created_at)}
+                        {formatDate(ord.created_at, locale)}
                       </AppText>
                     </View>
                     <View style={styles.rightCol}>
@@ -498,7 +524,7 @@ export default function FarmerAnalyticsScreen() {
                         {formatCurrency(ord.total_amount)}
                       </AppText>
                       <AppBadge
-                        label={ord.status.toUpperCase()}
+                        label={getOrderStatusLabel(t, ord.status)}
                         variant="orderStatus"
                         status={ord.status}
                         size="xs"

@@ -5,6 +5,8 @@ import { openStageUpdateModal, openCropDetail } from '../cropsSlice';
 import { getHarvestTiming, formatCropQuantity } from '../utils/cropUtils';
 import { AppIcon, Badge, Card, EmptyState, IconButton } from '@/components/ui';
 import { Calendar, type CalendarEvent } from '@/components/ui/Calendar';
+import { useI18n } from '@/i18n/I18nContext';
+import { getCropStageLabel, getUnitLabel } from '@/i18n/labels';
 import { cn, formatDate } from '@/lib/utils';
 
 interface CropCalendarProps {
@@ -13,6 +15,7 @@ interface CropCalendarProps {
 }
 
 export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }) => {
+  const { t, locale } = useI18n();
   const dispatch = useAppDispatch();
   const [scheduleMode, setScheduleMode] = useState<'agenda' | 'grid'>('agenda');
 
@@ -25,8 +28,12 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
     const groups: Record<string, CropGrowth[]> = {};
 
     sorted.forEach((crop) => {
-      const monthYear = formatDate(crop.expected_harvest_date, { month: 'long', year: 'numeric' });
-      const groupKey = monthYear === '—' ? 'Unscheduled Harvests' : monthYear;
+      const monthYear = formatDate(
+        crop.expected_harvest_date,
+        { month: 'long', year: 'numeric' },
+        locale
+      );
+      const groupKey = monthYear === '—' ? t('cropPlanning.unscheduledHarvests') : monthYear;
       if (!groups[groupKey]) {
         groups[groupKey] = [];
       }
@@ -34,17 +41,20 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
     });
 
     return groups;
-  }, [crops]);
+  }, [crops, locale, t]);
 
   // 2. Calendar Grid Events
   const events = useMemo(() => {
     const calendarEvents: CalendarEvent[] = [];
     crops.forEach((crop) => {
-      const name = crop.product_details?.name || crop.crop_name || 'Crop';
+      const name = crop.product_details?.name || crop.crop_name || t('crops.farmCropDefault');
+      const unit = getUnitLabel(t, crop.product_details?.unit) || t('units.unit');
       calendarEvents.push({
         id: `${crop.id}-harvest`,
-        title: `Harvest: ${name}`,
-        description: `Expected: ${crop.expected_quantity} ${crop.product_details?.unit || 'units'}`,
+        title: t('cropPlanning.harvestEventTitle', { name }),
+        description: t('cropPlanning.expectedQtyLine', {
+          qty: `${crop.expected_quantity} ${unit}`,
+        }),
         startDate: new Date(crop.expected_harvest_date),
         endDate: new Date(crop.expected_harvest_date),
         color:
@@ -54,7 +64,7 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
       });
     });
     return calendarEvents;
-  }, [crops]);
+  }, [crops, t]);
 
   if (!crops || crops.length === 0) {
     return (
@@ -62,8 +72,8 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
         <EmptyState
           icon={<AppIcon name="calendar" size="xl" className="text-on-surface-variant" />}
           iconVariant="neutral"
-          title="No harvests scheduled"
-          description="Start tracking crops or reset your active filters to populate the harvest timeline."
+          title={t('cropPlanning.noHarvestsTitle')}
+          description={t('cropPlanning.noHarvestsDesc')}
           action={emptyAction}
         />
       </Card>
@@ -76,15 +86,15 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
       <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-3 bg-surface p-3 rounded-[var(--radius-card)] border border-outline-variant">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <AppIcon name="calendar" size="sm" className="text-primary shrink-0" />
-          <span className="type-label text-on-surface">Harvest Schedule Overview</span>
+          <span className="type-label text-on-surface">{t('cropPlanning.scheduleOverview')}</span>
           <span className="type-caption text-on-surface-variant tabular-nums">
-            ({crops.length} scheduled)
+            {t('cropPlanning.scheduledCount', { count: crops.length })}
           </span>
         </div>
 
         <div
           role="group"
-          aria-label="Schedule display mode"
+          aria-label={t('cropPlanning.scheduleModeAria')}
           className="inline-flex items-center gap-1 bg-surface-container p-1 rounded-[var(--radius-button)] border border-outline-variant self-start min-[600px]:self-auto"
         >
           <button
@@ -99,7 +109,7 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
             )}
           >
             <AppIcon name="list" size="sm" />
-            Agenda View
+            {t('cropPlanning.agendaView')}
           </button>
           <button
             type="button"
@@ -113,7 +123,7 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
             )}
           >
             <AppIcon name="calendar" size="sm" />
-            Calendar Grid
+            {t('cropPlanning.calendarGrid')}
           </button>
         </div>
       </div>
@@ -127,7 +137,7 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
                 <span className="type-subtitle text-on-surface">{monthYear}</span>
                 <div className="flex-1 h-px bg-outline-variant" />
                 <span className="type-caption font-medium text-on-surface-variant tabular-nums">
-                  {monthCrops.length} {monthCrops.length === 1 ? 'harvest' : 'harvests'}
+                  {t('cropPlanning.harvestWord', { count: monthCrops.length })}
                 </span>
               </div>
 
@@ -137,10 +147,13 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
                   const timing = getHarvestTiming(
                     crop.expected_harvest_date,
                     crop.stage,
-                    crop.actual_harvest_date
+                    crop.actual_harvest_date,
+                    new Date(),
+                    t,
+                    locale
                   );
-                  const cropName = crop.product_details?.name || crop.crop_name || 'Crop';
-                  const unit = crop.product_details?.unit || 'units';
+                  const cropName = crop.product_details?.name || crop.crop_name || t('crops.farmCropDefault');
+                  const unit = getUnitLabel(t, crop.product_details?.unit) || t('units.unit');
                   const timingVariant = timing.isHarvested
                     ? 'success'
                     : timing.isOverdue
@@ -167,7 +180,7 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
                         {/* Day Box */}
                         <div className="w-12 h-14 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant flex flex-col items-center justify-center shrink-0 group-hover:border-primary/40 transition-colors">
                           <span className="type-caption uppercase font-medium text-on-surface-variant">
-                            {formatDate(harvestDate, { weekday: 'short' })}
+                            {formatDate(harvestDate, { weekday: 'short' }, locale)}
                           </span>
                           <span className="type-title text-on-surface tabular-nums">
                             {Number.isNaN(harvestDate.getTime()) ? '—' : harvestDate.getDate()}
@@ -181,10 +194,9 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
                           </h4>
 
                           <p className="type-caption text-on-surface-variant mt-0.5">
-                            Expected:{' '}
-                            <strong className="text-on-surface font-medium tabular-nums">
-                              {formatCropQuantity(crop.expected_quantity, unit)}
-                            </strong>
+                            {t('cropPlanning.expectedQtyLine', {
+                              qty: formatCropQuantity(crop.expected_quantity, unit, t),
+                            })}
                           </p>
 
                           <div className="flex flex-wrap items-center gap-2 mt-2">
@@ -196,25 +208,25 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
                               {crop.stage === 'PLANTED' && (
                                 <>
                                   <AppIcon name="leaf" size="sm" className="text-primary" />
-                                  <span>Planted</span>
+                                  <span>{getCropStageLabel(t, 'PLANTED')}</span>
                                 </>
                               )}
                               {crop.stage === 'GROWING' && (
                                 <>
                                   <AppIcon name="trending-up" size="sm" className="text-primary" />
-                                  <span>Growing</span>
+                                  <span>{getCropStageLabel(t, 'GROWING')}</span>
                                 </>
                               )}
                               {crop.stage === 'NEAR_HARVEST' && (
                                 <>
                                   <AppIcon name="clock" size="sm" className="text-warning" />
-                                  <span>Harvest Ready</span>
+                                  <span>{t('cropPlanning.harvestReadyBadge')}</span>
                                 </>
                               )}
                               {crop.stage === 'HARVESTED' && (
                                 <>
                                   <AppIcon name="package" size="sm" className="text-primary" />
-                                  <span>Completed</span>
+                                  <span>{t('cropPlanning.stripCompleted')}</span>
                                 </>
                               )}
                             </span>
@@ -230,14 +242,14 @@ export const CropCalendar: React.FC<CropCalendarProps> = ({ crops, emptyAction }
                         {crop.stage !== 'HARVESTED' && (
                           <IconButton
                             icon="trending-up"
-                            label={`Update growth stage for ${cropName}`}
+                            label={t('cropPlanning.updateStageTitle')}
                             variant="tonal"
                             onClick={() => dispatch(openStageUpdateModal(crop.id))}
                           />
                         )}
                         <IconButton
                           icon="arrow-right"
-                          label={`View details for ${cropName}`}
+                          label={t('cropPlanning.viewCropDetailsAria', { name: cropName })}
                           variant="standard"
                           onClick={() => dispatch(openCropDetail(crop.id))}
                         />

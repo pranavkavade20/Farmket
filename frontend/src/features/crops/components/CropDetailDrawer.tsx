@@ -20,9 +20,12 @@ import {
   Sheet,
   StatusBadge,
 } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getCropStageLabel, getReservationStatusLabel, getUnitLabel } from '@/i18n/labels';
 import { extractApiErrorMessage, formatDate, resolveMediaUrl } from '@/lib/utils';
 
 export const CropDetailDrawer: React.FC = () => {
+  const { t, locale } = useI18n();
   const dispatch = useAppDispatch();
   const { isDetailDrawerOpen, selectedDetailCropId } = useAppSelector((state) => state.crops);
 
@@ -54,9 +57,9 @@ export const CropDetailDrawer: React.FC = () => {
   const handleApprove = async (resId: number, buyerName: string) => {
     try {
       await approveReservation(resId).unwrap();
-      toast.success(`Reservation for ${buyerName} approved`);
+      toast.success(t('cropPlanning.resApprovedToast', { name: buyerName }));
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to approve reservation.'));
+      toast.error(extractApiErrorMessage(error, t('cropPlanning.resApproveErr')));
     }
   };
 
@@ -64,19 +67,26 @@ export const CropDetailDrawer: React.FC = () => {
     if (!rejectTarget) return;
     try {
       await rejectReservation(rejectTarget.id).unwrap();
-      toast.success(`Reservation for ${rejectTarget.buyerName} rejected`);
+      toast.success(t('cropPlanning.resRejectedToast', { name: rejectTarget.buyerName }));
       setRejectTarget(null);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to reject reservation.'));
+      toast.error(extractApiErrorMessage(error, t('cropPlanning.resRejectErr')));
     }
   };
 
   const timing = crop
-    ? getHarvestTiming(crop.expected_harvest_date, crop.stage, crop.actual_harvest_date)
+    ? getHarvestTiming(
+        crop.expected_harvest_date,
+        crop.stage,
+        crop.actual_harvest_date,
+        new Date(),
+        t,
+        locale
+      )
     : null;
 
-  const unit = crop?.product_details?.unit || 'units';
-  const cropName = crop?.product_details?.name || crop?.crop_name || 'Crop Details';
+  const unit = getUnitLabel(t, crop?.product_details?.unit) || t('units.unit');
+  const cropName = crop?.product_details?.name || crop?.crop_name || t('cropPlanning.drawerFallbackTitle');
   const rawImageUrl = crop?.product_details?.images?.[0]?.image;
   const resolvedImageUrl = rawImageUrl ? resolveMediaUrl(rawImageUrl) : null;
   const showImage = Boolean(resolvedImageUrl && failedSrc !== resolvedImageUrl);
@@ -104,7 +114,12 @@ export const CropDetailDrawer: React.FC = () => {
             <div className="min-w-0">
               <h2 className="type-title text-on-surface truncate">{cropName}</h2>
               <p className="type-caption text-on-surface-variant truncate tabular-nums">
-                {crop ? `Crop Cycle #${crop.id} · ${crop.farmer_name || 'Your Farm'}` : 'Loading cycle details'}
+                {crop
+                  ? t('cropPlanning.drawerSubtitle', {
+                      id: crop.id,
+                      farm: crop.farmer_name || t('cropPlanning.yourFarmFallback'),
+                    })
+                  : t('cropPlanning.loadingCycleDetails')}
               </p>
             </div>
           </div>
@@ -112,7 +127,7 @@ export const CropDetailDrawer: React.FC = () => {
         footer={
           <div className="flex items-center gap-3 w-full">
             <Button type="button" variant="outline" onClick={handleClose}>
-              Close
+              {t('common.close')}
             </Button>
 
             {crop && crop.stage !== 'HARVESTED' && (
@@ -124,7 +139,7 @@ export const CropDetailDrawer: React.FC = () => {
                 rightIcon={<AppIcon name="sparkles" size="sm" className="opacity-80" />}
                 className="flex-1"
               >
-                Update Growth Stage
+                {t('cropPlanning.updateGrowthStageBtn')}
               </Button>
             )}
           </div>
@@ -132,8 +147,8 @@ export const CropDetailDrawer: React.FC = () => {
       >
         {isError ? (
           <ErrorState
-            title="Could not load crop cycle details"
-            description="Unable to fetch the latest lifecycle timeline and buyer reservations."
+            title={t('cropPlanning.drawerErrorTitle')}
+            description={t('cropPlanning.drawerErrorDesc')}
             onRetry={() => refetch()}
             retrying={isLoading}
           />
@@ -159,7 +174,7 @@ export const CropDetailDrawer: React.FC = () => {
                   <div className="w-full h-full flex flex-col items-center justify-center bg-surface-container-low p-4 text-center">
                     <AppIcon name="leaf" size="lg" className="text-on-surface-variant mb-1" />
                     <span className="type-caption font-medium text-on-surface-variant">
-                      No crop photo uploaded yet
+                      {t('cropPlanning.noPhoto')}
                     </span>
                   </div>
                 )}
@@ -170,32 +185,32 @@ export const CropDetailDrawer: React.FC = () => {
                     {crop.stage === 'PLANTED' && (
                       <>
                         <AppIcon name="leaf" size="sm" className="text-primary" />
-                        <span>Seeded / Planted</span>
+                        <span>{t('cropPlanning.stageSeededLabel')}</span>
                       </>
                     )}
                     {crop.stage === 'GROWING' && (
                       <>
                         <AppIcon name="trending-up" size="sm" className="text-primary" />
-                        <span>Actively Growing</span>
+                        <span>{t('cropPlanning.stripGrowing')}</span>
                       </>
                     )}
                     {crop.stage === 'NEAR_HARVEST' && (
                       <>
                         <AppIcon name="clock" size="sm" className="text-warning" />
-                        <span>Harvest Ready</span>
+                        <span>{t('cropPlanning.harvestReadyBadge')}</span>
                       </>
                     )}
                     {crop.stage === 'HARVESTED' && (
                       <>
                         <AppIcon name="package" size="sm" className="text-primary" />
-                        <span>Harvested & Stocked</span>
+                        <span>{t('cropPlanning.stageHarvestedStocked')}</span>
                       </>
                     )}
                   </span>
 
                   {crop.organic && (
                     <Badge variant="brand" size="sm">
-                      Organic
+                      {t('marketplace.organic')}
                     </Badge>
                   )}
                 </div>
@@ -212,7 +227,7 @@ export const CropDetailDrawer: React.FC = () => {
                     <span className="type-caption font-medium text-on-surface">{timing.label}</span>
                   </div>
                   <span className="type-caption text-on-surface-variant font-medium">
-                    Target Date: {timing.formattedDate}
+                    {t('cropPlanning.targetDate', { date: timing.formattedDate })}
                   </span>
                 </div>
               )}
@@ -222,10 +237,10 @@ export const CropDetailDrawer: React.FC = () => {
             <div className="p-4 min-[600px]:p-5 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="type-overline text-on-surface-variant">
-                  Growth Lifecycle Progress
+                  {t('cropPlanning.growthLifecycleProgress')}
                 </h3>
                 <span className="type-caption font-medium text-primary tabular-nums">
-                  {crop.progress}% Stage Complete
+                  {t('cropPlanning.pctStageComplete', { pct: crop.progress })}
                 </span>
               </div>
               <CropLifecycleStepper currentStage={crop.stage} />
@@ -234,27 +249,27 @@ export const CropDetailDrawer: React.FC = () => {
             {/* 3. Farm & Yield Metrics */}
             <div className="space-y-2">
               <h3 className="type-overline text-on-surface-variant">
-                Production & Yield Metrics
+                {t('cropPlanning.productionYieldMetrics')}
               </h3>
               <div className="grid grid-cols-2 min-[600px]:grid-cols-3 gap-3">
                 <div className="p-3.5 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
-                  <p className="type-caption text-on-surface-variant mb-0.5">Sowing Date</p>
+                  <p className="type-caption text-on-surface-variant mb-0.5">{t('cropPlanning.sowingDateLabel')}</p>
                   <p className="type-label text-on-surface tabular-nums">
-                    {formatDate(crop.sowing_date)}
+                    {formatDate(crop.sowing_date, undefined, locale)}
                   </p>
                 </div>
 
                 <div className="p-3.5 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
-                  <p className="type-caption text-on-surface-variant mb-0.5">Expected Yield</p>
+                  <p className="type-caption text-on-surface-variant mb-0.5">{t('cropPlanning.expectedYieldLabel')}</p>
                   <p className="type-label text-on-surface tabular-nums">
-                    {formatCropQuantity(crop.expected_quantity, unit)}
+                    {formatCropQuantity(crop.expected_quantity, unit, t)}
                   </p>
                 </div>
 
                 <div className="p-3.5 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant col-span-2 min-[600px]:col-span-1">
-                  <p className="type-caption text-on-surface-variant mb-0.5">Available Yield</p>
+                  <p className="type-caption text-on-surface-variant mb-0.5">{t('cropPlanning.availYield')}</p>
                   <p className="type-label text-primary tabular-nums">
-                    {formatCropQuantity(crop.available_quantity, unit)}
+                    {formatCropQuantity(crop.available_quantity, unit, t)}
                   </p>
                 </div>
               </div>
@@ -264,7 +279,7 @@ export const CropDetailDrawer: React.FC = () => {
             {crop.notes && (
               <div className="p-4 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant">
                 <p className="type-caption font-medium text-on-surface-variant mb-1 flex items-center gap-1.5">
-                  <AppIcon name="file-text" size="sm" className="text-primary" /> Field Observations & Notes
+                  <AppIcon name="file-text" size="sm" className="text-primary" /> {t('cropPlanning.fieldObservations')}
                 </p>
                 <p className="type-body text-on-surface leading-relaxed whitespace-pre-wrap">
                   {crop.notes}
@@ -277,7 +292,7 @@ export const CropDetailDrawer: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <AppIcon name="users" size="sm" className="text-primary" />
-                  <h3 className="type-subtitle text-on-surface">Buyer Reservations</h3>
+                  <h3 className="type-subtitle text-on-surface">{t('cropPlanning.buyerReservationsTitle')}</h3>
                   <Badge variant="brand" size="sm" className="tabular-nums">
                     {crop.reservations?.length || 0}
                   </Badge>
@@ -287,7 +302,9 @@ export const CropDetailDrawer: React.FC = () => {
                   {pendingReservations.length > 0 && (
                     <span className="type-caption font-medium text-warning inline-flex items-center gap-1 tabular-nums">
                       <AppIcon name="alert-circle" size="sm" />
-                      {pendingReservations.length} action required
+                      {t('cropPlanning.actionRequiredCount', {
+                        count: pendingReservations.length,
+                      })}
                     </span>
                   )}
                   <Link
@@ -295,7 +312,7 @@ export const CropDetailDrawer: React.FC = () => {
                     onClick={handleClose}
                     className="type-caption font-medium text-primary hover:underline inline-flex items-center gap-1"
                   >
-                    <span>All Pre-Bookings</span>
+                    <span>{t('cropPlanning.allPreBookingsLink')}</span>
                     <AppIcon name="arrow-up-right" size="xs" />
                   </Link>
                 </div>
@@ -312,12 +329,12 @@ export const CropDetailDrawer: React.FC = () => {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="type-label text-on-surface">{res.buyer_name}</span>
                           <Badge variant="pending" size="sm">
-                            Pending Approval
+                            {t('reservations.pendingApproval')}
                           </Badge>
                         </div>
                         <p className="type-caption text-on-surface-variant mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span>
-                            Reserved:{' '}
+                            {t('reservations.reservedQtyLabel')}:{' '}
                             <strong className="font-medium text-on-surface tabular-nums">
                               {res.quantity_reserved} {unit}
                             </strong>
@@ -325,7 +342,7 @@ export const CropDetailDrawer: React.FC = () => {
                           <span aria-hidden="true" className="hidden min-[600px]:inline">
                             ·
                           </span>
-                          <span>Requested on {formatDate(res.reserved_at)}</span>
+                          <span>{t('reservations.requestedOnDate', { date: formatDate(res.reserved_at, undefined, locale) })}</span>
                         </p>
                       </div>
 
@@ -339,7 +356,7 @@ export const CropDetailDrawer: React.FC = () => {
                           leftIcon={<AppIcon name="x-circle" size="sm" />}
                           className="flex-1 min-[600px]:flex-none text-error border-error/40 hover:bg-error-container/40"
                         >
-                          Reject
+                          {t('reservations.rejectBtn')}
                         </Button>
                         <Button
                           type="button"
@@ -350,7 +367,7 @@ export const CropDetailDrawer: React.FC = () => {
                           leftIcon={<AppIcon name="check-circle" size="sm" />}
                           className="flex-1 min-[600px]:flex-none"
                         >
-                          Approve
+                          {t('reservations.approveBtn')}
                         </Button>
                       </div>
                     </div>
@@ -364,7 +381,7 @@ export const CropDetailDrawer: React.FC = () => {
                       <div className="min-w-0">
                         <p className="type-label text-on-surface truncate">{res.buyer_name}</p>
                         <p className="text-on-surface-variant type-caption tabular-nums">
-                          {res.quantity_reserved} {unit} · {formatDate(res.reserved_at)}
+                          {res.quantity_reserved} {unit} · {formatDate(res.reserved_at, undefined, locale)}
                         </p>
                       </div>
                       <StatusBadge
@@ -377,9 +394,9 @@ export const CropDetailDrawer: React.FC = () => {
                             ? 'pending'
                             : 'expired'
                         }
-                        label={res.reservation_status}
+                        label={getReservationStatusLabel(t, res.reservation_status)}
                         size="sm"
-                        className="shrink-0 capitalize"
+                        className="shrink-0"
                       />
                     </div>
                   ))}
@@ -389,8 +406,8 @@ export const CropDetailDrawer: React.FC = () => {
                   <EmptyState
                     icon={<AppIcon name="package" size="xl" />}
                     size="sm"
-                    title="No buyer reservations yet"
-                    description="Requests submitted for this crop cycle appear here for review."
+                    title={t('cropPlanning.emptyResTitle')}
+                    description={t('cropPlanning.emptyResDesc')}
                   />
                 </div>
               )}
@@ -400,7 +417,7 @@ export const CropDetailDrawer: React.FC = () => {
             <div className="space-y-3 pt-2">
               <h3 className="type-subtitle text-on-surface flex items-center gap-2">
                 <AppIcon name="clock" size="sm" className="text-primary" />
-                Lifecycle Timeline & Historical Milestones
+                {t('cropPlanning.lifecycleTimelineTitle')}
               </h3>
 
               {crop.stage_history && crop.stage_history.length > 0 ? (
@@ -410,10 +427,12 @@ export const CropDetailDrawer: React.FC = () => {
                       <div className="absolute -left-[23px] top-0.5 w-3 h-3 rounded-[var(--radius-full)] bg-primary border-2 border-surface" />
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <p className="type-label text-on-surface">
-                          Stage updated to {entry.current_stage.replace(/_/g, ' ')}
+                          {t('cropPlanning.stageUpdatedTo', {
+                            stage: getCropStageLabel(t, entry.current_stage),
+                          })}
                         </p>
                         <span className="type-caption text-on-surface-variant shrink-0 tabular-nums">
-                          {formatDate(entry.timestamp)}
+                          {formatDate(entry.timestamp, undefined, locale)}
                         </span>
                       </div>
                       {entry.remarks && (
@@ -423,7 +442,7 @@ export const CropDetailDrawer: React.FC = () => {
                       )}
                       {entry.updated_by_name && (
                         <p className="type-caption text-on-surface-variant mt-0.5">
-                          Updated by {entry.updated_by_name}
+                          {t('cropPlanning.updatedBy', { name: entry.updated_by_name })}
                         </p>
                       )}
                     </div>
@@ -431,7 +450,7 @@ export const CropDetailDrawer: React.FC = () => {
                 </div>
               ) : (
                 <p className="type-caption text-on-surface-variant italic">
-                  No lifecycle changes recorded yet.
+                  {t('cropPlanning.noHistoryYet')}
                 </p>
               )}
             </div>
@@ -443,13 +462,13 @@ export const CropDetailDrawer: React.FC = () => {
         isOpen={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}
         onConfirm={handleConfirmReject}
-        title="Reject Buyer Reservation"
+        title={t('cropPlanning.rejectModalTitle')}
         description={
           rejectTarget
-            ? `Rejecting this request releases reserved harvest stock from ${rejectTarget.buyerName}. Continue?`
+            ? t('cropPlanning.rejectModalDesc', { name: rejectTarget.buyerName })
             : ''
         }
-        confirmLabel="Reject Request"
+        confirmLabel={t('reservations.rejectRequestBtn')}
         variant="danger"
         isLoading={isRejecting}
       />

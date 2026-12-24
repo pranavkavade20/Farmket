@@ -75,25 +75,60 @@ export function formatChatMessagePreview(
     location_name?: string | null;
     is_deleted?: boolean;
     deleted_for_everyone?: boolean;
-  } | null
+  } | null,
+  t?: (key: string, varsOrFallback?: Record<string, string | number> | string, fallback?: string) => string
 ): string {
-  if (!msg) return 'Tap to start chatting';
-  if (msg.is_deleted || msg.deleted_for_everyone) return 'This message was deleted';
+  if (!msg) return t ? t('messages.tapToStart', 'Tap to start chatting') : 'Tap to start chatting';
+  if (msg.is_deleted || msg.deleted_for_everyone) {
+    return t ? t('messages.deletedTombstone', 'This message was deleted') : 'This message was deleted';
+  }
   const caption = (msg.content || '').trim();
   switch (msg.message_type) {
     case 'image':
-      return caption ? `Photo: ${caption}` : 'Photo';
+      return caption
+        ? t
+          ? t('messages.photoPreview', { content: caption })
+          : `Photo: ${caption}`
+        : t
+        ? t('messages.photo', 'Photo')
+        : 'Photo';
     case 'video':
-      return caption ? `Video: ${caption}` : 'Video';
+      return caption
+        ? t
+          ? t('messages.videoPreview', { content: caption })
+          : `Video: ${caption}`
+        : t
+        ? t('messages.video', 'Video')
+        : 'Video';
     case 'audio':
-      return caption ? `Audio: ${caption}` : 'Voice note';
+      return caption
+        ? t
+          ? t('messages.audioPreview', { content: caption })
+          : `Audio: ${caption}`
+        : t
+        ? t('messages.voiceNote', 'Voice note')
+        : 'Voice note';
     case 'document':
-      if (msg.file_name) return `Document: ${msg.file_name}`;
-      return caption ? `Document: ${caption}` : 'Document';
+      if (msg.file_name) {
+        return t
+          ? t('messages.documentPreview', { name: msg.file_name })
+          : `Document: ${msg.file_name}`;
+      }
+      return caption
+        ? t
+          ? t('messages.documentPreview', { name: caption })
+          : `Document: ${caption}`
+        : t
+        ? t('messages.document', 'Document')
+        : 'Document';
     case 'location':
-      return msg.location_name || caption || 'Shared location';
+      return (
+        msg.location_name ||
+        caption ||
+        (t ? t('messages.sharedLocation', 'Shared location') : 'Shared location')
+      );
     default:
-      return caption || 'Message';
+      return caption || (t ? t('messages.messageFallback', 'Message') : 'Message');
   }
 }
 

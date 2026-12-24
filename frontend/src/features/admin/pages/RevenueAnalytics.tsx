@@ -34,6 +34,7 @@ import {
   type AppIconName,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
+import { translateActive, useI18n } from '@/i18n/I18nContext';
 import { extractApiErrorMessage, formatCurrencyINR, formatNumber } from '@/lib/utils';
 import { AdminAnalyticsNav } from '../components';
 import {
@@ -55,9 +56,10 @@ interface DailyRevenueRow extends TrendPoint {
 }
 
 export const RevenueAnalytics: React.FC = () => {
+  const { t, locale } = useI18n();
   useSEO({
-    title: 'Platform Financial & Revenue Analytics',
-    description: 'Cumulative Gross Merchandise Value, order averages, and daily order volume.',
+    title: t('adminRevenue.seoTitle'),
+    description: t('adminRevenue.seoDesc'),
   });
 
   const prefersReducedMotion = useReducedMotion() ?? false;
@@ -85,7 +87,7 @@ export const RevenueAnalytics: React.FC = () => {
         setFetchState((prev) => ({
           settledKey: requestKey,
           data: prev.data,
-          error: extractApiErrorMessage(error, 'Failed to load revenue analytics data.'),
+          error: extractApiErrorMessage(error, translateActive('adminRevenue.loadErrorFallback')),
         }));
       });
 
@@ -98,9 +100,9 @@ export const RevenueAnalytics: React.FC = () => {
     setExporting(true);
     try {
       await adminAnalyticsService.exportReport('orders');
-      toast.success('Financial orders ledger exported');
+      toast.success(t('adminRevenue.exportSuccess'));
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to export financial report.'));
+      toast.error(extractApiErrorMessage(error, t('adminRevenue.exportError')));
     } finally {
       setExporting(false);
     }
@@ -130,7 +132,7 @@ export const RevenueAnalytics: React.FC = () => {
       <WorkspacePage>
         <WorkspaceState>
           <ErrorState
-            title="Could not load revenue analytics"
+            title={t('adminRevenue.loadErrorTitle')}
             description={fetchState.error}
             onRetry={() => setReloadTick((tick) => tick + 1)}
             retrying={loading}
@@ -160,6 +162,7 @@ export const RevenueAnalytics: React.FC = () => {
   );
 
   const summaryCards: Array<{
+    key: string;
     icon: AppIconName;
     iconTone: string;
     title: string;
@@ -170,31 +173,38 @@ export const RevenueAnalytics: React.FC = () => {
     delay: number;
   }> = [
     {
+      key: 'volume',
       icon: 'trending-up',
       iconTone: 'bg-primary-container text-on-primary-container border-primary/20',
-      title: '30-Day Recorded Volume',
-      body: 'Sum of daily gross order totals returned by the executive analytics endpoint over the trailing 30-day window.',
-      footerLabel: 'Trailing Total:',
-      footerValue: formatCurrencyINR(summary.trailing30Total),
+      title: t('adminRevenue.cardVolumeTitle'),
+      body: t('adminRevenue.cardVolumeBody'),
+      footerLabel: t('adminRevenue.cardVolumeFooter'),
+      footerValue: formatCurrencyINR(summary.trailing30Total, { locale }),
       footerClass: 'text-primary tabular-nums',
       delay: 0.08,
     },
     {
+      key: 'footprint',
       icon: 'users',
       iconTone: 'bg-secondary-container text-on-secondary-container border-outline-variant',
-      title: 'Active Marketplace Footprint',
-      body: `Analytics currently span ${formatNumber(kpis.total_farmers, 0)} farmer accounts, ${formatNumber(kpis.total_buyers, 0)} buyer accounts, and ${formatNumber(kpis.total_products, 0)} listed products.`,
-      footerLabel: 'Total Orders:',
+      title: t('adminRevenue.cardFootprintTitle'),
+      body: t('adminRevenue.cardFootprintBody', {
+        farmers: formatNumber(kpis.total_farmers, 0),
+        buyers: formatNumber(kpis.total_buyers, 0),
+        products: formatNumber(kpis.total_products, 0),
+      }),
+      footerLabel: t('adminRevenue.cardFootprintFooter'),
       footerValue: formatNumber(kpis.total_orders, 0),
       footerClass: 'text-on-surface tabular-nums',
       delay: 0.12,
     },
     {
+      key: 'coverage',
       icon: 'clipboard',
       iconTone: 'bg-surface-container text-on-surface border-outline-variant',
-      title: 'Reporting Coverage Note',
-      body: 'Figures represent database order totals aggregated per day. External payment gateway settlement and refund reconciliation are not tracked here.',
-      footerLabel: 'Active Order Days:',
+      title: t('adminRevenue.cardCoverageTitle'),
+      body: t('adminRevenue.cardCoverageBody'),
+      footerLabel: t('adminRevenue.cardCoverageFooter'),
       footerValue: `${summary.activeDaysCount} / ${revenueTrend.length}`,
       footerClass: 'text-on-surface tabular-nums',
       delay: 0.16,
@@ -204,22 +214,22 @@ export const RevenueAnalytics: React.FC = () => {
   const columns: ColumnDef<DailyRevenueRow>[] = [
     {
       key: 'date',
-      header: 'Date',
+      header: t('adminRevenue.colDate'),
       render: (row) => <span className="type-label text-on-surface">{row.date}</span>,
     },
     {
       key: 'revenue',
-      header: 'Daily GMV',
+      header: t('adminRevenue.colDailyGmv'),
       align: 'right',
       render: (row) => (
         <span className="type-label text-on-surface tabular-nums">
-          {formatCurrencyINR(row.revenue || 0)}
+          {formatCurrencyINR(row.revenue || 0, { locale })}
         </span>
       ),
     },
     {
       key: 'share',
-      header: 'Share of 30d GMV',
+      header: t('adminRevenue.colShare30d'),
       align: 'right',
       render: (row) => {
         const sharePct =
@@ -235,13 +245,13 @@ export const RevenueAnalytics: React.FC = () => {
     },
     {
       key: 'activity',
-      header: 'Activity',
+      header: t('adminRevenue.colActivity'),
       align: 'right',
       render: (row) => {
         const dayRev = row.revenue || 0;
         return (
           <Badge variant={dayRev > 0 ? 'success' : 'outline'} size="sm">
-            {dayRev > 0 ? 'Recorded' : 'No Orders'}
+            {dayRev > 0 ? t('adminRevenue.statusRecorded') : t('adminRevenue.statusNoOrders')}
           </Badge>
         );
       },
@@ -257,12 +267,16 @@ export const RevenueAnalytics: React.FC = () => {
       <div className="p-4 flex items-center justify-between gap-3">
         <div>
           <p className="type-label text-on-surface">{row.date}</p>
-          <p className="type-caption text-primary tabular-nums mt-0.5">{sharePct}% of 30d GMV</p>
+          <p className="type-caption text-primary tabular-nums mt-0.5">
+            {t('adminRevenue.mobileShareLine', { pct: sharePct })}
+          </p>
         </div>
         <div className="text-right space-y-1">
-          <p className="type-label text-on-surface tabular-nums">{formatCurrencyINR(dayRev)}</p>
+          <p className="type-label text-on-surface tabular-nums">
+            {formatCurrencyINR(dayRev, { locale })}
+          </p>
           <Badge variant={dayRev > 0 ? 'success' : 'outline'} size="sm">
-            {dayRev > 0 ? 'Recorded' : 'No Orders'}
+            {dayRev > 0 ? t('adminRevenue.statusRecorded') : t('adminRevenue.statusNoOrders')}
           </Badge>
         </div>
       </div>
@@ -273,9 +287,9 @@ export const RevenueAnalytics: React.FC = () => {
     <WorkspacePage>
       {/* 1. Header */}
       <PageHeader
-        title="Platform Financial & Revenue Analytics"
-        description="Cumulative Gross Merchandise Value (GMV), order averages, buyer spend metrics, and daily order volume snapshots."
-        badge={<Badge variant="brand">Revenue Reporting</Badge>}
+        title={t('adminRevenue.title')}
+        description={t('adminRevenue.description')}
+        badge={<Badge variant="brand">{t('adminRevenue.badge')}</Badge>}
         actions={
           <Button
             type="button"
@@ -285,7 +299,7 @@ export const RevenueAnalytics: React.FC = () => {
             onClick={handleExport}
             isLoading={exporting}
           >
-            Export Orders Report
+            {t('adminRevenue.exportBtn')}
           </Button>
         }
       />
@@ -296,34 +310,34 @@ export const RevenueAnalytics: React.FC = () => {
       {/* 2. Top Metric Bento */}
       <div className="grid grid-cols-1 sm:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
         <KPICard
-          title="Gross Merchandise Value"
-          value={formatCurrencyINR(summary.gmv)}
+          title={t('adminRevenue.kpiGmv')}
+          value={formatCurrencyINR(summary.gmv, { locale })}
           icon={<AppIcon name="rupee" size="md" />}
-          description="Cumulative recorded order volume"
+          description={t('adminRevenue.kpiGmvDesc')}
           variant="emerald"
           delay={0}
         />
         <KPICard
-          title="Recorded Orders"
+          title={t('adminRevenue.kpiOrders')}
           value={formatNumber(kpis.total_orders, 0)}
           icon={<AppIcon name="bag" size="md" />}
-          description="Total platform orders tracked"
+          description={t('adminRevenue.kpiOrdersDesc')}
           variant="brand"
           delay={0.05}
         />
         <KPICard
-          title="Average Order Value"
-          value={formatCurrencyINR(summary.aov)}
+          title={t('adminRevenue.kpiAov')}
+          value={formatCurrencyINR(summary.aov, { locale })}
           icon={<AppIcon name="trending-up" size="md" />}
-          description="Mean GMV per recorded order"
+          description={t('adminRevenue.kpiAovDesc')}
           variant="info"
           delay={0.1}
         />
         <KPICard
-          title="Spend per Registered Buyer"
-          value={formatCurrencyINR(summary.buyerLtv)}
+          title={t('adminRevenue.kpiBuyerLtv')}
+          value={formatCurrencyINR(summary.buyerLtv, { locale })}
           icon={<AppIcon name="users" size="md" />}
-          description="Cumulative GMV divided by buyers"
+          description={t('adminRevenue.kpiBuyerLtvDesc')}
           variant="purple"
           delay={0.15}
         />
@@ -332,31 +346,34 @@ export const RevenueAnalytics: React.FC = () => {
       {/* 3. Main Visualization */}
       <ChartCard
         icon="rupee"
-        title="30-Day Platform Revenue Velocity"
-        description="Daily Gross Merchandise Value from recorded platform orders over the trailing window."
+        title={t('adminRevenue.chartTitle')}
+        description={t('adminRevenue.chartDesc')}
         loading={loading}
         isEmpty={revenueTrend.length === 0}
-        emptyMessage="No revenue velocity snapshots recorded yet."
+        emptyMessage={t('adminRevenue.chartEmpty')}
         heightClassName="h-80"
         headerAction={
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant type-caption">
             <ChartSwatch color={CHART_SERIES_COLORS[0]} />
-            <span className="text-on-surface-variant">Peak Day:</span>
+            <span className="text-on-surface-variant">{t('adminRevenue.peakDay')}</span>
             <span className="font-medium text-on-surface tabular-nums">
-              {formatCurrencyINR(summary.peakRevenue)}
+              {formatCurrencyINR(summary.peakRevenue, { locale })}
             </span>
           </div>
         }
         footer={
           <div className="w-full flex flex-wrap items-center justify-between gap-2 tabular-nums">
             <span>
-              Trailing 30-Day GMV:{' '}
+              {t('adminRevenue.trailingGmv')}{' '}
               <strong className="font-medium text-on-surface">
-                {formatCurrencyINR(summary.trailing30Total)}
+                {formatCurrencyINR(summary.trailing30Total, { locale })}
               </strong>
             </span>
             <span>
-              Days with order activity: {summary.activeDaysCount} of {revenueTrend.length}
+              {t('adminRevenue.activeOrderDaysFooter', {
+                active: summary.activeDaysCount,
+                total: revenueTrend.length,
+              })}
             </span>
           </div>
         }
@@ -390,13 +407,13 @@ export const RevenueAnalytics: React.FC = () => {
               tickFormatter={formatAxisINR}
             />
             <Tooltip
-              content={<ChartTooltip valueFormatter={(val) => formatCurrencyINR(val)} />}
+              content={<ChartTooltip valueFormatter={(val) => formatCurrencyINR(val, { locale })} />}
               cursor={CHART_LINE_CURSOR}
             />
             <Area
               type="monotone"
               dataKey="revenue"
-              name="Daily GMV"
+              name={t('adminRevenue.seriesDailyGmv')}
               stroke={CHART_SERIES_COLORS[0]}
               strokeWidth={2.5}
               fillOpacity={1}
@@ -417,7 +434,7 @@ export const RevenueAnalytics: React.FC = () => {
       <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-4">
         {summaryCards.map((card) => (
           <motion.div
-            key={card.title}
+            key={card.key}
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={
@@ -448,10 +465,10 @@ export const RevenueAnalytics: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AppIcon name="rupee" size="md" className="text-primary shrink-0" />
-              <h3 className="type-subtitle text-on-surface">Daily Revenue Breakdown</h3>
+              <h3 className="type-subtitle text-on-surface">{t('adminRevenue.tableTitle')}</h3>
             </div>
             <span className="type-caption font-medium text-on-surface-variant tabular-nums">
-              Recent {Math.min(revenueTrend.length, 10)} Recorded Days
+              {t('adminRevenue.recentDaysBadge', { count: Math.min(revenueTrend.length, 10) })}
             </span>
           </div>
         }
@@ -462,8 +479,8 @@ export const RevenueAnalytics: React.FC = () => {
         renderMobileRow={renderMobileRow}
         emptyState={{
           icon: <AppIcon name="rupee" size="xl" className="text-on-surface-variant" />,
-          title: 'No revenue breakdown entries available',
-          description: 'Daily order totals appear here once marketplace transactions are recorded.',
+          title: t('adminRevenue.emptyTableTitle'),
+          description: t('adminRevenue.emptyTableDesc'),
         }}
       />
     </WorkspacePage>

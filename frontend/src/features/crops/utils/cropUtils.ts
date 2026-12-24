@@ -1,3 +1,10 @@
+import {
+  getActiveLocale,
+  translateActive,
+  type SupportedLocale,
+  type TranslateFn,
+} from '../../../i18n/I18nContext.tsx';
+import { getUnitLabel } from '../../../i18n/labels.ts';
 import { formatDate, formatNumber } from '../../../lib/utils/format.ts';
 import type { CropGrowth, CropStage } from '../../../types/crops.ts';
 
@@ -18,13 +25,19 @@ export function getHarvestTiming(
   expectedDateStr?: string | null,
   stage?: CropStage | string,
   actualDateStr?: string | null,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  t: TranslateFn = translateActive,
+  locale: SupportedLocale = getActiveLocale()
 ): HarvestTiming {
   if (stage === 'HARVESTED') {
     const dateSource = actualDateStr || expectedDateStr;
-    const dateFormatted = dateSource ? formatDate(dateSource) : 'Harvested';
+    const dateFormatted = dateSource
+      ? formatDate(dateSource, undefined, locale)
+      : t('crops.harvested', 'Harvested');
     return {
-      label: dateSource ? `Harvested on ${dateFormatted}` : 'Harvested',
+      label: dateSource
+        ? t('cropPlanning.harvestedOn', { date: dateFormatted })
+        : t('crops.harvested', 'Harvested'),
       badgeClass: 'text-success bg-success-container border-outline-variant',
       daysRemaining: 0,
       isOverdue: false,
@@ -36,13 +49,13 @@ export function getHarvestTiming(
 
   if (!expectedDateStr) {
     return {
-      label: 'Date not set',
+      label: t('cropPlanning.dateNotSet', 'Date not set'),
       badgeClass: 'text-on-surface-variant bg-surface-container border-outline-variant',
       daysRemaining: 999,
       isOverdue: false,
       isToday: false,
       isHarvested: false,
-      formattedDate: 'TBD',
+      formattedDate: t('cropPlanning.tbd', 'TBD'),
     };
   }
 
@@ -52,13 +65,13 @@ export function getHarvestTiming(
   const harvestDate = new Date(expectedDateStr);
   if (Number.isNaN(harvestDate.getTime())) {
     return {
-      label: 'Date not set',
+      label: t('cropPlanning.dateNotSet', 'Date not set'),
       badgeClass: 'text-on-surface-variant bg-surface-container border-outline-variant',
       daysRemaining: 999,
       isOverdue: false,
       isToday: false,
       isHarvested: false,
-      formattedDate: 'TBD',
+      formattedDate: t('cropPlanning.tbd', 'TBD'),
     };
   }
 
@@ -67,15 +80,19 @@ export function getHarvestTiming(
   const diffMs = harvestDate.getTime() - today.getTime();
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
 
-  const formattedDate = formatDate(harvestDate, {
-    month: 'short',
-    day: 'numeric',
-    year: harvestDate.getFullYear() !== today.getFullYear() ? 'numeric' : undefined,
-  });
+  const formattedDate = formatDate(
+    harvestDate,
+    {
+      month: 'short',
+      day: 'numeric',
+      year: harvestDate.getFullYear() !== today.getFullYear() ? 'numeric' : undefined,
+    },
+    locale
+  );
 
   if (diffDays === 0) {
     return {
-      label: 'Harvest today',
+      label: t('cropPlanning.harvestToday', 'Harvest today'),
       badgeClass: 'text-warning bg-warning-container border-warning/30 font-semibold',
       daysRemaining: 0,
       isOverdue: false,
@@ -88,7 +105,7 @@ export function getHarvestTiming(
   if (diffDays < 0) {
     const overdueDays = Math.abs(diffDays);
     return {
-      label: `Harvest overdue by ${overdueDays} ${overdueDays === 1 ? 'day' : 'days'}`,
+      label: t('cropPlanning.overdueDays', { count: overdueDays }),
       badgeClass: 'text-error bg-error-container border-error/30 font-semibold',
       daysRemaining: diffDays,
       isOverdue: true,
@@ -100,7 +117,7 @@ export function getHarvestTiming(
 
   if (diffDays <= 7) {
     return {
-      label: `${diffDays} ${diffDays === 1 ? 'day' : 'days'} remaining`,
+      label: t('cropPlanning.remainingDays', { count: diffDays }),
       badgeClass: 'text-warning bg-warning-container border-warning/30 font-semibold',
       daysRemaining: diffDays,
       isOverdue: false,
@@ -111,7 +128,7 @@ export function getHarvestTiming(
   }
 
   return {
-    label: `${diffDays} days remaining`,
+    label: t('cropPlanning.remainingDays', { count: diffDays }),
     badgeClass: 'text-on-surface-variant bg-surface-container border-outline-variant',
     daysRemaining: diffDays,
     isOverdue: false,
@@ -124,17 +141,22 @@ export function getHarvestTiming(
 /**
  * Cleanly formats quantities with comma separators and fallback unit.
  */
-export function formatCropQuantity(quantity?: string | number | null, unit?: string | null): string {
+export function formatCropQuantity(
+  quantity?: string | number | null,
+  unit?: string | null,
+  t: TranslateFn = translateActive
+): string {
   if (quantity === undefined || quantity === null || quantity === '') {
-    return 'Quantity not added';
+    return t('cropPlanning.qtyNotAdded', 'Quantity not added');
   }
 
+  const unitLabel = unit ? getUnitLabel(t, unit) : t('orders.unitsDefault', 'units');
   const num = typeof quantity === 'string' ? parseFloat(quantity) : quantity;
   if (!Number.isFinite(num)) {
-    return `${quantity} ${unit || 'units'}`.trim();
+    return `${quantity} ${unitLabel}`.trim();
   }
 
-  return `${formatNumber(num, 2)} ${unit || 'units'}`.trim();
+  return `${formatNumber(num, 2)} ${unitLabel}`.trim();
 }
 
 export interface AttentionItem {
@@ -153,7 +175,9 @@ export interface AttentionItem {
  */
 export function getCropAttentionItems(
   crops: CropGrowth[] = [],
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  t: TranslateFn = translateActive,
+  locale: SupportedLocale = getActiveLocale()
 ): AttentionItem[] {
   const items: AttentionItem[] = [];
 
@@ -164,7 +188,9 @@ export function getCropAttentionItems(
       crop.expected_harvest_date,
       crop.stage,
       crop.actual_harvest_date,
-      referenceDate
+      referenceDate,
+      t,
+      locale
     );
     const pendingReservations = crop.reservations?.filter((r) => r.reservation_status === 'PENDING') || [];
     const cropName = crop.product_details?.name || crop.crop_name || 'Crop';
@@ -176,8 +202,8 @@ export function getCropAttentionItems(
         crop,
         type: 'PENDING_RESERVATIONS',
         title: cropName,
-        subtitle: `${pendingReservations.length} buyer ${pendingReservations.length === 1 ? 'reservation' : 'reservations'} waiting for your approval`,
-        badgeLabel: `${pendingReservations.length} Pending`,
+        subtitle: t('cropPlanning.attPendingRes', { count: pendingReservations.length }),
+        badgeLabel: t('cropPlanning.attPendingBadge', { count: pendingReservations.length }),
         badgeClass: 'text-warning bg-warning-container border-warning/30',
         actionType: 'VIEW_RESERVATIONS',
       });
@@ -191,7 +217,7 @@ export function getCropAttentionItems(
         crop,
         type: 'OVERDUE',
         title: cropName,
-        subtitle: `Expected harvest date passed (${timing.formattedDate}). Advance stage or update harvest date.`,
+        subtitle: t('cropPlanning.attOverdueSub', { date: timing.formattedDate }),
         badgeLabel: timing.label,
         badgeClass: 'text-error bg-error-container border-error/30',
         actionType: 'UPDATE_STAGE',
@@ -207,8 +233,11 @@ export function getCropAttentionItems(
         type: 'NEAR_HARVEST',
         title: cropName,
         subtitle: timing.isToday
-          ? 'Harvest expected today! Update stage when harvest begins.'
-          : `Harvest expected in ${timing.daysRemaining} days (${timing.formattedDate}).`,
+          ? t('cropPlanning.attTodaySub', 'Harvest expected today! Update stage when harvest begins.')
+          : t('cropPlanning.attSoonSub', {
+              days: timing.daysRemaining,
+              date: timing.formattedDate,
+            }),
         badgeLabel: timing.label,
         badgeClass: 'text-warning bg-warning-container border-warning/30',
         actionType: 'UPDATE_STAGE',
@@ -223,8 +252,11 @@ export function getCropAttentionItems(
         crop,
         type: 'NEAR_HARVEST',
         title: cropName,
-        subtitle: 'Crop is near harvest. Prepare packing and update stage once harvested.',
-        badgeLabel: 'Harvest Ready',
+        subtitle: t(
+          'cropPlanning.attNearSub',
+          'Crop is near harvest. Prepare packing and update stage once harvested.'
+        ),
+        badgeLabel: t('cropPlanning.harvestReadyBadge', 'Harvest Ready'),
         badgeClass: 'text-warning bg-warning-container border-warning/30',
         actionType: 'UPDATE_STAGE',
       });

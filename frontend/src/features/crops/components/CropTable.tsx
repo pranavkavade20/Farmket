@@ -12,6 +12,8 @@ import {
   IconButton,
   type ColumnDef,
 } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { cn, formatDate, resolveMediaUrl } from '@/lib/utils';
 
 export interface CropTableProps {
@@ -49,13 +51,14 @@ export const CropTable: React.FC<CropTableProps> = ({
   emptyAction,
 }) => {
   const dispatch = useAppDispatch();
+  const { t, locale } = useI18n();
 
   const columns: ColumnDef<CropGrowth>[] = [
     {
       key: 'crop',
-      header: 'Crop & Details',
+      header: t('cropPlanning.colCropDetails'),
       render: (crop) => {
-        const cropName = crop.product_details?.name || crop.crop_name || 'Crop';
+        const cropName = crop.product_details?.name || crop.crop_name || t('crops.farmCropDefault');
         return (
           <div className="flex items-center gap-3 min-w-[200px]">
             <CropThumb crop={crop} />
@@ -64,12 +67,14 @@ export const CropTable: React.FC<CropTableProps> = ({
                 <span className="truncate">{cropName}</span>
                 {crop.organic && (
                   <Badge variant="brand" size="sm">
-                    Organic
+                    {t('marketplace.organic')}
                   </Badge>
                 )}
               </div>
               <span className="type-caption text-on-surface-variant tabular-nums">
-                Sown {formatDate(crop.sowing_date, { month: 'short', day: 'numeric' })}
+                {t('cropPlanning.sownDate', {
+                  date: formatDate(crop.sowing_date, { month: 'short', day: 'numeric' }, locale),
+                })}
               </span>
             </div>
           </div>
@@ -78,7 +83,7 @@ export const CropTable: React.FC<CropTableProps> = ({
     },
     {
       key: 'stage',
-      header: 'Growth Lifecycle',
+      header: t('cropPlanning.colGrowthLifecycle'),
       render: (crop) => (
         <div className="min-w-[170px] max-w-[190px]">
           <CropLifecycleStepper currentStage={crop.stage} compact />
@@ -87,12 +92,15 @@ export const CropTable: React.FC<CropTableProps> = ({
     },
     {
       key: 'harvest',
-      header: 'Harvest Timing',
+      header: t('cropPlanning.colHarvestTiming'),
       render: (crop) => {
         const timing = getHarvestTiming(
           crop.expected_harvest_date,
           crop.stage,
-          crop.actual_harvest_date
+          crop.actual_harvest_date,
+          new Date(),
+          t,
+          locale
         );
         return (
           <div>
@@ -118,16 +126,18 @@ export const CropTable: React.FC<CropTableProps> = ({
     },
     {
       key: 'yield',
-      header: 'Yield (Avail / Total)',
+      header: t('cropPlanning.colYield'),
       render: (crop) => {
-        const unit = crop.product_details?.unit || 'units';
+        const unit = getUnitLabel(t, crop.product_details?.unit) || t('units.unit');
         return (
           <div>
             <span className="type-label text-on-surface tabular-nums">
-              {formatCropQuantity(crop.available_quantity, unit)}
+              {formatCropQuantity(crop.available_quantity, unit, t)}
             </span>
             <span className="type-caption text-on-surface-variant block tabular-nums">
-              of {formatCropQuantity(crop.expected_quantity, unit)} total
+              {t('cropPlanning.ofTotalYield', {
+                qty: formatCropQuantity(crop.expected_quantity, unit, t),
+              })}
             </span>
           </div>
         );
@@ -135,7 +145,7 @@ export const CropTable: React.FC<CropTableProps> = ({
     },
     {
       key: 'reservations',
-      header: 'Reservations',
+      header: t('cropPlanning.colReservations'),
       render: (crop) => {
         const reservationsCount = crop.reservations?.length || 0;
         const pendingCount =
@@ -146,12 +156,12 @@ export const CropTable: React.FC<CropTableProps> = ({
             <div className="flex items-center gap-1.5 type-caption text-on-surface">
               <AppIcon name="users" size="sm" className="text-on-surface-variant" />
               <span className="tabular-nums">
-                {reservationsCount} {reservationsCount === 1 ? 'order' : 'orders'}
+                {t('cropPlanning.ordersCount', { count: reservationsCount })}
               </span>
             </div>
             {pendingCount > 0 && (
               <Badge variant="pending" size="sm" className="mt-1 tabular-nums">
-                {pendingCount} pending
+                {t('cropPlanning.pendingCount', { count: pendingCount })}
               </Badge>
             )}
           </div>
@@ -160,10 +170,10 @@ export const CropTable: React.FC<CropTableProps> = ({
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('inventory.colActions'),
       align: 'right',
       render: (crop) => {
-        const cropName = crop.product_details?.name || crop.crop_name || 'Crop';
+        const cropName = crop.product_details?.name || crop.crop_name || t('crops.farmCropDefault');
         return (
           <div
             className="inline-flex items-center justify-end gap-1.5"
@@ -177,12 +187,12 @@ export const CropTable: React.FC<CropTableProps> = ({
                 onClick={() => dispatch(openStageUpdateModal(crop.id))}
                 leftIcon={<AppIcon name="trending-up" size="sm" />}
               >
-                Update
+                {t('cropPlanning.updateBtn')}
               </Button>
             )}
             <IconButton
               icon="arrow-right"
-              label={`View details for ${cropName}`}
+              label={t('cropPlanning.viewCropDetailsAria', { name: cropName })}
               variant="standard"
               onClick={() => dispatch(openCropDetail(crop.id))}
             />
@@ -193,12 +203,15 @@ export const CropTable: React.FC<CropTableProps> = ({
   ];
 
   const renderMobileRow = (crop: CropGrowth) => {
-    const cropName = crop.product_details?.name || crop.crop_name || 'Crop';
-    const unit = crop.product_details?.unit || 'units';
+    const cropName = crop.product_details?.name || crop.crop_name || t('crops.farmCropDefault');
+    const unit = getUnitLabel(t, crop.product_details?.unit) || t('units.unit');
     const timing = getHarvestTiming(
       crop.expected_harvest_date,
       crop.stage,
-      crop.actual_harvest_date
+      crop.actual_harvest_date,
+      new Date(),
+      t,
+      locale
     );
     const reservationsCount = crop.reservations?.length || 0;
 
@@ -210,7 +223,9 @@ export const CropTable: React.FC<CropTableProps> = ({
             <div className="min-w-0">
               <p className="type-subtitle text-on-surface truncate">{cropName}</p>
               <p className="type-caption text-on-surface-variant tabular-nums">
-                Sown {formatDate(crop.sowing_date, { month: 'short', day: 'numeric' })}
+                {t('cropPlanning.sownDate', {
+                  date: formatDate(crop.sowing_date, { month: 'short', day: 'numeric' }, locale),
+                })}
               </p>
             </div>
           </div>
@@ -236,10 +251,10 @@ export const CropTable: React.FC<CropTableProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline-variant">
           <div className="type-caption text-on-surface-variant tabular-nums">
             <strong className="font-medium text-on-surface">
-              {formatCropQuantity(crop.available_quantity, unit)}
+              {formatCropQuantity(crop.available_quantity, unit, t)}
             </strong>
             <span className="mx-1.5">·</span>
-            <span>{reservationsCount} {reservationsCount === 1 ? 'order' : 'orders'}</span>
+            <span>{t('cropPlanning.ordersCount', { count: reservationsCount })}</span>
           </div>
 
           <div
@@ -254,7 +269,7 @@ export const CropTable: React.FC<CropTableProps> = ({
                 onClick={() => dispatch(openStageUpdateModal(crop.id))}
                 leftIcon={<AppIcon name="trending-up" size="sm" />}
               >
-                Update
+                {t('cropPlanning.updateBtn')}
               </Button>
             )}
             <Button
@@ -263,7 +278,7 @@ export const CropTable: React.FC<CropTableProps> = ({
               size="sm"
               onClick={() => dispatch(openCropDetail(crop.id))}
             >
-              Details
+              {t('common.viewDetails')}
             </Button>
           </div>
         </div>
@@ -281,8 +296,8 @@ export const CropTable: React.FC<CropTableProps> = ({
       renderMobileRow={renderMobileRow}
       emptyState={{
         icon: <AppIcon name="leaf" size="xl" className="text-on-surface-variant" />,
-        title: 'No matching crops found',
-        description: 'No crops match your current search or lifecycle stage filter.',
+        title: t('cropPlanning.emptyTableTitle'),
+        description: t('cropPlanning.emptyTableDesc'),
         action: emptyAction,
       }}
     />

@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import type { Category, Product, ProductImage } from '@/types';
 import {
   Alert,
@@ -26,9 +27,9 @@ import {
 import { cn, extractApiErrorMessage, resolveMediaUrl } from '@/lib/utils';
 import { AddProductSummaryCard } from '../components/AddProductSummaryCard';
 import {
-  HARVEST_GRADE_OPTIONS,
-  PRODUCT_UNIT_OPTIONS,
   getDefaultProductListingValues,
+  getHarvestGradeOptions,
+  getProductUnitOptions,
   productListingSchema,
   validateProductImageFile,
   type ProductListingFormValues,
@@ -47,15 +48,24 @@ const AddProduct: React.FC = () => {
   const { slug } = useParams<{ slug?: string }>();
   const isEditMode = Boolean(slug);
   const navigate = useNavigate();
+  const { t } = useI18n();
   const { user, loading: authLoading } = useAuth();
   const isAuthenticated = Boolean(user);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useSEO({
-    title: isEditMode ? 'Edit Produce Listing' : 'Add Produce Listing',
+    title: isEditMode
+      ? t('productForm.seoEditTitle', 'Edit Produce Listing')
+      : t('productForm.seoAddTitle', 'Add Produce Listing'),
     description: isEditMode
-      ? 'Update produce specifications, inventory stock, harvest schedule, and photos.'
-      : 'Publish a new farm produce listing directly to the Farmket marketplace.',
+      ? t(
+          'productForm.seoEditDesc',
+          'Update produce specifications, inventory stock, harvest schedule, and photos.'
+        )
+      : t(
+          'productForm.seoAddDesc',
+          'Publish a new farm produce listing directly to the Farmket marketplace.'
+        ),
   });
 
   const [reloadTick, setReloadTick] = useState(0);
@@ -118,7 +128,10 @@ const AddProduct: React.FC = () => {
           settledKey: fetchKey,
           categories: prev.categories,
           product: prev.product,
-          error: extractApiErrorMessage(error, 'Failed to load product listing details.'),
+          error: extractApiErrorMessage(
+            error,
+            t('productForm.loadErrorFallback', 'Failed to load product listing details.')
+          ),
         }));
       }
     };
@@ -127,6 +140,7 @@ const AddProduct: React.FC = () => {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canLoadForm, fetchKey, isEditMode, slug]);
 
   const defaultValues = useMemo(
@@ -148,7 +162,7 @@ const AddProduct: React.FC = () => {
 
   const handleSelectImageFile = (file: File | null | undefined) => {
     if (!file) return;
-    const validationError = validateProductImageFile(file);
+    const validationError = validateProductImageFile(file, t);
     if (validationError) {
       setImageError(validationError);
       toast.error(validationError);
@@ -183,10 +197,15 @@ const AddProduct: React.FC = () => {
             }
           : null,
       }));
-      toast.success('Photo removed from listing gallery');
+      toast.success(t('productForm.photoRemovedToast', 'Photo removed from listing gallery'));
       setDeletingGalleryImage(null);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to remove gallery photo.'));
+      toast.error(
+        extractApiErrorMessage(
+          error,
+          t('productForm.photoRemoveError', 'Failed to remove gallery photo.')
+        )
+      );
     } finally {
       setDeletingImageId(null);
     }
@@ -194,16 +213,23 @@ const AddProduct: React.FC = () => {
 
   const onInvalid = () => {
     if (!isEditMode && !newImageFile) {
-      setImageError('Please upload a primary produce photo before publishing.');
+      setImageError(
+        t('productForm.primaryPhotoRequired', 'Please upload a primary produce photo before publishing.')
+      );
     }
-    toast.error('Please resolve the highlighted fields before continuing.');
+    toast.error(
+      t('productForm.resolveFieldsToast', 'Please resolve the highlighted fields before continuing.')
+    );
   };
 
   const onSubmit = async (values: ProductListingFormValues) => {
     setSubmitError(null);
 
     if (!isEditMode && !newImageFile) {
-      const msg = 'Please upload a primary produce photo before publishing.';
+      const msg = t(
+        'productForm.primaryPhotoRequired',
+        'Please upload a primary produce photo before publishing.'
+      );
       setImageError(msg);
       toast.error(msg);
       return;
@@ -236,7 +262,7 @@ const AddProduct: React.FC = () => {
           await productService.uploadProductImage(updated.slug, imgData);
         }
 
-        toast.success(`"${updated.name}" updated successfully`);
+        toast.success(t('productForm.updatedToast', { name: updated.name }));
         navigate('/dashboard/products');
       } else {
         const formData = new FormData();
@@ -277,13 +303,15 @@ const AddProduct: React.FC = () => {
           await productService.uploadProductImage(created.slug, imgData);
         }
 
-        toast.success(`"${created.name}" published to your inventory`);
+        toast.success(t('productForm.publishedToast', { name: created.name }));
         navigate('/dashboard/products');
       }
     } catch (error) {
       const message = extractApiErrorMessage(
         error,
-        isEditMode ? 'Failed to update produce listing.' : 'Failed to create produce listing.'
+        isEditMode
+          ? t('productForm.updateError', 'Failed to update produce listing.')
+          : t('productForm.createError', 'Failed to create produce listing.')
       );
       setSubmitError(message);
       toast.error(message);
@@ -325,7 +353,7 @@ const AddProduct: React.FC = () => {
       <WorkspacePage>
         <WorkspaceState>
           <ErrorState
-            title="Could not open produce editor"
+            title={t('productForm.loadErrorTitle', 'Could not open produce editor')}
             description={loadState.error}
             onRetry={() => setReloadTick((tick) => tick + 1)}
             action={
@@ -333,7 +361,7 @@ const AddProduct: React.FC = () => {
                 to="/dashboard/products"
                 className="relative inline-flex min-h-[var(--size-control-h)] items-center justify-center rounded-[var(--radius-button)] border border-outline-variant bg-surface px-[var(--space-5)] py-[var(--space-2)] type-label text-on-surface hover:bg-surface-container transition-standard select-none whitespace-nowrap state focus-ring touch-target"
               >
-                Back to Inventory
+                {t('productForm.backToInventory', 'Back to Inventory')}
               </Link>
             }
           />
@@ -343,7 +371,7 @@ const AddProduct: React.FC = () => {
   }
 
   const categoryOptions = [
-    { label: 'Select a category...', value: '' },
+    { label: t('productForm.selectCategory', 'Select a category...'), value: '' },
     ...loadState.categories.map((category) => ({
       label: category.name,
       value: String(category.id),
@@ -362,17 +390,30 @@ const AddProduct: React.FC = () => {
   return (
     <WorkspacePage>
       <PageHeader
-          backLink={{ to: '/dashboard/products', label: 'Back to Inventory' }}
-          title={isEditMode ? 'Edit Produce Listing' : 'Add Produce Listing'}
+          backLink={{
+            to: '/dashboard/products',
+            label: t('productForm.backToInventory', 'Back to Inventory'),
+          }}
+          title={
+            isEditMode
+              ? t('productForm.seoEditTitle', 'Edit Produce Listing')
+              : t('productForm.seoAddTitle', 'Add Produce Listing')
+          }
           description={
             isEditMode
-              ? 'Update stock counts, pricing, harvest dates, or listing photos with live preview.'
-              : 'Describe your harvest clearly so regional buyers can reserve or order directly.'
+              ? t(
+                  'productForm.editDesc',
+                  'Update stock counts, pricing, harvest dates, or listing photos with live preview.'
+                )
+              : t(
+                  'productForm.addDesc',
+                  'Describe your harvest clearly so regional buyers can reserve or order directly.'
+                )
           }
         />
 
         {submitError && (
-          <Alert variant="danger" title="Could not save listing">
+          <Alert variant="danger" title={t('productForm.saveErrorTitle', 'Could not save listing')}>
             {submitError}
           </Alert>
         )}
@@ -387,23 +428,31 @@ const AddProduct: React.FC = () => {
             {/* Section 1: Basic Produce Details */}
             <Card variant="outline" className="p-[var(--space-5)] space-y-[var(--space-4)] bg-surface-container-lowest">
               <div className="border-b border-outline-variant pb-[var(--space-3)]">
-                <h2 className="type-title text-on-surface">1. Produce Identity</h2>
+                <h2 className="type-title text-on-surface">
+                  {t('productForm.section1Title', '1. Produce Identity')}
+                </h2>
                 <p className="mt-0.5 type-body-small text-on-surface-variant">
-                  Give buyers a clear name, category, and harvest story.
+                  {t(
+                    'productForm.section1Desc',
+                    'Give buyers a clear name, category, and harvest story.'
+                  )}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
                 <Input
-                  label="Produce Name"
-                  placeholder="e.g., Fresh Alphonso Mangoes"
+                  label={t('productForm.produceName', 'Produce Name')}
+                  placeholder={t(
+                    'productForm.produceNamePlaceholder',
+                    'e.g., Fresh Alphonso Mangoes'
+                  )}
                   error={errors.name?.message}
                   disabled={isSubmitting}
                   {...register('name')}
                 />
 
                 <Select
-                  label="Category"
+                  label={t('productForm.category', 'Category')}
                   options={categoryOptions}
                   error={errors.category?.message}
                   disabled={isSubmitting}
@@ -412,11 +461,17 @@ const AddProduct: React.FC = () => {
               </div>
 
               <Textarea
-                label="Produce Description"
+                label={t('productForm.description', 'Produce Description')}
                 rows={4}
-                placeholder="Share variety, flavor profile, farming method, and freshness notes..."
+                placeholder={t(
+                  'productForm.descriptionPlaceholder',
+                  'Share variety, flavor profile, farming method, and freshness notes...'
+                )}
                 error={errors.description?.message}
-                helperText="Minimum 10 characters. Buyers read this before placing bulk or pre-booking orders."
+                helperText={t(
+                  'productForm.descriptionHelper',
+                  'Minimum 10 characters. Buyers read this before placing bulk or pre-booking orders.'
+                )}
                 disabled={isSubmitting}
                 {...register('description')}
               />
@@ -425,15 +480,20 @@ const AddProduct: React.FC = () => {
             {/* Section 2: Pricing, Inventory & Harvest */}
             <Card variant="outline" className="p-[var(--space-5)] space-y-[var(--space-4)] bg-surface-container-lowest">
               <div className="border-b border-outline-variant pb-[var(--space-3)]">
-                <h2 className="type-title text-on-surface">2. Pricing, Stock & Harvest</h2>
+                <h2 className="type-title text-on-surface">
+                  {t('productForm.section2Title', '2. Pricing, Stock & Harvest')}
+                </h2>
                 <p className="mt-0.5 type-body-small text-on-surface-variant">
-                  Set unit pricing, available warehouse volume, and expected harvest date.
+                  {t(
+                    'productForm.section2Desc',
+                    'Set unit pricing, available warehouse volume, and expected harvest date.'
+                  )}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
                 <Input
-                  label="Unit Price (INR)"
+                  label={t('productForm.unitPriceInr', 'Unit Price (INR)')}
                   type="number"
                   step="0.01"
                   min="0.01"
@@ -446,8 +506,8 @@ const AddProduct: React.FC = () => {
                 />
 
                 <Select
-                  label="Selling Unit"
-                  options={PRODUCT_UNIT_OPTIONS.map((opt) => ({
+                  label={t('productForm.sellingUnit', 'Selling Unit')}
+                  options={getProductUnitOptions(t).map((opt) => ({
                     label: opt.label,
                     value: opt.value,
                   }))}
@@ -459,26 +519,26 @@ const AddProduct: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-3">
                 <Input
-                  label="Available Stock"
+                  label={t('productForm.availableStock', 'Available Stock')}
                   type="number"
                   min="0"
                   step="1"
                   inputMode="numeric"
                   placeholder="0"
-                  helperText="Ready units on hand"
+                  helperText={t('productForm.stockHelper', 'Ready units on hand')}
                   error={errors.stock_quantity?.message}
                   disabled={isSubmitting}
                   {...register('stock_quantity')}
                 />
 
                 <Input
-                  label="Minimum Order"
+                  label={t('productForm.minOrder', 'Minimum Order')}
                   type="number"
                   min="1"
                   step="1"
                   inputMode="numeric"
                   placeholder="1"
-                  helperText="Smallest cart unit"
+                  helperText={t('productForm.minOrderShortHelper', 'Smallest cart unit')}
                   error={errors.minimum_order?.message}
                   disabled={isSubmitting}
                   {...register('minimum_order')}
@@ -489,10 +549,13 @@ const AddProduct: React.FC = () => {
                   control={control}
                   render={({ field }) => (
                     <DatePicker
-                      label="Harvest Date (Optional)"
-                      placeholder="Select harvest date"
+                      label={t('productForm.harvestDateOptional', 'Harvest Date (Optional)')}
+                      placeholder={t('productForm.harvestDatePlaceholder', 'Select harvest date')}
                       error={errors.harvest_date?.message}
-                      helperText="Leave blank if always in season"
+                      helperText={t(
+                        'productForm.harvestDateHelper',
+                        'Leave blank if always in season'
+                      )}
                       disabled={isSubmitting}
                       value={field.value}
                       onChange={field.onChange}
@@ -504,8 +567,8 @@ const AddProduct: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-3 pt-2 border-t border-outline-variant">
                 <Select
-                  label="Harvest Grade"
-                  options={HARVEST_GRADE_OPTIONS.map((opt) => ({
+                  label={t('productForm.harvestGrade', 'Harvest Grade')}
+                  options={getHarvestGradeOptions(t).map((opt) => ({
                     label: opt.label,
                     value: opt.value,
                   }))}
@@ -515,27 +578,27 @@ const AddProduct: React.FC = () => {
                 />
 
                 <Input
-                  label="Shelf Life (Days)"
+                  label={t('productForm.shelfLifeDays', 'Shelf Life (Days)')}
                   type="number"
                   min="1"
                   max="365"
                   step="1"
                   inputMode="numeric"
                   placeholder="e.g., 5"
-                  helperText="Freshness window"
+                  helperText={t('productForm.shelfLifeHelper', 'Freshness window')}
                   error={errors.shelf_life_days?.message}
                   disabled={isSubmitting}
                   {...register('shelf_life_days')}
                 />
 
                 <Input
-                  label="Low-Stock Threshold"
+                  label={t('productForm.lowStockThreshold', 'Low-Stock Threshold')}
                   type="number"
                   min="0"
                   step="1"
                   inputMode="numeric"
                   placeholder="5"
-                  helperText="Private farmer alert level"
+                  helperText={t('productForm.lowStockHelper', 'Private farmer alert level')}
                   error={errors.low_stock_threshold?.message}
                   disabled={isSubmitting}
                   {...register('low_stock_threshold')}
@@ -544,16 +607,22 @@ const AddProduct: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
                 <Input
-                  label="Harvest Lot Code (Optional)"
-                  placeholder="e.g., LOT-NASHIK-01"
+                  label={t('productForm.lotCodeOptional', 'Harvest Lot Code (Optional)')}
+                  placeholder={t('inventory.harvestLotPlaceholder', 'e.g., LOT-2026-B4')}
                   error={errors.harvest_lot_code?.message}
                   disabled={isSubmitting}
                   {...register('harvest_lot_code')}
                 />
 
                 <Input
-                  label="Storage & Handling Tip (Optional)"
-                  placeholder="e.g., Store cool at 4–8°C away from sunlight"
+                  label={t(
+                    'productForm.storageTipOptional',
+                    'Storage & Handling Tip (Optional)'
+                  )}
+                  placeholder={t(
+                    'productForm.storageTipPlaceholder',
+                    'e.g., Store cool at 4–8°C away from sunlight'
+                  )}
                   error={errors.storage_tip?.message}
                   disabled={isSubmitting}
                   {...register('storage_tip')}
@@ -565,10 +634,15 @@ const AddProduct: React.FC = () => {
             <Card variant="outline" className="p-[var(--space-5)] space-y-[var(--space-4)] bg-surface-container-lowest">
               <div className="border-b border-outline-variant pb-[var(--space-3)]">
                 <h2 className="type-title text-on-surface">
-                  3. {isEditMode ? 'Replace Primary Cover Photo' : 'Primary Listing Photo'}
+                  {isEditMode
+                    ? t('productForm.section3EditTitle', '3. Replace Primary Cover Photo')
+                    : t('productForm.section3AddTitle', '3. Primary Listing Photo')}
                 </h2>
                 <p className="mt-0.5 type-body-small text-on-surface-variant">
-                  Upload a natural-light photo (JPG, PNG, WebP, or GIF up to 5 MB).
+                  {t(
+                    'productForm.section3Desc',
+                    'Upload a natural-light photo (JPG, PNG, WebP, or GIF up to 5 MB).'
+                  )}
                 </p>
               </div>
 
@@ -607,14 +681,16 @@ const AddProduct: React.FC = () => {
                     <div className="h-28 w-28 shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-outline-variant bg-surface-container">
                       <img
                         src={newImagePreviewUrl}
-                        alt="Selected produce preview"
+                        alt={t('productForm.livePreview', 'Selected produce preview')}
                         className="h-full w-full object-cover"
                       />
                     </div>
                     <div className="min-w-0 flex-1 space-y-2">
                       <p className="type-subtitle text-on-surface truncate">{newImageFile.name}</p>
                       <p className="type-caption text-on-surface-variant tabular-nums">
-                        {(newImageFile.size / (1024 * 1024)).toFixed(2)} MB · Ready to upload
+                        {t('productForm.readyToUpload', {
+                          size: (newImageFile.size / (1024 * 1024)).toFixed(2),
+                        })}
                       </p>
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <label
@@ -622,7 +698,7 @@ const AddProduct: React.FC = () => {
                           className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border border-outline-variant bg-surface px-3 type-label-small text-on-surface hover:bg-surface-container transition-standard"
                         >
                           <AppIcon name="refresh" size="xs" />
-                          <span>Replace Photo</span>
+                          <span>{t('productForm.replacePhoto', 'Replace Photo')}</span>
                         </label>
                         <Button
                           type="button"
@@ -630,7 +706,7 @@ const AddProduct: React.FC = () => {
                           size="sm"
                           onClick={handleRemoveSelectedImage}
                         >
-                          Remove
+                          {t('common.remove', 'Remove')}
                         </Button>
                       </div>
                     </div>
@@ -645,11 +721,20 @@ const AddProduct: React.FC = () => {
                     </div>
                     <p className="type-label text-on-surface">
                       {isEditMode
-                        ? 'Drop a replacement cover photo here, or click to browse'
-                        : 'Drop your produce photo here, or click to browse'}
+                        ? t(
+                            'productForm.dropReplace',
+                            'Drop a replacement cover photo here, or click to browse'
+                          )
+                        : t(
+                            'productForm.dropAdd',
+                            'Drop your produce photo here, or click to browse'
+                          )}
                     </p>
                     <p className="type-caption text-on-surface-variant">
-                      Square or 16:10 framing recommended for marketplace cards
+                      {t(
+                        'productForm.framingHint',
+                        'Square or 16:10 framing recommended for marketplace cards'
+                      )}
                     </p>
                   </label>
                 )}
@@ -666,9 +751,14 @@ const AddProduct: React.FC = () => {
             {/* Section 4: Quality & Availability */}
             <Card variant="outline" className="p-[var(--space-5)] space-y-[var(--space-4)] bg-surface-container-lowest">
               <div className="border-b border-outline-variant pb-[var(--space-3)]">
-                <h2 className="type-title text-on-surface">4. Visibility & Certification</h2>
+                <h2 className="type-title text-on-surface">
+                  {t('productForm.section4Title', '4. Visibility & Certification')}
+                </h2>
                 <p className="mt-0.5 type-body-small text-on-surface-variant">
-                  Control marketplace discovery and organic certification tags.
+                  {t(
+                    'productForm.section4Desc',
+                    'Control marketplace discovery and organic certification tags.'
+                  )}
                 </p>
               </div>
 
@@ -682,8 +772,11 @@ const AddProduct: React.FC = () => {
                         checked={field.value}
                         onChange={field.onChange}
                         disabled={isSubmitting}
-                        label="Publish Live Immediately"
-                        description="Allow buyers to find and order this product right after saving."
+                        label={t('productForm.publishLiveSwitch', 'Publish Live Immediately')}
+                        description={t(
+                          'productForm.publishLiveDesc',
+                          'Allow buyers to find and order this product right after saving.'
+                        )}
                       />
                     )}
                   />
@@ -698,8 +791,11 @@ const AddProduct: React.FC = () => {
                         checked={field.value}
                         onChange={field.onChange}
                         disabled={isSubmitting}
-                        label="Certified Organic Produce"
-                        description="Highlights an Organic badge alongside your produce in search results."
+                        label={t('productForm.certifiedOrganic', 'Certified Organic Produce')}
+                        description={t(
+                          'productForm.certifiedOrganicDesc',
+                          'Highlights an Organic badge alongside your produce in search results.'
+                        )}
                       />
                     )}
                   />
@@ -715,7 +811,7 @@ const AddProduct: React.FC = () => {
                 onClick={() => navigate('/dashboard/products')}
                 disabled={isSubmitting}
               >
-                Cancel
+                {t('common.cancel', 'Cancel')}
               </Button>
               <Button
                 type="submit"
@@ -723,7 +819,9 @@ const AddProduct: React.FC = () => {
                 isLoading={isSubmitting}
                 leftIcon={<AppIcon name={isEditMode ? 'check-circle' : 'upload-cloud'} size="sm" />}
               >
-                {isEditMode ? 'Save Listing Changes' : 'Publish Produce Listing'}
+                {isEditMode
+                  ? t('productForm.saveChangesBtn', 'Save Listing Changes')
+                  : t('productForm.publishBtn', 'Publish Produce Listing')}
               </Button>
             </div>
           </div>
@@ -753,9 +851,12 @@ const AddProduct: React.FC = () => {
         isOpen={Boolean(deletingGalleryImage)}
         onClose={() => setDeletingGalleryImage(null)}
         onConfirm={handleConfirmDeleteExistingImage}
-        title="Remove Gallery Photo"
-        description="This photo will be permanently deleted from your produce listing gallery."
-        confirmLabel="Remove Photo"
+        title={t('productForm.photoRemoveTitle', 'Remove Gallery Photo')}
+        description={t(
+          'productForm.photoRemoveDesc',
+          'This photo will be permanently deleted from your produce listing gallery.'
+        )}
+        confirmLabel={t('productForm.photoRemoveBtn', 'Remove Photo')}
         variant="danger"
         isLoading={Boolean(deletingImageId)}
       />

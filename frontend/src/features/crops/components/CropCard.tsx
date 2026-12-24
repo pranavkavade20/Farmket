@@ -6,6 +6,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { CropLifecycleStepper } from './CropLifecycleStepper';
 import { getHarvestTiming, formatCropQuantity } from '../utils/cropUtils';
 import { AppIcon, Button, Badge, QualityBadge } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { formatDate, resolveMediaUrl } from '@/lib/utils';
 import { CropStageBadge } from './CropStageBadge';
 
@@ -17,6 +19,7 @@ export interface CropCardProps {
 }
 
 export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetails, onUpdateStage }) => {
+  const { t, locale } = useI18n();
   const dispatch = useAppDispatch();
   const prefersReducedMotion = useReducedMotion() ?? false;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -38,7 +41,14 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
     }
   };
 
-  const timing = getHarvestTiming(crop.expected_harvest_date, crop.stage, crop.actual_harvest_date);
+  const timing = getHarvestTiming(
+    crop.expected_harvest_date,
+    crop.stage,
+    crop.actual_harvest_date,
+    new Date(),
+    t,
+    locale
+  );
   const rawImageUrl = crop.product_details?.images?.[0]?.image;
   const resolvedImageUrl = rawImageUrl ? resolveMediaUrl(rawImageUrl) : null;
   const showImage = Boolean(resolvedImageUrl && failedSrc !== resolvedImageUrl);
@@ -48,8 +58,8 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
   const confirmedReservations = crop.reservations?.filter((r) => r.reservation_status === 'CONFIRMED') || [];
   const totalReservations = crop.reservations?.length || 0;
 
-  const cropName = crop.product_details?.name || crop.crop_name || 'Crop';
-  const unit = crop.product_details?.unit || 'units';
+  const cropName = crop.product_details?.name || crop.crop_name || t('crops.farmCropDefault');
+  const unit = getUnitLabel(t, crop.product_details?.unit) || t('units.unit');
 
   return (
     <motion.div
@@ -64,7 +74,7 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
       className="group relative flex flex-col rounded-[var(--radius-card)] bg-surface border border-outline-variant overflow-hidden hover:border-primary/40 hover:shadow-e1 transition-colors cursor-pointer focus-ring"
       tabIndex={0}
       role="article"
-      aria-label={`Crop ${cropName}`}
+      aria-label={t('cropPlanning.cropAria', { name: cropName })}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -86,7 +96,7 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
           <div className="w-full h-full flex flex-col items-center justify-center bg-surface-container-low p-4 text-center">
             <AppIcon name="leaf" size="lg" className="text-on-surface-variant mb-1" />
             <span className="type-caption font-medium text-on-surface-variant">
-              No crop photo uploaded yet
+              {t('cropPlanning.noPhoto')}
             </span>
           </div>
         )}
@@ -137,10 +147,12 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 type-caption text-on-surface-variant tabular-nums">
             <span className="flex items-center gap-1">
               <AppIcon name="calendar" size="sm" />
-              Sown {formatDate(crop.sowing_date, { month: 'short', day: 'numeric' })}
+              {t('cropPlanning.sownDate', {
+                date: formatDate(crop.sowing_date, { month: 'short', day: 'numeric' }, locale),
+              })}
             </span>
             <span aria-hidden="true">·</span>
-            <span>Est. Harvest {timing.formattedDate}</span>
+            <span>{t('cropPlanning.estHarvestDate', { date: timing.formattedDate })}</span>
           </div>
         </div>
 
@@ -153,19 +165,19 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
         <div className="grid grid-cols-2 gap-2.5 p-3 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant text-left">
           <div>
             <p className="type-overline text-on-surface-variant mb-0.5">
-              Available Yield
+              {t('cropPlanning.availYield')}
             </p>
             <p className="type-label text-on-surface truncate tabular-nums">
-              {formatCropQuantity(crop.available_quantity, unit)}
+              {formatCropQuantity(crop.available_quantity, unit, t)}
             </p>
           </div>
 
           <div className="border-l border-outline-variant pl-2.5">
             <p className="type-overline text-on-surface-variant mb-0.5">
-              Expected Total
+              {t('cropPlanning.expectedTotal')}
             </p>
             <p className="type-label text-on-surface-variant truncate tabular-nums">
-              {formatCropQuantity(crop.expected_quantity, unit)}
+              {formatCropQuantity(crop.expected_quantity, unit, t)}
             </p>
           </div>
         </div>
@@ -176,10 +188,10 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
             <AppIcon name="users" size="sm" className="text-primary shrink-0" />
             <span className="truncate">
               {totalReservations === 0 ? (
-                <span className="text-on-surface-variant">No reservations yet</span>
+                <span className="text-on-surface-variant">{t('cropPlanning.noReservationsYet')}</span>
               ) : (
                 <span className="tabular-nums">
-                  <strong>{totalReservations}</strong> buyer {totalReservations === 1 ? 'reservation' : 'reservations'}
+                  {t('cropPlanning.buyerReservations', { count: totalReservations })}
                 </span>
               )}
             </span>
@@ -187,11 +199,11 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
 
           {pendingReservations.length > 0 ? (
             <span className="px-2 py-0.5 rounded-full type-caption font-medium bg-warning-container text-warning shrink-0 tabular-nums">
-              {pendingReservations.length} pending
+              {t('cropPlanning.pendingCount', { count: pendingReservations.length })}
             </span>
           ) : confirmedReservations.length > 0 ? (
             <span className="px-2 py-0.5 rounded-full type-caption font-medium bg-success-container text-success shrink-0 tabular-nums">
-              {confirmedReservations.length} confirmed
+              {t('cropPlanning.confirmedCount', { count: confirmedReservations.length })}
             </span>
           ) : null}
         </div>
@@ -206,9 +218,13 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
             disabled={isHarvested}
             leftIcon={<AppIcon name="trending-up" size="sm" />}
             className="flex-1"
-            title={isHarvested ? 'Crop cycle completed' : 'Update lifecycle stage'}
+            title={
+              isHarvested
+                ? t('cropPlanning.cycleCompletedTitle')
+                : t('cropPlanning.updateStageTitle')
+            }
           >
-            Update Stage
+            {t('cropPlanning.updateStageBtn')}
           </Button>
 
           <Button
@@ -220,9 +236,9 @@ export const CropCard: React.FC<CropCardProps> = ({ crop, index = 0, onViewDetai
               handleViewDetails();
             }}
             rightIcon={<AppIcon name="arrow-right" size="sm" />}
-            title="View full crop details & history"
+            title={t('cropPlanning.viewDetailsTitle')}
           >
-            Details
+            {t('common.viewDetails')}
           </Button>
         </div>
       </div>

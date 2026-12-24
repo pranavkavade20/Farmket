@@ -12,7 +12,8 @@ import {
   Input,
   Sheet,
 } from '@/components/ui';
-import { formatNumber, formatRelativeTime } from '@/lib/utils/format';
+import { useI18n } from '@/i18n/I18nContext';
+import { formatRelativeTime } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import { toast } from 'sonner';
 
@@ -42,6 +43,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
   onClose,
   isInline = false,
 }) => {
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { user: currentUser } = useAppSelector((state) => state.auth);
   const {
@@ -65,10 +67,10 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
     return () => window.clearTimeout(timer);
   }, [isOpen, currentUser]);
 
-  const promptSignIn = (actionLabel: string) => {
-    toast.error(`Please sign in to ${actionLabel}.`, {
+  const promptSignIn = (messageKey: string) => {
+    toast.error(t(messageKey), {
       action: {
-        label: 'Sign In',
+        label: t('auth.signInBtn'),
         onClick: () => navigate('/login'),
       },
     });
@@ -77,7 +79,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) {
-      promptSignIn('post comments');
+      promptSignIn('comments.signInToComment');
       return;
     }
     const trimmed = commentText.trim();
@@ -86,9 +88,9 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
     try {
       await addComment({ post: postId, content: trimmed }).unwrap();
       setCommentText('');
-      toast.success('Comment added');
+      toast.success(t('comments.addedToast'));
     } catch {
-      toast.error('Failed to post comment. Please try again.');
+      toast.error(t('comments.addErrorToast'));
     }
   };
 
@@ -96,7 +98,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
     const authorName =
       `${comment.user?.first_name || ''} ${comment.user?.last_name || ''}`.trim() ||
       comment.user?.username ||
-      'Community Member';
+      t('comments.memberFallback');
     const initials = authorName.charAt(0).toUpperCase();
     const profilePic = resolveMediaUrl(comment.user?.profile_picture);
 
@@ -119,7 +121,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
                 {authorName}
               </span>
               <span className="type-caption text-on-surface-variant shrink-0 tabular-nums">
-                {formatRelativeTime(comment.created_at)}
+                {formatRelativeTime(comment.created_at, { locale, t })}
               </span>
             </div>
             <p className="type-body text-on-surface-variant whitespace-pre-wrap break-words m-0">
@@ -132,7 +134,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
               type="button"
               onClick={() => {
                 if (!currentUser) {
-                  promptSignIn('reply to comments');
+                  promptSignIn('comments.signInToReply');
                   return;
                 }
                 const mentionHandle =
@@ -145,7 +147,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
               className="relative inline-flex items-center gap-[var(--space-1)] min-h-8 px-[var(--space-2)] rounded-[var(--radius-button)] type-caption font-medium text-on-surface-variant hover:text-primary transition-colors state focus-ring touch-target cursor-pointer"
             >
               <AppIcon name="corner-down-right" size="xs" />
-              <span>Reply</span>
+              <span>{t('comments.reply')}</span>
             </button>
           </div>
         </div>
@@ -164,9 +166,9 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
         <AppIcon name="chat" size="nav" />
       </div>
       <div className="min-w-0">
-        <h3 className="type-title text-on-surface m-0">Comments</h3>
+        <h3 className="type-title text-on-surface m-0">{t('comments.title')}</h3>
         <span className="type-caption text-on-surface-variant tabular-nums">
-          {formatNumber(commentCount, 0)} {commentCount === 1 ? 'comment' : 'comments'}
+          {t('comments.count', { count: commentCount })}
         </span>
       </div>
     </div>
@@ -180,16 +182,16 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
         className="text-primary"
       />
       <p className="type-caption text-on-surface-variant m-0">
-        Loading comments...
+        {t('comments.loading')}
       </p>
     </div>
   ) : isError ? (
     <ErrorState
       size="sm"
       tone="error"
-      title="Could Not Load Comments"
-      description="Something interrupted loading comments for this post."
-      retryLabel="Try Again"
+      title={t('comments.loadErrorTitle')}
+      description={t('comments.loadErrorDesc')}
+      retryLabel={t('common.tryAgain')}
       onRetry={() => refetch()}
     />
   ) : comments && comments.length > 0 ? (
@@ -198,8 +200,8 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
     <EmptyState
       size="sm"
       icon={<AppIcon name="chat" size="xl" />}
-      title="No comments yet"
-      description="Be the first to share your thoughts or ask the farmer about this harvest."
+      title={t('comments.emptyTitle')}
+      description={t('comments.emptyDesc')}
     />
   );
 
@@ -231,8 +233,8 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
           inputSize="sm"
           value={commentText}
           onChange={(e) => setCommentText(e.target.value)}
-          placeholder="Write a comment..."
-          aria-label="Write a comment"
+          placeholder={t('comments.writePlaceholder')}
+          aria-label={t('comments.writeAria')}
           className="bg-surface-container"
         />
       </div>
@@ -242,8 +244,8 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
         size="icon"
         disabled={!commentText.trim() || isAdding}
         isLoading={isAdding}
-        title="Send comment"
-        aria-label="Send comment"
+        title={t('comments.sendAria')}
+        aria-label={t('comments.sendAria')}
         className="shrink-0"
       >
         <AppIcon name="send" size="sm" />
@@ -252,7 +254,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
   ) : (
     <div className="flex items-center justify-between gap-[var(--space-3)] w-full">
       <p className="type-caption text-on-surface-variant m-0">
-        Sign in to join the conversation.
+        {t('comments.signInPrompt')}
       </p>
       <Button
         type="button"
@@ -260,7 +262,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
         size="sm"
         onClick={() => navigate('/login')}
       >
-        Sign In
+        {t('auth.signInBtn')}
       </Button>
     </div>
   );
@@ -269,14 +271,14 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
     if (!isOpen) return null;
     return (
       <section
-        aria-label="Comments"
+        aria-label={t('comments.title')}
         className="w-full h-full bg-surface-container text-on-surface border border-outline-variant rounded-[var(--radius-card)] overflow-hidden flex flex-col"
       >
         <div className="flex items-center justify-between px-[var(--space-5)] min-[600px]:px-[var(--space-6)] py-[var(--space-4)] border-b border-outline-variant bg-surface-container shrink-0">
           {commentHeader}
           <IconButton
             icon="close"
-            label="Close comments"
+            label={t('comments.closeAria')}
             onClick={onClose}
             className="-mr-2 shrink-0"
           />
@@ -297,7 +299,7 @@ export const CommentPanel: React.FC<CommentPanelProps> = ({
       onClose={onClose}
       side="right"
       size="sm"
-      ariaLabel="Comments"
+      ariaLabel={t('comments.title')}
       className="bg-surface-container text-on-surface"
       headerClassName="bg-surface-container"
       bodyClassName="p-[var(--space-4)] min-[600px]:p-[var(--space-6)]"

@@ -1,14 +1,15 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { AppIcon, Button, IconButton } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 
 const EMOJI_CATEGORIES = [
   {
-    name: 'Harvest & Farm',
+    nameKey: 'chat.emojiHarvestFarm',
     emojis: ['🌾', '🥦', '🍅', '🥕', '🌽', '🍎', '🚜', '🌱', '🥔', '🧅', '🥬', '🧺'],
   },
   {
-    name: 'Reactions & Gestures',
+    nameKey: 'chat.emojiReactionsGestures',
     emojis: ['👍', '❤️', '😊', '🙏', '🔥', '👏', '🤝', '🎉', '💯', '✨', '👋', '⭐'],
   },
 ];
@@ -40,6 +41,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   onCancelEdit,
   onTyping,
 }) => {
+  const { t } = useI18n();
   const shouldReduceMotion = Boolean(useReducedMotion());
   const [text, setText] = useState(() => editingMessage?.content ?? '');
   const [showEmoji, setShowEmoji] = useState(false);
@@ -212,7 +214,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           >
             <div className="flex-1 border-l-4 border-primary pl-2.5 min-w-0">
               <p className="type-caption font-semibold text-primary truncate m-0">
-                Replying to {replyTo.sender_name}
+                {t('messages.replyingTo', { name: replyTo.sender_name })}
               </p>
               <p className="type-caption text-on-surface-variant truncate m-0">
                 {replyTo.content}
@@ -220,7 +222,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             </div>
             <IconButton
               icon="close"
-              label="Cancel reply"
+              label={t('messages.cancelReplyAria')}
               onClick={onCancelReply}
             />
           </motion.div>
@@ -237,7 +239,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           >
             <div className="flex-1 border-l-4 border-primary pl-2.5 min-w-0">
               <p className="type-caption font-semibold text-on-secondary-container m-0">
-                Editing message
+                {t('messages.editingMessage')}
               </p>
               <p className="type-caption text-on-secondary-container/80 truncate m-0">
                 {editingMessage.content}
@@ -245,7 +247,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             </div>
             <IconButton
               icon="close"
-              label="Cancel edit"
+              label={t('messages.cancelEditAria')}
               onClick={() => {
                 setText('');
                 onCancelEdit?.();
@@ -267,7 +269,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
               {stagedFile.previewUrl ? (
                 <img
                   src={stagedFile.previewUrl}
-                  alt="Attachment preview"
+                  alt={t('mediaUpload.attachmentPreviewAlt')}
                   className="h-12 w-12 rounded-[var(--radius-sm)] object-cover border border-outline-variant shrink-0"
                 />
               ) : (
@@ -289,13 +291,15 @@ export const ChatInput: React.FC<ChatInputProps> = ({
                   {stagedFile.file.name}
                 </p>
                 <p className="type-caption text-on-surface-variant tabular-nums m-0">
-                  {(stagedFile.file.size / 1024).toFixed(1)} KB · Ready to send
+                  {t('mediaUpload.readyToSend', {
+                    size: (stagedFile.file.size / 1024).toFixed(1),
+                  })}
                 </p>
               </div>
             </div>
             <IconButton
               icon="close"
-              label="Remove attached file"
+              label={t('mediaUpload.removeFileAria')}
               onClick={removeStagedFile}
               className="text-on-surface-variant hover:text-error shrink-0"
             />
@@ -318,9 +322,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             >
               <div className="space-y-3">
                 {EMOJI_CATEGORIES.map((cat) => (
-                  <div key={cat.name}>
+                  <div key={cat.nameKey}>
                     <p className="type-caption font-semibold uppercase tracking-wider text-on-surface-variant mb-1 px-1 m-0">
-                      {cat.name}
+                      {t(cat.nameKey)}
                     </p>
                     <div className="grid grid-cols-6 gap-1">
                       {cat.emojis.map((emoji) => (
@@ -329,7 +333,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
                           type="button"
                           className="type-title h-10 w-10 rounded-[var(--radius-sm)] hover:bg-surface-variant transition-colors flex items-center justify-center state focus-ring cursor-pointer"
                           onClick={() => appendEmoji(emoji)}
-                          aria-label={`Insert emoji ${emoji}`}
+                          aria-label={t('chat.insertEmojiItemAria', { emoji })}
                         >
                           {emoji}
                         </button>
@@ -346,14 +350,14 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       <div className="flex items-end gap-1.5 px-2 py-1.5 rounded-[var(--radius-xl)] bg-surface-container border border-outline-variant focus-within:border-primary focus-within:bg-surface transition-colors">
         <IconButton
           icon="smile"
-          label="Insert emoji"
+          label={t('chat.insertEmojiAria')}
           selected={showEmoji}
           onClick={() => setShowEmoji((prev) => !prev)}
         />
 
         <IconButton
           icon="paperclip"
-          label="Attach photo or document"
+          label={t('mediaUpload.attachAria')}
           onClick={() => fileRef.current?.click()}
         />
         <input
@@ -370,9 +374,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           onChange={handleInputChange}
           onKeyDown={handleKey}
           rows={1}
-          aria-label="Type your message"
+          aria-label={t('messages.typeAria')}
           placeholder={
-            stagedFile ? 'Add a caption… (optional)' : 'Type a message… (Enter to send)'
+            stagedFile ? t('messages.captionPlaceholder') : t('messages.typePlaceholder')
           }
           className="type-body flex-1 min-w-0 min-h-10 resize-none bg-transparent py-2.5 px-1.5 text-on-surface placeholder:text-on-surface-variant focus:outline-none max-h-32 overflow-y-auto custom-scrollbar"
           disabled={disabled}
@@ -385,8 +389,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           onClick={submit}
           disabled={(!text.trim() && !stagedFile) || sending || disabled}
           isLoading={sending}
-          title="Send message"
-          aria-label="Send message"
+          title={t('messages.sendAria')}
+          aria-label={t('messages.sendAria')}
           className="shrink-0"
         >
           <AppIcon name="send" size="sm" />

@@ -37,6 +37,7 @@ import {
   filterCropsByStageAndQuery,
   type CropFilterStage,
 } from '../schemas/cropSchemas';
+import { useI18n } from '@/i18n/I18nContext';
 import { getCropAttentionItems } from '../utils/cropUtils';
 
 const SkeletonCard = () => (
@@ -58,6 +59,7 @@ const SkeletonCard = () => (
 );
 
 export default function FarmerCropDashboard() {
+  const { t, locale } = useI18n();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -89,7 +91,10 @@ export default function FarmerCropDashboard() {
     [crops, searchQuery, filterStage]
   );
 
-  const attentionItems = useMemo(() => getCropAttentionItems(crops ?? []), [crops]);
+  const attentionItems = useMemo(
+    () => getCropAttentionItems(crops ?? [], new Date(), t, locale),
+    [crops, t, locale]
+  );
   const primaryWeatherCropId = useMemo(() => {
     if (!crops || crops.length === 0) return null;
     const active = crops.find((c) => c.stage !== 'HARVESTED');
@@ -101,8 +106,8 @@ export default function FarmerCropDashboard() {
       <WorkspacePage>
         <WorkspaceState>
           <ErrorState
-            title="Couldn't load your crops"
-            description="Something went wrong while loading your crop lifecycles. Check your connection and try again."
+            title={t('cropPlanning.loadErrorTitle')}
+            description={t('cropPlanning.loadErrorDesc')}
             onRetry={() => refetch()}
             retrying={isLoading}
           />
@@ -112,13 +117,23 @@ export default function FarmerCropDashboard() {
   }
 
   const viewTabs = [
-    { id: 'grid' as const, label: 'Cards', icon: 'grid' as const, title: 'Card Grid View' },
-    { id: 'table' as const, label: 'Table', icon: 'list' as const, title: 'Table View' },
+    {
+      id: 'grid' as const,
+      label: t('inventory.viewCards'),
+      icon: 'grid' as const,
+      title: t('cropPlanning.viewCardGridTitle'),
+    },
+    {
+      id: 'table' as const,
+      label: t('inventory.viewTable'),
+      icon: 'list' as const,
+      title: t('cropPlanning.viewTableTitle'),
+    },
     {
       id: 'calendar' as const,
-      label: 'Harvest Schedule',
+      label: t('cropPlanning.viewSchedule'),
       icon: 'calendar' as const,
-      title: 'Harvest Schedule',
+      title: t('cropPlanning.viewSchedule'),
     },
   ];
 
@@ -127,11 +142,11 @@ export default function FarmerCropDashboard() {
     label: string;
     count: number;
   }> = [
-    { id: 'ALL', label: 'All Crops', count: analytics.total },
-    { id: 'GROWING', label: 'Growing', count: analytics.growing },
-    { id: 'HARVEST_SOON', label: 'Harvest Soon', count: analytics.harvestSoon },
-    { id: 'READY_TO_SELL', label: 'Ready to Sell', count: analytics.readyToSell },
-    { id: 'HARVESTED', label: 'Completed', count: analytics.completed },
+    { id: 'ALL', label: t('cropPlanning.chipAllCrops'), count: analytics.total },
+    { id: 'GROWING', label: t('crops.growing'), count: analytics.growing },
+    { id: 'HARVEST_SOON', label: t('cropPlanning.stripHarvestSoon'), count: analytics.harvestSoon },
+    { id: 'READY_TO_SELL', label: t('cropPlanning.stripReadyToSell'), count: analytics.readyToSell },
+    { id: 'HARVESTED', label: t('cropPlanning.stripCompleted'), count: analytics.completed },
   ];
 
   const hasActiveFilter = Boolean(searchQuery || filterStage !== 'ALL');
@@ -145,7 +160,7 @@ export default function FarmerCropDashboard() {
         setFilterStage('ALL');
       }}
     >
-      Clear Filters
+      {t('marketplace.clearFilters')}
     </Button>
   ) : undefined;
 
@@ -153,11 +168,11 @@ export default function FarmerCropDashboard() {
     <WorkspacePage>
       {/* 1. Header */}
       <PageHeader
-        title="My Crop Lifecycles"
-        description="Monitor growth stages, forecast harvest dates, and manage pre-booking demand."
+        title={t('cropPlanning.title')}
+        description={t('cropPlanning.subtitle')}
         badge={
           <Badge variant="brand" className="tabular-nums">
-            {analytics.total} {analytics.total === 1 ? 'Crop' : 'Crops'}
+            {t('cropPlanning.cropsBadge', { count: analytics.total })}
           </Badge>
         }
         actions={
@@ -169,7 +184,7 @@ export default function FarmerCropDashboard() {
               className="flex-1 min-[600px]:flex-none gap-2"
             >
               <AppIcon name="layers" size="sm" className="text-primary" />
-              <span>Track Existing Crop</span>
+              <span>{t('cropPlanning.trackExistingBtn')}</span>
             </Button>
 
             <Menu>
@@ -180,7 +195,7 @@ export default function FarmerCropDashboard() {
                   className="group flex-1 min-[600px]:flex-none gap-1.5"
                 >
                   <AppIcon name="plus" size="sm" />
-                  <span>Add Crop</span>
+                  <span>{t('cropPlanning.addCropBtn')}</span>
                   <AppIcon
                     name="chevron-down"
                     size="sm"
@@ -194,9 +209,9 @@ export default function FarmerCropDashboard() {
                   onClick={() => dispatch(openAddTrackingModal())}
                 >
                   <div className="min-w-0 text-left">
-                    <p className="type-label text-on-surface">Track Existing Product</p>
+                    <p className="type-label text-on-surface">{t('cropPlanning.menuTrackExisting')}</p>
                     <p className="type-caption text-on-surface-variant">
-                      Link from current catalog listings
+                      {t('cropPlanning.menuTrackExistingDesc')}
                     </p>
                   </div>
                 </MenuItem>
@@ -205,9 +220,9 @@ export default function FarmerCropDashboard() {
                   onClick={() => navigate('/dashboard/products/new')}
                 >
                   <div className="min-w-0 text-left">
-                    <p className="type-label text-on-surface">Create New Product</p>
+                    <p className="type-label text-on-surface">{t('cropPlanning.menuCreateProduct')}</p>
                     <p className="type-caption text-on-surface-variant">
-                      Add & track a new harvest
+                      {t('cropPlanning.menuCreateProductDesc')}
                     </p>
                   </div>
                 </MenuItem>
@@ -229,32 +244,41 @@ export default function FarmerCropDashboard() {
         <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="type-subtitle text-on-surface">Harvest Schedule Health</span>
+              <span className="type-subtitle text-on-surface">{t('cropPlanning.healthTitle')}</span>
               {planningSummary.summary.overdue_batches > 0 && (
                 <Badge variant="danger" size="sm">
-                  {planningSummary.summary.overdue_batches} overdue
+                  {t('cropPlanning.healthOverdue', {
+                    count: planningSummary.summary.overdue_batches,
+                  })}
                 </Badge>
               )}
               {planningSummary.summary.upcoming_7d_batches > 0 && (
                 <Badge variant="warning" size="sm">
-                  {planningSummary.summary.upcoming_7d_batches} due within 7d
+                  {t('cropPlanning.healthDue7d', {
+                    count: planningSummary.summary.upcoming_7d_batches,
+                  })}
                 </Badge>
               )}
               {planningSummary.summary.cutoff_locked_batches > 0 && (
                 <Badge variant="info" size="sm">
-                  {planningSummary.summary.cutoff_locked_batches} pre-book cutoff closed
+                  {t('cropPlanning.healthCutoffClosed', {
+                    count: planningSummary.summary.cutoff_locked_batches,
+                  })}
                 </Badge>
               )}
             </div>
             <p className="type-caption text-on-surface-variant tabular-nums">
-              Reserved yield: {planningSummary.summary.total_reserved_yield} /{' '}
-              {planningSummary.summary.total_expected_yield} planned units
+              {t('cropPlanning.healthReservedLine', {
+                reserved: planningSummary.summary.total_reserved_yield,
+                expected: planningSummary.summary.total_expected_yield,
+              })}
               {planningSummary.summary.avg_harvest_variance_days !== null
-                ? ` · Avg harvest variance: ${
-                    planningSummary.summary.avg_harvest_variance_days > 0
-                      ? `+${planningSummary.summary.avg_harvest_variance_days}`
-                      : planningSummary.summary.avg_harvest_variance_days
-                  }d`
+                ? t('cropPlanning.healthVarianceSuffix', {
+                    days:
+                      planningSummary.summary.avg_harvest_variance_days > 0
+                        ? `+${planningSummary.summary.avg_harvest_variance_days}`
+                        : planningSummary.summary.avg_harvest_variance_days,
+                  })
                 : ''}
             </p>
           </div>
@@ -278,15 +302,15 @@ export default function FarmerCropDashboard() {
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search crops by name or variety..."
-              aria-label="Search crops by name or variety"
+              placeholder={t('cropPlanning.searchPlaceholder')}
+              aria-label={t('cropPlanning.searchPlaceholder')}
               leftElement={<AppIcon name="search" size="sm" />}
               rightElement={
                 searchQuery ? (
                   <IconButton
                     icon="close"
                     size="sm"
-                    label="Clear search"
+                    label={t('common.clearSearchAria')}
                     onClick={() => setSearchQuery('')}
                   />
                 ) : undefined
@@ -297,7 +321,7 @@ export default function FarmerCropDashboard() {
           {/* View Mode Toggle */}
           <div
             role="tablist"
-            aria-label="Crop display modes"
+            aria-label={t('cropPlanning.viewModesAria')}
             className="inline-flex items-center self-start min-[600px]:self-auto max-w-full overflow-x-auto custom-scrollbar gap-1 bg-surface-container border border-outline-variant p-0.5 rounded-[var(--radius-chip)] shrink-0"
           >
             {viewTabs.map((tab) => {
@@ -356,15 +380,15 @@ export default function FarmerCropDashboard() {
                 <EmptyState
                   icon={<AppIcon name="leaf" size="xl" className="text-primary" />}
                   iconVariant="brand"
-                  title="Start tracking your first crop"
-                  description="Add your crops to monitor growth stages, forecast harvest dates, and connect produce with interested buyers."
+                  title={t('cropPlanning.emptyStartTitle')}
+                  description={t('cropPlanning.emptyStartDesc')}
                   action={{
-                    label: 'Track Your First Crop',
+                    label: t('cropPlanning.emptyTrackFirstBtn'),
                     icon: <AppIcon name="plus" size="sm" />,
                     onClick: () => dispatch(openAddTrackingModal()),
                   }}
                   secondaryAction={{
-                    label: 'Add New Product',
+                    label: t('farmerDashboard.addNewProduct'),
                     icon: <AppIcon name="arrow-up-right" size="sm" />,
                     variant: 'outline',
                     onClick: () => navigate('/dashboard/products/new'),
@@ -375,8 +399,8 @@ export default function FarmerCropDashboard() {
                 <EmptyState
                   icon={<AppIcon name="sparkles" size="xl" className="text-on-surface-variant" />}
                   iconVariant="neutral"
-                  title="No crops match your filters"
-                  description="Try searching with different terms or reset your active lifecycle stage filter."
+                  title={t('cropPlanning.emptyFilteredTitle')}
+                  description={t('cropPlanning.emptyFilteredDesc')}
                   action={clearFiltersAction}
                   className="max-w-md mx-auto py-12"
                 />

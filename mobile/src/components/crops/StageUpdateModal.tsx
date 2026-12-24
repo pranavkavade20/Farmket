@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { AppText, AppButton, AppBadge, BottomSheet } from '../ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getCropStageLabel } from '../../i18n/labels';
 import { updateCropStage, CropGrowth, CropStageType } from '../../api/crops';
 import { normalizeApiError } from '../../api/client';
 import { Sprout, Check } from 'lucide-react-native';
@@ -26,6 +28,7 @@ export const StageUpdateModal: React.FC<StageUpdateModalProps> = ({
   crop,
   onSuccess,
 }) => {
+  const { t } = useI18n();
   const { colors, radius } = useTheme();
   const [stageOverride, setStageOverride] = useState<CropStageType | null>(null);
   const selectedStage = stageOverride ?? crop.stage;
@@ -41,23 +44,23 @@ export const StageUpdateModal: React.FC<StageUpdateModalProps> = ({
   const stages: { stage: CropStageType; label: string; desc: string }[] = [
     {
       stage: 'PLANTED',
-      label: 'Planted',
-      desc: 'Seeds sown, germination in progress (25%)',
+      label: t('crops.planted'),
+      desc: t('cropPlanning.mobilePlantedDesc'),
     },
     {
       stage: 'GROWING',
-      label: 'Growing',
-      desc: 'Vegetative growth & crop care (50%)',
+      label: t('crops.growing'),
+      desc: t('cropPlanning.mobileGrowingDesc'),
     },
     {
       stage: 'NEAR_HARVEST',
-      label: 'Near Harvest',
-      desc: 'Maturing crops, pre-booking active (75%)',
+      label: t('crops.nearHarvest'),
+      desc: t('cropPlanning.mobileNearDesc'),
     },
     {
       stage: 'HARVESTED',
-      label: 'Harvested',
-      desc: 'Harvest complete, converts yield to live stock (100%)',
+      label: t('crops.harvested'),
+      desc: t('cropPlanning.mobileHarvestedDesc'),
     },
   ];
 
@@ -74,8 +77,10 @@ export const StageUpdateModal: React.FC<StageUpdateModalProps> = ({
         remarks: remarks.trim() || undefined,
       });
       Alert.alert(
-        'Stage Updated',
-        `Crop stage updated to ${selectedStage.replace('_', ' ')}. Followers and reserved buyers have been notified.`
+        t('cropPlanning.mobileStageUpdatedTitle'),
+        t('cropPlanning.mobileStageUpdatedMsg', {
+          stage: getCropStageLabel(t, selectedStage),
+        })
       );
       onSuccess();
       setStageOverride(null);
@@ -83,8 +88,8 @@ export const StageUpdateModal: React.FC<StageUpdateModalProps> = ({
       onClose();
     } catch (err: unknown) {
       Alert.alert(
-        'Update Failed',
-        normalizeApiError(err, 'Failed to update crop stage.')
+        t('cropPlanning.mobileStageFailTitle'),
+        normalizeApiError(err, t('cropPlanning.stageUpdateError'))
       );
     } finally {
       setLoading(false);
@@ -95,12 +100,12 @@ export const StageUpdateModal: React.FC<StageUpdateModalProps> = ({
     <BottomSheet
       visible={visible}
       onClose={handleClose}
-      title="Update Crop Stage"
-      subtitle={crop.crop_name || crop.product_details?.name || 'Crop Cycle'}
+      title={t('cropPlanning.stageModalMobileTitle')}
+      subtitle={crop.crop_name || crop.product_details?.name || t('crops.growthCycle')}
       headerLeft={<Sprout size={20} color={colors.brand.primary} />}
       footer={
         <AppButton
-          title={loading ? 'Updating...' : 'Save Stage Update'}
+          title={loading ? t('cropPlanning.updatingBtn') : t('cropPlanning.saveStageUpdateBtn')}
           onPress={handleUpdate}
           loading={loading}
           fullWidth
@@ -115,7 +120,7 @@ export const StageUpdateModal: React.FC<StageUpdateModalProps> = ({
       >
         <View style={styles.currentRow}>
           <AppText variant="caption" color={colors.text.secondary}>
-            Current Stage:
+            {t('crops.currentStage')}
           </AppText>
           <AppBadge stage={crop.stage} size="sm" label="" />
         </View>
@@ -176,10 +181,10 @@ export const StageUpdateModal: React.FC<StageUpdateModalProps> = ({
             color={colors.text.secondary}
             style={styles.inputLabel}
           >
-            REMARKS / PROGRESS NOTES (OPTIONAL)
+            {t('cropPlanning.remarksCaps')}
           </AppText>
           <TextInput
-            placeholder="e.g. Irrigation completed, flowering started..."
+            placeholder={t('cropPlanning.remarksMobilePlaceholder')}
             placeholderTextColor={colors.text.muted}
             value={remarks}
             onChangeText={setRemarks}

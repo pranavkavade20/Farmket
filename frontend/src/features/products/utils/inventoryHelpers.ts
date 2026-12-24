@@ -1,3 +1,4 @@
+import { translateActive, type TranslateFn } from '../../../i18n/I18nContext.tsx';
 import { parseNumericValue } from '../../../lib/utils/format.ts';
 import type { Product, ProductImage } from '../../../types/index.ts';
 
@@ -23,6 +24,17 @@ export const PRODUCT_SORT_OPTIONS: ReadonlyArray<{
   { value: '-price', label: 'Price: High to Low' },
   { value: '-views', label: 'Most Viewed' },
 ];
+
+export function getProductSortOptions(
+  t: TranslateFn = translateActive
+): ReadonlyArray<{ value: InventorySortOption; label: string }> {
+  return [
+    { value: '-created_at', label: t('inventory.sortNewest', 'Newest First') },
+    { value: 'price', label: t('inventory.sortPriceLow', 'Price: Low to High') },
+    { value: '-price', label: t('inventory.sortPriceHigh', 'Price: High to Low') },
+    { value: '-views', label: t('inventory.sortMostViewed', 'Most Viewed') },
+  ];
+}
 
 export interface InventoryKpis {
   total: number;

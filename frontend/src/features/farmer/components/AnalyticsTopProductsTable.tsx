@@ -6,6 +6,7 @@ import {
   DataTable,
   type ColumnDef,
 } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { formatCurrencyINR, formatNumber } from '@/lib/utils';
 import type { TopProduct } from '../services/analyticsService';
 
@@ -19,23 +20,24 @@ export interface AnalyticsTopProductsTableProps {
 }
 
 function StockLevelBadge({ quantity }: { quantity: number }) {
+  const { t } = useI18n();
   if (quantity === 0) {
     return (
       <Badge variant="danger" size="sm">
-        Out of Stock
+        {t('common.outOfStock')}
       </Badge>
     );
   }
   if (quantity <= 10) {
     return (
       <Badge variant="warning" size="sm">
-        Low: {quantity}
+        {t('farmerAnalytics.lowStockQty', { qty: quantity })}
       </Badge>
     );
   }
   return (
     <Badge variant="success" size="sm">
-      {quantity} In Stock
+      {t('farmerAnalytics.inStockQty', { qty: quantity })}
     </Badge>
   );
 }
@@ -44,6 +46,7 @@ export const AnalyticsTopProductsTable: React.FC<AnalyticsTopProductsTableProps>
   products,
   isLoading,
 }) => {
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
 
   const rows = useMemo<ProductAnalyticsRow[]>(
@@ -54,7 +57,7 @@ export const AnalyticsTopProductsTable: React.FC<AnalyticsTopProductsTableProps>
   const columns: ColumnDef<ProductAnalyticsRow>[] = [
     {
       key: 'name',
-      header: 'Produce Item',
+      header: t('farmerAnalytics.colProduceItem'),
       render: (item) => (
         <span className="type-label text-on-surface block truncate max-w-[240px]">
           {item.name}
@@ -63,21 +66,21 @@ export const AnalyticsTopProductsTable: React.FC<AnalyticsTopProductsTableProps>
     },
     {
       key: 'price',
-      header: 'Unit Price',
+      header: t('farmerAnalytics.colUnitPrice'),
       render: (item) => (
         <span className="type-label text-on-surface tabular-nums">
-          {formatCurrencyINR(item.price, { maximumFractionDigits: 2 })}
+          {formatCurrencyINR(item.price, { maximumFractionDigits: 2, locale })}
         </span>
       ),
     },
     {
       key: 'stock',
-      header: 'Available Stock',
+      header: t('farmerAnalytics.colAvailableStock'),
       render: (item) => <StockLevelBadge quantity={item.stock_quantity} />,
     },
     {
       key: 'views',
-      header: 'Buyer Views',
+      header: t('farmerAnalytics.colBuyerViews'),
       render: (item) => (
         <span className="inline-flex items-center gap-1.5 type-caption font-medium text-on-surface-variant tabular-nums">
           <AppIcon name="eye" size="sm" />
@@ -87,11 +90,11 @@ export const AnalyticsTopProductsTable: React.FC<AnalyticsTopProductsTableProps>
     },
     {
       key: 'status',
-      header: 'Marketplace Status',
+      header: t('farmerAnalytics.colMarketStatus'),
       align: 'right',
       render: (item) => (
         <Badge variant={item.is_available ? 'success' : 'default'} size="sm">
-          {item.is_available ? 'Active in Market' : 'Hidden'}
+          {item.is_available ? t('farmerAnalytics.activeInMarket') : t('inventory.filterHidden')}
         </Badge>
       ),
     },
@@ -102,12 +105,12 @@ export const AnalyticsTopProductsTable: React.FC<AnalyticsTopProductsTableProps>
       <div className="flex items-start justify-between gap-2">
         <p className="type-subtitle text-on-surface truncate">{item.name}</p>
         <Badge variant={item.is_available ? 'success' : 'default'} size="sm">
-          {item.is_available ? 'Live' : 'Hidden'}
+          {item.is_available ? t('inventory.kpiLive') : t('inventory.filterHidden')}
         </Badge>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
         <span className="type-label text-on-surface tabular-nums">
-          {formatCurrencyINR(item.price, { maximumFractionDigits: 2 })}
+          {formatCurrencyINR(item.price, { maximumFractionDigits: 2, locale })}
         </span>
         <div className="flex items-center gap-2">
           <StockLevelBadge quantity={item.stock_quantity} />
@@ -125,16 +128,16 @@ export const AnalyticsTopProductsTable: React.FC<AnalyticsTopProductsTableProps>
       toolbar={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="type-subtitle text-on-surface">Top-Performing Produce</h3>
+            <h3 className="type-subtitle text-on-surface">{t('farmerAnalytics.topProductsTitle')}</h3>
             <p className="type-caption text-on-surface-variant mt-0.5">
-              Direct inventory snapshot of your highest-demand farm items.
+              {t('farmerAnalytics.topProductsSub')}
             </p>
           </div>
           <Link
             to="/dashboard/products"
             className="focus-ring rounded-[var(--radius-xs)] type-caption font-medium text-primary hover:underline inline-flex items-center gap-1"
           >
-            <span>Manage Inventory</span>
+            <span>{t('farmerAnalytics.manageInventoryLink')}</span>
             <AppIcon name="arrow-up-right" size="sm" />
           </Link>
         </div>
@@ -146,10 +149,10 @@ export const AnalyticsTopProductsTable: React.FC<AnalyticsTopProductsTableProps>
       renderMobileRow={renderMobileRow}
       emptyState={{
         icon: <AppIcon name="package" size="xl" className="text-on-surface-variant" />,
-        title: 'No produce cataloged yet',
-        description: 'List your fresh harvest to start gathering views and buyer inquiries.',
+        title: t('farmerAnalytics.noProductsTitle'),
+        description: t('farmerAnalytics.noProductsDesc'),
         action: {
-          label: 'Add First Produce',
+          label: t('farmerAnalytics.addFirstProduceBtn'),
           onClick: () => navigate('/dashboard/products/new'),
           variant: 'primary',
         },

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { AppIcon, EmptyState } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { useSEO } from '@/hooks';
+import { translateActive, useI18n } from '@/i18n/I18nContext';
 import { extractApiErrorMessage } from '@/lib/utils';
 import { cn } from '@/lib/utils/cn';
 import { ChatInfoDrawer } from '../components/ChatInfoDrawer';
@@ -42,9 +43,10 @@ interface MessagesCache {
 }
 
 export const Chat: React.FC = () => {
+  const { t } = useI18n();
   useSEO({
-    title: 'Direct Messages | Farmket',
-    description: 'Chat directly with local farmers and buyers on Farmket.',
+    title: t('chat.seoTitle'),
+    description: t('chat.seoDesc'),
   });
 
   const { user } = useAuth();
@@ -154,7 +156,7 @@ export const Chat: React.FC = () => {
       } catch {
         if (cancelled) return;
         setConvFetchError(true);
-        toast.error('Failed to load conversations.');
+        toast.error(translateActive('chat.loadInboxToast'));
       } finally {
         if (!cancelled) {
           setSettledConvKey(convRequestKey);
@@ -180,8 +182,8 @@ export const Chat: React.FC = () => {
         resolvedOutcomeRef.current.add(deepLinkIntent.key);
         toast.error(
           deepLinkIntent.target === 'conversation'
-            ? 'Invalid conversation link.'
-            : 'Invalid user link for messaging.'
+            ? translateActive('chat.invalidConvLinkToast')
+            : translateActive('chat.invalidUserLinkToast')
         );
       }
       navigate(location.pathname, { replace: true, state: {} });
@@ -247,7 +249,7 @@ export const Chat: React.FC = () => {
         if (!isActive) return;
 
         if (!freshList) {
-          toast.error('Failed to load conversation.');
+          toast.error(translateActive('chat.loadConvToast'));
           return;
         }
 
@@ -255,7 +257,7 @@ export const Chat: React.FC = () => {
         if (matched) {
           ensureConversationInUrl(matched, false);
         } else {
-          toast.error('Conversation not found or unavailable.');
+          toast.error(translateActive('chat.convNotFoundToast'));
           navigate(location.pathname, { replace: true, state: {} });
         }
       });
@@ -270,7 +272,7 @@ export const Chat: React.FC = () => {
     if (user?.id && targetUserId === user.id) {
       if (!resolvedOutcomeRef.current.has(deepLinkIntent.key)) {
         resolvedOutcomeRef.current.add(deepLinkIntent.key);
-        toast.info('Select another marketplace user to start a conversation.');
+        toast.info(translateActive('chat.selfChatInfoToast'));
       }
       navigate(location.pathname, { replace: true, state: {} });
       return;
@@ -312,7 +314,7 @@ export const Chat: React.FC = () => {
         }
         resolvedOutcomeRef.current.add(deepLinkIntent.key);
         if (!isActive) return;
-        toast.error('Failed to open chat with this user.');
+        toast.error(translateActive('chat.openUserChatErrorToast'));
         navigate(location.pathname, { replace: true, state: {} });
       });
 
@@ -467,7 +469,7 @@ export const Chat: React.FC = () => {
         }
       } catch (err) {
         if (!cancelled) {
-          const message = extractApiErrorMessage(err, 'Could not load conversation history.');
+          const message = extractApiErrorMessage(err, translateActive('messages.loadHistoryError'));
           setMsgsCache({
             requestKey: msgsRequestKey,
             items: [],
@@ -564,7 +566,7 @@ export const Chat: React.FC = () => {
         });
         setEditingMessage(null);
       } catch {
-        toast.error('Failed to update message.');
+        toast.error(t('messages.editError'));
       }
       return;
     }
@@ -587,7 +589,7 @@ export const Chat: React.FC = () => {
       }
       setReplyingTo(null);
     } catch {
-      toast.error('Failed to send message.');
+      toast.error(t('messages.sendError'));
     } finally {
       setSending(false);
     }
@@ -613,9 +615,9 @@ export const Chat: React.FC = () => {
         updateConversationLastMessage(prev, selectedId, msg, selectedId, false)
       );
       setReplyingTo(null);
-      toast.success('Media shared.');
+      toast.success(t('mediaUpload.sharedToast'));
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Media upload failed.'));
+      toast.error(extractApiErrorMessage(err, t('mediaUpload.uploadFailed')));
     } finally {
       setSending(false);
     }
@@ -677,7 +679,7 @@ export const Chat: React.FC = () => {
       setConversations((prev) => (prev.some((c) => c.id === conv.id) ? prev : [conv, ...prev]));
       handleSelectConversation(conv);
     } catch {
-      toast.error('Failed to start conversation.');
+      toast.error(t('chat.startConvErrorToast'));
     }
   };
 
@@ -698,7 +700,7 @@ export const Chat: React.FC = () => {
   const otherParticipant = selected?.participants_details?.find((p) => p.id !== user?.id);
   const participantName = selected?.is_group
     ? selected.group_name
-    : otherParticipant?.full_name || otherParticipant?.username || 'Farmket User';
+    : otherParticipant?.full_name || otherParticipant?.username || t('chat.farmketUserFallback');
   const participantAvatar = selected?.is_group
     ? selected.group_icon_url
     : otherParticipant?.profile_picture;
@@ -720,7 +722,7 @@ export const Chat: React.FC = () => {
           className="type-caption font-medium shrink-0 bg-warning-container text-warning border-b border-outline-variant py-1.5 px-4 flex items-center justify-center gap-2"
         >
           <AppIcon name="wifi-off" size="sm" />
-          <span>Real-time link reconnecting. Messages will sync automatically.</span>
+          <span>{t('chat.wsReconnectingBanner')}</span>
         </div>
       )}
 
@@ -796,11 +798,11 @@ export const Chat: React.FC = () => {
                   onSend={handleSendMessage}
                   onSendFile={handleSendFile}
                   replyTo={
-                    replyingTo
+                        replyingTo
                       ? {
                           id: replyingTo.id,
                           content: replyingTo.content,
-                          sender_name: replyingTo.sender_details?.full_name || 'User',
+                          sender_name: replyingTo.sender_details?.full_name || t('chat.userFallback'),
                         }
                       : null
                   }
@@ -820,10 +822,10 @@ export const Chat: React.FC = () => {
               <EmptyState
                 icon={<AppIcon name="leaf" size="2xl" />}
                 iconVariant="brand"
-                title="Fresh Harvest Direct Messages"
-                description="Connect directly with certified farmers and verified buyers. Coordinate harvest schedules, pre-booking reservations, or produce specs."
+                title={t('chat.emptyWelcomeTitle')}
+                description={t('chat.emptyWelcomeDesc')}
                 action={{
-                  label: 'Start a New Conversation',
+                  label: t('chat.startNewConvBtn'),
                   onClick: () => setIsNewChatOpen(true),
                   icon: <AppIcon name="plus" size="sm" />,
                 }}

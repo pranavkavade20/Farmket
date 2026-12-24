@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, authService } from '@/features/auth';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import {
   AppIcon,
   Badge,
@@ -28,41 +29,52 @@ import {
 } from '../components/DashboardQuickActions';
 import { DashboardRecentOrders } from '../components/DashboardRecentOrders';
 
-const FARMER_QUICK_ACTIONS: DashboardQuickAction[] = [
-  {
-    to: '/farmer/crops',
-    label: 'Crop Tracking',
-    icon: 'leaf',
-    toneClass: 'bg-primary-container text-on-primary-container',
-  },
-  {
-    to: '/farmer/prebookings',
-    label: 'Pre-Bookings',
-    icon: 'calendar-check',
-    toneClass: 'bg-secondary-container text-on-secondary-container',
-  },
-  {
-    to: '/dashboard/analytics',
-    label: 'Analytics',
-    icon: 'trending-up',
-    toneClass: 'bg-warning-container text-warning',
-  },
-  {
-    to: '/farmer/posts',
-    label: 'Community Posts',
-    icon: 'feed',
-    toneClass: 'bg-surface-variant text-on-surface-variant',
-  },
-];
-
 const FarmerDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, locale, plural } = useI18n();
   const shouldReduceMotion = Boolean(useReducedMotion());
   useSEO({
-    title: 'Farmer Dashboard | Farmket',
-    description: 'Manage your farm catalog, crops, pre-bookings, and buyer orders.',
+    title: t('farmerDashboard.seoTitle', 'Farmer Dashboard | Farmket'),
+    description: t(
+      'farmerDashboard.seoDesc',
+      'Manage your farm catalog, crops, pre-bookings, and buyer orders.'
+    ),
   });
+
+  const quickActions = useMemo<DashboardQuickAction[]>(
+    () => [
+      {
+        key: 'crops',
+        to: '/farmer/crops',
+        label: t('farmerDashboard.qaCropTracking', 'Crop Tracking'),
+        icon: 'leaf',
+        toneClass: 'bg-primary-container text-on-primary-container',
+      },
+      {
+        key: 'prebookings',
+        to: '/farmer/prebookings',
+        label: t('farmerDashboard.qaPreBookings', 'Pre-Bookings'),
+        icon: 'calendar-check',
+        toneClass: 'bg-secondary-container text-on-secondary-container',
+      },
+      {
+        key: 'analytics',
+        to: '/dashboard/analytics',
+        label: t('farmerDashboard.qaAnalytics', 'Analytics'),
+        icon: 'trending-up',
+        toneClass: 'bg-warning-container text-warning',
+      },
+      {
+        key: 'posts',
+        to: '/farmer/posts',
+        label: t('farmerDashboard.qaCommunityPosts', 'Community Posts'),
+        icon: 'feed',
+        toneClass: 'bg-surface-variant text-on-surface-variant',
+      },
+    ],
+    [t]
+  );
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
@@ -95,9 +107,9 @@ const FarmerDashboard = () => {
   const statsLoading = settledStatsKey !== statsKey;
   const ordersLoading = settledOrdersKey !== ordersKey;
   const statsError =
-    statsErrorState?.key === statsKey ? statsErrorState.message : null;
+    statsErrorState?.key === statsKey ? t(statsErrorState.message, statsErrorState.message) : null;
   const ordersError =
-    ordersErrorState?.key === ordersKey ? ordersErrorState.message : null;
+    ordersErrorState?.key === ordersKey ? t(ordersErrorState.message, ordersErrorState.message) : null;
 
   useEffect(() => {
     let active = true;
@@ -112,7 +124,7 @@ const FarmerDashboard = () => {
         if (!active) return;
         setStatsErrorState({
           key: statsKey,
-          message: 'Could not load store metrics right now.',
+          message: 'farmerDashboard.metricsError',
         });
       })
       .finally(() => {
@@ -137,7 +149,7 @@ const FarmerDashboard = () => {
         if (!active) return;
         setOrdersErrorState({
           key: ordersKey,
-          message: 'Could not fetch recent incoming orders. Please try again.',
+          message: 'farmerDashboard.recentOrdersError',
         });
       })
       .finally(() => {
@@ -149,7 +161,8 @@ const FarmerDashboard = () => {
     };
   }, [ordersKey, liveSyncCount]);
 
-  const displayName = user?.first_name || user?.username || 'Grower';
+  const displayName =
+    user?.first_name || user?.username || t('farmerDashboard.growerFallback', 'Grower');
 
   return (
     <WorkspacePage>
@@ -158,10 +171,14 @@ const FarmerDashboard = () => {
         <PageHeader
           title={
             <>
-              Welcome back, <span className="text-primary">{displayName}</span>
+              {t('farmerDashboard.welcomeBack', 'Welcome back, ')}
+              <span className="text-primary">{displayName}</span>
             </>
           }
-          description="Manage your harvest catalog, monitor crop growth milestones, and fulfill buyer orders."
+          description={t(
+            'farmerDashboard.subtitle',
+            'Manage your harvest catalog, monitor crop growth milestones, and fulfill buyer orders.'
+          )}
           badge={<RoleBadge role={user?.user_type || 'farmer'} size="sm" />}
           actions={
             <div className="flex flex-wrap items-center gap-[var(--space-2)]">
@@ -171,8 +188,7 @@ const FarmerDashboard = () => {
                   className="inline-flex items-center focus-ring rounded-[var(--radius-chip)]"
                 >
                   <Badge variant="pending" size="md">
-                    {formatNumber(stats?.pending_orders ?? 0, 0)} pending order
-                    {stats?.pending_orders === 1 ? '' : 's'}
+                    {plural('farmerDashboard.pendingOrdersBadge', stats?.pending_orders ?? 0)}
                   </Badge>
                 </Link>
               )}
@@ -181,7 +197,7 @@ const FarmerDashboard = () => {
                 className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label state focus-ring touch-target whitespace-nowrap"
               >
                 <AppIcon name="plus" size="sm" />
-                <span>Add Product</span>
+                <span>{t('farmerDashboard.addProduct', 'Add Product')}</span>
               </Link>
             </div>
           }
@@ -192,28 +208,33 @@ const FarmerDashboard = () => {
       <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-[var(--space-4)] min-[600px]:gap-[var(--space-6)]">
         <DashboardHeroCard
           icon="leaf"
-          title="List Fresh Harvests"
-          description="Publish produce listings with clear unit pricing, stock quantities, and harvest dates."
-          ctaLabel="Add Product"
+          title={t('farmerDashboard.heroTitle', 'List Fresh Harvests')}
+          description={t(
+            'farmerDashboard.heroDesc',
+            'Publish produce listings with clear unit pricing, stock quantities, and harvest dates.'
+          )}
+          ctaLabel={t('farmerDashboard.addProduct', 'Add Product')}
           ctaTo="/dashboard/products/new"
           ctaIcon="plus"
         />
 
         <DashboardQuickActions
-          title="Quick Services"
-          items={FARMER_QUICK_ACTIONS}
+          title={t('farmerDashboard.quickServices', 'Quick Services')}
+          items={quickActions}
         />
       </div>
 
       {/* Store KPI Overview */}
       <div className="flex flex-col gap-[var(--space-3)] min-w-0">
         <div className="flex items-center justify-between gap-[var(--space-2)]">
-          <h2 className="type-subtitle text-on-surface m-0">Store Overview</h2>
+          <h2 className="type-subtitle text-on-surface m-0">
+            {t('farmerDashboard.storeOverview', 'Store Overview')}
+          </h2>
           <Link
             to="/dashboard/analytics"
             className="relative inline-flex items-center min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target whitespace-nowrap"
           >
-            Sales Analytics
+            {t('farmerDashboard.salesAnalytics', 'Sales Analytics')}
           </Link>
         </div>
 
@@ -221,7 +242,7 @@ const FarmerDashboard = () => {
           <div
             className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)]"
             aria-busy="true"
-            aria-label="Loading store metrics"
+            aria-label={t('farmerDashboard.loadingMetricsAria', 'Loading store metrics')}
           >
             {[1, 2, 3, 4].map((i) => (
               <StatCardSkeleton key={i} />
@@ -231,47 +252,49 @@ const FarmerDashboard = () => {
           <ErrorState
             size="sm"
             tone="error"
-            title="Store Metrics Unavailable"
+            title={t('farmerDashboard.metricsUnavailable', 'Store Metrics Unavailable')}
             description={statsError}
-            retryLabel="Try Again"
+            retryLabel={t('common.tryAgain', 'Try Again')}
             onRetry={() => setStatsRetry((n) => n + 1)}
           />
         ) : (
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-4 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)]">
             <KPICard
-              title="Total Orders"
+              title={t('farmerDashboard.kpiTotalOrders', 'Total Orders')}
               value={formatNumber(stats?.total_orders ?? 0, 0)}
               icon={<AppIcon name="bag" size="md" />}
               variant="brand"
-              description="Manage incoming orders"
+              description={t('farmerDashboard.kpiTotalOrdersDesc', 'Manage incoming orders')}
               delay={0.04}
               onClick={() => navigate('/farmer/orders')}
             />
             <KPICard
-              title="Revenue"
-              value={formatCurrencyINR(parseNumericValue(stats?.total_revenue ?? 0))}
+              title={t('farmerDashboard.kpiRevenue', 'Revenue')}
+              value={formatCurrencyINR(parseNumericValue(stats?.total_revenue ?? 0), { locale })}
               icon={<AppIcon name="trending-up" size="md" />}
               variant="emerald"
-              description="Open revenue breakdown"
+              description={t('farmerDashboard.kpiRevenueDesc', 'Open revenue breakdown')}
               delay={0.08}
               onClick={() => navigate('/dashboard/analytics')}
             />
             <KPICard
-              title="Active Products"
+              title={t('farmerDashboard.kpiActiveProducts', 'Active Products')}
               value={formatNumber(stats?.total_products ?? 0, 0)}
               icon={<AppIcon name="package" size="md" />}
               variant="purple"
-              description="Manage farm listings"
+              description={t('farmerDashboard.kpiActiveProductsDesc', 'Manage farm listings')}
               delay={0.12}
               onClick={() => navigate('/dashboard/products')}
             />
             <KPICard
-              title="Pending Orders"
+              title={t('farmerDashboard.kpiPendingOrders', 'Pending Orders')}
               value={formatNumber(stats?.pending_orders ?? 0, 0)}
               icon={<AppIcon name="clock" size="md" />}
               variant="warning"
               description={
-                stats?.pending_orders ? 'Needs fulfillment review' : 'Queue cleared'
+                stats?.pending_orders
+                  ? t('farmerDashboard.kpiNeedsReview', 'Needs fulfillment review')
+                  : t('farmerDashboard.kpiQueueCleared', 'Queue cleared')
               }
               delay={0.16}
               onClick={() => navigate('/farmer/orders')}
@@ -288,10 +311,13 @@ const FarmerDashboard = () => {
         onRetry={() => setOrdersRetry((n) => n + 1)}
         viewAllTo="/farmer/orders"
         getOrderHref={(id) => `/farmer/orders/${id}`}
-        emptyTitle="No orders received yet"
-        emptyDescription="Publish produce listings or share a harvest update in the community feed to start receiving buyer orders."
+        emptyTitle={t('farmerDashboard.emptyOrdersTitle', 'No orders received yet')}
+        emptyDescription={t(
+          'farmerDashboard.emptyOrdersDesc',
+          'Publish produce listings or share a harvest update in the community feed to start receiving buyer orders.'
+        )}
         emptyAction={{
-          label: 'Add New Product',
+          label: t('farmerDashboard.addNewProduct', 'Add New Product'),
           to: '/dashboard/products/new',
           icon: 'plus',
         }}

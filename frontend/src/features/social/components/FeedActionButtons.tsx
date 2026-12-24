@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppIcon } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
 
@@ -25,7 +26,9 @@ export const FeedActionButtons: React.FC<FeedActionButtonsProps> = ({
   onComment,
   onSave,
   onShare,
-}) => (
+}) => {
+  const { t } = useI18n();
+  return (
   <>
     {/* Like Button */}
     <button
@@ -39,8 +42,8 @@ export const FeedActionButtons: React.FC<FeedActionButtonsProps> = ({
           : 'gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)]',
         isLiked ? 'text-error' : 'text-on-surface-variant hover:text-error'
       )}
-      title="Like update"
-      aria-label="Like update"
+      title={t('socialFeed.likeAria')}
+      aria-label={t('socialFeed.likeAria')}
     >
       <span
         className={cn(
@@ -71,8 +74,8 @@ export const FeedActionButtons: React.FC<FeedActionButtonsProps> = ({
           ? 'flex-col gap-[var(--space-1)] w-full py-[var(--space-1)] rounded-[var(--radius-card)]'
           : 'gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)]'
       )}
-      title="View comments"
-      aria-label="View comments"
+      title={t('socialFeed.commentsAria')}
+      aria-label={t('socialFeed.commentsAria')}
     >
       <span
         className={cn(
@@ -98,8 +101,8 @@ export const FeedActionButtons: React.FC<FeedActionButtonsProps> = ({
           ? 'flex-col gap-[var(--space-1)] w-full py-[var(--space-1)] rounded-[var(--radius-card)]'
           : 'gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)]'
       )}
-      title="Share update"
-      aria-label="Share update"
+      title={t('socialFeed.shareAria')}
+      aria-label={t('socialFeed.shareAria')}
     >
       <span
         className={cn(
@@ -110,7 +113,7 @@ export const FeedActionButtons: React.FC<FeedActionButtonsProps> = ({
       >
         <AppIcon name="share" size="md" />
       </span>
-      {isDesktop && <span className="type-caption font-medium">Share</span>}
+      {isDesktop && <span className="type-caption font-medium text-center leading-tight break-words max-w-full">{t('socialFeed.shareLabel')}</span>}
     </button>
 
     {/* Bookmark Button */}
@@ -125,8 +128,8 @@ export const FeedActionButtons: React.FC<FeedActionButtonsProps> = ({
           : 'gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)]',
         isSaved ? 'text-primary' : 'text-on-surface-variant hover:text-primary'
       )}
-      title="Bookmark post"
-      aria-label="Bookmark post"
+      title={isSaved ? t('socialFeed.removeBookmarkAria') : t('socialFeed.bookmarkAria')}
+      aria-label={isSaved ? t('socialFeed.removeBookmarkAria') : t('socialFeed.bookmarkAria')}
     >
       <span
         className={cn(
@@ -142,9 +145,10 @@ export const FeedActionButtons: React.FC<FeedActionButtonsProps> = ({
       >
         <AppIcon name="bookmark" filled={isSaved} size="md" className="transition-transform duration-150 active:scale-90" />
       </span>
-      {isDesktop && <span className="type-caption font-medium">Save</span>}
+      {isDesktop && <span className="type-caption font-medium text-center leading-tight break-words max-w-full">{t('socialFeed.saveLabel')}</span>}
     </button>
   </>
-);
+  );
+};
 
 export default FeedActionButtons;

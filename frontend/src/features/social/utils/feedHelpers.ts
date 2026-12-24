@@ -1,4 +1,5 @@
 import type { AppIconName } from '@/components/ui';
+import type { TranslateFn } from '@/i18n/I18nContext';
 import type { Post } from '@/types';
 
 export type FeedFilter = 'all' | 'prebooking' | 'harvest' | 'organic' | 'pinned';
@@ -6,17 +7,62 @@ export type FeedFilter = 'all' | 'prebooking' | 'harvest' | 'organic' | 'pinned'
 export interface FeedFilterTab {
   key: FeedFilter;
   label: string;
+  labelKey: string;
   emptyLabel: string;
+  emptyLabelKey: string;
   icon: AppIconName;
 }
 
 export const FEED_FILTER_TABS: FeedFilterTab[] = [
-  { key: 'all', label: 'All Stories', emptyLabel: 'all stories', icon: 'sparkles' },
-  { key: 'prebooking', label: 'Pre-Bookings', emptyLabel: 'pre-bookings', icon: 'tag' },
-  { key: 'harvest', label: 'Harvest Ready', emptyLabel: 'harvest updates', icon: 'leaf' },
-  { key: 'organic', label: 'Organic', emptyLabel: 'organic stories', icon: 'leaf' },
-  { key: 'pinned', label: 'Announcements', emptyLabel: 'announcements', icon: 'pin' },
+  {
+    key: 'all',
+    label: 'All Stories',
+    labelKey: 'socialFeed.tabAllStories',
+    emptyLabel: 'all stories',
+    emptyLabelKey: 'socialFeed.emptyLabelAll',
+    icon: 'sparkles',
+  },
+  {
+    key: 'prebooking',
+    label: 'Pre-Bookings',
+    labelKey: 'socialFeed.tabPrebookings',
+    emptyLabel: 'pre-bookings',
+    emptyLabelKey: 'socialFeed.emptyLabelPrebooking',
+    icon: 'tag',
+  },
+  {
+    key: 'harvest',
+    label: 'Harvest Ready',
+    labelKey: 'socialFeed.tabHarvestReady',
+    emptyLabel: 'harvest updates',
+    emptyLabelKey: 'socialFeed.emptyLabelHarvest',
+    icon: 'leaf',
+  },
+  {
+    key: 'organic',
+    label: 'Organic',
+    labelKey: 'socialFeed.tabOrganic',
+    emptyLabel: 'organic stories',
+    emptyLabelKey: 'socialFeed.emptyLabelOrganic',
+    icon: 'leaf',
+  },
+  {
+    key: 'pinned',
+    label: 'Announcements',
+    labelKey: 'socialFeed.tabPinned',
+    emptyLabel: 'announcements',
+    emptyLabelKey: 'socialFeed.emptyLabelPinned',
+    icon: 'pin',
+  },
 ];
+
+export function getFeedFilterTabs(t: TranslateFn): FeedFilterTab[] {
+  return FEED_FILTER_TABS.map((tab) => ({
+    ...tab,
+    label: t(tab.labelKey, tab.label),
+    emptyLabel: t(tab.emptyLabelKey, tab.emptyLabel),
+  }));
+}
 
 export function extractNextFeedCursor(nextUrl?: string | null): string | undefined {
   if (!nextUrl) return undefined;

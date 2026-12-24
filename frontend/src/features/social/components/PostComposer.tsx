@@ -14,6 +14,8 @@ import {
   Select,
   Textarea,
 } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { cn } from '@/lib/utils/cn';
 import { formatCurrencyINR, parseNumericValue } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
@@ -43,6 +45,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
   onClose,
   existingPost,
 }) => {
+  const { t } = useI18n();
   const handleClose = () => {
     onClose?.();
   };
@@ -52,7 +55,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
       isOpen={isOpen}
       onClose={handleClose}
       size="lg"
-      ariaLabel={existingPost ? 'Edit Farm Update' : 'Publish Farm Story'}
+      ariaLabel={existingPost ? t('posts.composerEditTitle') : t('posts.composerCreateTitle')}
       className="bg-surface-container text-on-surface"
       headerClassName="bg-surface-container"
       bodyClassName="p-0 flex flex-col min-h-0 overflow-hidden"
@@ -66,10 +69,10 @@ export const PostComposer: React.FC<PostComposerProps> = ({
           </div>
           <div className="min-w-0">
             <h2 className="type-title text-on-surface m-0 truncate">
-              {existingPost ? 'Edit Farm Update' : 'Publish Farm Story'}
+              {existingPost ? t('posts.composerEditTitle') : t('posts.composerCreateTitle')}
             </h2>
             <p className="type-caption text-on-surface-variant m-0 truncate">
-              Share crop growth milestones, harvest timelines, and direct listings
+              {t('posts.composerDesc')}
             </p>
           </div>
         </div>
@@ -92,6 +95,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
   onClose,
   existingPost,
 }) => {
+  const { t, locale } = useI18n();
   const { user } = useAppSelector((state) => state.auth);
   const [createPost, { isLoading: isCreating }] = useCreatePostMutation();
   const [updatePost, { isLoading: isUpdating }] = useUpdatePostMutation();
@@ -199,7 +203,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!hasContent) {
-      toast.error('Please enter a description or upload media before publishing.');
+      toast.error(t('posts.contentRequiredToast'));
       return;
     }
 
@@ -233,15 +237,15 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
     try {
       if (existingPost) {
         await updatePost({ id: existingPost.id, data: formData }).unwrap();
-        toast.success('Farm story updated');
+        toast.success(t('posts.updatedToast'));
       } else {
         await createPost(formData).unwrap();
-        toast.success('Harvest story published to community feed');
+        toast.success(t('posts.publishedToast'));
       }
       onSuccess?.();
       onClose?.();
     } catch (err: unknown) {
-      let errorMsg = 'Failed to publish post. Please check your connection and try again.';
+      let errorMsg = t('posts.publishError');
       if (err && typeof err === 'object') {
         const errorObj = err as {
           data?: Record<string, unknown>;
@@ -274,8 +278,8 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
     user?.first_name || user?.username
       ? `${user?.first_name || ''} ${user?.last_name || ''}`.trim() ||
         user?.username ||
-        'Farmer'
-      : 'Farmer';
+        t('roles.farmer')
+      : t('roles.farmer');
   const farmerInitials = farmerName.charAt(0).toUpperCase();
   const farmerAvatarUrl = resolveMediaUrl(user?.profile_picture);
   const selectedProduct = products.find((p) => String(p.id) === String(productId));
@@ -303,31 +307,31 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
                   size="sm"
                   icon={<AppIcon name="shield-check" size="xs" />}
                 >
-                  <span>Verified Producer</span>
+                  <span>{t('socialFeed.verifiedProducer')}</span>
                 </Badge>
               )}
             </div>
             <p className="type-caption text-on-surface-variant m-0">
-              Posting publicly to Farmket Community
+              {t('posts.postingPublicly')}
             </p>
           </div>
         </div>
 
         {/* Title Input */}
         <Input
-          label="Post Title"
+          label={t('posts.postTitleLabel')}
           type="text"
-          placeholder="Post Title (e.g. Fresh Organic Tomatoes Harvest This Week)"
-          aria-label="Post Title"
+          placeholder={t('posts.postTitlePlaceholder')}
+          aria-label={t('posts.postTitleLabel')}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
 
         {/* Description Textarea */}
         <Textarea
-          label="Story & Harvest Details"
-          placeholder="What are you harvesting or preparing on the farm today? Describe the yield, soil condition, or expected availability..."
-          aria-label="Post Description"
+          label={t('posts.storyDetailsLabel')}
+          placeholder={t('posts.storyDetailsPlaceholder')}
+          aria-label={t('posts.storyDetailsLabel')}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={4}
@@ -336,10 +340,10 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
         {/* Hashtags Input & Chips */}
         <div className="space-y-[var(--space-2)]">
           <Input
-            label="Hashtags"
+            label={t('posts.hashtagsLabel')}
             type="text"
-            placeholder="Add hashtags (press Enter or comma, e.g. organic, wheat, farmfresh)"
-            aria-label="Add hashtags"
+            placeholder={t('posts.hashtagsPlaceholder')}
+            aria-label={t('posts.hashtagsLabel')}
             leftElement={<AppIcon name="tag" size="sm" />}
             value={hashtagInput}
             onChange={(e) => setHashtagInput(e.target.value)}
@@ -358,7 +362,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
                     type="button"
                     onClick={() => removeHashtag(tag)}
                     className="inline-grid place-items-center h-5 w-5 rounded-full hover:text-error state focus-ring cursor-pointer"
-                    aria-label={`Remove tag ${tag}`}
+                    aria-label={t('posts.removeTagAria', { tag })}
                   >
                     <AppIcon name="close" size="xs" />
                   </button>
@@ -381,36 +385,36 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
             <span className="type-caption font-medium text-on-surface uppercase tracking-wider flex items-center gap-1.5">
               <AppIcon name="package" size="sm" className="text-primary" />
-              <span>Link Harvest Produce (Optional)</span>
+              <span>{t('posts.linkProduceHeading')}</span>
             </span>
             {selectedProduct && (
               <Badge variant="brand" size="sm" autoIcon={false} className="tabular-nums">
-                {formatCurrencyINR(parseNumericValue(selectedProduct.price))} /{' '}
-                {selectedProduct.unit || 'kg'}
+                {formatCurrencyINR(parseNumericValue(selectedProduct.price), { locale })} /{' '}
+                {getUnitLabel(t, selectedProduct.unit || 'kg')}
               </Badge>
             )}
           </div>
 
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-3)]">
             <Select
-              label="Harvest Produce"
-              aria-label="Link Harvest Produce"
+              label={t('posts.harvestProduceLabel')}
+              aria-label={t('posts.linkProduceAria')}
               value={productId}
               onChange={(e) => setProductId(e.target.value)}
               options={[
-                { label: 'Select produce from your farm...', value: '' },
+                { label: t('posts.selectProduceOption'), value: '' },
                 ...products.map((prod) => ({
-                  label: `${prod.name} (${formatCurrencyINR(parseNumericValue(prod.price))}/${prod.unit || 'kg'})`,
+                  label: `${prod.name} (${formatCurrencyINR(parseNumericValue(prod.price), { locale })}/${getUnitLabel(t, prod.unit || 'kg')})`,
                   value: prod.id,
                 })),
               ]}
             />
 
             <Input
-              label="Farm Location"
+              label={t('posts.farmLocationLabel')}
               type="text"
-              placeholder="Farm Location (e.g. Pune, MH)"
-              aria-label="Farm Location"
+              placeholder={t('posts.farmLocationPlaceholder')}
+              aria-label={t('posts.farmLocationLabel')}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               leftElement={<AppIcon name="map-pin" size="sm" />}
@@ -431,7 +435,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
                     isPinned ? 'text-primary rotate-45' : 'text-on-surface-variant'
                   )}
                 />
-                <span>Pin this announcement to top of your profile</span>
+                <span>{t('posts.pinCheckbox')}</span>
               </span>
             }
           />
@@ -443,15 +447,15 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
         <div className="flex items-center gap-[var(--space-2)]">
           <label
             className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] border border-outline-variant bg-surface text-primary hover:border-outline type-label state focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-1 touch-target cursor-pointer"
-            title="Add Photos"
+            title={t('posts.addPhotosTitle')}
           >
             <AppIcon name="image" size="sm" />
-            <span className="hidden min-[600px]:inline">Add Photo</span>
+            <span className="hidden min-[600px]:inline">{t('posts.addPhoto')}</span>
             <input
               type="file"
               multiple
               accept="image/*"
-              aria-label="Upload photos"
+              aria-label={t('posts.uploadPhotosAria')}
               className="sr-only"
               onChange={handleFileChange}
             />
@@ -459,15 +463,15 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
 
           <label
             className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] border border-outline-variant bg-surface text-on-surface hover:border-outline type-label state focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-1 touch-target cursor-pointer"
-            title="Add Video"
+            title={t('posts.addVideo')}
           >
             <AppIcon name="video" size="sm" className="text-primary" />
-            <span className="hidden min-[600px]:inline">Add Video</span>
+            <span className="hidden min-[600px]:inline">{t('posts.addVideo')}</span>
             <input
               type="file"
               multiple
               accept="video/*"
-              aria-label="Upload videos"
+              aria-label={t('posts.uploadVideosAria')}
               className="sr-only"
               onChange={handleFileChange}
             />
@@ -477,7 +481,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
         <div className="flex items-center gap-[var(--space-2)] ml-auto">
           {onClose && (
             <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </Button>
           )}
           <Button
@@ -488,7 +492,7 @@ const PostComposerForm: React.FC<PostComposerFormProps> = ({
             isLoading={isLoading}
             leftIcon={!isLoading ? <AppIcon name="check" size="sm" /> : undefined}
           >
-            {existingPost ? 'Save Changes' : 'Publish Story'}
+            {existingPost ? t('common.saveChanges') : t('posts.publishStoryBtn')}
           </Button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppIcon } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { formatNumber } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
 
@@ -27,13 +28,14 @@ export const PostComposerMediaSection: React.FC<PostComposerMediaSectionProps> =
   onRemoveExisting,
   onRemoveNew,
 }) => {
+  const { t } = useI18n();
   const totalCount = existingMedia.length + previews.length;
   if (totalCount === 0) return null;
 
   return (
     <div className="space-y-[var(--space-2)] pt-[var(--space-1)]">
       <span className="type-caption font-medium text-on-surface-variant uppercase tracking-wider tabular-nums">
-        Attached Media ({formatNumber(totalCount, 0)})
+        {t('posts.attachedMediaCount', { count: formatNumber(totalCount, 0) })}
       </span>
 
       <div className="flex gap-[var(--space-3)] overflow-x-auto pb-[var(--space-2)] custom-scrollbar">
@@ -49,7 +51,7 @@ export const PostComposerMediaSection: React.FC<PostComposerMediaSectionProps> =
               ) : (
                 <img
                   src={mediaUrl}
-                  alt="Attached media"
+                  alt={t('posts.attachedMediaAlt')}
                   className="w-full h-full object-cover"
                 />
               )}
@@ -58,8 +60,8 @@ export const PostComposerMediaSection: React.FC<PostComposerMediaSectionProps> =
                   type="button"
                   onClick={() => onRemoveExisting(media.id)}
                   className="relative h-7 w-7 rounded-full bg-surface/90 text-on-surface hover:bg-error hover:text-on-error border border-outline-variant shadow-e1 grid place-items-center state focus-ring cursor-pointer"
-                  title="Remove media"
-                  aria-label="Remove attached media"
+                  title={t('posts.removeMediaTitle')}
+                  aria-label={t('posts.removeMediaAria')}
                 >
                   <AppIcon name="close" size="xs" />
                 </button>
@@ -78,7 +80,7 @@ export const PostComposerMediaSection: React.FC<PostComposerMediaSectionProps> =
             ) : (
               <img
                 src={preview.url}
-                alt="Staged media preview"
+                alt={t('posts.stagedMediaAlt')}
                 className="w-full h-full object-cover"
               />
             )}
@@ -87,8 +89,8 @@ export const PostComposerMediaSection: React.FC<PostComposerMediaSectionProps> =
                 type="button"
                 onClick={() => onRemoveNew(i)}
                 className="relative h-7 w-7 rounded-full bg-surface/90 text-on-surface hover:bg-error hover:text-on-error border border-outline-variant shadow-e1 grid place-items-center state focus-ring cursor-pointer"
-                title="Remove media"
-                aria-label="Remove staged media"
+                title={t('posts.removeMediaTitle')}
+                aria-label={t('posts.removeStagedMediaAria')}
               >
                 <AppIcon name="close" size="xs" />
               </button>

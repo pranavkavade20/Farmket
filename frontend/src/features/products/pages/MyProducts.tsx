@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth';
 import { StageUpdateModal } from '@/features/crops/components/StageUpdateModal';
 import { openStageUpdateModal } from '@/features/crops/cropsSlice';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import type { Category, Product, ProductFilters } from '@/types';
 import {
   AppIcon,
@@ -31,11 +32,11 @@ import { QuickEditProductModal } from '../components/QuickEditProductModal';
 import { QuickRestockModal } from '../components/QuickRestockModal';
 import { productService } from '../services/productService';
 import {
-  PRODUCT_SORT_OPTIONS,
   computeInventoryKpis,
   countInventoryByStatus,
   derivePaginationMeta,
   filterInventoryProducts,
+  getProductSortOptions,
   type InventoryFilterStatus,
   type InventorySortOption,
 } from '../utils/inventoryHelpers';
@@ -49,23 +50,27 @@ interface InventoryFetchState {
   error: string | null;
 }
 
-const FILTER_CHIPS: ReadonlyArray<{
+const FILTER_CHIP_KEYS: ReadonlyArray<{
   value: InventoryFilterStatus;
-  label: string;
+  labelKey: string;
 }> = [
-  { value: 'all', label: 'All Listings' },
-  { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Hidden' },
-  { value: 'low_stock', label: 'Low Stock' },
-  { value: 'out_of_stock', label: 'Out of Stock' },
-  { value: 'prebookable', label: 'Pre-bookable' },
-  { value: 'organic', label: 'Organic' },
+  { value: 'all', labelKey: 'inventory.filterAll' },
+  { value: 'active', labelKey: 'inventory.filterActive' },
+  { value: 'inactive', labelKey: 'inventory.filterHidden' },
+  { value: 'low_stock', labelKey: 'inventory.filterLowStock' },
+  { value: 'out_of_stock', labelKey: 'inventory.filterOutOfStock' },
+  { value: 'prebookable', labelKey: 'inventory.filterPrebookable' },
+  { value: 'organic', labelKey: 'inventory.filterOrganic' },
 ];
 
 const MyProducts: React.FC = () => {
+  const { t, locale } = useI18n();
   useSEO({
-    title: 'My Produce Inventory',
-    description: 'Manage your farm catalog, live stock levels, harvest schedules, and pricing.',
+    title: t('inventory.seoTitle', 'My Produce Inventory'),
+    description: t(
+      'inventory.seoDesc',
+      'Manage your farm catalog, live stock levels, harvest schedules, and pricing.'
+    ),
   });
 
   const navigate = useNavigate();
@@ -173,13 +178,17 @@ const MyProducts: React.FC = () => {
           totalCount: prev.totalCount,
           hasNext: prev.hasNext,
           hasPrevious: prev.hasPrevious,
-          error: extractApiErrorMessage(error, 'Failed to load produce listings.'),
+          error: extractApiErrorMessage(
+            error,
+            t('inventory.loadErrorFallback', 'Failed to load produce listings.')
+          ),
         }));
       });
 
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [farmerId, requestKey, sortOrder, currentPage, effectiveSearch, selectedCategory]);
 
   const kpis = useMemo(
@@ -254,11 +263,16 @@ const MyProducts: React.FC = () => {
       }));
       toast.success(
         updated.is_available
-          ? `"${updated.name}" is now live in marketplace`
-          : `"${updated.name}" hidden from marketplace`
+          ? t('inventory.toastNowLive', { name: updated.name })
+          : t('inventory.toastHidden', { name: updated.name })
       );
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to update product availability.'));
+      toast.error(
+        extractApiErrorMessage(
+          error,
+          t('inventory.toastAvailError', 'Failed to update product availability.')
+        )
+      );
     } finally {
       setUpdatingId(null);
     }
@@ -280,9 +294,14 @@ const MyProducts: React.FC = () => {
         products: [duplicated, ...prev.products],
         totalCount: prev.totalCount + 1,
       }));
-      toast.success(`Created duplicate draft "${duplicated.name}"`);
+      toast.success(t('inventory.toastDuplicated', { name: duplicated.name }));
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to duplicate listing.'));
+      toast.error(
+        extractApiErrorMessage(
+          error,
+          t('inventory.toastDuplicateError', 'Failed to duplicate listing.')
+        )
+      );
     } finally {
       setUpdatingId(null);
     }
@@ -298,10 +317,15 @@ const MyProducts: React.FC = () => {
         products: prev.products.filter((item) => item.id !== deletingProduct.id),
         totalCount: Math.max(0, prev.totalCount - 1),
       }));
-      toast.success(`"${deletingProduct.name}" removed from inventory`);
+      toast.success(t('inventory.toastDeleted', { name: deletingProduct.name }));
       setDeletingProduct(null);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to delete produce listing.'));
+      toast.error(
+        extractApiErrorMessage(
+          error,
+          t('inventory.toastDeleteError', 'Failed to delete produce listing.')
+        )
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -330,7 +354,7 @@ const MyProducts: React.FC = () => {
   }
 
   const categoryOptions = [
-    { label: 'All Categories', value: '' },
+    { label: t('inventory.allCategories', 'All Categories'), value: '' },
     ...categories.map((cat) => ({ label: cat.name, value: cat.slug })),
   ];
 
@@ -346,13 +370,21 @@ const MyProducts: React.FC = () => {
       : undefined;
 
   const emptyStateConfig = {
-    title: hasActiveFilters ? 'No matching produce listings' : 'No produce listings yet',
+    title: hasActiveFilters
+      ? t('inventory.emptyFilteredTitle', 'No matching produce listings')
+      : t('inventory.emptyTitle', 'No produce listings yet'),
     description: hasActiveFilters
-      ? 'Try clearing your search, category, or status filter to view more items.'
-      : 'Add your first harvest or produce item to start selling directly to buyers.',
+      ? t(
+          'inventory.emptyFilteredDesc',
+          'Try clearing your search, category, or status filter to view more items.'
+        )
+      : t(
+          'inventory.emptyDesc',
+          'Add your first harvest or produce item to start selling directly to buyers.'
+        ),
     action: hasActiveFilters ? (
       <Button type="button" variant="outline" onClick={handleClearFilters}>
-        Reset Filters
+        {t('inventory.resetFilters', 'Reset Filters')}
       </Button>
     ) : (
       <Button
@@ -361,7 +393,7 @@ const MyProducts: React.FC = () => {
         onClick={() => navigate('/dashboard/products/new')}
         leftIcon={<AppIcon name="plus" size="sm" />}
       >
-        Add First Product
+        {t('inventory.addFirstProduct', 'Add First Product')}
       </Button>
     ),
   };
@@ -370,8 +402,11 @@ const MyProducts: React.FC = () => {
     <WorkspacePage>
       {/* Header */}
         <PageHeader
-          title="Produce Inventory"
-          description="Monitor live stock levels, adjust pricing, and link active crop growth timelines."
+          title={t('inventory.title', 'Produce Inventory')}
+          description={t(
+            'inventory.subtitle',
+            'Monitor live stock levels, adjust pricing, and link active crop growth timelines.'
+          )}
           actions={
             <div className="flex flex-wrap items-center gap-[var(--space-2)] min-[600px]:gap-[var(--space-3)] w-full min-[600px]:w-auto">
               <Link
@@ -379,7 +414,7 @@ const MyProducts: React.FC = () => {
                 className="relative inline-flex min-h-[var(--size-control-h)] flex-1 min-[600px]:flex-none items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline-variant bg-surface px-[var(--space-5)] py-[var(--space-2)] type-label text-on-surface hover:bg-surface-container transition-standard select-none whitespace-nowrap state focus-ring touch-target"
               >
                 <AppIcon name="leaf" size="sm" className="text-primary" />
-                <span>Crop Updates</span>
+                <span>{t('inventory.cropUpdatesBtn', 'Crop Updates')}</span>
               </Link>
               <Button
                 type="button"
@@ -388,7 +423,7 @@ const MyProducts: React.FC = () => {
                 onClick={() => navigate('/dashboard/products/new')}
                 leftIcon={<AppIcon name="plus" size="sm" />}
               >
-                Add Produce
+                {t('inventory.addProduceBtn', 'Add Produce')}
               </Button>
             </div>
           }
@@ -410,12 +445,14 @@ const MyProducts: React.FC = () => {
             )}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="type-overline text-on-surface-variant">Total Listings</span>
+              <span className="type-overline text-on-surface-variant">
+                {t('inventory.kpiTotal', 'Total Listings')}
+              </span>
               <AppIcon name="package" size="sm" className="text-primary" />
             </div>
             <p className="mt-2 type-kpi text-on-surface tabular-nums">{kpis.total}</p>
             <p className="mt-1 type-caption text-on-surface-variant tabular-nums">
-              {kpis.organic} organic on page
+              {t('inventory.kpiOrganicOnPage', { count: kpis.organic })}
             </p>
           </button>
 
@@ -433,12 +470,14 @@ const MyProducts: React.FC = () => {
             )}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="type-overline text-on-surface-variant">Active & In Stock</span>
+              <span className="type-overline text-on-surface-variant">
+                {t('inventory.kpiActiveInStock', 'Active & In Stock')}
+              </span>
               <AppIcon name="check-circle" size="sm" className="text-success" />
             </div>
             <p className="mt-2 type-kpi text-on-surface tabular-nums">{kpis.active}</p>
             <p className="mt-1 type-caption text-on-surface-variant tabular-nums">
-              {kpis.prebookable} pre-bookable
+              {t('inventory.kpiPrebookableCount', { count: kpis.prebookable })}
             </p>
           </button>
 
@@ -456,7 +495,9 @@ const MyProducts: React.FC = () => {
             )}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="type-overline text-on-surface-variant">Low Stock</span>
+              <span className="type-overline text-on-surface-variant">
+                {t('inventory.filterLowStock', 'Low Stock')}
+              </span>
               <AppIcon
                 name="warning"
                 size="sm"
@@ -471,7 +512,9 @@ const MyProducts: React.FC = () => {
             >
               {kpis.lowStock}
             </p>
-            <p className="mt-1 type-caption text-on-surface-variant">10 or fewer units left</p>
+            <p className="mt-1 type-caption text-on-surface-variant">
+              {t('inventory.kpiLowStockHint', '10 or fewer units left')}
+            </p>
           </button>
 
           <button
@@ -488,7 +531,9 @@ const MyProducts: React.FC = () => {
             )}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="type-overline text-on-surface-variant">Out of Stock</span>
+              <span className="type-overline text-on-surface-variant">
+                {t('inventory.filterOutOfStock', 'Out of Stock')}
+              </span>
               <AppIcon
                 name="alert-circle"
                 size="sm"
@@ -504,7 +549,9 @@ const MyProducts: React.FC = () => {
               {kpis.outOfStock}
             </p>
             <p className="mt-1 type-caption text-on-surface-variant tabular-nums">
-              Page stock value: {formatCurrencyINR(kpis.inventoryValue)}
+              {t('inventory.kpiPageStockValue', {
+                value: formatCurrencyINR(kpis.inventoryValue, { locale }),
+              })}
             </p>
           </button>
         </div>
@@ -516,15 +563,18 @@ const MyProducts: React.FC = () => {
               <Input
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search produce by name or description..."
-                aria-label="Search produce inventory"
+                placeholder={t(
+                  'inventory.searchPlaceholder',
+                  'Search produce by name or description...'
+                )}
+                aria-label={t('inventory.searchAria', 'Search produce inventory')}
                 leftElement={<AppIcon name="search" size="sm" />}
                 rightElement={
                   searchQuery ? (
                     <IconButton
                       icon="close"
                       size="sm"
-                      label="Clear search query"
+                      label={t('inventory.clearSearchAria', 'Clear search query')}
                       variant="standard"
                       onClick={() => handleSearchChange('')}
                     />
@@ -535,7 +585,7 @@ const MyProducts: React.FC = () => {
 
             <div className="min-[840px]:col-span-3">
               <Select
-                aria-label="Filter by produce category"
+                aria-label={t('inventory.categoryAria', 'Filter by produce category')}
                 value={selectedCategory}
                 onChange={(e) => {
                   setSelectedCategory(e.target.value);
@@ -547,13 +597,13 @@ const MyProducts: React.FC = () => {
 
             <div className="min-[840px]:col-span-2">
               <Select
-                aria-label="Sort inventory"
+                aria-label={t('inventory.sortAria', 'Sort inventory')}
                 value={sortOrder}
                 onChange={(e) => {
                   setSortOrder(e.target.value as InventorySortOption);
                   setCurrentPage(1);
                 }}
-                options={PRODUCT_SORT_OPTIONS.map((opt) => ({
+                options={getProductSortOptions(t).map((opt) => ({
                   label: opt.label,
                   value: opt.value,
                 }))}
@@ -563,7 +613,7 @@ const MyProducts: React.FC = () => {
             <div className="min-[840px]:col-span-2 flex justify-end">
               <div
                 role="group"
-                aria-label="Inventory view layout"
+                aria-label={t('inventory.viewLayoutAria', 'Inventory view layout')}
                 className="inline-flex h-[var(--size-field-h)] items-center rounded-[var(--radius-input)] border border-outline-variant bg-surface-container-low p-1"
               >
                 <button
@@ -578,7 +628,7 @@ const MyProducts: React.FC = () => {
                   )}
                 >
                   <AppIcon name="list" size="sm" />
-                  <span>Table</span>
+                  <span>{t('inventory.viewTable', 'Table')}</span>
                 </button>
                 <button
                   type="button"
@@ -592,7 +642,7 @@ const MyProducts: React.FC = () => {
                   )}
                 >
                   <AppIcon name="grid" size="sm" />
-                  <span>Cards</span>
+                  <span>{t('inventory.viewCards', 'Cards')}</span>
                 </button>
               </div>
             </div>
@@ -601,7 +651,7 @@ const MyProducts: React.FC = () => {
           {/* Status Filter Chips */}
           <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] border-t border-outline-variant pt-[var(--space-3)]">
             <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-              {FILTER_CHIPS.map((chip) => {
+              {FILTER_CHIP_KEYS.map((chip) => {
                 const count = statusCounts[chip.value];
                 return (
                   <Chip
@@ -609,7 +659,7 @@ const MyProducts: React.FC = () => {
                     selected={filterStatus === chip.value}
                     onClick={() => setFilterStatus(chip.value)}
                   >
-                    <span>{chip.label}</span>
+                    <span>{t(chip.labelKey)}</span>
                     <span className="ml-1 opacity-75 tabular-nums">({count})</span>
                   </Chip>
                 );
@@ -618,7 +668,7 @@ const MyProducts: React.FC = () => {
 
             {hasActiveFilters && (
               <Button type="button" variant="ghost" size="sm" onClick={handleClearFilters}>
-                Clear all
+                {t('common.clearAll', 'Clear all')}
               </Button>
             )}
           </div>
@@ -627,7 +677,7 @@ const MyProducts: React.FC = () => {
         {/* Main Content: Error / Table / Grid */}
         {!isLoading && fetchState.error ? (
           <ErrorState
-            title="Could not load produce listings"
+            title={t('inventory.loadErrorTitle', 'Could not load produce listings')}
             description={fetchState.error}
             onRetry={() => setReloadTick((tick) => tick + 1)}
             retrying={isLoading}
@@ -683,20 +733,12 @@ const MyProducts: React.FC = () => {
 
             {paginationMeta.totalPages > 1 && (
               <div className="flex flex-col min-[600px]:flex-row items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container px-[var(--space-4)] py-[var(--space-3)] type-body text-on-surface-variant">
-                <span>
-                  Showing{' '}
-                  <strong className="font-medium text-on-surface tabular-nums">
-                    {paginationMeta.rangeStart}
-                  </strong>{' '}
-                  to{' '}
-                  <strong className="font-medium text-on-surface tabular-nums">
-                    {paginationMeta.rangeEnd}
-                  </strong>{' '}
-                  of{' '}
-                  <strong className="font-medium text-on-surface tabular-nums">
-                    {paginationMeta.totalCount}
-                  </strong>{' '}
-                  results
+                <span className="tabular-nums">
+                  {t('table.showingRange', {
+                    start: paginationMeta.rangeStart,
+                    end: paginationMeta.rangeEnd,
+                    total: paginationMeta.totalCount,
+                  })}
                 </span>
 
                 <div className="flex items-center gap-[var(--space-2)]">
@@ -708,7 +750,7 @@ const MyProducts: React.FC = () => {
                     onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                     leftIcon={<AppIcon name="chevron-left" size="sm" />}
                   >
-                    Previous
+                    {t('common.previous', 'Previous')}
                   </Button>
                   <span className="px-[var(--space-2)] type-label text-on-surface tabular-nums">
                     {paginationMeta.currentPage} / {paginationMeta.totalPages}
@@ -723,7 +765,7 @@ const MyProducts: React.FC = () => {
                     }
                     rightIcon={<AppIcon name="chevron-right" size="sm" />}
                   >
-                    Next
+                    {t('common.next', 'Next')}
                   </Button>
                 </div>
               </div>
@@ -756,13 +798,13 @@ const MyProducts: React.FC = () => {
         isOpen={Boolean(deletingProduct)}
         onClose={() => setDeletingProduct(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete Produce Listing"
+        title={t('inventory.deleteModalTitle', 'Delete Produce Listing')}
         description={
           deletingProduct
-            ? `Are you sure you want to permanently remove "${deletingProduct.name}" from your catalog?`
+            ? t('inventory.deleteModalDesc', { name: deletingProduct.name })
             : ''
         }
-        confirmLabel="Delete Product"
+        confirmLabel={t('inventory.deleteConfirmBtn', 'Delete Product')}
         variant="danger"
         isLoading={isDeleting}
       />

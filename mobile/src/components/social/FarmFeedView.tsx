@@ -49,6 +49,8 @@ import {
 } from '../ui';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getUnitLabel } from '../../i18n/labels';
 import { useDebounce } from '../../hooks/useDebounce';
 import { formatCurrency, formatDate } from '../../utils/format';
 
@@ -62,6 +64,7 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
   const queryClient = useQueryClient();
   const { colors, radius } = useTheme();
   const { user } = useAuth();
+  const { t, locale } = useI18n();
 
   const [tab, setTab] = useState<'all' | 'following' | 'saved'>('all');
   const [search, setSearch] = useState('');
@@ -113,7 +116,7 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
   };
 
   const handleToggleLike = (post: Post) => {
-    requireAuth('Sign in to appreciate harvest stories from farmers.', async () => {
+    requireAuth(t('socialFeed.authLikeMsg'), async () => {
       try {
         if (post.is_liked) {
           await unlikePost(post.id);
@@ -128,7 +131,7 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
   };
 
   const handleToggleSave = (post: Post) => {
-    requireAuth('Sign in to bookmark farm updates for later.', async () => {
+    requireAuth(t('socialFeed.authSaveMsg'), async () => {
       try {
         if (post.is_saved) {
           await unsavePost(post.id);
@@ -144,9 +147,17 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
 
   const handleShare = async (post: Post) => {
     try {
-      const author = post.farmer?.farm_name || post.farmer?.first_name || 'Farmket Grower';
+      const author =
+        post.farmer?.farm_name ||
+        post.farmer?.first_name ||
+        t('socialFeed.shareAuthorFallback');
+      const prefix = post.title ? `${post.title} — ` : '';
       await Share.share({
-        message: `${post.title ? `${post.title} — ` : ''}${post.description} (via ${author} on Farmket)`,
+        message: t('socialFeed.shareViaTemplate', {
+          prefix,
+          description: post.description,
+          author,
+        }),
       });
       await sharePost(post.id, 'mobile').catch(() => {});
       await queryClient.invalidateQueries({ queryKey: ['social-feed'] });
@@ -158,8 +169,8 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <AppHeader
-        title="Farm Community"
-        subtitle="Field stories & harvest drops"
+        title={t('socialFeed.mobileTitle')}
+        subtitle={t('socialFeed.mobileSubtitle')}
         showBack={showBack}
         includeSafeTop
         rightActions={
@@ -167,7 +178,7 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
             showCart={!isFarmer}
             showNotifications
             onAddPress={isFarmer ? () => setComposerOpen(true) : undefined}
-            addAccessibilityLabel="Create new farm post"
+            addAccessibilityLabel={t('socialFeed.createPostAria')}
           />
         }
       />
@@ -192,20 +203,20 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
             <SearchBar
               value={search}
               onChangeText={setSearch}
-              placeholder="Search farm stories, #organic, locations..."
+              placeholder={t('socialFeed.searchPlaceholder')}
             />
 
             <View style={styles.tabRow}>
               <SegmentedControl
                 tabs={[
-                  { key: 'all', label: 'All' },
-                  { key: 'following', label: 'Following' },
-                  { key: 'saved', label: 'Saved' },
+                  { key: 'all', label: t('common.all') },
+                  { key: 'following', label: t('socialFeed.tabFollowing') },
+                  { key: 'saved', label: t('common.saved') },
                 ]}
                 activeTab={tab}
                 onTabChange={(k) => {
                   if ((k === 'saved' || k === 'following') && !user) {
-                    requireAuth('Sign in to access followed or saved farm posts.', () => {});
+                    requireAuth(t('socialFeed.authTabMsg'), () => {});
                     return;
                   }
                   setTab(k as 'all' | 'following' | 'saved');
@@ -226,7 +237,7 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
                   ]}
                 >
                   <AppText variant="label" weight="bold" color={colors.brand.text}>
-                    My Posts
+                    {t('farmerDashboard.opMyPosts')}
                   </AppText>
                 </TouchableOpacity>
               ) : null}
@@ -245,7 +256,7 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
             item.farmer?.farm_name ||
             `${item.farmer?.first_name || ''} ${item.farmer?.last_name || ''}`.trim() ||
             item.farmer?.username ||
-            'Verified Farmer';
+            t('socialFeed.verifiedFarmerFallback');
           const mainMedia = item.media?.find((m) => m.type === 'image') || item.media?.[0];
 
           return (
@@ -276,7 +287,7 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
                     </View>
                     <View style={styles.metaRow}>
                       <AppText variant="caption" color={colors.text.muted}>
-                        {formatDate(item.created_at)}
+                        {formatDate(item.created_at, locale)}
                       </AppText>
                       {item.location ? (
                         <View style={styles.locChip}>
@@ -293,7 +304,11 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
                 <TouchableOpacity
                   onPress={() => handleToggleSave(item)}
                   accessibilityRole="button"
-                  accessibilityLabel={item.is_saved ? 'Remove bookmark' : 'Save post'}
+                  accessibilityLabel={
+                    item.is_saved
+                      ? t('socialFeed.removeBookmarkAria')
+                      : t('socialFeed.saveLabel')
+                  }
                   style={styles.iconHit}
                 >
                   <Bookmark
@@ -372,7 +387,7 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
                     {item.product.name}
                   </AppText>
                   <AppText variant="bodySmall" weight="bold" color={colors.brand.text} tabularNums>
-                    {formatCurrency(item.product.price)} / {item.product.unit}
+                    {formatCurrency(item.product.price)} / {getUnitLabel(t, item.product.unit)}
                   </AppText>
                 </TouchableOpacity>
               ) : null}
@@ -430,8 +445,8 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
         ListEmptyComponent={
           isLoading ? null : isError ? (
             <ErrorState
-              title="Feed unavailable"
-              description="Could not load community stories right now."
+              title={t('socialFeed.mobileErrorTitle')}
+              description={t('socialFeed.mobileErrorDesc')}
               onRetry={() => refetch()}
               retrying={isRefetching}
             />
@@ -440,17 +455,21 @@ export function FarmFeedView({ showBack = false }: FarmFeedViewProps) {
               icon={<Newspaper size={36} color={colors.brand.text} />}
               title={
                 tab === 'saved'
-                  ? 'No saved farm posts'
+                  ? t('socialFeed.mobileEmptySavedTitle')
                   : search
-                  ? 'No matching stories'
-                  : 'No community updates yet'
+                  ? t('socialFeed.mobileEmptySearchTitle')
+                  : t('socialFeed.mobileEmptyAllTitle')
               }
               description={
                 tab === 'saved'
-                  ? 'Tap the bookmark icon on any farmer post to save it here.'
-                  : 'Farmers share sowing milestones, organic practices, and harvest alerts right here.'
+                  ? t('socialFeed.mobileEmptySavedDesc')
+                  : t('socialFeed.mobileEmptyAllDesc')
               }
-              actionTitle={isFarmer ? 'Create First Post' : 'Explore Marketplace'}
+              actionTitle={
+                isFarmer
+                  ? t('socialFeed.createFirstPostBtn')
+                  : t('socialFeed.exploreMarketplaceBtn')
+              }
               onAction={() => {
                 if (isFarmer) setComposerOpen(true);
                 else router.push('/(tabs)/search');

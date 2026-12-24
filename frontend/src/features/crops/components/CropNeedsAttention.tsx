@@ -2,6 +2,7 @@ import React from 'react';
 import type { AttentionItem } from '../utils/cropUtils';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils';
 
 interface CropNeedsAttentionProps {
@@ -15,6 +16,7 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
   onUpdateStage,
   onViewDetails,
 }) => {
+  const { t } = useI18n();
   if (items.length === 0) {
     return (
       <div className="flex items-center gap-3 p-4 rounded-[var(--radius-card)] bg-primary-container/35 border border-outline-variant text-on-surface">
@@ -23,10 +25,10 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
         </div>
         <div className="flex-1 min-w-0">
           <p className="type-label text-on-surface">
-            You&apos;re all caught up
+            {t('cropPlanning.allCaughtUp')}
           </p>
           <p className="type-caption text-on-surface-variant">
-            All your crops are on schedule and there are no pending buyer requests.
+            {t('cropPlanning.allCaughtUpDesc')}
           </p>
         </div>
       </div>
@@ -39,14 +41,14 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <span className="inline-flex rounded-[var(--radius-full)] h-2.5 w-2.5 bg-warning shrink-0" />
           <h2 className="type-subtitle text-on-surface truncate">
-            Needs Attention
+            {t('cropPlanning.needsAttention')}
           </h2>
           <Badge variant="warning" size="sm" className="shrink-0 tabular-nums">
-            {items.length} {items.length === 1 ? 'action' : 'actions'}
+            {t('cropPlanning.actionsCount', { count: items.length })}
           </Badge>
         </div>
         <span className="type-caption text-on-surface-variant hidden min-[600px]:inline-block shrink-0">
-          Crops requiring updates or reservation reviews
+          {t('cropPlanning.attentionSub')}
         </span>
       </div>
 
@@ -112,7 +114,7 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
                   onClick={() => onViewDetails(item.id)}
                   className="flex-1 gap-1"
                 >
-                  View Details
+                  {t('common.viewDetails')}
                   <AppIcon name="chevron-right" size="sm" />
                 </Button>
 
@@ -130,7 +132,7 @@ export const CropNeedsAttention: React.FC<CropNeedsAttentionProps> = ({
                   className="flex-1 gap-1"
                 >
                   <AppIcon name="trending-up" size="sm" />
-                  {isReservation ? 'Review' : 'Update Stage'}
+                  {isReservation ? t('cropPlanning.reviewBtn') : t('cropPlanning.updateStageBtn')}
                 </Button>
               </div>
             </div>

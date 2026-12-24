@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AppIcon, EmptyState, ErrorState, Skeleton } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import type { ChatMessage } from '../services/chatService';
 import { groupMessagesByDate, resolveReplyFallback } from '../utils/chatHelpers';
@@ -45,8 +46,12 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const { t, locale } = useI18n();
   const shouldReduceMotion = Boolean(useReducedMotion());
-  const groupedMessages = useMemo(() => groupMessagesByDate(messages), [messages]);
+  const groupedMessages = useMemo(
+    () => groupMessagesByDate(messages, new Date(), t, locale),
+    [messages, t, locale]
+  );
 
   return (
     <div className="flex-1 min-h-0 relative flex flex-col bg-background">
@@ -56,7 +61,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
         className="flex-1 overflow-y-auto p-[var(--space-4)] min-[600px]:p-[var(--space-6)] space-y-5 custom-scrollbar"
       >
         {loading ? (
-          <div className="space-y-4 py-4" role="status" aria-busy="true" aria-label="Loading messages">
+          <div className="space-y-4 py-4" role="status" aria-busy="true" aria-label={t('messages.loadingMessages')}>
             {[1, 2, 3, 4, 5].map((i) => (
               <div
                 key={i}
@@ -77,7 +82,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
           <div className="flex items-center justify-center h-full py-8">
             <ErrorState
               tone="error"
-              title="Could not load messages"
+              title={t('messages.loadErrorTitle')}
               description={error}
               onRetry={onRetryLoad}
               className="max-w-md border-0 bg-transparent"
@@ -88,8 +93,8 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
             <EmptyState
               icon={<AppIcon name="chat" size="xl" />}
               iconVariant="brand"
-              title={`Start your discussion with ${participantName}`}
-              description="Send a message, ask about crop harvest timelines, check organic certifications, or coordinate delivery logistics."
+              title={t('chat.emptyThreadTitle', { name: participantName })}
+              description={t('chat.emptyThreadDesc')}
               className="border-0 bg-transparent max-w-sm"
             />
           </div>
@@ -105,7 +110,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
               {group.msgs.map((msg, idx) => {
                 const prevMsg = group.msgs[idx - 1];
                 const showAvatar = !prevMsg || prevMsg.sender !== msg.sender;
-                const replyFallback = resolveReplyFallback(msg, messages);
+                const replyFallback = resolveReplyFallback(msg, messages, t);
                 return (
                   <MessageBubble
                     key={msg.id}
@@ -149,7 +154,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                 style={{ animationDelay: '300ms' }}
               />
               <span className="type-caption font-medium text-on-surface ml-1">
-                {typingUser.name} is typing
+                {t('chat.userTypingShort', { name: typingUser.name })}
               </span>
             </div>
           </div>
@@ -169,10 +174,10 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
               transition={{ duration: shouldReduceMotion ? 0 : 0.15 }}
               onClick={onScrollToBottom}
               className="pointer-events-auto h-[var(--size-control-h)] px-3.5 rounded-full bg-surface-container border border-outline-variant shadow-e2 text-on-surface type-label flex items-center gap-1.5 state focus-ring touch-target cursor-pointer"
-              aria-label="Scroll to latest messages"
+              aria-label={t('chat.scrollToLatestAria')}
             >
               <AppIcon name="chevron-down" size="sm" className="text-primary" />
-              <span className="hidden min-[600px]:inline">Latest</span>
+              <span className="hidden min-[600px]:inline">{t('chat.latestPill')}</span>
             </motion.button>
           )}
         </AnimatePresence>

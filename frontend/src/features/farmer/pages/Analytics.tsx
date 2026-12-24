@@ -49,6 +49,8 @@ import {
   type FarmerDemandSignals,
 } from '@/features/farmer';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { cn, extractApiErrorMessage, formatCurrencyINR, formatDate, parseNumericValue } from '@/lib/utils';
 import type { OrderStatus } from '@/types';
 import { AnalyticsKpiGrid } from '../components/AnalyticsKpiGrid';
@@ -61,16 +63,17 @@ interface AnalyticsFetchState {
   error: string | null;
 }
 
-const DATE_RANGE_TABS: ReadonlyArray<{ id: AnalyticsDateRange; label: string }> = [
-  { id: '30d', label: '30 Days' },
-  { id: '90d', label: '90 Days' },
-  { id: '6m', label: '6 Months' },
+const DATE_RANGE_TABS: ReadonlyArray<{ id: AnalyticsDateRange; labelKey: string }> = [
+  { id: '30d', labelKey: 'farmerAnalytics.range30d' },
+  { id: '90d', labelKey: 'farmerAnalytics.range90d' },
+  { id: '6m', labelKey: 'farmerAnalytics.range6m' },
 ];
 
 export const Analytics: React.FC = () => {
+  const { t, locale } = useI18n();
   useSEO({
-    title: 'Revenue & Sales Analytics',
-    description: 'Track your farm revenue, harvest order flow, produce demand, and customer feedback.',
+    title: t('farmerAnalytics.seoTitle'),
+    description: t('farmerAnalytics.seoDesc'),
   });
 
   const navigate = useNavigate();
@@ -127,10 +130,10 @@ export const Analytics: React.FC = () => {
         <WorkspaceState className="text-center">
           <EmptyState
             icon={<AppIcon name="trending-up" size="xl" className="text-on-surface-variant" />}
-            title="Farmer Analytics Restricted"
-            description="Revenue analytics, crop performance trends, and buyer order volume are exclusively available to registered farmer accounts."
+            title={t('farmerAnalytics.restrictedTitle')}
+            description={t('farmerAnalytics.restrictedDesc')}
             action={{
-              label: 'Go to Dashboard',
+              label: t('farmerAnalytics.goToDashboard'),
               onClick: () => navigate('/dashboard'),
               variant: 'primary',
             }}
@@ -145,7 +148,7 @@ export const Analytics: React.FC = () => {
       <WorkspacePage>
         <WorkspaceState>
           <ErrorState
-            title="Could not load farmer analytics"
+            title={t('farmerAnalytics.loadErrorTitle')}
             description={fetchState.error}
             onRetry={() => setReloadTick((tick) => tick + 1)}
             retrying={loading}
@@ -175,14 +178,14 @@ export const Analytics: React.FC = () => {
     <WorkspacePage>
       {/* 1. Page Header */}
       <PageHeader
-        title="Revenue & Performance Analytics"
-        badge={<Badge variant="brand">Farmer Analytics</Badge>}
-        description="Monitor marketplace income, track seasonal harvest order volume, analyze buyer discovery, and evaluate product demand."
+        title={t('farmerAnalytics.title')}
+        badge={<Badge variant="brand">{t('farmerAnalytics.badge')}</Badge>}
+        description={t('farmerAnalytics.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2.5 w-full min-[600px]:w-auto min-[600px]:justify-end">
             <div
               role="tablist"
-              aria-label="Analytics date range"
+              aria-label={t('farmerAnalytics.dateRangeAria')}
               className="inline-flex items-center bg-surface-container border border-outline-variant p-0.5 rounded-[var(--radius-chip)] gap-1"
             >
               {DATE_RANGE_TABS.map((tab) => {
@@ -201,7 +204,7 @@ export const Analytics: React.FC = () => {
                         : 'text-on-surface-variant hover:text-on-surface'
                     )}
                   >
-                    {tab.label}
+                    {t(tab.labelKey)}
                   </button>
                 );
               })}
@@ -212,7 +215,7 @@ export const Analytics: React.FC = () => {
               className="relative inline-flex items-center justify-center min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] type-label state focus-ring touch-target whitespace-nowrap transition-colors"
             >
               <AppIcon name="layers" size="sm" />
-              <span>My Products</span>
+              <span>{t('inventory.title')}</span>
             </Link>
 
             <Link
@@ -220,7 +223,7 @@ export const Analytics: React.FC = () => {
               className="relative inline-flex items-center justify-center min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label state focus-ring touch-target whitespace-nowrap transition-colors"
             >
               <AppIcon name="plus-circle" size="sm" />
-              <span>Add Produce</span>
+              <span>{t('inventory.addProduceBtn')}</span>
             </Link>
           </div>
         }
@@ -234,16 +237,16 @@ export const Analytics: React.FC = () => {
         <ChartCard
           className="min-[840px]:col-span-2"
           icon="trending-up"
-          title="Revenue Trend"
-          description="Earnings generated from delivered marketplace orders."
+          title={t('farmerAnalytics.revenueTrendTitle')}
+          description={t('farmerAnalytics.revenueTrendDesc')}
           loading={loading}
           isEmpty={filteredRevenueTrend.length === 0}
-          emptyMessage="No delivered revenue entries recorded in this window."
+          emptyMessage={t('farmerAnalytics.revenueTrendEmpty')}
           headerAction={
             <div className="min-[600px]:text-right">
-              <span className="type-caption text-on-surface-variant block">Period Revenue</span>
+              <span className="type-caption text-on-surface-variant block">{t('farmerAnalytics.periodRevenue')}</span>
               <span className="type-title font-medium text-on-surface tabular-nums">
-                {formatCurrencyINR(periodRevenueTotal)}
+                {formatCurrencyINR(periodRevenueTotal, { locale })}
               </span>
             </div>
           }
@@ -276,13 +279,13 @@ export const Analytics: React.FC = () => {
                 tickFormatter={formatAxisINR}
               />
               <Tooltip
-                content={<ChartTooltip valueFormatter={(v) => formatCurrencyINR(v)} />}
+                content={<ChartTooltip valueFormatter={(v) => formatCurrencyINR(v, { locale })} />}
                 cursor={CHART_LINE_CURSOR}
               />
               <Area
                 type="monotone"
                 dataKey="revenue"
-                name="Revenue"
+                name={t('farmerDashboard.kpiRevenue')}
                 stroke={CHART_SERIES_COLORS[0]}
                 strokeWidth={2.5}
                 fill="url(#farmketRevenueGrad)"
@@ -300,11 +303,11 @@ export const Analytics: React.FC = () => {
 
         <ChartCard
           icon="package"
-          title="Produce Classification"
-          description="Catalog distribution across product categories."
+          title={t('farmerAnalytics.produceClassTitle')}
+          description={t('farmerAnalytics.produceClassDesc')}
           loading={loading}
           isEmpty={categoryDistribution.length === 0}
-          emptyMessage="No categorized produce listed yet."
+          emptyMessage={t('farmerAnalytics.produceClassEmpty')}
           heightClassName="h-auto"
           footer={
             <div className="w-full flex flex-wrap gap-2 justify-center">
@@ -340,7 +343,7 @@ export const Analytics: React.FC = () => {
                     <Cell key={`cat-cell-${index}`} fill={getChartSeriesColor(index)} />
                   ))}
                 </Pie>
-                <Tooltip content={<ChartTooltip suffix=" items" />} />
+                <Tooltip content={<ChartTooltip suffix={t('farmerAnalytics.seriesItemsSuffix')} />} />
               </PieChart>
             </ResponsiveContainer>
 
@@ -348,7 +351,7 @@ export const Analytics: React.FC = () => {
               <span className="type-headline font-medium text-on-surface tabular-nums">
                 {totalCategorizedItems}
               </span>
-              <span className="type-overline text-on-surface-variant">Total Items</span>
+              <span className="type-overline text-on-surface-variant">{t('farmerAnalytics.totalItems')}</span>
             </div>
           </div>
         </ChartCard>
@@ -358,15 +361,15 @@ export const Analytics: React.FC = () => {
       <div className="grid grid-cols-1 min-[840px]:grid-cols-2 gap-6">
         <ChartCard
           icon="bag"
-          title="Order Volume Velocity"
-          description="Incoming and completed orders placed over time."
+          title={t('farmerAnalytics.orderVolumeTitle')}
+          description={t('farmerAnalytics.orderVolumeDesc')}
           loading={loading}
           isEmpty={filteredOrdersTrend.length === 0}
-          emptyMessage="No order velocity history available for this window."
+          emptyMessage={t('farmerAnalytics.orderVolumeEmpty')}
           heightClassName="h-64"
           headerAction={
             <div className="min-[600px]:text-right">
-              <span className="type-caption text-on-surface-variant block">Period Orders</span>
+              <span className="type-caption text-on-surface-variant block">{t('farmerAnalytics.periodOrders')}</span>
               <span className="type-title font-medium text-on-surface tabular-nums">
                 {periodOrdersTotal}
               </span>
@@ -395,13 +398,13 @@ export const Analytics: React.FC = () => {
                 tickLine={false}
               />
               <Tooltip
-                content={<ChartTooltip suffix=" orders" />}
+                content={<ChartTooltip suffix={t('farmerAnalytics.seriesOrdersSuffix')} />}
                 cursor={CHART_LINE_CURSOR}
               />
               <Line
                 type="monotone"
                 dataKey="orders"
-                name="Orders"
+                name={t('farmerDashboard.statOrders')}
                 stroke={CHART_SERIES_COLORS[2]}
                 strokeWidth={2.5}
                 isAnimationActive={!prefersReducedMotion}
@@ -419,11 +422,11 @@ export const Analytics: React.FC = () => {
 
         <ChartCard
           icon="eye"
-          title="Top Produce by Buyer Views"
-          description="Most visited harvest listings in your marketplace catalog."
+          title={t('farmerAnalytics.topViewsTitle')}
+          description={t('farmerAnalytics.topViewsDesc')}
           loading={loading}
           isEmpty={topProducts.length === 0}
-          emptyMessage="No buyer impressions recorded yet."
+          emptyMessage={t('farmerAnalytics.topViewsEmpty')}
           heightClassName="h-64"
         >
           <ResponsiveContainer width="100%" height="100%">
@@ -451,12 +454,12 @@ export const Analytics: React.FC = () => {
                 tickLine={false}
               />
               <Tooltip
-                content={<ChartTooltip suffix=" views" />}
+                content={<ChartTooltip suffix={t('farmerAnalytics.seriesViewsSuffix')} />}
                 cursor={CHART_BAR_CURSOR}
               />
               <Bar
                 dataKey="views"
-                name="Views"
+                name={t('farmerAnalytics.seriesViews')}
                 fill={CHART_SERIES_COLORS[1]}
                 isAnimationActive={!prefersReducedMotion}
                 radius={[6, 6, 0, 0]}
@@ -475,9 +478,9 @@ export const Analytics: React.FC = () => {
           <div className="px-4 min-[600px]:px-6 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="type-subtitle text-on-surface">Local Demand & Waitlist Signals</h3>
+                <h3 className="type-subtitle text-on-surface">{t('demandSignals.title')}</h3>
                 <Badge variant="info" size="sm">
-                  30d Advisory
+                  {t('demandSignals.badge30d')}
                 </Badge>
               </div>
               <p className="type-caption text-on-surface-variant mt-0.5">
@@ -488,7 +491,7 @@ export const Analytics: React.FC = () => {
               to="/dashboard/products"
               className="focus-ring rounded-[var(--radius-xs)] type-caption font-medium text-primary hover:underline inline-flex items-center gap-1"
             >
-              <span>Restock Inventory</span>
+              <span>{t('demandSignals.restockLink')}</span>
               <AppIcon name="arrow-up-right" size="sm" />
             </Link>
           </div>
@@ -496,25 +499,25 @@ export const Analytics: React.FC = () => {
           <div className="p-4 min-[600px]:p-6 space-y-5">
             <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-3">
               <div className="rounded-[var(--radius-md)] bg-surface-container-low p-3 border border-outline-variant">
-                <p className="type-caption text-on-surface-variant">30d Units Ordered</p>
+                <p className="type-caption text-on-surface-variant">{t('demandSignals.unitsOrdered30d')}</p>
                 <p className="type-title-small font-bold text-on-surface tabular-nums mt-0.5">
                   {fetchState.demandSignals.summary.units_ordered_30d}
                 </p>
               </div>
               <div className="rounded-[var(--radius-md)] bg-surface-container-low p-3 border border-outline-variant">
-                <p className="type-caption text-on-surface-variant">Active Waitlist Buyers</p>
+                <p className="type-caption text-on-surface-variant">{t('demandSignals.activeWaitlistBuyers')}</p>
                 <p className="type-title-small font-bold text-on-surface tabular-nums mt-0.5">
                   {fetchState.demandSignals.summary.active_waitlist_buyers}
                 </p>
               </div>
               <div className="rounded-[var(--radius-md)] bg-surface-container-low p-3 border border-outline-variant">
-                <p className="type-caption text-on-surface-variant">Waitlist Requested Qty</p>
+                <p className="type-caption text-on-surface-variant">{t('demandSignals.waitlistRequestedQty')}</p>
                 <p className="type-title-small font-bold text-on-surface tabular-nums mt-0.5">
                   {fetchState.demandSignals.summary.active_waitlist_quantity}
                 </p>
               </div>
               <div className="rounded-[var(--radius-md)] bg-surface-container-low p-3 border border-outline-variant">
-                <p className="type-caption text-on-surface-variant">Low-Stock Alerts</p>
+                <p className="type-caption text-on-surface-variant">{t('demandSignals.lowStockAlerts')}</p>
                 <p className="type-title-small font-bold text-warning tabular-nums mt-0.5">
                   {fetchState.demandSignals.summary.low_stock_with_demand_count}
                 </p>
@@ -524,58 +527,88 @@ export const Analytics: React.FC = () => {
             {fetchState.demandSignals.restock_suggestions.length === 0 &&
             fetchState.demandSignals.waitlist_queues.length === 0 ? (
               <p className="type-body text-on-surface-variant">
-                Not enough recent order or waitlist history yet. Demand cues appear automatically as buyers place orders or join harvest waitlists.
+                {t('demandSignals.insufficientData')}
               </p>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {fetchState.demandSignals.restock_suggestions.length > 0 && (
                   <div className="space-y-2.5">
-                    <h4 className="type-label text-on-surface">Restock Priorities</h4>
+                    <h4 className="type-label text-on-surface">{t('demandSignals.restockPriorities')}</h4>
                     <div className="divide-y divide-outline-variant rounded-[var(--radius-md)] border border-outline-variant">
-                      {fetchState.demandSignals.restock_suggestions.slice(0, 6).map((row) => (
-                        <div key={row.product_id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                          <div className="min-w-0">
-                            <p className="type-label text-on-surface truncate">{row.product_name}</p>
-                            <p className="type-caption text-on-surface-variant tabular-nums">
-                              Stock: {row.current_stock} {row.unit} · 30d orders: {row.units_ordered_30d}
-                              {row.waitlist_buyers > 0 ? ` · ${row.waitlist_buyers} waitlisted` : ''}
-                            </p>
+                      {fetchState.demandSignals.restock_suggestions.slice(0, 6).map((row) => {
+                        const unitLabel = getUnitLabel(t, row.unit);
+                        const priorityLabel =
+                          row.priority === 'high'
+                            ? t('demandSignals.priorityHigh')
+                            : row.priority === 'medium'
+                            ? t('demandSignals.priorityMedium')
+                            : t('demandSignals.priorityLow');
+                        return (
+                          <div key={row.product_id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                            <div className="min-w-0">
+                              <p className="type-label text-on-surface truncate">{row.product_name}</p>
+                              <p className="type-caption text-on-surface-variant tabular-nums">
+                                {t('demandSignals.stockOrdersLine', {
+                                  stock: row.current_stock,
+                                  unit: unitLabel,
+                                  ordered: row.units_ordered_30d,
+                                })}
+                                {row.waitlist_buyers > 0
+                                  ? t('demandSignals.waitlistedSuffix', {
+                                      count: row.waitlist_buyers,
+                                    })
+                                  : ''}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <Badge
+                                variant={row.priority === 'high' ? 'danger' : row.priority === 'medium' ? 'warning' : 'neutral'}
+                                size="sm"
+                              >
+                                {row.suggested_restock_units > 0
+                                  ? t('demandSignals.suggestedBadge', {
+                                      qty: row.suggested_restock_units,
+                                      unit: unitLabel,
+                                    })
+                                  : priorityLabel}
+                              </Badge>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <Badge
-                              variant={row.priority === 'high' ? 'danger' : row.priority === 'medium' ? 'warning' : 'neutral'}
-                              size="sm"
-                            >
-                              {row.suggested_restock_units > 0
-                                ? `+${row.suggested_restock_units} ${row.unit} suggested`
-                                : row.priority}
-                            </Badge>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
 
                 {fetchState.demandSignals.waitlist_queues.length > 0 && (
                   <div className="space-y-2.5">
-                    <h4 className="type-label text-on-surface">Active Harvest Waitlists</h4>
+                    <h4 className="type-label text-on-surface">{t('demandSignals.activeHarvestWaitlists')}</h4>
                     <div className="divide-y divide-outline-variant rounded-[var(--radius-md)] border border-outline-variant">
-                      {fetchState.demandSignals.waitlist_queues.slice(0, 6).map((q) => (
-                        <div key={q.crop_growth_id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                          <div className="min-w-0">
-                            <p className="type-label text-on-surface truncate">{q.product_name}</p>
-                            <p className="type-caption text-on-surface-variant tabular-nums">
-                              {q.waiting_buyers} waiting buyer{q.waiting_buyers === 1 ? '' : 's'} · Requested {q.requested_quantity} {q.unit}
-                            </p>
+                      {fetchState.demandSignals.waitlist_queues.slice(0, 6).map((q) => {
+                        const unitLabel = getUnitLabel(t, q.unit);
+                        return (
+                          <div key={q.crop_growth_id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                            <div className="min-w-0">
+                              <p className="type-label text-on-surface truncate">{q.product_name}</p>
+                              <p className="type-caption text-on-surface-variant tabular-nums">
+                                {t('demandSignals.waitingBuyersLine', {
+                                  count: q.waiting_buyers,
+                                  qty: q.requested_quantity,
+                                  unit: unitLabel,
+                                })}
+                              </p>
+                            </div>
+                            <Badge variant={q.capacity_shortfall > 0 ? 'warning' : 'success'} size="sm">
+                              {q.capacity_shortfall > 0
+                                ? t('demandSignals.gapBadge', {
+                                    qty: q.capacity_shortfall,
+                                    unit: unitLabel,
+                                  })
+                                : t('demandSignals.capacityCovered')}
+                            </Badge>
                           </div>
-                          <Badge variant={q.capacity_shortfall > 0 ? 'warning' : 'success'} size="sm">
-                            {q.capacity_shortfall > 0
-                              ? `${q.capacity_shortfall} ${q.unit} gap`
-                              : 'Capacity covered'}
-                          </Badge>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -590,16 +623,16 @@ export const Analytics: React.FC = () => {
         <section className="rounded-[var(--radius-card)] bg-surface border border-outline-variant overflow-hidden">
           <div className="px-4 min-[600px]:px-6 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="type-subtitle text-on-surface">Recent Marketplace Orders</h3>
+              <h3 className="type-subtitle text-on-surface">{t('farmerAnalytics.recentOrdersTitle')}</h3>
               <p className="type-caption text-on-surface-variant mt-0.5">
-                Latest transactions awaiting fulfillment or completed.
+                {t('farmerAnalytics.recentOrdersSub')}
               </p>
             </div>
             <Link
               to="/farmer/orders"
               className="focus-ring rounded-[var(--radius-xs)] type-caption font-medium text-primary hover:underline inline-flex items-center gap-1"
             >
-              <span>View Order Pipeline</span>
+              <span>{t('farmerAnalytics.viewOrderPipeline')}</span>
               <AppIcon name="arrow-up-right" size="sm" />
             </Link>
           </div>
@@ -621,14 +654,16 @@ export const Analytics: React.FC = () => {
                     </span>
                   </div>
                   <p className="type-caption text-on-surface-variant mt-0.5">
-                    Placed on {formatDate(order.created_at)}
+                    {t('orders.placedOnDate', {
+                      date: formatDate(order.created_at, undefined, locale),
+                    })}
                   </p>
                 </div>
 
                 <div className="flex items-center justify-between min-[600px]:justify-end gap-4">
                   <OrderStatusBadge status={order.status as OrderStatus} />
                   <span className="type-label font-medium text-on-surface min-w-[6rem] text-right tabular-nums">
-                    {formatCurrencyINR(parseNumericValue(order.total_amount))}
+                    {formatCurrencyINR(parseNumericValue(order.total_amount), { locale })}
                   </span>
                 </div>
               </Link>

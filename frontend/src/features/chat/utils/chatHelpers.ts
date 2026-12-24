@@ -1,3 +1,10 @@
+import {
+  getActiveLocale,
+  getIntlLocale,
+  translateActive,
+  type SupportedLocale,
+  type TranslateFn,
+} from '../../../i18n/I18nContext.tsx';
 import type { ChatMessage, Conversation, ReplyDetails } from '../services/chatService';
 import { formatDate } from '../../../lib/utils/format.ts';
 
@@ -7,50 +14,73 @@ export interface GroupedMessages {
   msgs: ChatMessage[];
 }
 
-export function formatConversationTimestamp(isoDate: string): string {
+export function formatConversationTimestamp(
+  isoDate: string,
+  t: TranslateFn = translateActive,
+  locale: SupportedLocale = getActiveLocale()
+): string {
   if (!isoDate) return '';
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return '';
 
   const now = new Date();
   if (date.toDateString() === now.toDateString()) {
-    return date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleTimeString(getIntlLocale(locale), {
+      numberingSystem: 'latn',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   }
 
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
   if (date.toDateString() === yesterday.toDateString()) {
-    return 'Yesterday';
+    return t('chat.yesterday', 'Yesterday');
   }
 
-  return formatDate(date, { day: '2-digit', month: 'short' });
+  return formatDate(date, { day: '2-digit', month: 'short' }, locale);
 }
 
-export function formatMessageTimestamp(isoDate: string): string {
+export function formatMessageTimestamp(
+  isoDate: string,
+  locale: SupportedLocale = getActiveLocale()
+): string {
   if (!isoDate) return '';
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleTimeString('en-IN', {
+  return date.toLocaleTimeString(getIntlLocale(locale), {
+    numberingSystem: 'latn',
     hour: '2-digit',
     minute: '2-digit',
     hour12: true,
   });
 }
 
-export function getConversationLastMessagePreview(msg: ChatMessage | null): string {
-  if (!msg) return 'No messages yet';
-  if (msg.is_deleted || msg.deleted_for_everyone) return 'Message deleted';
+export function getConversationLastMessagePreview(
+  msg: ChatMessage | null,
+  t: TranslateFn = translateActive
+): string {
+  if (!msg) return t('messages.noMessagesYet', 'No messages yet');
+  if (msg.is_deleted || msg.deleted_for_everyone) {
+    return t('messages.messageDeleted', 'Message deleted');
+  }
   switch (msg.message_type) {
     case 'image':
-      return msg.content ? `Photo: ${msg.content}` : 'Photo attachment';
+      return msg.content
+        ? t('messages.photoPreview', { content: msg.content })
+        : t('messages.photoAttachment', 'Photo attachment');
     case 'video':
-      return msg.content ? `Video: ${msg.content}` : 'Video attachment';
+      return msg.content
+        ? t('messages.videoPreview', { content: msg.content })
+        : t('messages.videoAttachment', 'Video attachment');
     case 'audio':
-      return 'Voice note';
+      return t('messages.voiceNote', 'Voice note');
     case 'document':
-      return msg.file_name ? `Document: ${msg.file_name}` : 'Document attachment';
+      return msg.file_name
+        ? t('messages.documentPreview', { name: msg.file_name })
+        : t('messages.documentAttachment', 'Document attachment');
     case 'location':
-      return msg.location_name || 'Shared location';
+      return msg.location_name || t('messages.sharedLocation', 'Shared location');
     default:
       return msg.content;
   }
@@ -68,7 +98,8 @@ export function dedupeAppendMessage(
 
 export function resolveReplyFallback(
   msg: ChatMessage,
-  allMessages: ChatMessage[]
+  allMessages: ChatMessage[],
+  t: TranslateFn = translateActive
 ): ReplyDetails | null {
   if (msg.reply_to_details) return msg.reply_to_details;
   if (!msg.reply_to) return null;
@@ -78,8 +109,11 @@ export function resolveReplyFallback(
 
   return {
     id: target.id,
-    content: getConversationLastMessagePreview(target),
-    sender_name: target.sender_details?.full_name || target.sender_details?.username || 'User',
+    content: getConversationLastMessagePreview(target, t),
+    sender_name:
+      target.sender_details?.full_name ||
+      target.sender_details?.username ||
+      t('chat.userFallback', 'User'),
     message_type: target.message_type,
   };
 }
@@ -216,7 +250,9 @@ export function filterConversationsByQuery(
 
 export function groupMessagesByDate(
   messages: ChatMessage[],
-  referenceNow = new Date()
+  referenceNow = new Date(),
+  t: TranslateFn = translateActive,
+  locale: SupportedLocale = getActiveLocale()
 ): GroupedMessages[] {
   const todayKey = referenceNow.toDateString();
   const yesterday = new Date(referenceNow);
@@ -227,18 +263,22 @@ export function groupMessagesByDate(
     const dateObj = new Date(msg.created_at);
     const dateKey = Number.isNaN(dateObj.getTime()) ? 'Unknown' : dateObj.toDateString();
 
-    let displayDate = 'Earlier';
+    let displayDate = t('chat.earlier', 'Earlier');
     if (!Number.isNaN(dateObj.getTime())) {
       if (dateKey === todayKey) {
-        displayDate = 'Today';
+        displayDate = t('chat.today', 'Today');
       } else if (dateKey === yesterdayKey) {
-        displayDate = 'Yesterday';
+        displayDate = t('chat.yesterday', 'Yesterday');
       } else {
-        displayDate = formatDate(dateObj, {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-        });
+        displayDate = formatDate(
+          dateObj,
+          {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          },
+          locale
+        );
       }
     }
 

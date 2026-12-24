@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AppIcon } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import { chatService, type ChatMessage } from '../services/chatService';
@@ -13,6 +14,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
   msg,
   isMe,
 }) => {
+  const { t } = useI18n();
   const sourceKey = `${msg.id}:${msg.file_url ?? ''}`;
   const [mediaState, setMediaState] = useState<{
     key: string;
@@ -40,7 +42,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
     return (
       <div className="type-caption flex items-center gap-1.5 py-0.5 italic opacity-75 select-none">
         <AppIcon name="ban" size="sm" className="shrink-0" />
-        <span>This message was deleted</span>
+        <span>{t('messages.deletedTombstone')}</span>
       </div>
     );
   }
@@ -119,7 +121,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
               )}
             >
               <AppIcon name="image" size="sm" className="shrink-0" />
-              <span className="type-caption">Image preview unavailable — click to open</span>
+              <span className="type-caption">{t('messages.imageUnavailable')}</span>
             </button>
           ) : (
             <div className="relative group/img overflow-hidden rounded-[var(--radius-media)] bg-surface-container border border-outline-variant/60">
@@ -127,11 +129,11 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
                 type="button"
                 onClick={() => void handleOpenAttachment()}
                 className="block w-full text-left focus-ring cursor-pointer"
-                aria-label="Open full image"
+                aria-label={t('messages.openFullImageAria')}
               >
                 <img
                   src={mediaUrl}
-                  alt={msg.content || msg.file_name || 'Shared produce image'}
+                  alt={msg.content || msg.file_name || t('messages.sharedProduceAlt')}
                   loading="lazy"
                   onError={() => void handleMediaError(mediaUrl)}
                   className="rounded-[var(--radius-media)] max-w-[260px] min-[600px]:max-w-[320px] max-h-[300px] object-cover transition-transform duration-300 group-hover/img:scale-102 block"
@@ -142,8 +144,8 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
                   type="button"
                   onClick={() => void handleOpenAttachment()}
                   className="p-1.5 rounded-[var(--radius-sm)] bg-inverse-surface/90 text-inverse-on-surface opacity-90 min-[840px]:opacity-0 min-[840px]:group-hover/img:opacity-100 focus-visible:opacity-100 transition-opacity focus-ring cursor-pointer"
-                  title="Open full image"
-                  aria-label="Open full image"
+                  title={t('messages.openFullImageAria')}
+                  aria-label={t('messages.openFullImageAria')}
                 >
                   <AppIcon name="arrow-up-right" size="sm" />
                 </button>
@@ -170,7 +172,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
               className="w-full max-h-[260px] object-cover"
             >
               <source src={mediaUrl} />
-              Your browser does not support the video tag.
+              {t('messages.noVideoSupport')}
             </video>
           </div>
           {msg.content && (
@@ -200,7 +202,7 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
               className="w-full h-8 flex-1 max-w-[220px]"
             >
               <source src={mediaUrl} />
-              Your browser does not support audio playback.
+              {t('messages.noAudioSupport')}
             </audio>
           </div>
           {msg.content && (
@@ -227,9 +229,9 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <p className="type-label font-medium truncate max-w-[170px] m-0">
-                {msg.file_name || 'Document File'}
+                {msg.file_name || t('messages.documentFileFallback')}
               </p>
-              <span className="type-caption opacity-75 block">Click to view/download</span>
+              <span className="type-caption opacity-75 block">{t('messages.clickDownload')}</span>
             </div>
             <AppIcon name="download" size="sm" className="opacity-75 shrink-0" />
           </button>
@@ -257,10 +259,10 @@ export const MessageBubbleContent: React.FC<MessageBubbleContentProps> = ({
           </div>
           <div className="min-w-0">
             <p className="type-label font-medium truncate m-0">
-              {msg.location_name || 'Farm / Delivery Coordinates'}
+              {msg.location_name || t('messages.locationFallback')}
             </p>
             <span className="type-caption opacity-75 tabular-nums block">
-              {msg.latitude?.toFixed(4)}, {msg.longitude?.toFixed(4)} · View on Map
+              {msg.latitude?.toFixed(4)}, {msg.longitude?.toFixed(4)} · {t('messages.viewOnMap')}
             </span>
           </div>
         </a>

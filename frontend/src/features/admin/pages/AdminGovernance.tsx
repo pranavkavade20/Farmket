@@ -24,6 +24,7 @@ import {
 import { useAuth } from '@/features/auth';
 import type { FarmerProfileData } from '@/features/farmer/services/farmerService';
 import { useSEO } from '@/hooks';
+import { translateActive, useI18n } from '@/i18n/I18nContext';
 import { extractApiErrorMessage, formatDate } from '@/lib/utils';
 import { AdminAnalyticsNav } from '../components';
 import {
@@ -43,26 +44,26 @@ type ActionModalState =
 
 const PAGE_SIZE = 10;
 
-const VERIFICATION_BADGE_MAP: Record<string, { variant: BadgeVariant; label: string }> = {
-  verified: { variant: 'success', label: 'Verified Producer' },
-  rejected: { variant: 'danger', label: 'Rejected' },
-  pending: { variant: 'pending', label: 'Pending Review' },
+const VERIFICATION_BADGE_MAP: Record<string, { variant: BadgeVariant; labelKey: string }> = {
+  verified: { variant: 'success', labelKey: 'adminGovernance.verifVerified' },
+  rejected: { variant: 'danger', labelKey: 'adminGovernance.verifRejected' },
+  pending: { variant: 'pending', labelKey: 'adminGovernance.verifPending' },
 };
 
-const ACTION_BADGE_MAP: Record<string, { variant: BadgeVariant; label: string }> = {
-  'farmer.verify': { variant: 'success', label: 'Farmer Verified' },
-  'farmer.reject': { variant: 'danger', label: 'Verification Rejected' },
-  'user.suspend': { variant: 'danger', label: 'User Suspended' },
-  'user.reactivate': { variant: 'info', label: 'User Reactivated' },
+const ACTION_BADGE_MAP: Record<string, { variant: BadgeVariant; labelKey: string }> = {
+  'farmer.verify': { variant: 'success', labelKey: 'adminGovernance.actionFarmerVerify' },
+  'farmer.reject': { variant: 'danger', labelKey: 'adminGovernance.actionFarmerReject' },
+  'user.suspend': { variant: 'danger', labelKey: 'adminGovernance.actionUserSuspend' },
+  'user.reactivate': { variant: 'info', labelKey: 'adminGovernance.actionUserReactivate' },
 };
 
 const AdminGovernance: React.FC = () => {
   const { user: currentUser } = useAuth();
+  const { t, locale } = useI18n();
 
   useSEO({
-    title: 'Governance & Verification | Farmket Admin',
-    description:
-      'Review farmer verification requests, govern user account access, and inspect immutable audit logs.',
+    title: t('adminGovernance.seoTitle'),
+    description: t('adminGovernance.seoDesc'),
   });
 
   const [activeTab, setActiveTab] = useState<GovernanceTab>('verification');
@@ -147,7 +148,7 @@ const AdminGovernance: React.FC = () => {
         if (cancelled) return;
         setVerifErrorState({
           key: verifKey,
-          message: extractApiErrorMessage(err, 'Failed to load farmer verification queue.'),
+          message: extractApiErrorMessage(err, translateActive('adminGovernance.loadVerifError')),
         });
       })
       .finally(() => {
@@ -178,7 +179,7 @@ const AdminGovernance: React.FC = () => {
         if (cancelled) return;
         setUserErrorState({
           key: userKey,
-          message: extractApiErrorMessage(err, 'Failed to load platform users.'),
+          message: extractApiErrorMessage(err, translateActive('adminGovernance.loadUsersError')),
         });
       })
       .finally(() => {
@@ -208,7 +209,7 @@ const AdminGovernance: React.FC = () => {
         if (cancelled) return;
         setAuditErrorState({
           key: auditKey,
-          message: extractApiErrorMessage(err, 'Failed to load admin audit logs.'),
+          message: extractApiErrorMessage(err, translateActive('adminGovernance.loadAuditError')),
         });
       })
       .finally(() => {
@@ -239,7 +240,7 @@ const AdminGovernance: React.FC = () => {
     const trimmed = reasonInput.trim();
     const requiresReason = actionModal.type === 'reject' || actionModal.type === 'suspend';
     if (requiresReason && trimmed.length < 5) {
-      setActionError('Please enter a clear reason of at least 5 characters.');
+      setActionError(t('adminGovernance.reasonMinError'));
       return;
     }
 
@@ -248,27 +249,37 @@ const AdminGovernance: React.FC = () => {
     try {
       if (actionModal.type === 'verify') {
         await adminGovernanceService.verifyFarmer(actionModal.profile.id, trimmed);
-        toast.success(`Verified "${actionModal.profile.farm_name || actionModal.profile.user.username}".`);
+        toast.success(
+          t('adminGovernance.toastVerified', {
+            name: actionModal.profile.farm_name || actionModal.profile.user.username,
+          })
+        );
         await loadVerificationQueue();
       } else if (actionModal.type === 'reject') {
         await adminGovernanceService.rejectFarmer(actionModal.profile.id, trimmed);
         toast.success(
-          `Updated verification to rejected for "${actionModal.profile.farm_name || actionModal.profile.user.username}".`
+          t('adminGovernance.toastRejected', {
+            name: actionModal.profile.farm_name || actionModal.profile.user.username,
+          })
         );
         await loadVerificationQueue();
       } else if (actionModal.type === 'suspend') {
         await adminGovernanceService.suspendUser(actionModal.targetUser.id, trimmed);
-        toast.success(`Suspended user "${actionModal.targetUser.username}" and revoked sessions.`);
+        toast.success(
+          t('adminGovernance.toastSuspended', { name: actionModal.targetUser.username })
+        );
         await loadUsers();
       } else if (actionModal.type === 'reactivate') {
         await adminGovernanceService.reactivateUser(actionModal.targetUser.id, trimmed);
-        toast.success(`Reactivated user "${actionModal.targetUser.username}".`);
+        toast.success(
+          t('adminGovernance.toastReactivated', { name: actionModal.targetUser.username })
+        );
         await loadUsers();
       }
       setActionModal(null);
       setReasonInput('');
     } catch (err) {
-      setActionError(extractApiErrorMessage(err, 'Governance action could not be completed.'));
+      setActionError(extractApiErrorMessage(err, t('adminGovernance.actionFailedError')));
     } finally {
       setActionSubmitting(false);
     }
@@ -278,11 +289,11 @@ const AdminGovernance: React.FC = () => {
     () => [
       {
         key: 'farm_name',
-        header: 'Farm & Producer',
+        header: t('adminGovernance.colFarmProducer'),
         render: (row) => (
           <div className="min-w-0">
             <div className="type-label text-on-surface truncate">
-              {row.farm_name || 'Unnamed Farm'}
+              {row.farm_name || t('adminGovernance.unnamedFarm')}
             </div>
             <div className="type-caption text-on-surface-variant truncate">
               @{row.user.username} · {row.user.email}
@@ -292,35 +303,37 @@ const AdminGovernance: React.FC = () => {
       },
       {
         key: 'location',
-        header: 'Location & Acreage',
+        header: t('adminGovernance.colLocationAcreage'),
         render: (row) => (
           <div className="type-body-small text-on-surface">
             <div>{row.location || '—'}</div>
             <div className="type-caption text-on-surface-variant">
-              {row.farm_size} acres
-              {row.organic_certified ? ' · Self-Declared Organic' : ''}
+              {t('adminGovernance.acresMeta', { size: row.farm_size })}
+              {row.organic_certified ? t('adminGovernance.selfDeclaredOrganic') : ''}
             </div>
           </div>
         ),
       },
       {
         key: 'email_status',
-        header: 'Email Status',
+        header: t('adminGovernance.colEmailStatus'),
         render: (row) => (
           <Badge variant={row.user.is_verified ? 'info' : 'pending'} size="sm">
-            {row.user.is_verified ? 'Email Verified' : 'Email Unverified'}
+            {row.user.is_verified
+              ? t('adminGovernance.emailVerified')
+              : t('adminGovernance.emailUnverified')}
           </Badge>
         ),
       },
       {
         key: 'verification_status',
-        header: 'Producer Verification',
+        header: t('adminGovernance.colProducerVerif'),
         render: (row) => {
           const meta = VERIFICATION_BADGE_MAP[row.verification_status ?? 'pending'];
           return (
             <div className="space-y-1">
               <Badge variant={meta.variant} size="sm">
-                {meta.label}
+                {t(meta.labelKey)}
               </Badge>
               {row.verification_notes ? (
                 <p className="type-caption text-on-surface-variant m-0 line-clamp-2 max-w-[240px]">
@@ -333,7 +346,7 @@ const AdminGovernance: React.FC = () => {
       },
       {
         key: 'actions',
-        header: 'Actions',
+        header: t('adminGovernance.colActions'),
         align: 'right',
         render: (row) => (
           <div className="flex items-center justify-end gap-2">
@@ -344,7 +357,9 @@ const AdminGovernance: React.FC = () => {
                 variant="primary"
                 onClick={() => openModal({ type: 'verify', profile: row })}
               >
-                {row.verification_status === 'rejected' ? 'Re-Verify' : 'Verify'}
+                {row.verification_status === 'rejected'
+                  ? t('adminGovernance.btnReVerify')
+                  : t('adminGovernance.btnVerify')}
               </Button>
             )}
             {row.verification_status !== 'rejected' && (
@@ -354,21 +369,23 @@ const AdminGovernance: React.FC = () => {
                 variant="danger"
                 onClick={() => openModal({ type: 'reject', profile: row })}
               >
-                {row.verification_status === 'verified' ? 'Revoke' : 'Reject'}
+                {row.verification_status === 'verified'
+                  ? t('adminGovernance.btnRevoke')
+                  : t('adminGovernance.btnReject')}
               </Button>
             )}
           </div>
         ),
       },
     ],
-    []
+    [t]
   );
 
   const userColumns = useMemo<ColumnDef<AdminGovernanceUser>[]>(
     () => [
       {
         key: 'user',
-        header: 'Account',
+        header: t('adminGovernance.colAccount'),
         render: (row) => (
           <div className="min-w-0">
             <div className="type-label text-on-surface truncate">
@@ -382,13 +399,13 @@ const AdminGovernance: React.FC = () => {
       },
       {
         key: 'role',
-        header: 'Role',
+        header: t('adminGovernance.colRole'),
         render: (row) => (
           <div className="flex flex-wrap items-center gap-1.5">
             <RoleBadge role={row.user_type} size="sm" />
             {row.is_superuser && (
               <Badge variant="warning" size="sm">
-                Superuser
+                {t('adminGovernance.superuserBadge')}
               </Badge>
             )}
           </div>
@@ -396,21 +413,23 @@ const AdminGovernance: React.FC = () => {
       },
       {
         key: 'status',
-        header: 'Account Status',
+        header: t('adminGovernance.colAccountStatus'),
         render: (row) => (
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant={row.is_active ? 'success' : 'danger'} size="sm">
-              {row.is_active ? 'Active' : 'Suspended'}
+              {row.is_active ? t('adminGovernance.statusActive') : t('adminGovernance.statusSuspended')}
             </Badge>
             <Badge variant={row.is_verified ? 'info' : 'neutral'} size="sm">
-              {row.is_verified ? 'Email Verified' : 'Email Unverified'}
+              {row.is_verified
+                ? t('adminGovernance.emailVerified')
+                : t('adminGovernance.emailUnverified')}
             </Badge>
           </div>
         ),
       },
       {
         key: 'farmer_verification',
-        header: 'Producer Trust',
+        header: t('adminGovernance.colProducerTrust'),
         render: (row) => {
           if (row.user_type !== 'farmer' || !row.farmer_profile_summary) {
             return <span className="type-caption text-on-surface-variant">—</span>;
@@ -418,14 +437,14 @@ const AdminGovernance: React.FC = () => {
           const meta = VERIFICATION_BADGE_MAP[row.farmer_profile_summary.verification_status];
           return (
             <Badge variant={meta.variant} size="sm">
-              {meta.label}
+              {t(meta.labelKey)}
             </Badge>
           );
         },
       },
       {
         key: 'actions',
-        header: 'Governance',
+        header: t('adminGovernance.colGovernance'),
         align: 'right',
         render: (row) => {
           const isSelf = currentUser?.id === row.id;
@@ -440,14 +459,14 @@ const AdminGovernance: React.FC = () => {
                   disabled={isProtected}
                   title={
                     isSelf
-                      ? 'You cannot suspend your own account'
+                      ? t('adminGovernance.tooltipSelfSuspend')
                       : row.is_superuser
-                      ? 'Superuser accounts are protected'
+                      ? t('adminGovernance.tooltipSuperuserProtected')
                       : undefined
                   }
                   onClick={() => openModal({ type: 'suspend', targetUser: row })}
                 >
-                  Suspend
+                  {t('adminGovernance.btnSuspend')}
                 </Button>
               ) : (
                 <Button
@@ -457,7 +476,7 @@ const AdminGovernance: React.FC = () => {
                   disabled={row.is_superuser}
                   onClick={() => openModal({ type: 'reactivate', targetUser: row })}
                 >
-                  Reactivate
+                  {t('adminGovernance.btnReactivate')}
                 </Button>
               )}
             </div>
@@ -465,38 +484,38 @@ const AdminGovernance: React.FC = () => {
         },
       },
     ],
-    [currentUser?.id]
+    [currentUser?.id, t]
   );
 
   const auditColumns = useMemo<ColumnDef<AdminAuditLogEntry>[]>(
     () => [
       {
         key: 'created_at',
-        header: 'Timestamp',
+        header: t('adminGovernance.colTimestamp'),
         render: (row) => (
           <span className="type-caption text-on-surface-variant whitespace-nowrap">
-            {formatDate(row.created_at)}
+            {formatDate(row.created_at, undefined, locale)}
           </span>
         ),
       },
       {
         key: 'action',
-        header: 'Action',
+        header: t('adminGovernance.colAction'),
         render: (row) => {
           const meta = ACTION_BADGE_MAP[row.action] ?? {
             variant: 'neutral' as BadgeVariant,
-            label: row.action,
+            labelKey: '',
           };
           return (
             <Badge variant={meta.variant} size="sm">
-              {meta.label}
+              {meta.labelKey ? t(meta.labelKey) : row.action}
             </Badge>
           );
         },
       },
       {
         key: 'actor',
-        header: 'Admin Actor',
+        header: t('adminGovernance.colActor'),
         render: (row) => (
           <div className="min-w-0">
             <div className="type-body-small text-on-surface truncate">
@@ -510,7 +529,7 @@ const AdminGovernance: React.FC = () => {
       },
       {
         key: 'target',
-        header: 'Target',
+        header: t('adminGovernance.colTarget'),
         render: (row) => (
           <div>
             <div className="type-label text-on-surface">{row.target_label || `#${row.target_id}`}</div>
@@ -522,7 +541,7 @@ const AdminGovernance: React.FC = () => {
       },
       {
         key: 'reason',
-        header: 'Reason / Notes',
+        header: t('adminGovernance.colReasonNotes'),
         render: (row) => (
           <p className="type-body-small text-on-surface-variant m-0 max-w-[280px] break-words">
             {row.reason || '—'}
@@ -531,7 +550,7 @@ const AdminGovernance: React.FC = () => {
       },
       {
         key: 'ip',
-        header: 'IP',
+        header: t('adminGovernance.colIp'),
         render: (row) => (
           <span className="type-caption text-on-surface-variant tabular-nums">
             {row.ip_address || '—'}
@@ -539,18 +558,18 @@ const AdminGovernance: React.FC = () => {
         ),
       },
     ],
-    []
+    [t, locale]
   );
 
   const modalTitle =
     actionModal?.type === 'verify'
-      ? 'Approve Farmer Verification'
+      ? t('adminGovernance.modalVerifyTitle')
       : actionModal?.type === 'reject'
-      ? 'Reject / Revoke Farmer Verification'
+      ? t('adminGovernance.modalRejectTitle')
       : actionModal?.type === 'suspend'
-      ? 'Suspend User Account'
+      ? t('adminGovernance.modalSuspendTitle')
       : actionModal?.type === 'reactivate'
-      ? 'Reactivate User Account'
+      ? t('adminGovernance.modalReactivateTitle')
       : '';
 
   return (
@@ -558,34 +577,34 @@ const AdminGovernance: React.FC = () => {
       <AdminAnalyticsNav />
 
       <PageHeader
-        title="Governance & Farmer Verification"
-        description="Approve verified Farmket producers, manage user access, and review immutable administrative audit records."
+        title={t('adminGovernance.title')}
+        description={t('adminGovernance.description')}
         badge={
           <Badge variant="brand" size="sm" icon={<AppIcon name="shield-check" size="xs" />}>
-            Web Admin Portal
+            {t('adminGovernance.portalBadge')}
           </Badge>
         }
-        backLink={{ to: '/dashboard/admin/executive', label: 'Executive Overview' }}
+        backLink={{ to: '/dashboard/admin/executive', label: t('adminDashboard.title') }}
       />
 
       <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as GovernanceTab)}>
-        <TabsList aria-label="Governance sections">
+        <TabsList aria-label={t('adminGovernance.tabsAria')}>
           <TabsTrigger value="verification">
             <span className="inline-flex items-center gap-2">
               <AppIcon name="shield-check" size="sm" />
-              Farmer Verification
+              {t('adminGovernance.tabVerification')}
             </span>
           </TabsTrigger>
           <TabsTrigger value="users">
             <span className="inline-flex items-center gap-2">
               <AppIcon name="users" size="sm" />
-              User Accounts
+              {t('adminGovernance.tabUsers')}
             </span>
           </TabsTrigger>
           <TabsTrigger value="audit">
             <span className="inline-flex items-center gap-2">
               <AppIcon name="clipboard" size="sm" />
-              Immutable Audit Logs
+              {t('adminGovernance.tabAudit')}
             </span>
           </TabsTrigger>
         </TabsList>
@@ -607,23 +626,23 @@ const AdminGovernance: React.FC = () => {
                         setVerifPage(1);
                         setVerifSearch(e.target.value);
                       }}
-                      placeholder="Search farm, username, email, or location..."
+                      placeholder={t('adminGovernance.searchVerifPlaceholder')}
                       leftElement={<AppIcon name="search" size="sm" />}
                     />
                   </div>
                   <div className="flex items-center gap-2">
                     <Select
-                      aria-label="Filter farmer verification status"
+                      aria-label={t('adminGovernance.filterVerifAria')}
                       value={verifStatusFilter}
                       onChange={(e) => {
                         setVerifPage(1);
                         setVerifStatusFilter(e.target.value);
                       }}
                       options={[
-                        { label: 'Pending Review', value: 'pending' },
-                        { label: 'Verified Producers', value: 'verified' },
-                        { label: 'Rejected', value: 'rejected' },
-                        { label: 'All Farmers', value: '' },
+                        { label: t('adminGovernance.verifPending'), value: 'pending' },
+                        { label: t('adminGovernance.verifVerified'), value: 'verified' },
+                        { label: t('adminGovernance.verifRejected'), value: 'rejected' },
+                        { label: t('adminGovernance.optAllFarmers'), value: '' },
                       ]}
                     />
                     <Button
@@ -632,7 +651,7 @@ const AdminGovernance: React.FC = () => {
                       size="sm"
                       onClick={() => void loadVerificationQueue()}
                     >
-                      Refresh
+                      {t('common.refresh')}
                     </Button>
                   </div>
                 </div>
@@ -645,11 +664,11 @@ const AdminGovernance: React.FC = () => {
                 onPageChange: setVerifPage,
               }}
               emptyState={{
-                title: 'No farmer verification profiles found',
+                title: t('adminGovernance.emptyVerifTitle'),
                 description:
                   verifStatusFilter === 'pending'
-                    ? 'All pending farmer verification applications have been reviewed.'
-                    : 'Try adjusting your search query or verification filter.',
+                    ? t('adminGovernance.emptyVerifPendingDesc')
+                    : t('adminGovernance.emptyVerifFilterDesc'),
               }}
               renderMobileCard={(row) => {
                 const meta = VERIFICATION_BADGE_MAP[row.verification_status ?? 'pending'];
@@ -657,13 +676,15 @@ const AdminGovernance: React.FC = () => {
                   <div className="p-4 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="type-label text-on-surface">{row.farm_name || 'Unnamed Farm'}</div>
+                        <div className="type-label text-on-surface">
+                          {row.farm_name || t('adminGovernance.unnamedFarm')}
+                        </div>
                         <div className="type-caption text-on-surface-variant">
                           @{row.user.username} · {row.location}
                         </div>
                       </div>
                       <Badge variant={meta.variant} size="sm">
-                        {meta.label}
+                        {t(meta.labelKey)}
                       </Badge>
                     </div>
                     {row.verification_notes ? (
@@ -676,7 +697,9 @@ const AdminGovernance: React.FC = () => {
                           variant="primary"
                           onClick={() => openModal({ type: 'verify', profile: row })}
                         >
-                          {row.verification_status === 'rejected' ? 'Re-Verify' : 'Verify'}
+                          {row.verification_status === 'rejected'
+                            ? t('adminGovernance.btnReVerify')
+                            : t('adminGovernance.btnVerify')}
                         </Button>
                       )}
                       {row.verification_status !== 'rejected' && (
@@ -685,7 +708,9 @@ const AdminGovernance: React.FC = () => {
                           variant="danger"
                           onClick={() => openModal({ type: 'reject', profile: row })}
                         >
-                          {row.verification_status === 'verified' ? 'Revoke' : 'Reject'}
+                          {row.verification_status === 'verified'
+                            ? t('adminGovernance.btnRevoke')
+                            : t('adminGovernance.btnReject')}
                         </Button>
                       )}
                     </div>
@@ -713,40 +738,40 @@ const AdminGovernance: React.FC = () => {
                         setUserPage(1);
                         setUserSearch(e.target.value);
                       }}
-                      placeholder="Search username, email, or name..."
+                      placeholder={t('adminGovernance.searchUsersPlaceholder')}
                       leftElement={<AppIcon name="search" size="sm" />}
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Select
-                      aria-label="Filter role"
+                      aria-label={t('adminGovernance.filterRoleAria')}
                       value={userRoleFilter}
                       onChange={(e) => {
                         setUserPage(1);
                         setUserRoleFilter(e.target.value);
                       }}
                       options={[
-                        { label: 'All Roles', value: '' },
-                        { label: 'Farmers', value: 'farmer' },
-                        { label: 'Buyers', value: 'buyer' },
-                        { label: 'Admins', value: 'admin' },
+                        { label: t('adminGovernance.optAllRoles'), value: '' },
+                        { label: t('adminDashboard.seriesFarmers'), value: 'farmer' },
+                        { label: t('adminDashboard.seriesBuyers'), value: 'buyer' },
+                        { label: t('adminGovernance.optAdmins'), value: 'admin' },
                       ]}
                     />
                     <Select
-                      aria-label="Filter active status"
+                      aria-label={t('adminGovernance.filterActiveAria')}
                       value={userActiveFilter}
                       onChange={(e) => {
                         setUserPage(1);
                         setUserActiveFilter(e.target.value);
                       }}
                       options={[
-                        { label: 'All Statuses', value: '' },
-                        { label: 'Active Only', value: 'true' },
-                        { label: 'Suspended Only', value: 'false' },
+                        { label: t('adminGovernance.optAllStatuses'), value: '' },
+                        { label: t('adminGovernance.optActiveOnly'), value: 'true' },
+                        { label: t('adminGovernance.optSuspendedOnly'), value: 'false' },
                       ]}
                     />
                     <Button type="button" variant="ghost" size="sm" onClick={() => void loadUsers()}>
-                      Refresh
+                      {t('common.refresh')}
                     </Button>
                   </div>
                 </div>
@@ -759,8 +784,8 @@ const AdminGovernance: React.FC = () => {
                 onPageChange: setUserPage,
               }}
               emptyState={{
-                title: 'No user accounts matched',
-                description: 'Adjust role, active status, or search filters to locate accounts.',
+                title: t('adminGovernance.emptyUsersTitle'),
+                description: t('adminGovernance.emptyUsersDesc'),
               }}
               renderMobileCard={(row) => {
                 const isSelf = currentUser?.id === row.id;
@@ -772,7 +797,9 @@ const AdminGovernance: React.FC = () => {
                         <div className="type-caption text-on-surface-variant">{row.email}</div>
                       </div>
                       <Badge variant={row.is_active ? 'success' : 'danger'} size="sm">
-                        {row.is_active ? 'Active' : 'Suspended'}
+                        {row.is_active
+                          ? t('adminGovernance.statusActive')
+                          : t('adminGovernance.statusSuspended')}
                       </Badge>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -784,7 +811,7 @@ const AdminGovernance: React.FC = () => {
                           disabled={row.is_superuser || isSelf}
                           onClick={() => openModal({ type: 'suspend', targetUser: row })}
                         >
-                          Suspend
+                          {t('adminGovernance.btnSuspend')}
                         </Button>
                       ) : (
                         <Button
@@ -793,7 +820,7 @@ const AdminGovernance: React.FC = () => {
                           disabled={row.is_superuser}
                           onClick={() => openModal({ type: 'reactivate', targetUser: row })}
                         >
-                          Reactivate
+                          {t('adminGovernance.btnReactivate')}
                         </Button>
                       )}
                     </div>
@@ -805,9 +832,8 @@ const AdminGovernance: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="audit" className="pt-[var(--space-4)] space-y-4">
-          <Alert variant="info" title="Append-Only Governance Ledger">
-            Audit records are write-once and cannot be edited or deleted through APIs, admin views,
-            or ORM queries.
+          <Alert variant="info" title={t('adminGovernance.auditAlertTitle')}>
+            {t('adminGovernance.auditAlertBody')}
           </Alert>
 
           {auditError ? (
@@ -826,24 +852,24 @@ const AdminGovernance: React.FC = () => {
                         setAuditPage(1);
                         setAuditSearch(e.target.value);
                       }}
-                      placeholder="Search actor, target, reason, or action..."
+                      placeholder={t('adminGovernance.searchAuditPlaceholder')}
                       leftElement={<AppIcon name="search" size="sm" />}
                     />
                   </div>
                   <div className="flex items-center gap-2">
                     <Select
-                      aria-label="Filter audit action"
+                      aria-label={t('adminGovernance.filterAuditAria')}
                       value={auditActionFilter}
                       onChange={(e) => {
                         setAuditPage(1);
                         setAuditActionFilter(e.target.value);
                       }}
                       options={[
-                        { label: 'All Actions', value: '' },
-                        { label: 'Farmer Verified', value: 'farmer.verify' },
-                        { label: 'Verification Rejected', value: 'farmer.reject' },
-                        { label: 'User Suspended', value: 'user.suspend' },
-                        { label: 'User Reactivated', value: 'user.reactivate' },
+                        { label: t('adminGovernance.optAllActions'), value: '' },
+                        { label: t('adminGovernance.actionFarmerVerify'), value: 'farmer.verify' },
+                        { label: t('adminGovernance.actionFarmerReject'), value: 'farmer.reject' },
+                        { label: t('adminGovernance.actionUserSuspend'), value: 'user.suspend' },
+                        { label: t('adminGovernance.actionUserReactivate'), value: 'user.reactivate' },
                       ]}
                     />
                     <Button
@@ -852,7 +878,7 @@ const AdminGovernance: React.FC = () => {
                       size="sm"
                       onClick={() => void loadAuditLogs()}
                     >
-                      Refresh
+                      {t('common.refresh')}
                     </Button>
                   </div>
                 </div>
@@ -865,8 +891,8 @@ const AdminGovernance: React.FC = () => {
                 onPageChange: setAuditPage,
               }}
               emptyState={{
-                title: 'No audit events recorded yet',
-                description: 'Administrative actions will appear here chronologically.',
+                title: t('adminGovernance.emptyAuditTitle'),
+                description: t('adminGovernance.emptyAuditDesc'),
               }}
             />
           )}
@@ -879,13 +905,17 @@ const AdminGovernance: React.FC = () => {
         title={modalTitle}
         description={
           actionModal?.type === 'suspend'
-            ? `Suspending @${actionModal.targetUser.username} immediately invalidates all REST JWTs, WebSockets, and Mobile push tokens while preserving historical orders.`
+            ? t('adminGovernance.modalSuspendDesc', { username: actionModal.targetUser.username })
             : actionModal?.type === 'reactivate'
-            ? `Reactivating @${actionModal.targetUser.username} allows fresh logins; old revoked tokens and push tokens remain inactive.`
+            ? t('adminGovernance.modalReactivateDesc', { username: actionModal.targetUser.username })
             : actionModal?.type === 'reject'
-            ? `Provide a clear rejection reason visible only to "${actionModal.profile.farm_name || actionModal.profile.user.username}" and Admins.`
+            ? t('adminGovernance.modalRejectDesc', {
+                name: actionModal.profile.farm_name || actionModal.profile.user.username,
+              })
             : actionModal?.type === 'verify'
-            ? `Approving "${actionModal.profile.farm_name || actionModal.profile.user.username}" grants the public Verified Farmket Producer badge.`
+            ? t('adminGovernance.modalVerifyDesc', {
+                name: actionModal.profile.farm_name || actionModal.profile.user.username,
+              })
             : undefined
         }
         size="md"
@@ -896,24 +926,24 @@ const AdminGovernance: React.FC = () => {
           <Textarea
             label={
               actionModal?.type === 'reject' || actionModal?.type === 'suspend'
-                ? 'Reason (Required, min 5 characters)'
-                : 'Notes / Reason (Optional)'
+                ? t('adminGovernance.reasonRequiredLabel')
+                : t('adminGovernance.reasonOptionalLabel')
             }
             rows={3}
             value={reasonInput}
             onChange={(e) => setReasonInput(e.target.value)}
             placeholder={
               actionModal?.type === 'suspend'
-                ? 'Describe policy violation or safety reason...'
+                ? t('adminGovernance.placeholderSuspend')
                 : actionModal?.type === 'reject'
-                ? 'Explain what documents or farm details are missing...'
-                : 'Optional audit notes...'
+                ? t('adminGovernance.placeholderReject')
+                : t('adminGovernance.placeholderOptional')
             }
           />
 
           <div className="flex items-center justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" disabled={actionSubmitting} onClick={closeModal}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -925,7 +955,7 @@ const AdminGovernance: React.FC = () => {
               isLoading={actionSubmitting}
               disabled={actionSubmitting}
             >
-              Confirm
+              {t('common.confirm')}
             </Button>
           </div>
         </form>

@@ -11,8 +11,10 @@ import {
   Select,
   Switch,
 } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { extractApiErrorMessage } from '@/lib/utils';
-import { HARVEST_GRADE_OPTIONS } from '../schemas/productSchemas';
+import { getHarvestGradeOptions } from '../schemas/productSchemas';
 import { productService } from '../services/productService';
 
 export interface QuickRestockModalProps {
@@ -28,6 +30,7 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
   onClose,
   onRestocked,
 }) => {
+  const { t } = useI18n();
   const [mode, setMode] = useState<'add' | 'set'>('add');
   const [quantity, setQuantity] = useState<string>('10');
   const [harvestLotCode, setHarvestLotCode] = useState<string>(product?.harvest_lot_code || '');
@@ -48,6 +51,7 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
 
   if (!product) return null;
 
+  const unitLabel = getUnitLabel(t, product.unit);
   const parsedQty = Number(quantity);
   const validQty = Number.isInteger(parsedQty) && (mode === 'add' ? parsedQty >= 1 : parsedQty >= 0);
 
@@ -56,8 +60,8 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
     if (!validQty) {
       setSubmitError(
         mode === 'add'
-          ? 'Enter a whole number of at least 1 unit to add.'
-          : 'Exact stock quantity must be a whole number (0 or more).'
+          ? t('inventory.errAddWhole', 'Enter a whole number of at least 1 unit to add.')
+          : t('inventory.errSetWhole', 'Exact stock quantity must be a whole number (0 or more).')
       );
       return;
     }
@@ -67,13 +71,13 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
       parsedShelfLife !== null &&
       (!Number.isInteger(parsedShelfLife) || parsedShelfLife < 1 || parsedShelfLife > 365)
     ) {
-      setSubmitError('Shelf life must be between 1 and 365 days.');
+      setSubmitError(t('inventory.errShelfLife', 'Shelf life must be between 1 and 365 days.'));
       return;
     }
 
     const parsedThreshold = Number(lowStockThreshold);
     if (!Number.isInteger(parsedThreshold) || parsedThreshold < 0) {
-      setSubmitError('Low-stock threshold must be 0 or greater.');
+      setSubmitError(t('inventory.errThreshold', 'Low-stock threshold must be 0 or greater.'));
       return;
     }
 
@@ -92,12 +96,18 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
         reason: mode === 'add' ? 'quick_restock' : 'manual_adjustment',
       });
       toast.success(
-        `Updated "${updated.name}" stock to ${updated.stock_quantity} ${updated.unit}`
+        t('inventory.restockUpdatedToast', {
+          name: updated.name,
+          stock: updated.stock_quantity,
+          unit: getUnitLabel(t, updated.unit),
+        })
       );
       onRestocked(updated);
       onClose();
     } catch (error) {
-      setSubmitError(extractApiErrorMessage(error, 'Failed to restock product.'));
+      setSubmitError(
+        extractApiErrorMessage(error, t('inventory.restockError', 'Failed to restock product.'))
+      );
     } finally {
       setSubmitting(false);
     }
@@ -107,8 +117,11 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={() => !submitting && onClose()}
-      title={`Quick Restock · ${product.name}`}
-      description={`Current stock: ${product.stock_quantity} ${product.unit}. Updating stock records an immutable inventory log and notifies waitlisted buyers if stock reopens.`}
+      title={t('inventory.restockTitle', { name: product.name })}
+      description={t('inventory.restockDesc', {
+        stock: product.stock_quantity,
+        unit: unitLabel,
+      })}
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-[var(--space-4)]">
@@ -116,9 +129,11 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-outline-variant bg-surface-container-low p-3">
           <div>
-            <p className="type-label text-on-surface">Adjustment Mode</p>
+            <p className="type-label text-on-surface">
+              {t('inventory.adjustmentMode', 'Adjustment Mode')}
+            </p>
             <p className="type-caption text-on-surface-variant">
-              Add newly harvested crates or set exact available stock
+              {t('inventory.adjustmentModeDesc', 'Add newly harvested crates or set exact available stock')}
             </p>
           </div>
           <div className="inline-flex rounded-[var(--radius-button)] border border-outline-variant bg-surface p-1">
@@ -131,7 +146,7 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              + Add Stock
+              {t('inventory.modeAddStock', '+ Add Stock')}
             </button>
             <button
               type="button"
@@ -142,14 +157,18 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              Set Exact
+              {t('inventory.modeSetExact', 'Set Exact')}
             </button>
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
           <Input
-            label={mode === 'add' ? `Quantity to Add (${product.unit})` : `New Stock (${product.unit})`}
+            label={
+              mode === 'add'
+                ? t('inventory.qtyToAddLabel', { unit: unitLabel })
+                : t('inventory.newStockLabel', { unit: unitLabel })
+            }
             type="number"
             min={mode === 'add' ? '1' : '0'}
             step="1"
@@ -159,8 +178,8 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
             disabled={submitting}
           />
           <Input
-            label="Harvest Lot Code"
-            placeholder="e.g., LOT-2026-B4"
+            label={t('inventory.harvestLotCodeLabel', 'Harvest Lot Code')}
+            placeholder={t('inventory.harvestLotPlaceholder', 'e.g., LOT-2026-B4')}
             value={harvestLotCode}
             onChange={(e) => setHarvestLotCode(e.target.value)}
             disabled={submitting}
@@ -169,30 +188,30 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
 
         <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-3">
           <Select
-            label="Harvest Grade"
+            label={t('productForm.harvestGrade', 'Harvest Grade')}
             value={harvestGrade}
             onChange={(e) =>
               setHarvestGrade(e.target.value as '' | 'grade_a' | 'grade_b' | 'heirloom')
             }
-            options={HARVEST_GRADE_OPTIONS.map((opt) => ({
+            options={getHarvestGradeOptions(t).map((opt) => ({
               label: opt.label,
               value: opt.value,
             }))}
             disabled={submitting}
           />
           <Input
-            label="Shelf Life (Days)"
+            label={t('productForm.shelfLifeDays', 'Shelf Life (Days)')}
             type="number"
             min="1"
             max="365"
             step="1"
-            placeholder="Optional"
+            placeholder={t('common.optional', 'Optional')}
             value={shelfLifeDays}
             onChange={(e) => setShelfLifeDays(e.target.value)}
             disabled={submitting}
           />
           <Input
-            label="Low-Stock Threshold"
+            label={t('productForm.lowStockThreshold', 'Low-Stock Threshold')}
             type="number"
             min="0"
             step="1"
@@ -204,15 +223,15 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
 
         <div className="grid grid-cols-1 gap-[var(--space-4)] sm:grid-cols-2">
           <Input
-            label="Harvest Date"
+            label={t('productForm.harvestDate', 'Harvest Date')}
             type="date"
             value={harvestDate}
             onChange={(e) => setHarvestDate(e.target.value)}
             disabled={submitting}
           />
           <Input
-            label="Storage Tip"
-            placeholder="e.g., Store cool & dry away from sunlight"
+            label={t('productForm.storageTip', 'Storage Tip')}
+            placeholder={t('productForm.storageTipPlaceholder', 'e.g., Store cool at 4–8°C away from sunlight')}
             value={storageTip}
             onChange={(e) => setStorageTip(e.target.value)}
             disabled={submitting}
@@ -226,9 +245,9 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
             disabled={submitting}
             label={
               <span className="inline-flex items-center gap-2">
-                <span>Live in Marketplace</span>
+                <span>{t('inventory.liveInMarketSwitch', 'Live in Marketplace')}</span>
                 <Badge variant={isAvailable ? 'success' : 'neutral'} size="sm">
-                  {isAvailable ? 'Live' : 'Hidden'}
+                  {isAvailable ? t('inventory.kpiLive', 'Live') : t('inventory.filterHidden', 'Hidden')}
                 </Badge>
               </span>
             }
@@ -237,7 +256,7 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
 
         <div className="flex flex-wrap items-center justify-end gap-[var(--space-2)] border-t border-outline-variant pt-[var(--space-4)]">
           <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-            Cancel
+            {t('common.cancel', 'Cancel')}
           </Button>
           <Button
             type="submit"
@@ -245,7 +264,7 @@ export const QuickRestockModal: React.FC<QuickRestockModalProps> = ({
             isLoading={submitting}
             leftIcon={<AppIcon name="plus-circle" size="sm" />}
           >
-            Apply Restock
+            {t('inventory.applyRestockBtn', 'Apply Restock')}
           </Button>
         </div>
       </form>

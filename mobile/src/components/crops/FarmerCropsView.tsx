@@ -47,17 +47,19 @@ import {
   SegmentedControl,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getCropStageLabel, getReservationStatusLabel, getUnitLabel } from '../../i18n/labels';
 import { useTheme } from '../../context/ThemeContext';
 import { formatDate } from '../../utils/format';
 
 type SectionTab = 'crops' | 'reservations';
 
-const STAGE_FILTERS: { key: 'ALL' | CropStageType; label: string }[] = [
-  { key: 'ALL', label: 'All Stages' },
-  { key: 'PLANTED', label: 'Planted' },
-  { key: 'GROWING', label: 'Growing' },
-  { key: 'NEAR_HARVEST', label: 'Near Harvest' },
-  { key: 'HARVESTED', label: 'Harvested' },
+const STAGE_FILTERS: { key: 'ALL' | CropStageType; labelKey: string }[] = [
+  { key: 'ALL', labelKey: 'cropPlanning.chipAllStages' },
+  { key: 'PLANTED', labelKey: 'crops.planted' },
+  { key: 'GROWING', labelKey: 'crops.growing' },
+  { key: 'NEAR_HARVEST', labelKey: 'crops.nearHarvest' },
+  { key: 'HARVESTED', labelKey: 'crops.harvested' },
 ];
 
 export interface FarmerCropsViewProps {
@@ -65,6 +67,7 @@ export interface FarmerCropsViewProps {
 }
 
 export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
+  const { t, locale } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -152,7 +155,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
       await queryClient.invalidateQueries({ queryKey: ['farmer-reservations-preview'] });
       await queryClient.invalidateQueries({ queryKey: ['farmer-crops'] });
     } catch {
-      setActionError('Unable to approve pre-booking right now.');
+      setActionError(t('cropPlanning.mobileApproveErr'));
     } finally {
       setBusyResId(null);
     }
@@ -169,7 +172,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
       await queryClient.invalidateQueries({ queryKey: ['farmer-reservations-preview'] });
       await queryClient.invalidateQueries({ queryKey: ['farmer-crops'] });
     } catch {
-      setActionError('Unable to reject pre-booking.');
+      setActionError(t('cropPlanning.mobileRejectErr'));
     } finally {
       setBusyResId(null);
     }
@@ -178,12 +181,12 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
   if (!user || !isFarmer) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Crop Lifecycle" showBack={showBack} includeSafeTop />
+        <AppHeader title={t('cropPlanning.mobileTitle')} showBack={showBack} includeSafeTop />
         <EmptyState
           icon={<Sprout size={36} color={colors.brand.text} />}
-          title="Farmer Crop Tracker Only"
-          description="Sign in as a Farmer to track crop sowing, stages, and pre-bookings."
-          actionTitle={user ? 'Back Home' : 'Sign In'}
+          title={t('cropPlanning.mobileFarmerOnlyTitle')}
+          description={t('cropPlanning.mobileFarmerOnlyDesc')}
+          actionTitle={user ? t('common.backToHome') : t('auth.signInBtn')}
           onAction={() => router.replace(user ? '/(tabs)' : '/(auth)/login')}
         />
       </View>
@@ -193,8 +196,11 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <AppHeader
-        title="Crop Lifecycle"
-        subtitle={`${crops.length} tracked • ${pendingResCount} pending requests`}
+        title={t('cropPlanning.mobileTitle')}
+        subtitle={t('cropPlanning.mobileSubtitle', {
+          crops: crops.length,
+          pending: pendingResCount,
+        })}
         showBack={showBack}
         includeSafeTop
         rightActions={
@@ -202,7 +208,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
             showCart={false}
             showNotifications
             onAddPress={() => router.push('/farmer/add-crop')}
-            addAccessibilityLabel="Add new crop batch"
+            addAccessibilityLabel={t('cropPlanning.addCropBatchAria')}
           />
         }
       />
@@ -227,8 +233,8 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
 
         <SegmentedControl
           tabs={[
-            { key: 'crops', label: 'Live Crops', count: crops.length },
-            { key: 'reservations', label: 'Requests', count: reservations.length },
+            { key: 'crops', label: t('cropPlanning.mobileTabLiveCrops'), count: crops.length },
+            { key: 'reservations', label: t('cropPlanning.mobileTabRequests'), count: reservations.length },
           ]}
           activeTab={section}
           onTabChange={(k) => setSection(k as SectionTab)}
@@ -237,7 +243,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
 
       {section === 'crops' ? (
         loadingCrops && crops.length === 0 ? (
-          <LoadingState message="Loading live crop cycles..." />
+          <LoadingState message={t('cropPlanning.mobileLoadingCrops')} />
         ) : (
           <FlatList<CropGrowth>
             data={filteredCrops}
@@ -259,14 +265,18 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                 {planningSummary ? (
                   <AppCard variant="tinted" padding="md" style={{ gap: 4 }}>
                     <AppText variant="label" weight="bold">
-                      Harvest Schedule Health
+                      {t('cropPlanning.healthTitle')}
                     </AppText>
                     <AppText variant="caption" color={colors.text.secondary} tabularNums>
-                      {planningSummary.summary.active_batches} active ·{' '}
-                      {planningSummary.summary.upcoming_7d_batches} due in 7d ·{' '}
-                      {planningSummary.summary.overdue_batches} overdue
+                      {t('cropPlanning.healthMobileLine', {
+                        active: planningSummary.summary.active_batches,
+                        upcoming: planningSummary.summary.upcoming_7d_batches,
+                        overdue: planningSummary.summary.overdue_batches,
+                      })}
                       {planningSummary.summary.cutoff_locked_batches > 0
-                        ? ` · ${planningSummary.summary.cutoff_locked_batches} cutoff closed`
+                        ? ` · ${t('cropPlanning.healthCutoffClosedShort', {
+                            count: planningSummary.summary.cutoff_locked_batches,
+                          })}`
                         : ''}
                     </AppText>
                   </AppCard>
@@ -275,7 +285,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                 <SearchBar
                   value={search}
                   onChangeText={setSearch}
-                  placeholder="Search crop name or notes..."
+                  placeholder={t('cropPlanning.mobileSearchPlaceholder')}
                 />
                 <ScrollView
                   horizontal
@@ -306,7 +316,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                           weight="semibold"
                           color={active ? colors.text.onPrimary : colors.text.secondary}
                         >
-                          {st.label}
+                          {t(st.labelKey)}
                         </AppText>
                       </TouchableOpacity>
                     );
@@ -320,7 +330,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                 onPress={(c) => setDetailCrop(c)}
                 action={
                   <SecondaryButton
-                    title="Update Stage"
+                    title={t('cropPlanning.updateStageBtn')}
                     size="sm"
                     onPress={() => setStageModalCrop(item)}
                   />
@@ -331,8 +341,8 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
             ListEmptyComponent={
               cropsError ? (
                 <ErrorState
-                  title="Could not load crops"
-                  description="Please check your connection and try again."
+                  title={t('cropPlanning.mobileLoadErrorTitle')}
+                  description={t('common.loadErrorMobileDesc')}
                   onRetry={() => refetchCrops()}
                   retrying={refetchingCrops}
                 />
@@ -341,15 +351,19 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                   icon={<Sprout size={36} color={colors.brand.text} />}
                   title={
                     search || stageFilter !== 'ALL'
-                      ? 'No matching crop batches'
-                      : 'Start tracking a crop batch'
+                      ? t('cropPlanning.mobileEmptyFilteredTitle')
+                      : t('cropPlanning.mobileEmptyTitle')
                   }
                   description={
                     search || stageFilter !== 'ALL'
-                      ? 'Clear your filters to inspect all crops.'
-                      : 'Record your sowing date and expected harvest yield so buyers can pre-book ahead of harvest.'
+                      ? t('cropPlanning.mobileEmptyFilteredDesc')
+                      : t('cropPlanning.mobileEmptyDesc')
                   }
-                  actionTitle={search || stageFilter !== 'ALL' ? 'Reset' : '+ Add Crop Batch'}
+                  actionTitle={
+                    search || stageFilter !== 'ALL'
+                      ? t('common.reset')
+                      : t('cropPlanning.mobileAddBatchBtn')
+                  }
                   onAction={() => {
                     if (search || stageFilter !== 'ALL') {
                       setSearch('');
@@ -364,7 +378,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
           />
         )
       ) : loadingRes && reservations.length === 0 ? (
-        <LoadingState message="Loading pre-booking requests..." />
+        <LoadingState message={t('cropPlanning.mobileLoadingRes')} />
       ) : (
         <FlatList<CropReservation>
           data={reservations}
@@ -393,12 +407,12 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                       {item.crop_name}
                     </AppText>
                     <AppText variant="caption" color={colors.text.secondary}>
-                      Buyer: {item.buyer_name}
+                      {t('reservations.buyerPrefix', { name: item.buyer_name })}
                       {item.buyer_phone ? ` • ${item.buyer_phone}` : ''}
                     </AppText>
                   </View>
                   <AppBadge
-                    label={status}
+                    label={getReservationStatusLabel(t, status)}
                     variant={
                       status === 'CONFIRMED' || status === 'COMPLETED'
                         ? 'success'
@@ -412,17 +426,20 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
 
                 <View style={styles.resMeta}>
                   <AppText variant="bodySmall" weight="bold" color={colors.brand.text} tabularNums>
-                    Reserved: {item.quantity_reserved} {item.unit || 'kg'}
+                    {t('reservations.reservedQtyLabel')}: {item.quantity_reserved}{' '}
+                    {getUnitLabel(t, item.unit || 'kg')}
                   </AppText>
                   <AppText variant="caption" color={colors.text.muted}>
-                    Requested {formatDate(item.reserved_at)}
+                    {t('reservations.requestedShort', {
+                      date: formatDate(item.reserved_at, locale),
+                    })}
                   </AppText>
                 </View>
 
                 {isPending ? (
                   <View style={styles.resActions}>
                     <SecondaryButton
-                      title="Decline"
+                      title={t('reservations.declineBtn')}
                       size="sm"
                       disabled={isBusy}
                       leftIcon={<XCircle size={15} color={colors.status.danger} />}
@@ -430,7 +447,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                       style={styles.flexOne}
                     />
                     <PrimaryButton
-                      title="Approve"
+                      title={t('reservations.approveBtn')}
                       size="sm"
                       loading={isBusy}
                       leftIcon={<CheckCircle2 size={15} color={colors.text.onPrimary} />}
@@ -446,8 +463,8 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
           ListEmptyComponent={
             <EmptyState
               icon={<Calendar size={34} color={colors.brand.text} />}
-              title="No pre-booking requests yet"
-              description="When buyers reserve upcoming harvest yield, their requests appear here for confirmation."
+              title={t('cropPlanning.mobileResEmptyTitle')}
+              description={t('cropPlanning.mobileResEmptyDesc')}
             />
           }
         />
@@ -457,21 +474,25 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
       <BottomSheet
         visible={Boolean(detailCrop)}
         onClose={() => setDetailCrop(null)}
-        title={detailCrop?.crop_name || 'Crop Batch'}
+        title={detailCrop?.crop_name || t('cropPlanning.drawerFallbackTitle')}
         subtitle={
-          detailCrop ? `Sowed ${formatDate(detailCrop.sowing_date)}` : undefined
+          detailCrop
+            ? t('cropPlanning.sownDate', {
+                date: formatDate(detailCrop.sowing_date, locale),
+              })
+            : undefined
         }
       >
         {detailCrop ? (
           <View style={styles.detailSheet}>
             <View style={styles.detailTop}>
               <AppBadge
-                label={detailCrop.stage.replace('_', ' ')}
+                label={getCropStageLabel(t, detailCrop.stage)}
                 variant="cropStage"
                 stage={detailCrop.stage}
               />
               {detailCrop.organic ? (
-                <AppBadge label="Organic Batch" variant="organic" size="xs" />
+                <AppBadge label={t('cropPlanning.organicBatch')} variant="organic" size="xs" />
               ) : null}
             </View>
 
@@ -490,7 +511,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                   {detailCrop.available_quantity} / {detailCrop.expected_quantity}
                 </AppText>
                 <AppText variant="caption" color={colors.text.muted}>
-                  Available / Expected
+                  {t('cropPlanning.availExpectedShort')}
                 </AppText>
               </View>
               <View style={styles.statCol}>
@@ -498,29 +519,29 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                   {Math.round(detailCrop.progress || 0)}%
                 </AppText>
                 <AppText variant="caption" color={colors.text.muted}>
-                  Maturity Progress
+                  {t('cropPlanning.maturityProgress')}
                 </AppText>
               </View>
               <View style={styles.statCol}>
                 <AppText variant="bodySmall" weight="bold">
-                  {formatDate(detailCrop.expected_harvest_date)}
+                  {formatDate(detailCrop.expected_harvest_date, locale)}
                 </AppText>
                 <AppText variant="caption" color={colors.text.muted}>
-                  Est. Harvest
+                  {t('cropPlanning.estHarvestShort')}
                 </AppText>
               </View>
             </View>
 
             {detailCrop.notes ? (
               <AppText variant="bodySmall" color={colors.text.secondary}>
-                Notes: {detailCrop.notes}
+                {t('cropPlanning.notesPrefix', { notes: detailCrop.notes })}
               </AppText>
             ) : null}
 
             {detailCrop.stage_history && detailCrop.stage_history.length > 0 ? (
               <View style={styles.historyBlock}>
                 <AppText variant="label" weight="bold">
-                  Stage Progression Log
+                  {t('cropPlanning.stageProgressionLog')}
                 </AppText>
                 {detailCrop.stage_history.map((h) => (
                   <View
@@ -531,7 +552,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                     ]}
                   >
                     <AppText variant="bodySmall" weight="semibold">
-                      {h.current_stage.replace('_', ' ')}
+                      {getCropStageLabel(t, h.current_stage)}
                     </AppText>
                     {h.remarks ? (
                       <AppText variant="caption" color={colors.text.secondary}>
@@ -539,7 +560,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
                       </AppText>
                     ) : null}
                     <AppText variant="caption" color={colors.text.muted}>
-                      {formatDate(h.timestamp)} • {h.updated_by_name}
+                      {formatDate(h.timestamp, locale)} • {h.updated_by_name}
                     </AppText>
                   </View>
                 ))}
@@ -547,7 +568,7 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
             ) : null}
 
             <PrimaryButton
-              title="Update Crop Stage"
+              title={t('cropPlanning.stageModalMobileTitle')}
               leftIcon={<TrendingUp size={16} color={colors.text.onPrimary} />}
               onPress={() => {
                 const target = detailCrop;
@@ -574,9 +595,14 @@ export function FarmerCropsView({ showBack = true }: FarmerCropsViewProps) {
 
       <ConfirmationDialog
         visible={Boolean(rejectTarget)}
-        title="Decline pre-booking request?"
-        description={`Decline ${rejectTarget?.buyer_name || 'this buyer'}'s reservation for ${rejectTarget?.quantity_reserved} ${rejectTarget?.unit || 'kg'} of ${rejectTarget?.crop_name}?`}
-        confirmLabel="Decline"
+        title={t('cropPlanning.mobileDeclineTitle')}
+        description={t('cropPlanning.mobileDeclineDesc', {
+          buyer: rejectTarget?.buyer_name || t('cropPlanning.thisBuyerFallback'),
+          qty: rejectTarget?.quantity_reserved ?? 0,
+          unit: getUnitLabel(t, rejectTarget?.unit || 'kg'),
+          crop: rejectTarget?.crop_name || t('crops.farmCropDefault'),
+        })}
+        confirmLabel={t('reservations.declineBtn')}
         destructive
         loading={busyResId !== null}
         onConfirm={handleRejectConfirm}

@@ -1,3 +1,9 @@
+import {
+  getActiveLocale,
+  translateActive,
+  type SupportedLocale,
+  type TranslateFn,
+} from '../../../i18n/I18nContext.tsx';
 import { formatDate } from '../../../lib/utils/format.ts';
 import type {
   AdminMarketplaceData,
@@ -119,12 +125,17 @@ export function computeRevenueWindowSummary(
   };
 }
 
-export function formatDaysUntilHarvest(dateStr: string, referenceMs: number = Date.now()): string {
+export function formatDaysUntilHarvest(
+  dateStr: string,
+  referenceMs: number = Date.now(),
+  t: TranslateFn = translateActive,
+  locale: SupportedLocale = getActiveLocale()
+): string {
   const target = new Date(dateStr).getTime();
-  if (Number.isNaN(target)) return formatDate(dateStr);
+  if (Number.isNaN(target)) return formatDate(dateStr, undefined, locale);
   const diffDays = Math.ceil((target - referenceMs) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0) return 'Harvesting now';
-  if (diffDays === 0) return 'Due today';
-  if (diffDays === 1) return 'Tomorrow';
-  return `In ${diffDays} days`;
+  if (diffDays < 0) return t('adminCrops.harvestingNow', 'Harvesting now');
+  if (diffDays === 0) return t('adminCrops.dueToday', 'Due today');
+  if (diffDays === 1) return t('adminCrops.tomorrow', 'Tomorrow');
+  return t('adminCrops.inDays', { days: diffDays }, `In ${diffDays} days`);
 }

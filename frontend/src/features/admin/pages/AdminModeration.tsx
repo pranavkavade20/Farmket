@@ -21,6 +21,7 @@ import {
   type ColumnDef,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
+import { translateActive, useI18n } from '@/i18n/I18nContext';
 import type { Category, Post } from '@/types';
 import { extractApiErrorMessage, formatDate, resolveMediaUrl } from '@/lib/utils';
 import { AdminAnalyticsNav } from '../components';
@@ -49,18 +50,18 @@ type ModerationReasonModal =
 
 const PAGE_SIZE = 10;
 
-const POST_STATUS_BADGE_MAP: Record<string, { variant: BadgeVariant; label: string }> = {
-  active: { variant: 'success', label: 'Active' },
-  draft: { variant: 'neutral', label: 'Draft' },
-  sold: { variant: 'info', label: 'Sold Out' },
-  archived: { variant: 'danger', label: 'Archived' },
+const POST_STATUS_BADGE_MAP: Record<string, { variant: BadgeVariant; labelKey: string }> = {
+  active: { variant: 'success', labelKey: 'adminModeration.postStatusActive' },
+  draft: { variant: 'neutral', labelKey: 'adminModeration.postStatusDraft' },
+  sold: { variant: 'info', labelKey: 'adminModeration.postStatusSold' },
+  archived: { variant: 'danger', labelKey: 'adminModeration.postStatusArchived' },
 };
 
 const AdminModeration: React.FC = () => {
+  const { t, locale } = useI18n();
   useSEO({
-    title: 'Catalog & Content Moderation | Farmket Admin',
-    description:
-      'Manage marketplace categories and moderate community posts, comments, and product reviews.',
+    title: t('adminModeration.seoTitle'),
+    description: t('adminModeration.seoDesc'),
   });
 
   const [activeTab, setActiveTab] = useState<ModerationTab>('categories');
@@ -158,7 +159,7 @@ const AdminModeration: React.FC = () => {
         if (cancelled) return;
         setCatErrorState({
           key: catKey,
-          message: extractApiErrorMessage(err, 'Failed to load marketplace categories.'),
+          message: extractApiErrorMessage(err, translateActive('adminModeration.loadCatError')),
         });
       })
       .finally(() => {
@@ -188,7 +189,7 @@ const AdminModeration: React.FC = () => {
         if (cancelled) return;
         setPostErrorState({
           key: postKey,
-          message: extractApiErrorMessage(err, 'Failed to load posts moderation queue.'),
+          message: extractApiErrorMessage(err, translateActive('adminModeration.loadPostError')),
         });
       })
       .finally(() => {
@@ -217,7 +218,7 @@ const AdminModeration: React.FC = () => {
         if (cancelled) return;
         setCommentErrorState({
           key: commentKey,
-          message: extractApiErrorMessage(err, 'Failed to load comments moderation queue.'),
+          message: extractApiErrorMessage(err, translateActive('adminModeration.loadCommentError')),
         });
       })
       .finally(() => {
@@ -247,7 +248,7 @@ const AdminModeration: React.FC = () => {
         if (cancelled) return;
         setReviewErrorState({
           key: reviewKey,
-          message: extractApiErrorMessage(err, 'Failed to load reviews moderation queue.'),
+          message: extractApiErrorMessage(err, translateActive('adminModeration.loadReviewError')),
         });
       })
       .finally(() => {
@@ -283,7 +284,7 @@ const AdminModeration: React.FC = () => {
     if (!catModal) return;
     const trimmedName = catNameInput.trim();
     if (trimmedName.length < 2) {
-      setCatFormError('Category name must be at least 2 characters.');
+      setCatFormError(t('adminModeration.catNameMinError'));
       return;
     }
 
@@ -296,20 +297,20 @@ const AdminModeration: React.FC = () => {
           description: catDescInput.trim(),
           image: catImageFile,
         });
-        toast.success(`Category "${trimmedName}" created.`);
+        toast.success(t('adminModeration.catCreatedToast', { name: trimmedName }));
       } else {
         await adminModerationService.updateCategory(catModal.category.slug, {
           name: trimmedName,
           description: catDescInput.trim(),
           image: catImageFile,
         });
-        toast.success(`Category "${trimmedName}" updated.`);
+        toast.success(t('adminModeration.catUpdatedToast', { name: trimmedName }));
       }
       setCatModal(null);
       setCatImageFile(null);
       reloadCategories();
     } catch (err) {
-      setCatFormError(extractApiErrorMessage(err, 'Could not save category.'));
+      setCatFormError(extractApiErrorMessage(err, t('adminModeration.catSaveError')));
     } finally {
       setCatSubmitting(false);
     }
@@ -340,7 +341,7 @@ const AdminModeration: React.FC = () => {
 
     const trimmed = reasonInput.trim();
     if (requiresMandatoryReason && trimmed.length < 5) {
-      setModError('Please enter a moderation reason of at least 5 characters.');
+      setModError(t('adminModeration.reasonMinError'));
       return;
     }
 
@@ -349,33 +350,33 @@ const AdminModeration: React.FC = () => {
     try {
       if (modModal.type === 'deactivate_category') {
         await adminModerationService.deactivateCategory(modModal.category.slug, trimmed);
-        toast.success(`Deactivated "${modModal.category.name}". Linked products remain preserved.`);
+        toast.success(t('adminModeration.catDeactivatedToast', { name: modModal.category.name }));
         reloadCategories();
       } else if (modModal.type === 'activate_category') {
         await adminModerationService.activateCategory(modModal.category.slug, trimmed);
-        toast.success(`Restored "${modModal.category.name}" to active catalog.`);
+        toast.success(t('adminModeration.catRestoredToast', { name: modModal.category.name }));
         reloadCategories();
       } else if (modModal.type === 'archive_post') {
         await adminModerationService.moderatePost(modModal.post.id, 'archive', trimmed);
-        toast.success('Post archived and recorded in AdminAuditLog.');
+        toast.success(t('adminModeration.postArchivedToast'));
         reloadPosts();
       } else if (modModal.type === 'restore_post') {
         await adminModerationService.moderatePost(modModal.post.id, 'restore', trimmed);
-        toast.success('Post restored to active status.');
+        toast.success(t('adminModeration.postRestoredToast'));
         reloadPosts();
       } else if (modModal.type === 'remove_comment') {
         await adminModerationService.removeComment(modModal.comment.id, trimmed);
-        toast.success('Comment removed and recorded in AdminAuditLog.');
+        toast.success(t('adminModeration.commentRemovedToast'));
         reloadComments();
       } else if (modModal.type === 'remove_review') {
         await adminModerationService.removeReview(modModal.review.id, trimmed);
-        toast.success('Product review removed and recorded in AdminAuditLog.');
+        toast.success(t('adminModeration.reviewRemovedToast'));
         reloadReviews();
       }
       setModModal(null);
       setReasonInput('');
     } catch (err) {
-      setModError(extractApiErrorMessage(err, 'Moderation action failed.'));
+      setModError(extractApiErrorMessage(err, t('adminModeration.actionFailedError')));
     } finally {
       setModSubmitting(false);
     }
@@ -385,7 +386,7 @@ const AdminModeration: React.FC = () => {
     () => [
       {
         key: 'name',
-        header: 'Category',
+        header: t('adminModeration.colCategory'),
         render: (row) => {
           const thumb = resolveMediaUrl(row.image);
           return (
@@ -411,7 +412,7 @@ const AdminModeration: React.FC = () => {
       },
       {
         key: 'description',
-        header: 'Description',
+        header: t('adminModeration.colDescription'),
         render: (row) => (
           <p className="type-body-small text-on-surface-variant m-0 max-w-[280px] line-clamp-2">
             {row.description || '—'}
@@ -420,7 +421,7 @@ const AdminModeration: React.FC = () => {
       },
       {
         key: 'product_count',
-        header: 'Linked Products',
+        header: t('adminModeration.colLinkedProducts'),
         align: 'right',
         render: (row) => (
           <span className="type-label text-on-surface tabular-nums">
@@ -430,16 +431,18 @@ const AdminModeration: React.FC = () => {
       },
       {
         key: 'is_active',
-        header: 'Status',
+        header: t('adminModeration.colStatus'),
         render: (row) => (
           <Badge variant={row.is_active ? 'success' : 'pending'} size="sm">
-            {row.is_active ? 'Active' : 'Inactive'}
+            {row.is_active
+              ? t('adminModeration.postStatusActive')
+              : t('adminModeration.statusInactive')}
           </Badge>
         ),
       },
       {
         key: 'actions',
-        header: 'Actions',
+        header: t('adminGovernance.colActions'),
         align: 'right',
         render: (row) => (
           <div className="flex items-center justify-end gap-2">
@@ -449,7 +452,7 @@ const AdminModeration: React.FC = () => {
               variant="outline"
               onClick={() => openCategoryForm({ mode: 'edit', category: row })}
             >
-              Edit
+              {t('common.edit')}
             </Button>
             {row.is_active ? (
               <Button
@@ -458,7 +461,7 @@ const AdminModeration: React.FC = () => {
                 variant="danger"
                 onClick={() => openReasonModal({ type: 'deactivate_category', category: row })}
               >
-                Deactivate
+                {t('adminModeration.btnDeactivate')}
               </Button>
             ) : (
               <Button
@@ -467,25 +470,25 @@ const AdminModeration: React.FC = () => {
                 variant="tonal"
                 onClick={() => openReasonModal({ type: 'activate_category', category: row })}
               >
-                Restore
+                {t('adminModeration.btnRestore')}
               </Button>
             )}
           </div>
         ),
       },
     ],
-    []
+    [t]
   );
 
   const postColumns = useMemo<ColumnDef<Post>[]>(
     () => [
       {
         key: 'title',
-        header: 'Post & Content',
+        header: t('adminModeration.colPostContent'),
         render: (row) => (
           <div className="min-w-0 max-w-[320px]">
             <div className="type-label text-on-surface truncate">
-              {row.title || 'Untitled Update'}
+              {row.title || t('adminModeration.untitledUpdate')}
             </div>
             <p className="type-caption text-on-surface-variant m-0 line-clamp-2">
               {row.description || '—'}
@@ -495,7 +498,7 @@ const AdminModeration: React.FC = () => {
       },
       {
         key: 'farmer',
-        header: 'Author',
+        header: t('adminModeration.colAuthor'),
         render: (row) => (
           <div className="min-w-0">
             <div className="type-body-small text-on-surface truncate">
@@ -509,32 +512,35 @@ const AdminModeration: React.FC = () => {
       },
       {
         key: 'engagement',
-        header: 'Engagement',
+        header: t('adminModeration.colEngagement'),
         render: (row) => (
           <span className="type-caption text-on-surface-variant tabular-nums">
-            {row.likes_count} likes · {row.comments_count} comments
+            {t('adminModeration.engagementStats', {
+              likes: row.likes_count,
+              comments: row.comments_count,
+            })}
           </span>
         ),
       },
       {
         key: 'status',
-        header: 'Lifecycle',
+        header: t('adminModeration.colLifecycle'),
         render: (row) => {
           const postStatus = row.status ?? 'active';
           const meta = POST_STATUS_BADGE_MAP[postStatus] ?? {
             variant: 'neutral' as BadgeVariant,
-            label: postStatus,
+            labelKey: '',
           };
           return (
             <Badge variant={meta.variant} size="sm">
-              {meta.label}
+              {meta.labelKey ? t(meta.labelKey) : postStatus}
             </Badge>
           );
         },
       },
       {
         key: 'actions',
-        header: 'Moderation',
+        header: t('adminNav.moderation'),
         align: 'right',
         render: (row) => (
           <div className="flex items-center justify-end gap-2">
@@ -545,7 +551,7 @@ const AdminModeration: React.FC = () => {
                 variant="danger"
                 onClick={() => openReasonModal({ type: 'archive_post', post: row })}
               >
-                Archive
+                {t('adminModeration.btnArchive')}
               </Button>
             ) : (
               <Button
@@ -554,36 +560,39 @@ const AdminModeration: React.FC = () => {
                 variant="tonal"
                 onClick={() => openReasonModal({ type: 'restore_post', post: row })}
               >
-                Restore Active
+                {t('adminModeration.btnRestoreActive')}
               </Button>
             )}
           </div>
         ),
       },
     ],
-    []
+    [t]
   );
 
   const commentColumns = useMemo<ColumnDef<AdminCommentModerationItem>[]>(
     () => [
       {
         key: 'content',
-        header: 'Comment',
+        header: t('adminModeration.colComment'),
         render: (row) => (
           <div className="min-w-0 max-w-[340px]">
             <p className="type-body-small text-on-surface m-0 line-clamp-2 break-words">
               {row.content}
             </p>
             <span className="type-caption text-on-surface-variant">
-              On post #{row.post} ({row.post_title || 'Post'})
-              {row.parent ? ` · Reply to #${row.parent}` : ''}
+              {t('adminModeration.onPostMeta', {
+                id: row.post,
+                title: row.post_title || t('adminModeration.postFallback'),
+              })}
+              {row.parent ? t('adminModeration.replyToMeta', { id: row.parent }) : ''}
             </span>
           </div>
         ),
       },
       {
         key: 'user',
-        header: 'Author',
+        header: t('adminModeration.colAuthor'),
         render: (row) => (
           <div>
             <div className="type-body-small text-on-surface">
@@ -595,16 +604,16 @@ const AdminModeration: React.FC = () => {
       },
       {
         key: 'created_at',
-        header: 'Posted',
+        header: t('adminModeration.colPosted'),
         render: (row) => (
           <span className="type-caption text-on-surface-variant whitespace-nowrap">
-            {formatDate(row.created_at)}
+            {formatDate(row.created_at, undefined, locale)}
           </span>
         ),
       },
       {
         key: 'actions',
-        header: 'Moderation',
+        header: t('adminNav.moderation'),
         align: 'right',
         render: (row) => (
           <Button
@@ -613,19 +622,19 @@ const AdminModeration: React.FC = () => {
             variant="danger"
             onClick={() => openReasonModal({ type: 'remove_comment', comment: row })}
           >
-            Remove
+            {t('common.remove')}
           </Button>
         ),
       },
     ],
-    []
+    [t, locale]
   );
 
   const reviewColumns = useMemo<ColumnDef<AdminReviewModerationItem>[]>(
     () => [
       {
         key: 'product',
-        header: 'Product & Rating',
+        header: t('adminModeration.colProductRating'),
         render: (row) => (
           <div>
             <div className="type-label text-on-surface">{row.product_name}</div>
@@ -640,7 +649,7 @@ const AdminModeration: React.FC = () => {
       },
       {
         key: 'comment',
-        header: 'Review Comment',
+        header: t('adminModeration.colReviewComment'),
         render: (row) => (
           <p className="type-body-small text-on-surface m-0 max-w-[320px] line-clamp-3 break-words">
             {row.comment}
@@ -649,7 +658,7 @@ const AdminModeration: React.FC = () => {
       },
       {
         key: 'buyer',
-        header: 'Buyer',
+        header: t('adminModeration.colBuyer'),
         render: (row) => (
           <div>
             <div className="type-body-small text-on-surface">@{row.buyer_username}</div>
@@ -659,16 +668,16 @@ const AdminModeration: React.FC = () => {
       },
       {
         key: 'created_at',
-        header: 'Date',
+        header: t('adminModeration.colDate'),
         render: (row) => (
           <span className="type-caption text-on-surface-variant whitespace-nowrap">
-            {formatDate(row.created_at)}
+            {formatDate(row.created_at, undefined, locale)}
           </span>
         ),
       },
       {
         key: 'actions',
-        header: 'Moderation',
+        header: t('adminNav.moderation'),
         align: 'right',
         render: (row) => (
           <Button
@@ -677,27 +686,27 @@ const AdminModeration: React.FC = () => {
             variant="danger"
             onClick={() => openReasonModal({ type: 'remove_review', review: row })}
           >
-            Remove
+            {t('common.remove')}
           </Button>
         ),
       },
     ],
-    []
+    [t, locale]
   );
 
   const modModalTitle =
     modModal?.type === 'deactivate_category'
-      ? `Deactivate Category "${modModal.category.name}"`
+      ? t('adminModeration.modTitleDeactivateCat', { name: modModal.category.name })
       : modModal?.type === 'activate_category'
-      ? `Restore Category "${modModal.category.name}"`
+      ? t('adminModeration.modTitleRestoreCat', { name: modModal.category.name })
       : modModal?.type === 'archive_post'
-      ? 'Archive Community Post'
+      ? t('adminModeration.modTitleArchivePost')
       : modModal?.type === 'restore_post'
-      ? 'Restore Post to Active'
+      ? t('adminModeration.modTitleRestorePost')
       : modModal?.type === 'remove_comment'
-      ? 'Remove Community Comment'
+      ? t('adminModeration.modTitleRemoveComment')
       : modModal?.type === 'remove_review'
-      ? 'Remove Product Review'
+      ? t('adminModeration.modTitleRemoveReview')
       : '';
 
   return (
@@ -705,11 +714,11 @@ const AdminModeration: React.FC = () => {
       <AdminAnalyticsNav />
 
       <PageHeader
-        title="Catalog & Content Moderation"
-        description="Manage produce categories without breaking product links and moderate posts, comments, and product reviews with immutable audit logging."
+        title={t('adminModeration.title')}
+        description={t('adminModeration.description')}
         badge={
           <Badge variant="brand" size="sm" icon={<AppIcon name="layers" size="xs" />}>
-            Web Admin Portal
+            {t('adminGovernance.portalBadge')}
           </Badge>
         }
         actions={
@@ -721,25 +730,25 @@ const AdminModeration: React.FC = () => {
               leftIcon={<AppIcon name="plus" size="sm" />}
               onClick={() => openCategoryForm({ mode: 'create' })}
             >
-              New Category
+              {t('adminModeration.newCategoryBtn')}
             </Button>
           ) : undefined
         }
-        backLink={{ to: '/dashboard/admin/executive', label: 'Executive Overview' }}
+        backLink={{ to: '/dashboard/admin/executive', label: t('adminDashboard.title') }}
       />
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ModerationTab)}>
-        <TabsList aria-label="Moderation sections">
-          <TabsTrigger value="categories">Categories</TabsTrigger>
-          <TabsTrigger value="posts">Posts</TabsTrigger>
-          <TabsTrigger value="comments">Comments</TabsTrigger>
-          <TabsTrigger value="reviews">Product Reviews</TabsTrigger>
-          <TabsTrigger value="mandi">Mandi Benchmarks</TabsTrigger>
+        <TabsList aria-label={t('adminModeration.tabsAria')}>
+          <TabsTrigger value="categories">{t('adminModeration.tabCategories')}</TabsTrigger>
+          <TabsTrigger value="posts">{t('adminModeration.tabPosts')}</TabsTrigger>
+          <TabsTrigger value="comments">{t('adminModeration.tabComments')}</TabsTrigger>
+          <TabsTrigger value="reviews">{t('adminModeration.tabReviews')}</TabsTrigger>
+          <TabsTrigger value="mandi">{t('adminModeration.tabMandi')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="categories" className="pt-[var(--space-4)] space-y-4">
-          <Alert variant="info" title="Non-Destructive Category Lifecycle">
-            Categories are soft-deactivated so existing products preserve their category links and historical records remain intact.
+          <Alert variant="info" title={t('adminModeration.catAlertTitle')}>
+            {t('adminModeration.catAlertBody')}
           </Alert>
 
           {catError ? (
@@ -758,26 +767,26 @@ const AdminModeration: React.FC = () => {
                         setCatPage(1);
                         setCatSearch(e.target.value);
                       }}
-                      placeholder="Search category name, slug, or description..."
+                      placeholder={t('adminModeration.searchCatPlaceholder')}
                       leftElement={<AppIcon name="search" size="sm" />}
                     />
                   </div>
                   <div className="flex items-center gap-2">
                     <Select
-                      aria-label="Filter category status"
+                      aria-label={t('adminModeration.filterCatAria')}
                       value={catActiveFilter}
                       onChange={(e) => {
                         setCatPage(1);
                         setCatActiveFilter(e.target.value);
                       }}
                       options={[
-                        { label: 'All Categories', value: '' },
-                        { label: 'Active Only', value: 'true' },
-                        { label: 'Inactive Only', value: 'false' },
+                        { label: t('adminModeration.optAllCategories'), value: '' },
+                        { label: t('adminGovernance.optActiveOnly'), value: 'true' },
+                        { label: t('adminModeration.optInactiveOnly'), value: 'false' },
                       ]}
                     />
                     <Button type="button" variant="ghost" size="sm" onClick={reloadCategories}>
-                      Refresh
+                      {t('common.refresh')}
                     </Button>
                   </div>
                 </div>
@@ -790,8 +799,8 @@ const AdminModeration: React.FC = () => {
                 onPageChange: setCatPage,
               }}
               emptyState={{
-                title: 'No categories found',
-                description: 'Create a produce category or adjust your active/inactive filter.',
+                title: t('adminModeration.emptyCatTitle'),
+                description: t('adminModeration.emptyCatDesc'),
               }}
               renderMobileCard={(row) => (
                 <div className="p-4 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant space-y-3">
@@ -799,11 +808,13 @@ const AdminModeration: React.FC = () => {
                     <div>
                       <div className="type-label text-on-surface">{row.name}</div>
                       <div className="type-caption text-on-surface-variant">
-                        /{row.slug} · {row.product_count ?? 0} products
+                        /{row.slug} · {t('adminModeration.productsCount', { count: row.product_count ?? 0 })}
                       </div>
                     </div>
                     <Badge variant={row.is_active ? 'success' : 'pending'} size="sm">
-                      {row.is_active ? 'Active' : 'Inactive'}
+                      {row.is_active
+                        ? t('adminModeration.postStatusActive')
+                        : t('adminModeration.statusInactive')}
                     </Badge>
                   </div>
                   <div className="flex gap-2">
@@ -812,7 +823,7 @@ const AdminModeration: React.FC = () => {
                       variant="outline"
                       onClick={() => openCategoryForm({ mode: 'edit', category: row })}
                     >
-                      Edit
+                      {t('common.edit')}
                     </Button>
                     {row.is_active ? (
                       <Button
@@ -820,7 +831,7 @@ const AdminModeration: React.FC = () => {
                         variant="danger"
                         onClick={() => openReasonModal({ type: 'deactivate_category', category: row })}
                       >
-                        Deactivate
+                        {t('adminModeration.btnDeactivate')}
                       </Button>
                     ) : (
                       <Button
@@ -828,7 +839,7 @@ const AdminModeration: React.FC = () => {
                         variant="tonal"
                         onClick={() => openReasonModal({ type: 'activate_category', category: row })}
                       >
-                        Restore
+                        {t('adminModeration.btnRestore')}
                       </Button>
                     )}
                   </div>
@@ -855,28 +866,28 @@ const AdminModeration: React.FC = () => {
                         setPostPage(1);
                         setPostSearch(e.target.value);
                       }}
-                      placeholder="Search post title, content, or farmer..."
+                      placeholder={t('adminModeration.searchPostPlaceholder')}
                       leftElement={<AppIcon name="search" size="sm" />}
                     />
                   </div>
                   <div className="flex items-center gap-2">
                     <Select
-                      aria-label="Filter post lifecycle status"
+                      aria-label={t('adminModeration.filterPostAria')}
                       value={postStatusFilter}
                       onChange={(e) => {
                         setPostPage(1);
                         setPostStatusFilter(e.target.value);
                       }}
                       options={[
-                        { label: 'All Statuses', value: '' },
-                        { label: 'Active', value: 'active' },
-                        { label: 'Draft', value: 'draft' },
-                        { label: 'Sold Out', value: 'sold' },
-                        { label: 'Archived', value: 'archived' },
+                        { label: t('adminGovernance.optAllStatuses'), value: '' },
+                        { label: t('adminModeration.postStatusActive'), value: 'active' },
+                        { label: t('adminModeration.postStatusDraft'), value: 'draft' },
+                        { label: t('adminModeration.postStatusSold'), value: 'sold' },
+                        { label: t('adminModeration.postStatusArchived'), value: 'archived' },
                       ]}
                     />
                     <Button type="button" variant="ghost" size="sm" onClick={reloadPosts}>
-                      Refresh
+                      {t('common.refresh')}
                     </Button>
                   </div>
                 </div>
@@ -889,23 +900,23 @@ const AdminModeration: React.FC = () => {
                 onPageChange: setPostPage,
               }}
               emptyState={{
-                title: 'No posts matched',
-                description: 'Try clearing status or search filters.',
+                title: t('adminModeration.emptyPostTitle'),
+                description: t('adminModeration.emptyPostDesc'),
               }}
               renderMobileCard={(row) => {
                 const postStatus = row.status ?? 'active';
                 const meta = POST_STATUS_BADGE_MAP[postStatus] ?? {
                   variant: 'neutral' as BadgeVariant,
-                  label: postStatus,
+                  labelKey: '',
                 };
                 return (
                   <div className="p-4 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="type-label text-on-surface">
-                        {row.title || 'Untitled Post'}
+                        {row.title || t('adminModeration.untitledPost')}
                       </div>
                       <Badge variant={meta.variant} size="sm">
-                        {meta.label}
+                        {meta.labelKey ? t(meta.labelKey) : postStatus}
                       </Badge>
                     </div>
                     <p className="type-caption text-on-surface-variant m-0 line-clamp-2">
@@ -918,7 +929,7 @@ const AdminModeration: React.FC = () => {
                           variant="danger"
                           onClick={() => openReasonModal({ type: 'archive_post', post: row })}
                         >
-                          Archive
+                          {t('adminModeration.btnArchive')}
                         </Button>
                       ) : (
                         <Button
@@ -926,7 +937,7 @@ const AdminModeration: React.FC = () => {
                           variant="tonal"
                           onClick={() => openReasonModal({ type: 'restore_post', post: row })}
                         >
-                          Restore
+                          {t('adminModeration.btnRestore')}
                         </Button>
                       )}
                     </div>
@@ -954,12 +965,12 @@ const AdminModeration: React.FC = () => {
                         setCommentPage(1);
                         setCommentSearch(e.target.value);
                       }}
-                      placeholder="Search comment text, author, or post title..."
+                      placeholder={t('adminModeration.searchCommentPlaceholder')}
                       leftElement={<AppIcon name="search" size="sm" />}
                     />
                   </div>
                   <Button type="button" variant="ghost" size="sm" onClick={reloadComments}>
-                    Refresh
+                    {t('common.refresh')}
                   </Button>
                 </div>
               }
@@ -971,21 +982,21 @@ const AdminModeration: React.FC = () => {
                 onPageChange: setCommentPage,
               }}
               emptyState={{
-                title: 'No comments found',
-                description: 'No community comments matched your search.',
+                title: t('adminModeration.emptyCommentTitle'),
+                description: t('adminModeration.emptyCommentDesc'),
               }}
               renderMobileCard={(row) => (
                 <div className="p-4 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant space-y-2">
                   <div className="type-body-small text-on-surface">{row.content}</div>
                   <div className="type-caption text-on-surface-variant">
-                    @{row.user?.username} · Post #{row.post}
+                    @{row.user?.username} · #{row.post}
                   </div>
                   <Button
                     size="sm"
                     variant="danger"
                     onClick={() => openReasonModal({ type: 'remove_comment', comment: row })}
                   >
-                    Remove
+                    {t('common.remove')}
                   </Button>
                 </div>
               )}
@@ -1010,29 +1021,29 @@ const AdminModeration: React.FC = () => {
                         setReviewPage(1);
                         setReviewSearch(e.target.value);
                       }}
-                      placeholder="Search review comment, product, or buyer..."
+                      placeholder={t('adminModeration.searchReviewPlaceholder')}
                       leftElement={<AppIcon name="search" size="sm" />}
                     />
                   </div>
                   <div className="flex items-center gap-2">
                     <Select
-                      aria-label="Filter review rating"
+                      aria-label={t('adminModeration.filterRatingAria')}
                       value={reviewRatingFilter}
                       onChange={(e) => {
                         setReviewPage(1);
                         setReviewRatingFilter(e.target.value);
                       }}
                       options={[
-                        { label: 'All Ratings', value: '' },
-                        { label: '1 Star', value: '1' },
-                        { label: '2 Stars', value: '2' },
-                        { label: '3 Stars', value: '3' },
-                        { label: '4 Stars', value: '4' },
-                        { label: '5 Stars', value: '5' },
+                        { label: t('adminModeration.optAllRatings'), value: '' },
+                        { label: t('adminModeration.optStar', { count: 1 }), value: '1' },
+                        { label: t('adminModeration.optStar', { count: 2 }), value: '2' },
+                        { label: t('adminModeration.optStar', { count: 3 }), value: '3' },
+                        { label: t('adminModeration.optStar', { count: 4 }), value: '4' },
+                        { label: t('adminModeration.optStar', { count: 5 }), value: '5' },
                       ]}
                     />
                     <Button type="button" variant="ghost" size="sm" onClick={reloadReviews}>
-                      Refresh
+                      {t('common.refresh')}
                     </Button>
                   </div>
                 </div>
@@ -1045,8 +1056,8 @@ const AdminModeration: React.FC = () => {
                 onPageChange: setReviewPage,
               }}
               emptyState={{
-                title: 'No product reviews found',
-                description: 'Adjust rating or search filters to view product reviews.',
+                title: t('adminModeration.emptyReviewTitle'),
+                description: t('adminModeration.emptyReviewDesc'),
               }}
               renderMobileCard={(row) => (
                 <div className="p-4 rounded-[var(--radius-card)] bg-surface-container border border-outline-variant space-y-2">
@@ -1063,7 +1074,7 @@ const AdminModeration: React.FC = () => {
                     variant="danger"
                     onClick={() => openReasonModal({ type: 'remove_review', review: row })}
                   >
-                    Remove
+                    {t('common.remove')}
                   </Button>
                 </div>
               )}
@@ -1080,28 +1091,32 @@ const AdminModeration: React.FC = () => {
       <Modal
         isOpen={Boolean(catModal)}
         onClose={closeCategoryForm}
-        title={catModal?.mode === 'edit' ? `Edit Category "${catModal.category.name}"` : 'Create Produce Category'}
+        title={
+          catModal?.mode === 'edit'
+            ? t('adminModeration.catModalEditTitle', { name: catModal.category.name })
+            : t('adminModeration.catModalCreateTitle')
+        }
         size="md"
       >
         <form onSubmit={handleSaveCategory} className="space-y-4">
           {catFormError && <Alert variant="danger">{catFormError}</Alert>}
           <Input
-            label="Category Name"
+            label={t('adminModeration.catNameLabel')}
             value={catNameInput}
             onChange={(e) => setCatNameInput(e.target.value)}
-            placeholder="e.g., Seasonal Berries"
+            placeholder={t('adminModeration.catNamePlaceholder')}
             required
           />
           <Textarea
-            label="Description (Optional)"
+            label={t('adminModeration.catDescLabel')}
             rows={3}
             value={catDescInput}
             onChange={(e) => setCatDescInput(e.target.value)}
-            placeholder="Describe produce items grouped under this category..."
+            placeholder={t('adminModeration.catDescPlaceholder')}
           />
           <div className="space-y-1.5">
             <label className="type-label text-on-surface block">
-              Category Image (Optional, JPG/PNG/WebP max 5 MB)
+              {t('adminModeration.catImageLabel')}
             </label>
             <input
               type="file"
@@ -1112,10 +1127,12 @@ const AdminModeration: React.FC = () => {
           </div>
           <div className="flex items-center justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" disabled={catSubmitting} onClick={closeCategoryForm}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" variant="primary" isLoading={catSubmitting} disabled={catSubmitting}>
-              {catModal?.mode === 'edit' ? 'Save Changes' : 'Create Category'}
+              {catModal?.mode === 'edit'
+                ? t('common.saveChanges')
+                : t('adminModeration.createCategorySubmit')}
             </Button>
           </div>
         </form>
@@ -1131,15 +1148,19 @@ const AdminModeration: React.FC = () => {
         <form onSubmit={handleConfirmModeration} className="space-y-4">
           {modError && <Alert variant="danger">{modError}</Alert>}
           <Textarea
-            label={requiresMandatoryReason ? 'Audit Reason (Required, min 5 characters)' : 'Audit Reason (Optional)'}
+            label={
+              requiresMandatoryReason
+                ? t('adminModeration.auditReasonRequired')
+                : t('adminModeration.auditReasonOptional')
+            }
             rows={3}
             value={reasonInput}
             onChange={(e) => setReasonInput(e.target.value)}
-            placeholder="Record the operational or policy basis for this moderation action..."
+            placeholder={t('adminModeration.auditReasonPlaceholder')}
           />
           <div className="flex items-center justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" disabled={modSubmitting} onClick={closeReasonModal}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -1151,7 +1172,7 @@ const AdminModeration: React.FC = () => {
               isLoading={modSubmitting}
               disabled={modSubmitting}
             >
-              Confirm
+              {t('common.confirm')}
             </Button>
           </div>
         </form>

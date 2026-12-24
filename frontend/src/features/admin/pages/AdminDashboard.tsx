@@ -36,6 +36,7 @@ import {
   type BadgeVariant,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
+import { translateActive, useI18n } from '@/i18n/I18nContext';
 import { extractApiErrorMessage, formatCurrencyINR, formatDate, formatNumber } from '@/lib/utils';
 import { AdminAnalyticsNav } from '../components';
 import {
@@ -49,90 +50,84 @@ const SUITE_MODULES: Array<{
   to: string;
   icon: AppIconName;
   iconTone: string;
-  title: string;
-  description: string;
-  cta: string;
+  titleKey: string;
+  descKey: string;
+  ctaKey: string;
 }> = [
   {
     to: '/dashboard/admin/users',
     icon: 'users',
     iconTone: 'bg-secondary-container border-outline-variant text-on-secondary-container',
-    title: 'User Analytics',
-    description:
-      'Monthly farmer vs buyer growth ratios, account activity metrics, and acquisition trends.',
-    cta: 'View User Cohorts',
+    titleKey: 'adminDashboard.suiteUsersTitle',
+    descKey: 'adminDashboard.suiteUsersDesc',
+    ctaKey: 'adminDashboard.suiteUsersCta',
   },
   {
     to: '/dashboard/admin/marketplace',
     icon: 'bag',
     iconTone: 'bg-warning-container border-warning/20 text-warning',
-    title: 'Marketplace Analytics',
-    description:
-      'Order fulfillment pipelines, category demand share, and transaction status distribution.',
-    cta: 'View Order Pipelines',
+    titleKey: 'adminDashboard.suiteMarketTitle',
+    descKey: 'adminDashboard.suiteMarketDesc',
+    ctaKey: 'adminDashboard.suiteMarketCta',
   },
   {
     to: '/dashboard/admin/crops',
     icon: 'leaf',
     iconTone: 'bg-primary-container border-primary/20 text-on-primary-container',
-    title: 'Crop Analytics',
-    description:
-      'Upcoming regional harvests, top cultivated crops, and pre-booking readiness tracking.',
-    cta: 'View Harvest Pipelines',
+    titleKey: 'adminDashboard.suiteCropsTitle',
+    descKey: 'adminDashboard.suiteCropsDesc',
+    ctaKey: 'adminDashboard.suiteCropsCta',
   },
   {
     to: '/dashboard/admin/revenue',
     icon: 'trending-up',
     iconTone: 'bg-surface-container border-outline-variant text-primary',
-    title: 'Revenue Analytics',
-    description:
-      'Platform GMV velocity, average order value benchmarks, and daily verified revenue reports.',
-    cta: 'View Financial Reports',
+    titleKey: 'adminDashboard.suiteRevenueTitle',
+    descKey: 'adminDashboard.suiteRevenueDesc',
+    ctaKey: 'adminDashboard.suiteRevenueCta',
   },
   {
     to: '/dashboard/admin/governance',
     icon: 'shield-check',
     iconTone: 'bg-primary-container border-primary/20 text-on-primary-container',
-    title: 'Governance & Verification',
-    description:
-      'Review farmer verification requests, govern user access, and audit immutable admin actions.',
-    cta: 'Open Governance',
+    titleKey: 'adminDashboard.suiteGovTitle',
+    descKey: 'adminDashboard.suiteGovDesc',
+    ctaKey: 'adminDashboard.suiteGovCta',
   },
   {
     to: '/dashboard/admin/moderation',
     icon: 'layers',
     iconTone: 'bg-warning-container border-warning/20 text-warning',
-    title: 'Catalog & Moderation',
-    description:
-      'Manage produce categories safely and moderate community posts, comments, and product reviews.',
-    cta: 'Open Moderation',
+    titleKey: 'adminDashboard.suiteModTitle',
+    descKey: 'adminDashboard.suiteModDesc',
+    ctaKey: 'adminDashboard.suiteModCta',
   },
 ];
 
-const INSIGHT_TYPE_META: Record<string, { label: string; variant: BadgeVariant }> = {
-  revenue: { label: 'Revenue', variant: 'success' },
-  operations: { label: 'Operations', variant: 'warning' },
-  supply: { label: 'Supply', variant: 'info' },
-  demand: { label: 'Demand', variant: 'brand' },
-  user: { label: 'User Growth', variant: 'neutral' },
+const INSIGHT_TYPE_META: Record<string, { labelKey: string; variant: BadgeVariant }> = {
+  revenue: { labelKey: 'adminDashboard.insightTypeRevenue', variant: 'success' },
+  operations: { labelKey: 'adminDashboard.insightTypeOperations', variant: 'warning' },
+  supply: { labelKey: 'adminDashboard.insightTypeSupply', variant: 'info' },
+  demand: { labelKey: 'adminDashboard.insightTypeDemand', variant: 'brand' },
+  user: { labelKey: 'adminDashboard.insightTypeUser', variant: 'neutral' },
 };
 
-const resolveInsightActionTarget = (insight: BusinessInsightItem): { to: string; label: string } | null => {
+const resolveInsightActionTarget = (insight: BusinessInsightItem): { to: string; labelKey: string } | null => {
   switch (insight.insight_key) {
     case 'operations_failed_refunds':
     case 'operations_uncollected_cod':
-      return { to: '/dashboard/admin/orders', label: 'Review Orders & Refunds' };
+      return { to: '/dashboard/admin/orders', labelKey: 'adminDashboard.actionReviewOrders' };
     case 'operations_pending_farmer_verification':
-      return { to: '/dashboard/admin/governance', label: 'Open Verification Queue' };
+      return { to: '/dashboard/admin/governance', labelKey: 'adminDashboard.actionOpenVerification' };
     case 'supply_out_of_stock_listings':
     case 'demand_top_category_30d':
-      return { to: '/dashboard/admin/marketplace', label: 'View Marketplace' };
+      return { to: '/dashboard/admin/marketplace', labelKey: 'adminDashboard.actionViewMarketplace' };
     case 'supply_waitlist_demand':
-      return { to: '/dashboard/admin/crops', label: 'View Crop Intelligence' };
+      return { to: '/dashboard/admin/crops', labelKey: 'adminDashboard.actionViewCrops' };
     case 'revenue_velocity_7d':
-      return { to: '/dashboard/admin/revenue', label: 'View Revenue' };
+      return { to: '/dashboard/admin/revenue', labelKey: 'adminDashboard.actionViewRevenue' };
     case 'user_growth_weekly':
-      return { to: '/dashboard/admin/users', label: 'View User Analytics' };
+      return { to: '/dashboard/admin/users', labelKey: 'adminDashboard.actionViewUsers' };
     default:
       return null;
   }
@@ -145,9 +140,10 @@ interface ExecutiveFetchState {
 }
 
 export const AdminDashboard: React.FC = () => {
+  const { t, locale } = useI18n();
   useSEO({
-    title: 'Executive Overview',
-    description: 'Monitor marketplace GMV, user growth trends, and trade volume across Farmket.',
+    title: t('adminDashboard.seoTitle'),
+    description: t('adminDashboard.seoDesc'),
   });
 
   const prefersReducedMotion = useReducedMotion() ?? false;
@@ -182,7 +178,7 @@ export const AdminDashboard: React.FC = () => {
         setFetchState((prev) => ({
           settledKey: requestKey,
           data: prev.data,
-          error: extractApiErrorMessage(error, 'Failed to load executive overview.'),
+          error: extractApiErrorMessage(error, translateActive('adminDashboard.loadErrorFallback')),
         }));
       });
 
@@ -206,7 +202,7 @@ export const AdminDashboard: React.FC = () => {
       })
       .catch((err) => {
         if (cancelled) return;
-        setInsightsError(extractApiErrorMessage(err, 'Failed to load business insights.'));
+        setInsightsError(extractApiErrorMessage(err, translateActive('adminDashboard.insightsLoadError')));
         setInsightsLoaded(true);
       });
     return () => {
@@ -220,13 +216,13 @@ export const AdminDashboard: React.FC = () => {
       const res = await adminAnalyticsService.generateInsights();
       toast.success(
         res.count > 0
-          ? `Refreshed ${res.count} business insight(s) from verified platform data.`
-          : 'Insight check complete — no new threshold events detected yet.'
+          ? t('adminDashboard.insightsGenSuccess', { count: res.count })
+          : t('adminDashboard.insightsGenEmpty')
       );
       setInsightsRefresh((c) => c + 1);
       setReloadTick((t) => t + 1);
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Failed to generate business insights.'));
+      toast.error(extractApiErrorMessage(err, t('adminDashboard.insightsGenError')));
     } finally {
       setGeneratingInsights(false);
     }
@@ -236,9 +232,9 @@ export const AdminDashboard: React.FC = () => {
     setExportingType(type);
     try {
       await adminAnalyticsService.exportReport(type);
-      toast.success(`${type.toUpperCase()} report exported`);
+      toast.success(t('adminDashboard.exportSuccess', { type: type.toUpperCase() }));
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, `Failed to export ${type} report.`));
+      toast.error(extractApiErrorMessage(error, t('adminDashboard.exportError', { type })));
     } finally {
       setExportingType(null);
     }
@@ -257,7 +253,7 @@ export const AdminDashboard: React.FC = () => {
       <WorkspacePage>
         <WorkspaceState>
           <ErrorState
-            title="Could not load executive overview"
+            title={t('adminDashboard.loadErrorTitle')}
             description={fetchState.error}
             onRetry={() => setReloadTick((tick) => tick + 1)}
             retrying={loading}
@@ -274,9 +270,9 @@ export const AdminDashboard: React.FC = () => {
     <WorkspacePage>
       {/* 1. Header */}
       <PageHeader
-        title="Executive Overview"
-        badge={<Badge variant="brand">Platform Administration</Badge>}
-        description="Comprehensive visibility across marketplace gross merchandise value, user acquisition velocity, and agricultural trade volume."
+        title={t('adminDashboard.title')}
+        badge={<Badge variant="brand">{t('adminDashboard.badge')}</Badge>}
+        description={t('adminDashboard.description')}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
@@ -288,7 +284,7 @@ export const AdminDashboard: React.FC = () => {
               disabled={exportingType !== null}
               leftIcon={<AppIcon name="download" size="sm" />}
             >
-              Export Users
+              {t('adminDashboard.exportUsers')}
             </Button>
             <Button
               type="button"
@@ -299,7 +295,7 @@ export const AdminDashboard: React.FC = () => {
               disabled={exportingType !== null}
               leftIcon={<AppIcon name="download" size="sm" />}
             >
-              Export Orders
+              {t('adminDashboard.exportOrders')}
             </Button>
           </div>
         }
@@ -311,53 +307,56 @@ export const AdminDashboard: React.FC = () => {
       {/* 2. Executive KPI Bento */}
       <div className="grid grid-cols-1 sm:grid-cols-2 min-[840px]:grid-cols-3 gap-4">
         <KPICard
-          title="Collected Revenue"
-          value={formatCurrencyINR(kpis.collected_revenue ?? kpis.total_revenue)}
+          title={t('adminDashboard.kpiCollectedRevenue')}
+          value={formatCurrencyINR(kpis.collected_revenue ?? kpis.total_revenue, { locale })}
           icon={<AppIcon name="rupee" size="md" />}
-          description={`Gross ${formatCurrencyINR(kpis.gross_order_value ?? 0)} · Refunded ${formatCurrencyINR(kpis.refunded_amount ?? 0)}`}
+          description={t('adminDashboard.kpiCollectedDesc', {
+            gross: formatCurrencyINR(kpis.gross_order_value ?? 0, { locale }),
+            refunded: formatCurrencyINR(kpis.refunded_amount ?? 0, { locale }),
+          })}
           variant="brand"
           delay={0}
         />
         <KPICard
-          title="Active Users"
+          title={t('adminDashboard.kpiActiveUsers')}
           value={formatNumber(kpis.active_users, 0)}
           icon={<AppIcon name="chart-bar" size="md" />}
-          description="Past 7 days active"
+          description={t('adminDashboard.kpiActiveUsersDesc')}
           variant="info"
           delay={0.05}
         />
         <KPICard
-          title="Total Farmers"
+          title={t('adminDashboard.kpiTotalFarmers')}
           value={formatNumber(kpis.total_farmers, 0)}
           icon={<AppIcon name="leaf" size="md" />}
-          deltaLabel={`+${kpis.new_farmers_month} this mo`}
-          description="Registered producers"
+          deltaLabel={t('adminDashboard.deltaThisMonth', { count: kpis.new_farmers_month })}
+          description={t('adminDashboard.kpiTotalFarmersDesc')}
           variant="emerald"
           delay={0.1}
         />
         <KPICard
-          title="Total Buyers"
+          title={t('adminDashboard.kpiTotalBuyers')}
           value={formatNumber(kpis.total_buyers, 0)}
           icon={<AppIcon name="users" size="md" />}
-          deltaLabel={`+${kpis.new_buyers_month} this mo`}
-          description="Direct consumers"
+          deltaLabel={t('adminDashboard.deltaThisMonth', { count: kpis.new_buyers_month })}
+          description={t('adminDashboard.kpiTotalBuyersDesc')}
           variant="purple"
           delay={0.15}
         />
         <KPICard
-          title="Lifetime Orders"
+          title={t('adminDashboard.kpiLifetimeOrders')}
           value={formatNumber(kpis.total_orders, 0)}
           icon={<AppIcon name="bag" size="md" />}
-          description="Processed orders"
+          description={t('adminDashboard.kpiLifetimeOrdersDesc')}
           variant="warning"
           delay={0.2}
         />
         <KPICard
-          title="Active Produce"
+          title={t('adminDashboard.kpiActiveProduce')}
           value={formatNumber(kpis.total_products, 0)}
           icon={<AppIcon name="package" size="md" />}
-          deltaLabel={`+${kpis.new_products_month} this mo`}
-          description="Market listings"
+          deltaLabel={t('adminDashboard.deltaThisMonth', { count: kpis.new_products_month })}
+          description={t('adminDashboard.kpiActiveProduceDesc')}
           variant="brand"
           delay={0.25}
         />
@@ -367,14 +366,14 @@ export const AdminDashboard: React.FC = () => {
       <div className="grid grid-cols-1 min-[840px]:grid-cols-2 gap-4 min-[600px]:gap-6">
         <ChartCard
           icon="trending-up"
-          title="Revenue Velocity"
-          description="Daily marketplace sales over the last 30 days."
+          title={t('adminDashboard.revVelocityTitle')}
+          description={t('adminDashboard.revVelocityDesc')}
           loading={loading}
           isEmpty={data.revenue_trend.length === 0}
-          emptyMessage="No sales recorded in this 30-day window."
+          emptyMessage={t('adminDashboard.revVelocityEmpty')}
           headerAction={
             <Badge variant="brand" size="sm">
-              30 Days Snapshot
+              {t('adminDashboard.snapshot30Days')}
             </Badge>
           }
         >
@@ -407,13 +406,13 @@ export const AdminDashboard: React.FC = () => {
                 tickFormatter={formatAxisINR}
               />
               <Tooltip
-                content={<ChartTooltip valueFormatter={(val) => formatCurrencyINR(val)} />}
+                content={<ChartTooltip valueFormatter={(val) => formatCurrencyINR(val, { locale })} />}
                 cursor={CHART_LINE_CURSOR}
               />
               <Area
                 type="monotone"
                 dataKey="revenue"
-                name="Revenue"
+                name={t('adminDashboard.seriesRevenue')}
                 stroke={CHART_SERIES_COLORS[0]}
                 strokeWidth={2.5}
                 fillOpacity={1}
@@ -432,18 +431,18 @@ export const AdminDashboard: React.FC = () => {
 
         <ChartCard
           icon="users"
-          title="User Acquisition Trajectory"
-          description="Farmer and buyer registration curves over time."
+          title={t('adminDashboard.userAcqTitle')}
+          description={t('adminDashboard.userAcqDesc')}
           loading={loading}
           isEmpty={data.user_trend.length === 0}
-          emptyMessage="No registration curves recorded yet."
+          emptyMessage={t('adminDashboard.userAcqEmpty')}
           headerAction={
             <div className="flex items-center gap-3 type-caption">
               <span className="inline-flex items-center gap-1.5 font-medium text-on-surface">
-                <ChartSwatch color={CHART_SERIES_COLORS[0]} /> Farmers
+                <ChartSwatch color={CHART_SERIES_COLORS[0]} /> {t('adminDashboard.seriesFarmers')}
               </span>
               <span className="inline-flex items-center gap-1.5 font-medium text-on-surface">
-                <ChartSwatch color={CHART_SERIES_COLORS[2]} /> Buyers
+                <ChartSwatch color={CHART_SERIES_COLORS[2]} /> {t('adminDashboard.seriesBuyers')}
               </span>
             </div>
           }
@@ -481,13 +480,13 @@ export const AdminDashboard: React.FC = () => {
                 tick={CHART_AXIS_TICK_STYLE}
               />
               <Tooltip
-                content={<ChartTooltip suffix=" users" />}
+                content={<ChartTooltip suffix={t('adminDashboard.tooltipUsersSuffix')} />}
                 cursor={CHART_LINE_CURSOR}
               />
               <Area
                 type="monotone"
                 dataKey="farmers"
-                name="Farmers"
+                name={t('adminDashboard.seriesFarmers')}
                 stroke={CHART_SERIES_COLORS[0]}
                 strokeWidth={2.5}
                 fillOpacity={1}
@@ -503,7 +502,7 @@ export const AdminDashboard: React.FC = () => {
               <Area
                 type="monotone"
                 dataKey="buyers"
-                name="Buyers"
+                name={t('adminDashboard.seriesBuyers')}
                 stroke={CHART_SERIES_COLORS[2]}
                 strokeWidth={2.5}
                 fillOpacity={1}
@@ -526,44 +525,46 @@ export const AdminDashboard: React.FC = () => {
         <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="type-subtitle text-on-surface m-0">Automated Business Insights</h3>
+              <h3 className="type-subtitle text-on-surface m-0">{t('adminDashboard.insightsHeading')}</h3>
               <Badge variant="outline" size="sm">
                 {data.snapshot_summary?.count
-                  ? `${data.snapshot_summary.count} Daily Snapshot(s)`
-                  : 'Live Verified Metrics'}
+                  ? t('adminDashboard.insightsSnapshotCount', { count: data.snapshot_summary.count })
+                  : t('adminDashboard.insightsLiveMetrics')}
               </Badge>
               {data.snapshot_summary?.latest_date && (
                 <span className="type-caption text-on-surface-variant">
-                  Latest snapshot: {formatDate(data.snapshot_summary.latest_date)}
+                  {t('adminDashboard.insightsLatestSnapshot', {
+                    date: formatDate(data.snapshot_summary.latest_date, undefined, locale),
+                  })}
                 </span>
               )}
             </div>
             <p className="type-caption text-on-surface-variant mt-0.5 mb-0">
-              Computed strictly from verified collected orders, processed refunds, waitlists, and user activity.
+              {t('adminDashboard.insightsSubtitle')}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Select
-              aria-label="Filter insight type"
+              aria-label={t('adminDashboard.filterInsightTypeAria')}
               value={insightTypeFilter}
               onChange={(e) => setInsightTypeFilter(e.target.value)}
               options={[
-                { label: 'All Domains', value: '' },
-                { label: 'Revenue', value: 'revenue' },
-                { label: 'Operations', value: 'operations' },
-                { label: 'Supply', value: 'supply' },
-                { label: 'Demand', value: 'demand' },
-                { label: 'User Growth', value: 'user' },
+                { label: t('adminDashboard.insightAllDomains'), value: '' },
+                { label: t('adminDashboard.insightTypeRevenue'), value: 'revenue' },
+                { label: t('adminDashboard.insightTypeOperations'), value: 'operations' },
+                { label: t('adminDashboard.insightTypeSupply'), value: 'supply' },
+                { label: t('adminDashboard.insightTypeDemand'), value: 'demand' },
+                { label: t('adminDashboard.insightTypeUser'), value: 'user' },
               ]}
             />
             <Select
-              aria-label="Filter actionable insights"
+              aria-label={t('adminDashboard.filterInsightPriorityAria')}
               value={insightActionableOnly}
               onChange={(e) => setInsightActionableOnly(e.target.value)}
               options={[
-                { label: 'All Priority', value: '' },
-                { label: 'Actionable Only', value: 'true' },
+                { label: t('adminDashboard.insightAllPriority'), value: '' },
+                { label: t('adminDashboard.insightActionableOnly'), value: 'true' },
               ]}
             />
             <Button
@@ -575,7 +576,7 @@ export const AdminDashboard: React.FC = () => {
               leftIcon={<AppIcon name="refresh" size="sm" />}
               onClick={() => void handleGenerateInsights()}
             >
-              Refresh Insights
+              {t('adminDashboard.refreshInsights')}
             </Button>
           </div>
         </div>
@@ -585,8 +586,8 @@ export const AdminDashboard: React.FC = () => {
         ) : insightsLoaded && insightsList.length === 0 ? (
           <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-6">
             <EmptyState
-              title="No business insights recorded for this filter"
-              description="Generate daily insights directly from live verified database metrics or adjust your filters."
+              title={t('adminDashboard.insightsEmptyTitle')}
+              description={t('adminDashboard.insightsEmptyDesc')}
               action={
                 <Button
                   type="button"
@@ -595,7 +596,7 @@ export const AdminDashboard: React.FC = () => {
                   isLoading={generatingInsights}
                   onClick={() => void handleGenerateInsights()}
                 >
-                  Generate Insights Now
+                  {t('adminDashboard.generateInsightsNow')}
                 </Button>
               }
             />
@@ -604,7 +605,7 @@ export const AdminDashboard: React.FC = () => {
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4">
             {insightsList.map((insight) => {
               const typeMeta = INSIGHT_TYPE_META[insight.insight_type] ?? {
-                label: insight.insight_type,
+                labelKey: '',
                 variant: 'neutral' as BadgeVariant,
               };
               const target = resolveInsightActionTarget(insight);
@@ -617,16 +618,16 @@ export const AdminDashboard: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         <Badge variant={typeMeta.variant} size="sm">
-                          {typeMeta.label}
+                          {typeMeta.labelKey ? t(typeMeta.labelKey) : insight.insight_type}
                         </Badge>
                         {insight.is_actionable && (
                           <Badge variant="danger" size="sm">
-                            Action Required
+                            {t('adminDashboard.actionRequired')}
                           </Badge>
                         )}
                       </div>
                       <span className="type-caption text-on-surface-variant">
-                        {formatDate(insight.snapshot_date || insight.created_at)}
+                        {formatDate(insight.snapshot_date || insight.created_at, undefined, locale)}
                       </span>
                     </div>
                     {insight.title && (
@@ -643,7 +644,7 @@ export const AdminDashboard: React.FC = () => {
                         to={target.to}
                         className="inline-flex items-center gap-1.5 type-caption font-medium text-primary hover:underline"
                       >
-                        <span>{target.label}</span>
+                        <span>{t(target.labelKey)}</span>
                         <AppIcon name="arrow-right" size="xs" />
                       </Link>
                     </div>
@@ -659,13 +660,13 @@ export const AdminDashboard: React.FC = () => {
       <div className="space-y-4 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="type-subtitle text-on-surface">Specialized Analytics &amp; Governance</h3>
+            <h3 className="type-subtitle text-on-surface">{t('adminDashboard.suitesHeading')}</h3>
             <p className="type-caption text-on-surface-variant mt-0.5">
-              Deep-dive metrics, user verification, and moderation consoles.
+              {t('adminDashboard.suitesSubtitle')}
             </p>
           </div>
           <Badge variant="outline" size="sm">
-            6 Dedicated Modules
+            {t('adminDashboard.suitesBadge')}
           </Badge>
         </div>
 
@@ -683,14 +684,14 @@ export const AdminDashboard: React.FC = () => {
                   <AppIcon name={mod.icon} size="nav" />
                 </div>
                 <h4 className="type-label text-on-surface mb-1 group-hover:text-primary transition-colors">
-                  {mod.title}
+                  {t(mod.titleKey)}
                 </h4>
                 <p className="type-caption text-on-surface-variant leading-relaxed">
-                  {mod.description}
+                  {t(mod.descKey)}
                 </p>
               </div>
               <div className="pt-4 mt-4 border-t border-outline-variant flex items-center justify-between type-caption font-medium text-primary">
-                <span>{mod.cta}</span>
+                <span>{t(mod.ctaKey)}</span>
                 <AppIcon
                   name="arrow-right"
                   size="sm"
@@ -706,10 +707,10 @@ export const AdminDashboard: React.FC = () => {
       <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 flex flex-col min-[600px]:flex-row items-start min-[600px]:items-center justify-between gap-3 type-caption text-on-surface-variant">
         <div className="flex items-center gap-2">
           <AppIcon name="shield-check" size="sm" className="text-primary shrink-0" />
-          <span>Aggregated directly from marketplace database order and account records.</span>
+          <span>{t('adminDashboard.provenanceText')}</span>
         </div>
         <span className="type-caption font-mono text-on-surface-variant shrink-0">
-          Farmket Executive Analytics
+          {t('adminDashboard.provenanceTag')}
         </span>
       </div>
     </WorkspacePage>

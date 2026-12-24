@@ -35,6 +35,8 @@ import {
   type CropStage,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
+import { translateActive, useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { extractApiErrorMessage, formatDate, formatNumber } from '@/lib/utils';
 import { AdminAnalyticsNav } from '../components';
 import {
@@ -55,9 +57,10 @@ interface HarvestRow extends HarvestData {
 }
 
 export const CropAnalytics: React.FC = () => {
+  const { t, locale } = useI18n();
   useSEO({
-    title: 'Crop Intelligence & Harvest Forecast',
-    description: 'Monitor cultivated crop volumes and upcoming harvest readiness timelines.',
+    title: t('adminCrops.seoTitle'),
+    description: t('adminCrops.seoDesc'),
   });
 
   const prefersReducedMotion = useReducedMotion() ?? false;
@@ -85,7 +88,7 @@ export const CropAnalytics: React.FC = () => {
         setFetchState((prev) => ({
           settledKey: requestKey,
           data: prev.data,
-          error: extractApiErrorMessage(error, 'Failed to load crop analytics data.'),
+          error: extractApiErrorMessage(error, translateActive('adminCrops.loadErrorFallback')),
         }));
       });
 
@@ -117,7 +120,7 @@ export const CropAnalytics: React.FC = () => {
       <WorkspacePage>
         <WorkspaceState>
           <ErrorState
-            title="Could not load crop analytics"
+            title={t('adminCrops.loadErrorTitle')}
             description={fetchState.error}
             onRetry={() => setReloadTick((tick) => tick + 1)}
             retrying={loading}
@@ -128,7 +131,7 @@ export const CropAnalytics: React.FC = () => {
   }
 
   const topCrops = data?.top_crops || [];
-  const topCropLeader = topCrops[0]?.name || 'Produce';
+  const topCropLeader = topCrops[0]?.name || t('adminCrops.fallbackProduce');
   const topCropCount = topCrops[0]?.count || 0;
   const distinctCropsCount = topCrops.length;
   const scheduledHarvestsCount = harvestRows.length;
@@ -137,7 +140,7 @@ export const CropAnalytics: React.FC = () => {
   const columns: ColumnDef<HarvestRow>[] = [
     {
       key: 'product',
-      header: 'Crop / Produce',
+      header: t('adminCrops.colProduct'),
       render: (row) => (
         <span className="type-label text-on-surface block truncate max-w-[220px]">
           {row.product}
@@ -146,7 +149,7 @@ export const CropAnalytics: React.FC = () => {
     },
     {
       key: 'farmer',
-      header: 'Farmer / Producer',
+      header: t('adminCrops.colFarmer'),
       render: (row) => (
         <div className="flex items-center gap-1.5 type-body-small text-on-surface-variant">
           <AppIcon name="user" size="sm" className="text-primary shrink-0" />
@@ -156,41 +159,43 @@ export const CropAnalytics: React.FC = () => {
     },
     {
       key: 'stage',
-      header: 'Cultivation Stage',
+      header: t('adminCrops.colStage'),
       render: (row) => <CropStageBadge stage={(row.stage || 'GROWING') as CropStage} />,
     },
     {
       key: 'expected_date',
-      header: 'Expected Harvest',
+      header: t('adminCrops.colExpectedDate'),
       align: 'right',
       render: (row) => (
         <div className="tabular-nums">
           <div className="type-caption font-medium text-on-surface">
-            {formatDate(row.expected_date)}
+            {formatDate(row.expected_date, undefined, locale)}
           </div>
           <div className="type-caption text-warning font-medium">
-            {formatDaysUntilHarvest(row.expected_date, nowMs)}
+            {formatDaysUntilHarvest(row.expected_date, nowMs, t, locale)}
           </div>
         </div>
       ),
     },
     {
       key: 'yield',
-      header: 'Est. Yield',
+      header: t('adminCrops.colYield'),
       align: 'right',
       render: (row) => (
         <span className="type-label text-on-surface tabular-nums">
-          {row.expected_quantity ? `${formatNumber(row.expected_quantity, 0)} kg` : '—'}
+          {row.expected_quantity
+            ? `${formatNumber(row.expected_quantity, 0)} ${getUnitLabel(t, 'kg')}`
+            : '—'}
         </span>
       ),
     },
     {
       key: 'organic',
-      header: 'Certification',
+      header: t('adminCrops.colCertification'),
       align: 'right',
       render: (row) => (
         <Badge variant={row.organic ? 'success' : 'outline'} size="sm">
-          {row.organic ? 'Organic' : 'Standard'}
+          {row.organic ? t('adminCrops.badgeOrganic') : t('adminCrops.badgeStandard')}
         </Badge>
       ),
     },
@@ -208,10 +213,11 @@ export const CropAnalytics: React.FC = () => {
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-outline-variant">
         <span className="type-caption font-medium text-warning tabular-nums">
-          {formatDate(row.expected_date)} · {formatDaysUntilHarvest(row.expected_date, nowMs)}
+          {formatDate(row.expected_date, undefined, locale)} ·{' '}
+          {formatDaysUntilHarvest(row.expected_date, nowMs, t, locale)}
         </span>
         <Badge variant={row.organic ? 'success' : 'outline'} size="sm">
-          {row.organic ? 'Organic' : 'Standard'}
+          {row.organic ? t('adminCrops.badgeOrganic') : t('adminCrops.badgeStandard')}
         </Badge>
       </div>
     </div>
@@ -221,9 +227,9 @@ export const CropAnalytics: React.FC = () => {
     <WorkspacePage>
       {/* 1. Header */}
       <PageHeader
-        title="Crop Intelligence & Harvest Forecast"
-        description="Monitor agricultural production cycles, variety volume rankings, and harvest readiness timelines."
-        badge={<Badge variant="brand">Agronomic Radar</Badge>}
+        title={t('adminCrops.title')}
+        description={t('adminCrops.description')}
+        badge={<Badge variant="brand">{t('adminCrops.badge')}</Badge>}
       />
 
       {/* Compact mobile/tablet navigation */}
@@ -232,35 +238,35 @@ export const CropAnalytics: React.FC = () => {
       {/* 2. Top Metric Bento */}
       <div className="grid grid-cols-1 sm:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
         <KPICard
-          title="Top Cultivated Variety"
+          title={t('adminCrops.kpiTopVariety')}
           value={topCropLeader}
           icon={<AppIcon name="leaf" size="md" />}
-          deltaLabel={`${topCropCount} active listings`}
-          description="Most prominent crop across regions"
+          deltaLabel={t('adminCrops.kpiTopVarietyDelta', { count: topCropCount })}
+          description={t('adminCrops.kpiTopVarietyDesc')}
           variant="brand"
           delay={0}
         />
         <KPICard
-          title="Tracked Crop Cycles"
+          title={t('adminCrops.kpiTrackedCycles')}
           value={formatNumber(totalTracked, 0)}
           icon={<AppIcon name="layers" size="md" />}
-          description="Total agricultural batches logged"
+          description={t('adminCrops.kpiTrackedCyclesDesc')}
           variant="emerald"
           delay={0.05}
         />
         <KPICard
-          title="Scheduled Harvests"
+          title={t('adminCrops.kpiScheduledHarvests')}
           value={formatNumber(scheduledHarvestsCount, 0)}
           icon={<AppIcon name="calendar" size="md" />}
-          description="Upcoming tracked batches"
+          description={t('adminCrops.kpiScheduledDesc')}
           variant="info"
           delay={0.1}
         />
         <KPICard
-          title="Crop Varieties"
+          title={t('adminCrops.kpiVarieties')}
           value={formatNumber(distinctCropsCount, 0)}
           icon={<AppIcon name="leaf" size="md" />}
-          description="Distinct listed produce types"
+          description={t('adminCrops.kpiVarietiesDesc')}
           variant="purple"
           delay={0.15}
         />
@@ -271,11 +277,11 @@ export const CropAnalytics: React.FC = () => {
         <ChartCard
           className="min-[1200px]:col-span-7"
           icon="trending-up"
-          title="Top Cultivated Produce Varieties"
-          description="Ranked distribution of listings and production volume by crop name."
+          title={t('adminCrops.topCropsTitle')}
+          description={t('adminCrops.topCropsDesc')}
           loading={loading}
           isEmpty={topCrops.length === 0}
-          emptyMessage="No crops logged in the system."
+          emptyMessage={t('adminCrops.topCropsEmpty')}
           heightClassName="h-auto"
           footer={
             <div className="w-full grid grid-cols-1 sm:grid-cols-2 min-[600px]:grid-cols-3 gap-2">
@@ -322,12 +328,12 @@ export const CropAnalytics: React.FC = () => {
                   width={96}
                 />
                 <Tooltip
-                  content={<ChartTooltip suffix=" listings" />}
+                  content={<ChartTooltip suffix={t('adminMarketplace.listingsSuffix')} />}
                   cursor={CHART_BAR_CURSOR}
                 />
                 <Bar
                   dataKey="count"
-                  name="Listings"
+                  name={t('adminMarketplace.seriesListings')}
                   isAnimationActive={!prefersReducedMotion}
                   animationDuration={350}
                   radius={[0, 6, 6, 0]}
@@ -346,10 +352,10 @@ export const CropAnalytics: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <AppIcon name="calendar" size="md" className="text-primary shrink-0" />
-              <h3 className="type-subtitle text-on-surface">Ripening &amp; Harvest Radar</h3>
+              <h3 className="type-subtitle text-on-surface">{t('adminCrops.radarTitle')}</h3>
             </div>
             <p className="type-caption text-on-surface-variant mb-4">
-              Next scheduled harvest dates across tracked farm batches.
+              {t('adminCrops.radarDesc')}
             </p>
 
             <div className="space-y-3">
@@ -366,7 +372,7 @@ export const CropAnalytics: React.FC = () => {
                         </p>
                         {harvest.organic && (
                           <Badge variant="success" size="sm">
-                            Organic
+                            {t('adminCrops.badgeOrganic')}
                           </Badge>
                         )}
                       </div>
@@ -382,10 +388,10 @@ export const CropAnalytics: React.FC = () => {
                         size="sm"
                         icon={<AppIcon name="clock" size="sm" />}
                       >
-                        {formatDaysUntilHarvest(harvest.expected_date, nowMs)}
+                        {formatDaysUntilHarvest(harvest.expected_date, nowMs, t, locale)}
                       </Badge>
                       <p className="type-caption text-on-surface-variant mt-1 tabular-nums">
-                        {formatDate(harvest.expected_date)}
+                        {formatDate(harvest.expected_date, undefined, locale)}
                       </p>
                     </div>
                   </div>
@@ -397,14 +403,14 @@ export const CropAnalytics: React.FC = () => {
                     size="md"
                     className="mx-auto mb-2 text-primary opacity-60"
                   />
-                  No upcoming harvest events logged in this period.
+                  {t('adminCrops.radarEmpty')}
                 </div>
               )}
             </div>
           </div>
 
           <div className="mt-5 pt-4 border-t border-outline-variant type-caption text-on-surface-variant flex items-center justify-between">
-            <span>Lead Crop Share</span>
+            <span>{t('adminCrops.leadCropShare')}</span>
             <span className="font-medium text-on-surface tabular-nums">
               {topCropLeader} ({((topCropCount / (totalTracked || 1)) * 100).toFixed(0)}%)
             </span>
@@ -419,11 +425,11 @@ export const CropAnalytics: React.FC = () => {
             <div className="flex items-center gap-2">
               <AppIcon name="calendar" size="md" className="text-primary shrink-0" />
               <h3 className="type-subtitle text-on-surface">
-                Detailed Harvest Forecast Pipeline
+                {t('adminCrops.tableTitle')}
               </h3>
             </div>
             <span className="type-caption font-medium text-on-surface-variant tabular-nums">
-              {harvestRows.length} Batches Logged
+              {t('adminCrops.batchesLogged', { count: harvestRows.length })}
             </span>
           </div>
         }
@@ -434,8 +440,8 @@ export const CropAnalytics: React.FC = () => {
         renderMobileRow={renderMobileRow}
         emptyState={{
           icon: <AppIcon name="calendar" size="xl" className="text-on-surface-variant" />,
-          title: 'No upcoming harvests logged',
-          description: 'Active harvest batches appear here once farmers log sowing and dates.',
+          title: t('adminCrops.emptyTableTitle'),
+          description: t('adminCrops.emptyTableDesc'),
         }}
       />
     </WorkspacePage>

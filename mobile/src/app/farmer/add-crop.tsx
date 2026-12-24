@@ -24,12 +24,14 @@ import {
   PrimaryButton,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getUnitLabel } from '../../i18n/labels';
 import { useTheme } from '../../context/ThemeContext';
 
-const INITIAL_STAGES: { key: CropStageType; label: string }[] = [
-  { key: 'PLANTED', label: 'Planted' },
-  { key: 'GROWING', label: 'Growing' },
-  { key: 'NEAR_HARVEST', label: 'Near Harvest' },
+const INITIAL_STAGES: { key: CropStageType; labelKey: string }[] = [
+  { key: 'PLANTED', labelKey: 'crops.planted' },
+  { key: 'GROWING', labelKey: 'crops.growing' },
+  { key: 'NEAR_HARVEST', labelKey: 'crops.nearHarvest' },
 ];
 
 function addDaysIso(daysOffset: number): string {
@@ -39,6 +41,7 @@ function addDaysIso(daysOffset: number): string {
 }
 
 export default function AddCropScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -94,25 +97,25 @@ export default function AddCropScreen() {
 
   const handleSubmit = async () => {
     if (!selectedProduct) {
-      setFormError('Select a produce listing to link this crop batch to.');
+      setFormError(t('cropPlanning.errSelectProduct'));
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(sowingDate.trim())) {
-      setFormError('Sowing date must follow YYYY-MM-DD format.');
+      setFormError(t('cropPlanning.errSowingFmt'));
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(harvestDate.trim())) {
-      setFormError('Expected harvest date must follow YYYY-MM-DD format.');
+      setFormError(t('cropPlanning.errHarvestFmt'));
       return;
     }
     const qtyNum = Number(expectedQty);
     if (!Number.isFinite(qtyNum) || qtyNum <= 0) {
-      setFormError('Expected yield quantity must be greater than 0.');
+      setFormError(t('cropPlanning.errExpectedQty'));
       return;
     }
     const cutoffNum = Number(prebookCutoffDays || 0);
     if (!Number.isInteger(cutoffNum) || cutoffNum < 0 || cutoffNum > 60) {
-      setFormError('Pre-book cutoff days must be between 0 and 60.');
+      setFormError(t('cropPlanning.errCutoffBounds'));
       return;
     }
 
@@ -138,7 +141,7 @@ export default function AddCropScreen() {
       setFormError(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Could not create crop tracking batch. Check dates and try again.'
+          t('cropPlanning.errCreateBatch')
       );
     } finally {
       setSubmitting(false);
@@ -148,12 +151,12 @@ export default function AddCropScreen() {
   if (!user || !isFarmer) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Add Crop Batch" showBack />
+        <AppHeader title={t('cropPlanning.addCropScreenTitle')} showBack />
         <EmptyState
           icon={<Sprout size={36} color={colors.brand.text} />}
-          title="Farmer Workspace Only"
-          description="Only farmers can create crop lifecycle records."
-          actionTitle="Go Back"
+          title={t('farmerDashboard.farmerOnlyTitle')}
+          description={t('cropPlanning.farmerOnlyAddCropDesc')}
+          actionTitle={t('common.goBack')}
           onAction={() => router.back()}
         />
       </View>
@@ -166,27 +169,29 @@ export default function AddCropScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <AppHeader
-        title="Track New Crop Batch"
-        subtitle="Enable harvest progress & buyer pre-bookings"
+        title={t('cropPlanning.trackNewBatchTitle')}
+        subtitle={t('cropPlanning.trackNewBatchSub')}
         showBack
       />
 
       {loadingProducts ? (
-        <LoadingState message="Loading your farm produce catalog..." />
+        <LoadingState message={t('cropPlanning.loadingCatalogMobile')} />
       ) : selectableProducts.length === 0 ? (
         <EmptyState
           icon={<Leaf size={36} color={colors.brand.text} />}
           title={
             products.length === 0
-              ? 'Create a produce listing first'
-              : 'All produce listings are already tracked'
+              ? t('cropPlanning.createListingFirst')
+              : t('cropPlanning.allTrackedTitle')
           }
           description={
             products.length === 0
-              ? 'Add a produce listing first, then link its sowing & expected harvest cycle here.'
-              : 'Every active product already has a live crop batch running.'
+              ? t('cropPlanning.createListingFirstDesc')
+              : t('cropPlanning.allTrackedDesc')
           }
-          actionTitle={products.length === 0 ? 'Add Produce Listing' : 'Go Back'}
+          actionTitle={
+            products.length === 0 ? t('cropPlanning.addNewListingLink') : t('common.goBack')
+          }
           onAction={() =>
             products.length === 0
               ? router.replace('/farmer/product-form')
@@ -221,10 +226,10 @@ export default function AddCropScreen() {
 
           <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
             <AppText variant="h3" weight="bold">
-              1. Link to Produce Listing
+              {t('cropPlanning.step1LinkTitle')}
             </AppText>
             <AppText variant="caption" color={colors.text.secondary}>
-              Choose which product buyers will see live harvest progress on
+              {t('cropPlanning.step1LinkSub')}
             </AppText>
 
             <View style={styles.productsWrap}>
@@ -258,7 +263,7 @@ export default function AddCropScreen() {
                       variant="caption"
                       color={chosen ? colors.text.onPrimary : colors.text.secondary}
                     >
-                      per {prod.unit}
+                      {t('inventory.perUnit', { unit: getUnitLabel(t, prod.unit) })}
                     </AppText>
                   </TouchableOpacity>
                 );
@@ -268,11 +273,11 @@ export default function AddCropScreen() {
 
           <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
             <AppText variant="h3" weight="bold">
-              2. Schedule & Yield
+              {t('cropPlanning.step2ScheduleYield')}
             </AppText>
 
             <AppInput
-              label="Sowing Date (YYYY-MM-DD)"
+              label={t('cropPlanning.sowingDateFmt')}
               value={sowingDate}
               onChangeText={setSowingDate}
               leftIcon={<Calendar size={17} color={colors.text.muted} />}
@@ -280,12 +285,12 @@ export default function AddCropScreen() {
 
             <View style={styles.quickDatesRow}>
               {[
-                { label: 'Today', days: 0 },
-                { label: '15d ago', days: -15 },
-                { label: '30d ago', days: -30 },
+                { label: t('cropPlanning.presetToday'), days: 0 },
+                { label: t('cropPlanning.presetDaysAgo', { days: 15 }), days: -15 },
+                { label: t('cropPlanning.presetDaysAgo', { days: 30 }), days: -30 },
               ].map((preset) => (
                 <TouchableOpacity
-                  key={preset.label}
+                  key={preset.days}
                   onPress={() => setSowingDate(addDaysIso(preset.days))}
                   style={[
                     styles.datePill,
@@ -304,7 +309,7 @@ export default function AddCropScreen() {
             </View>
 
             <AppInput
-              label="Expected Harvest Date (YYYY-MM-DD)"
+              label={t('cropPlanning.harvestDateFmt')}
               value={harvestDate}
               onChangeText={setHarvestDate}
               leftIcon={<Calendar size={17} color={colors.text.muted} />}
@@ -312,13 +317,13 @@ export default function AddCropScreen() {
 
             <View style={styles.quickDatesRow}>
               {[
-                { label: '+30 days', days: 30 },
-                { label: '+45 days', days: 45 },
-                { label: '+60 days', days: 60 },
-                { label: '+90 days', days: 90 },
+                { label: t('cropPlanning.presetPlusDays', { days: 30 }), days: 30 },
+                { label: t('cropPlanning.presetPlusDays', { days: 45 }), days: 45 },
+                { label: t('cropPlanning.presetPlusDays', { days: 60 }), days: 60 },
+                { label: t('cropPlanning.presetPlusDays', { days: 90 }), days: 90 },
               ].map((preset) => (
                 <TouchableOpacity
-                  key={preset.label}
+                  key={preset.days}
                   onPress={() => setHarvestDate(addDaysIso(preset.days))}
                   style={[
                     styles.datePill,
@@ -337,7 +342,9 @@ export default function AddCropScreen() {
             </View>
 
             <AppInput
-              label={`Expected Harvest Yield (${selectedProduct?.unit || 'kg'})`}
+              label={t('cropPlanning.expectedYieldUnit', {
+                unit: getUnitLabel(t, selectedProduct?.unit || 'kg'),
+              })}
               value={expectedQty}
               onChangeText={setExpectedQty}
               keyboardType="decimal-pad"
@@ -347,7 +354,7 @@ export default function AddCropScreen() {
 
           <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
             <AppText variant="h3" weight="bold">
-              3. Stage & Notes
+              {t('cropPlanning.step3StageNotes')}
             </AppText>
 
             <View style={styles.stagesRow}>
@@ -375,7 +382,7 @@ export default function AddCropScreen() {
                       weight="semibold"
                       color={active ? colors.text.onPrimary : colors.text.secondary}
                     >
-                      {st.label}
+                      {t(st.labelKey)}
                     </AppText>
                   </TouchableOpacity>
                 );
@@ -385,10 +392,10 @@ export default function AddCropScreen() {
             <View style={styles.switchRow}>
               <View style={styles.flexOne}>
                 <AppText variant="body" weight="semibold">
-                  Organic Cultivation
+                  {t('cropPlanning.organicCultivation')}
                 </AppText>
                 <AppText variant="caption" color={colors.text.secondary}>
-                  Cultivated without synthetic chemical pesticides
+                  {t('cropPlanning.organicCheckbox')}
                 </AppText>
               </View>
               <Switch
@@ -400,7 +407,7 @@ export default function AddCropScreen() {
             </View>
 
             <AppInput
-              label="Pre-book Cutoff (Days Before Harvest)"
+              label={t('cropPlanning.prebookCutoffLabel')}
               placeholder="0"
               value={prebookCutoffDays}
               onChangeText={setPrebookCutoffDays}
@@ -408,8 +415,8 @@ export default function AddCropScreen() {
             />
 
             <AppInput
-              label="Field & Cultivation Notes (Optional)"
-              placeholder="Soil prep, irrigation method, variety notes..."
+              label={t('cropPlanning.fieldCultivationNotes')}
+              placeholder={t('cropPlanning.fieldCultivationPlaceholder')}
               value={notes}
               onChangeText={setNotes}
               multiline
@@ -419,7 +426,11 @@ export default function AddCropScreen() {
           </AppCard>
 
           <PrimaryButton
-            title={submitting ? 'Creating Crop Batch...' : 'Start Crop Tracking'}
+            title={
+              submitting
+                ? t('cropPlanning.creatingBatch')
+                : t('cropPlanning.startCropTrackingBtn')
+            }
             size="lg"
             loading={submitting}
             onPress={handleSubmit}

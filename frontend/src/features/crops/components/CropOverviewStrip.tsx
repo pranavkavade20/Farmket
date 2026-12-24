@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppIcon } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils';
 
 interface CropOverviewStripProps {
@@ -19,46 +20,47 @@ export const CropOverviewStrip: React.FC<CropOverviewStripProps> = ({
   activeFilter,
   onSelectFilter,
 }) => {
+  const { t } = useI18n();
   const items = [
     {
       id: 'GROWING',
-      label: 'Actively Growing',
+      label: t('cropPlanning.stripGrowing'),
       count: analytics.growing,
-      unit: analytics.growing === 1 ? 'crop' : 'crops',
+      unit: t('cropPlanning.cropWord', { count: analytics.growing }),
       icon: 'leaf' as const,
       iconBoxClass: 'bg-primary-container text-on-primary-container',
       activeCardClass: 'bg-primary-container/35 border-primary',
-      badge: 'In Soil',
+      badge: t('cropPlanning.badgeInSoil'),
     },
     {
       id: 'HARVEST_SOON',
-      label: 'Harvest Soon',
+      label: t('cropPlanning.stripHarvestSoon'),
       count: analytics.harvestSoon,
-      unit: analytics.harvestSoon === 1 ? 'crop' : 'crops',
+      unit: t('cropPlanning.cropWord', { count: analytics.harvestSoon }),
       icon: 'clock' as const,
       iconBoxClass: 'bg-warning-container text-warning',
       activeCardClass: 'bg-warning-container/40 border-warning',
-      badge: '< 14 days',
+      badge: t('cropPlanning.badgeLt14Days'),
     },
     {
       id: 'READY_TO_SELL',
-      label: 'Ready to Sell',
+      label: t('cropPlanning.stripReadyToSell'),
       count: analytics.readyToSell,
-      unit: analytics.readyToSell === 1 ? 'crop' : 'crops',
+      unit: t('cropPlanning.cropWord', { count: analytics.readyToSell }),
       icon: 'store' as const,
       iconBoxClass: 'bg-secondary-container text-on-secondary-container',
       activeCardClass: 'bg-secondary-container/50 border-primary',
-      badge: 'Available Stock',
+      badge: t('cropPlanning.badgeAvailStock'),
     },
     {
       id: 'HARVESTED',
-      label: 'Completed',
+      label: t('cropPlanning.stripCompleted'),
       count: analytics.completed,
-      unit: analytics.completed === 1 ? 'cycle' : 'cycles',
+      unit: t('cropPlanning.cycleWord', { count: analytics.completed }),
       icon: 'check-circle' as const,
       iconBoxClass: 'bg-success-container text-success',
       activeCardClass: 'bg-success-container/35 border-success',
-      badge: 'Harvested',
+      badge: t('crops.harvested'),
     },
   ];
 

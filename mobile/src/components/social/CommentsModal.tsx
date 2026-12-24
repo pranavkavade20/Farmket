@@ -11,6 +11,7 @@ import {
 import { AppText, Avatar, BottomSheet } from '../ui';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchComments, addComment } from '../../api/social';
 import { normalizeApiError } from '../../api/client';
@@ -30,6 +31,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
 }) => {
   const { colors, radius } = useTheme();
   const { user } = useAuth();
+  const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -42,7 +44,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
 
   const handleSend = async () => {
     if (!user) {
-      Alert.alert('Sign In Required', 'Please sign in to post a comment.');
+      Alert.alert(t('common.signInRequired'), t('comments.signInToCommentMobile'));
       return;
     }
     if (!content.trim()) return;
@@ -54,7 +56,10 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
       queryClient.invalidateQueries({ queryKey: ['feed'] });
       queryClient.invalidateQueries({ queryKey: ['my-posts'] });
     } catch (err: unknown) {
-      Alert.alert('Comment Failed', normalizeApiError(err, 'Could not post comment.'));
+      Alert.alert(
+        t('comments.failedTitle'),
+        normalizeApiError(err, t('comments.mobileAddError'))
+      );
     } finally {
       setSubmitting(false);
     }
@@ -64,12 +69,16 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={`Comments (${comments.length})`}
+      title={t('comments.titleCount', { count: comments.length })}
       headerLeft={<MessageSquare size={18} color={colors.brand.primary} />}
       footer={
         <View style={styles.inputBar}>
           <TextInput
-            placeholder={user ? 'Add a comment...' : 'Sign in to comment...'}
+            placeholder={
+              user
+                ? t('comments.addPlaceholder')
+                : t('comments.signInPlaceholder')
+            }
             placeholderTextColor={colors.text.muted}
             value={content}
             onChangeText={setContent}
@@ -97,7 +106,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
                     : colors.brand.primary,
               },
             ]}
-            accessibilityLabel="Send comment"
+            accessibilityLabel={t('comments.sendAria')}
           >
             {submitting ? (
               <ActivityIndicator size="small" color={colors.text.onPrimary} />
@@ -123,7 +132,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
         ) : comments.length === 0 ? (
           <View style={styles.centerContent}>
             <AppText color={colors.text.muted}>
-              No comments yet. Start the conversation!
+              {t('comments.mobileEmpty')}
             </AppText>
           </View>
         ) : (
@@ -157,7 +166,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
                         {authorName}
                       </AppText>
                       <AppText variant="label" color={colors.text.muted}>
-                        {formatDate(item.created_at)}
+                        {formatDate(item.created_at, locale)}
                       </AppText>
                     </View>
                     <AppText

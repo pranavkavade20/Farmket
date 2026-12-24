@@ -37,6 +37,7 @@ import {
   type ColumnDef,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
+import { translateActive, useI18n } from '@/i18n/I18nContext';
 import { cn, extractApiErrorMessage, formatNumber } from '@/lib/utils';
 import { AdminAnalyticsNav } from '../components';
 import {
@@ -60,9 +61,10 @@ interface CohortRow extends UserGrowthData {
 const PIE_COLORS = [CHART_SERIES_COLORS[0], CHART_SERIES_COLORS[2]];
 
 export const UserAnalytics: React.FC = () => {
+  const { t } = useI18n();
   useSEO({
-    title: 'User Growth & Demographics',
-    description: 'Monitor farmer onboarding, buyer acquisition velocity, and cohort ratios.',
+    title: t('adminUsers.seoTitle'),
+    description: t('adminUsers.seoDesc'),
   });
 
   const prefersReducedMotion = useReducedMotion() ?? false;
@@ -91,7 +93,7 @@ export const UserAnalytics: React.FC = () => {
         setFetchState((prev) => ({
           settledKey: requestKey,
           data: prev.data,
-          error: extractApiErrorMessage(error, 'Failed to load user analytics data.'),
+          error: extractApiErrorMessage(error, translateActive('adminUsers.loadErrorFallback')),
         }));
       });
 
@@ -104,9 +106,9 @@ export const UserAnalytics: React.FC = () => {
     setExporting(true);
     try {
       await adminAnalyticsService.exportReport('users');
-      toast.success('User database report exported');
+      toast.success(t('adminUsers.exportSuccess'));
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to export user report.'));
+      toast.error(extractApiErrorMessage(error, t('adminUsers.exportError')));
     } finally {
       setExporting(false);
     }
@@ -131,7 +133,7 @@ export const UserAnalytics: React.FC = () => {
       <WorkspacePage>
         <WorkspaceState>
           <ErrorState
-            title="Could not load user analytics"
+            title={t('adminUsers.loadErrorTitle')}
             description={fetchState.error}
             onRetry={() => setReloadTick((tick) => tick + 1)}
             retrying={loading}
@@ -144,21 +146,23 @@ export const UserAnalytics: React.FC = () => {
   const summary = computeUserCohortSummary(data);
 
   const userDistributionData = [
-    { name: 'Farmers', value: summary.totalFarmers },
-    { name: 'Buyers', value: summary.totalBuyers },
+    { name: t('adminDashboard.seriesFarmers'), value: summary.totalFarmers },
+    { name: t('adminDashboard.seriesBuyers'), value: summary.totalBuyers },
   ];
 
   const roleSummary = [
     {
-      label: 'Farmers',
-      subtitle: 'Agricultural producers',
+      key: 'farmers',
+      label: t('adminDashboard.seriesFarmers'),
+      subtitle: t('adminUsers.roleFarmersSub'),
       count: summary.totalFarmers,
       color: PIE_COLORS[0],
       pctClass: 'text-primary',
     },
     {
-      label: 'Buyers',
-      subtitle: 'Consumers & commercial buyers',
+      key: 'buyers',
+      label: t('adminDashboard.seriesBuyers'),
+      subtitle: t('adminUsers.roleBuyersSub'),
       count: summary.totalBuyers,
       color: PIE_COLORS[1],
       pctClass: 'text-warning',
@@ -168,14 +172,14 @@ export const UserAnalytics: React.FC = () => {
   const columns: ColumnDef<CohortRow>[] = [
     {
       key: 'month',
-      header: 'Month / Cohort',
+      header: t('adminUsers.colMonth'),
       render: (row) => (
         <span className="type-label text-on-surface">{row.month}</span>
       ),
     },
     {
       key: 'farmer',
-      header: 'Farmers Joined',
+      header: t('adminUsers.colFarmersJoined'),
       align: 'right',
       render: (row) => (
         <span className="inline-flex items-center gap-1.5 font-medium text-primary tabular-nums">
@@ -186,7 +190,7 @@ export const UserAnalytics: React.FC = () => {
     },
     {
       key: 'buyer',
-      header: 'Buyers Joined',
+      header: t('adminUsers.colBuyersJoined'),
       align: 'right',
       render: (row) => (
         <span className="inline-flex items-center gap-1.5 font-medium text-warning tabular-nums">
@@ -197,7 +201,7 @@ export const UserAnalytics: React.FC = () => {
     },
     {
       key: 'total',
-      header: 'Total New',
+      header: t('adminUsers.colTotalNew'),
       align: 'right',
       render: (row) => (
         <span className="type-label text-on-surface tabular-nums">
@@ -207,7 +211,7 @@ export const UserAnalytics: React.FC = () => {
     },
     {
       key: 'share',
-      header: 'Producer Share',
+      header: t('adminUsers.colProducerShare'),
       align: 'right',
       render: (row) => {
         const monthlyTotal = (row.farmer || 0) + (row.buyer || 0);
@@ -221,13 +225,13 @@ export const UserAnalytics: React.FC = () => {
     },
     {
       key: 'status',
-      header: 'Cohort Activity',
+      header: t('adminUsers.colActivity'),
       align: 'right',
       render: (row) => {
         const monthlyTotal = (row.farmer || 0) + (row.buyer || 0);
         return (
           <Badge variant={monthlyTotal > 0 ? 'success' : 'outline'} size="sm">
-            {monthlyTotal > 0 ? 'Active Inflow' : 'Steady'}
+            {monthlyTotal > 0 ? t('adminUsers.statusActiveInflow') : t('adminUsers.statusSteady')}
           </Badge>
         );
       },
@@ -241,15 +245,18 @@ export const UserAnalytics: React.FC = () => {
         <div>
           <p className="type-label text-on-surface">{row.month}</p>
           <p className="type-caption text-on-surface-variant tabular-nums mt-0.5">
-            {formatNumber(row.farmer || 0, 0)} Farmers · {formatNumber(row.buyer || 0, 0)} Buyers
+            {t('adminUsers.mobileRowLine', {
+              farmers: formatNumber(row.farmer || 0, 0),
+              buyers: formatNumber(row.buyer || 0, 0),
+            })}
           </p>
         </div>
         <div className="text-right space-y-1">
           <p className="type-label text-on-surface tabular-nums">
-            {formatNumber(monthlyTotal, 0)} total
+            {t('adminUsers.mobileTotal', { total: formatNumber(monthlyTotal, 0) })}
           </p>
           <Badge variant={monthlyTotal > 0 ? 'success' : 'outline'} size="sm">
-            {monthlyTotal > 0 ? 'Active Inflow' : 'Steady'}
+            {monthlyTotal > 0 ? t('adminUsers.statusActiveInflow') : t('adminUsers.statusSteady')}
           </Badge>
         </div>
       </div>
@@ -260,9 +267,9 @@ export const UserAnalytics: React.FC = () => {
     <WorkspacePage>
       {/* 1. Header */}
       <PageHeader
-        title="User Growth & Demographics"
-        description="Monitor producer onboarding, consumer acquisition velocity, cohort composition, and active platform accounts."
-        badge={<Badge variant="brand">User Intelligence</Badge>}
+        title={t('adminUsers.title')}
+        description={t('adminUsers.description')}
+        badge={<Badge variant="brand">{t('adminUsers.badge')}</Badge>}
         actions={
           <Button
             type="button"
@@ -272,7 +279,7 @@ export const UserAnalytics: React.FC = () => {
             onClick={handleExport}
             isLoading={exporting}
           >
-            Export Users CSV
+            {t('adminUsers.exportBtn')}
           </Button>
         }
       />
@@ -283,39 +290,49 @@ export const UserAnalytics: React.FC = () => {
       {/* 2. Top Metric Bento */}
       <div className="grid grid-cols-1 sm:grid-cols-2 min-[1200px]:grid-cols-4 gap-4">
         <KPICard
-          title="Total Producers"
+          title={t('adminUsers.kpiProducers')}
           value={formatNumber(summary.totalFarmers, 0)}
           icon={<AppIcon name="leaf" size="md" />}
-          deltaLabel={data?.new_farmers_month ? `+${data.new_farmers_month} this month` : undefined}
-          description="Registered active farmers"
+          deltaLabel={
+            data?.new_farmers_month
+              ? t('adminUsers.deltaThisMonth', { count: data.new_farmers_month })
+              : undefined
+          }
+          description={t('adminUsers.kpiProducersDesc')}
           variant="emerald"
           delay={0}
         />
         <KPICard
-          title="Total Buyers"
+          title={t('adminUsers.kpiBuyers')}
           value={formatNumber(summary.totalBuyers, 0)}
           icon={<AppIcon name="bag" size="md" />}
-          deltaLabel={data?.new_buyers_month ? `+${data.new_buyers_month} this month` : undefined}
-          description="Registered buyer accounts"
+          deltaLabel={
+            data?.new_buyers_month
+              ? t('adminUsers.deltaThisMonth', { count: data.new_buyers_month })
+              : undefined
+          }
+          description={t('adminUsers.kpiBuyersDesc')}
           variant="info"
           delay={0.05}
         />
         <KPICard
-          title="Buyer / Farmer Ratio"
+          title={t('adminUsers.kpiRatio')}
           value={`${summary.buyerRatio} : 1`}
           icon={<AppIcon name="trending-up" size="md" />}
-          description="Demand-to-supply ratio"
+          description={t('adminUsers.kpiRatioDesc')}
           variant="brand"
           delay={0.1}
         />
         <KPICard
-          title="Active Users (7d)"
+          title={t('adminUsers.kpiActive7d')}
           value={formatNumber(summary.activeUsers, 0)}
           icon={<AppIcon name="users" size="md" />}
           deltaLabel={
-            summary.totalUsers > 0 ? `${summary.activeSharePct}% of total accounts` : undefined
+            summary.totalUsers > 0
+              ? t('adminUsers.kpiActiveShareDelta', { pct: summary.activeSharePct })
+              : undefined
           }
-          description="Active sessions within 7 days"
+          description={t('adminUsers.kpiActive7dDesc')}
           variant="purple"
           delay={0.15}
         />
@@ -326,16 +343,16 @@ export const UserAnalytics: React.FC = () => {
         <ChartCard
           className="min-[1200px]:col-span-8"
           icon="chart-bar"
-          title="Monthly Registration Trajectory"
-          description="Monthly onboarding comparing producers versus retail and commercial buyers."
+          title={t('adminUsers.trajectoryTitle')}
+          description={t('adminUsers.trajectoryDesc')}
           loading={loading}
           isEmpty={cohortRows.length === 0}
-          emptyMessage="No registration trend history available."
+          emptyMessage={t('adminUsers.trajectoryEmpty')}
           heightClassName="h-80"
           headerAction={
             <div
               role="tablist"
-              aria-label="Chart display mode"
+              aria-label={t('adminUsers.chartModeAria')}
               className="inline-flex rounded-[var(--radius-chip)] bg-surface-container p-1 border border-outline-variant gap-1"
             >
               {(['grouped', 'stacked'] as const).map((mode) => {
@@ -348,13 +365,13 @@ export const UserAnalytics: React.FC = () => {
                     aria-selected={selected}
                     onClick={() => setChartMode(mode)}
                     className={cn(
-                      'state focus-ring touch-target min-h-[var(--size-chip-h)] px-3 type-caption font-medium rounded-[var(--radius-sm)] transition-colors duration-[var(--motion-fast)] border capitalize cursor-pointer',
+                      'state focus-ring touch-target min-h-[var(--size-chip-h)] px-3 type-caption font-medium rounded-[var(--radius-sm)] transition-colors duration-[var(--motion-fast)] border cursor-pointer',
                       selected
                         ? 'bg-primary-container text-on-primary-container border-primary/20'
                         : 'border-transparent text-on-surface-variant hover:text-on-surface'
                     )}
                   >
-                    {mode}
+                    {mode === 'grouped' ? t('adminUsers.modeGrouped') : t('adminUsers.modeStacked')}
                   </button>
                 );
               })}
@@ -383,7 +400,7 @@ export const UserAnalytics: React.FC = () => {
                 allowDecimals={false}
               />
               <Tooltip
-                content={<ChartTooltip suffix=" users" />}
+                content={<ChartTooltip suffix={t('adminDashboard.tooltipUsersSuffix')} />}
                 cursor={CHART_BAR_CURSOR}
               />
               <Legend
@@ -395,7 +412,7 @@ export const UserAnalytics: React.FC = () => {
               />
               <Bar
                 dataKey="farmer"
-                name="Farmers"
+                name={t('adminDashboard.seriesFarmers')}
                 fill={PIE_COLORS[0]}
                 isAnimationActive={!prefersReducedMotion}
                 stackId={chartMode === 'stacked' ? 'a' : undefined}
@@ -404,7 +421,7 @@ export const UserAnalytics: React.FC = () => {
               />
               <Bar
                 dataKey="buyer"
-                name="Buyers"
+                name={t('adminDashboard.seriesBuyers')}
                 fill={PIE_COLORS[1]}
                 isAnimationActive={!prefersReducedMotion}
                 stackId={chartMode === 'stacked' ? 'a' : undefined}
@@ -418,17 +435,17 @@ export const UserAnalytics: React.FC = () => {
         <ChartCard
           className="min-[1200px]:col-span-4"
           icon="users"
-          title="Role Demographics"
-          description="Aggregate ecosystem participant proportion."
+          title={t('adminUsers.pieTitle')}
+          description={t('adminUsers.pieDesc')}
           loading={loading}
           isEmpty={summary.totalUsers === 0}
-          emptyMessage="No registered users recorded yet."
+          emptyMessage={t('adminUsers.pieEmpty')}
           heightClassName="h-auto"
           footer={
             <div className="w-full space-y-2.5">
               {roleSummary.map((item) => (
                 <div
-                  key={item.label}
+                  key={item.key}
                   className="flex items-center justify-between gap-2 p-2.5 rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -490,7 +507,7 @@ export const UserAnalytics: React.FC = () => {
 
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className="type-caption font-medium text-on-surface-variant">
-                Total Users
+                {t('adminUsers.totalUsersCenter')}
               </span>
               <span className="type-title font-medium text-on-surface tabular-nums">
                 {formatNumber(summary.totalUsers, 0)}
@@ -506,10 +523,10 @@ export const UserAnalytics: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AppIcon name="layers" size="md" className="text-primary shrink-0" />
-              <h3 className="type-subtitle text-on-surface">Historical Monthly Inflow</h3>
+              <h3 className="type-subtitle text-on-surface">{t('adminUsers.tableTitle')}</h3>
             </div>
             <span className="type-caption font-medium text-on-surface-variant tabular-nums">
-              {cohortRows.length} Reporting Cycles
+              {t('adminUsers.cyclesBadge', { count: cohortRows.length })}
             </span>
           </div>
         }
@@ -520,8 +537,8 @@ export const UserAnalytics: React.FC = () => {
         renderMobileRow={renderMobileRow}
         emptyState={{
           icon: <AppIcon name="users" size="xl" className="text-on-surface-variant" />,
-          title: 'No historical cohorts recorded yet',
-          description: 'Monthly sign-up metrics appear here once registrations are aggregated.',
+          title: t('adminUsers.emptyTableTitle'),
+          description: t('adminUsers.emptyTableDesc'),
         }}
       />
     </WorkspacePage>

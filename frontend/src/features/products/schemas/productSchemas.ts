@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { translateActive, type TranslateFn } from '../../../i18n/I18nContext.tsx';
 import type { Product } from '../../../types/index.ts';
 
 export const ALLOWED_PRODUCT_IMAGE_MIME_TYPES = [
@@ -24,6 +25,18 @@ export const PRODUCT_UNIT_OPTIONS: ReadonlyArray<{
   { label: 'Dozen (12 pcs)', value: 'dozen' },
 ];
 
+export function getProductUnitOptions(
+  t: TranslateFn = translateActive
+): ReadonlyArray<{ label: string; value: ProductUnitValue }> {
+  return [
+    { label: t('productForm.unitKgOption', 'Kilogram (kg)'), value: 'kg' },
+    { label: t('productForm.unitGOption', 'Gram (g)'), value: 'g' },
+    { label: t('productForm.unitLOption', 'Liter (l)'), value: 'l' },
+    { label: t('productForm.unitPieceOption', 'Unit / Piece'), value: 'unit' },
+    { label: t('productForm.unitDozenOption', 'Dozen (12 pcs)'), value: 'dozen' },
+  ];
+}
+
 export const HARVEST_GRADE_VALUES = ['', 'grade_a', 'grade_b', 'heirloom'] as const;
 export type HarvestGradeValue = (typeof HARVEST_GRADE_VALUES)[number];
 
@@ -36,6 +49,17 @@ export const HARVEST_GRADE_OPTIONS: ReadonlyArray<{
   { label: 'Grade B / Value Pack', value: 'grade_b' },
   { label: 'Heirloom / Organic Select', value: 'heirloom' },
 ];
+
+export function getHarvestGradeOptions(
+  t: TranslateFn = translateActive
+): ReadonlyArray<{ label: string; value: HarvestGradeValue }> {
+  return [
+    { label: t('productForm.gradeStandard', 'Standard'), value: '' },
+    { label: t('productForm.gradeAOption', 'Grade A / Export Select'), value: 'grade_a' },
+    { label: t('productForm.gradeBOption', 'Grade B / Value Pack'), value: 'grade_b' },
+    { label: t('productForm.gradeHeirloomOption', 'Heirloom / Organic Select'), value: 'heirloom' },
+  ];
+}
 
 const optionalWholeNumberString = (min: number, max: number, message: string) =>
   z
@@ -199,9 +223,10 @@ export function getQuickEditFormValues(product?: Product | null): ProductQuickEd
 }
 
 export function validateProductImageFile(
-  file: Pick<File, 'type' | 'size'> | null | undefined
+  file: Pick<File, 'type' | 'size'> | null | undefined,
+  t: TranslateFn = translateActive
 ): string | null {
-  if (!file) return 'Please select an image file.';
+  if (!file) return t('productForm.imgSelectReq', 'Please select an image file.');
   const normalizedType = file.type.toLowerCase();
   if (
     normalizedType &&
@@ -209,13 +234,13 @@ export function validateProductImageFile(
       normalizedType as (typeof ALLOWED_PRODUCT_IMAGE_MIME_TYPES)[number]
     )
   ) {
-    return 'Please upload a JPG, PNG, WebP, or GIF image.';
+    return t('productForm.imgFormatErr', 'Please upload a JPG, PNG, WebP, or GIF image.');
   }
   if (!normalizedType) {
-    return 'Please upload a valid image file (JPG, PNG, WebP, or GIF).';
+    return t('productForm.imgFormatErr', 'Please upload a JPG, PNG, WebP, or GIF image.');
   }
   if (file.size > MAX_PRODUCT_IMAGE_BYTES) {
-    return 'Image file size must be 5 MB or less.';
+    return t('productForm.imgSizeErr', 'Image file size must be 5 MB or less.');
   }
   return null;
 }

@@ -8,6 +8,7 @@ import {
   IconButton,
   Skeleton,
 } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import type { Conversation } from '../services/chatService';
 import {
@@ -43,6 +44,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   currentUserId,
   onlineUsers,
 }) => {
+  const { t, locale } = useI18n();
   const totalUnread = conversations.reduce((acc, c) => acc + (c.unread_count || 0), 0);
 
   return (
@@ -50,11 +52,11 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
       <div className="px-[var(--space-4)] py-[var(--space-3)] min-[600px]:px-[var(--space-5)] border-b border-outline-variant flex items-center justify-between gap-[var(--space-2)] shrink-0">
         <div className="flex items-center gap-[var(--space-2)] min-w-0">
           <h2 className="type-title font-medium text-on-surface truncate m-0">
-            Messages
+            {t('chat.title')}
           </h2>
           {totalUnread > 0 && (
             <Badge variant="brand" size="sm" shape="pill" autoIcon={false}>
-              {totalUnread} new
+              {t('chat.newCount', { count: totalUnread })}
             </Badge>
           )}
         </div>
@@ -65,10 +67,10 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
           size="sm"
           onClick={onStartNewChat}
           leftIcon={<AppIcon name="plus" size="sm" />}
-          title="Start new conversation"
-          aria-label="Start new conversation"
+          title={t('chat.newChatAria')}
+          aria-label={t('chat.newChatAria')}
         >
-          New Chat
+          {t('chat.newChatBtn')}
         </Button>
       </div>
 
@@ -82,8 +84,8 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
           <input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search conversations..."
-            aria-label="Search conversations"
+            placeholder={t('chat.searchPlaceholder')}
+            aria-label={t('chat.searchAria')}
             className={cn(
               'type-body flex-1 min-w-0 bg-transparent text-on-surface placeholder:text-on-surface-variant focus:outline-none',
               !search && 'pr-3'
@@ -92,7 +94,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
           {search && (
             <IconButton
               icon="close"
-              label="Clear search"
+              label={t('common.clearSearchAria')}
               onClick={() => onSearchChange('')}
             />
           )}
@@ -101,7 +103,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
 
       <div className="flex-1 overflow-y-auto p-[var(--space-2)] space-y-1 custom-scrollbar">
         {loading ? (
-          <div className="p-2 space-y-2" role="status" aria-busy="true" aria-label="Loading conversations">
+          <div className="p-2 space-y-2" role="status" aria-busy="true" aria-label={t('chat.loadingConversations')}>
             {[1, 2, 3, 4, 5].map((i) => (
               <div
                 key={i}
@@ -123,8 +125,8 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
             <ErrorState
               size="sm"
               tone="error"
-              title="Could not load conversations"
-              description="Check your connection and try refreshing your inbox."
+              title={t('chat.loadInboxErrorTitle')}
+              description={t('chat.loadInboxErrorDesc')}
               onRetry={onRetry}
               className="border-0 bg-transparent"
             />
@@ -134,16 +136,16 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
             <EmptyState
               icon={<AppIcon name="chat" size="xl" />}
               iconVariant="brand"
-              title={search ? 'No conversations found' : 'No messages yet'}
+              title={search ? t('chat.emptySearchTitle') : t('chat.emptyInboxTitle')}
               description={
                 search
-                  ? `No chat matches "${search}".`
-                  : 'Connect directly with local farmers or buyers to discuss fresh produce.'
+                  ? t('chat.emptySearchDesc', { query: search })
+                  : t('chat.emptyInboxDesc')
               }
               action={
                 !search
                   ? {
-                      label: 'Start a conversation',
+                      label: t('chat.startConvBtn'),
                       onClick: onStartNewChat,
                       variant: 'tonal',
                       icon: <AppIcon name="plus" size="sm" />,
@@ -160,7 +162,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
             const isActive = selectedId === conv.id;
             const name = conv.is_group
               ? conv.group_name
-              : other?.full_name || other?.username || 'Unknown';
+              : other?.full_name || other?.username || t('chat.unknownUser');
             const icon = conv.is_group ? conv.group_icon_url : other?.profile_picture;
             const isOnline = other && onlineUsers ? onlineUsers.has(other.id) : false;
 
@@ -196,7 +198,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                           isActive ? 'text-on-secondary-container/80' : 'text-on-surface-variant'
                         )}
                       >
-                        {formatConversationTimestamp(conv.last_message.created_at)}
+                        {formatConversationTimestamp(conv.last_message.created_at, t, locale)}
                       </span>
                     )}
                   </div>
@@ -208,7 +210,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                         isActive ? 'text-on-secondary-container/90' : 'text-on-surface-variant'
                       )}
                     >
-                      {getConversationLastMessagePreview(conv.last_message)}
+                      {getConversationLastMessagePreview(conv.last_message, t)}
                     </p>
 
                     {conv.unread_count > 0 && (

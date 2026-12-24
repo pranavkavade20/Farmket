@@ -18,6 +18,7 @@ import {
   WorkspaceState,
 } from '@/components/ui';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import {
   cn,
   extractApiErrorMessage,
@@ -30,9 +31,9 @@ import type { Post } from '@/types';
 import { useDeletePostMutation, useGetMyPostsQuery } from '../api/socialApi';
 import { PostComposer } from '../components/PostComposer';
 import {
-  STUDIO_FILTER_TABS,
   computeStudioStats,
   filterStudioPosts,
+  getStudioFilterTabs,
   type StudioFilterType,
 } from '../utils/studioHelpers';
 
@@ -42,6 +43,7 @@ const StoryMediaThumb: React.FC<{
   post: Post;
   className?: string;
 }> = ({ post, className }) => {
+  const { t, locale } = useI18n();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const firstMedia = post.media && post.media.length > 0 ? post.media[0] : null;
   const resolvedUrl = firstMedia ? resolveMediaUrl(firstMedia.file) : null;
@@ -53,13 +55,13 @@ const StoryMediaThumb: React.FC<{
       <div className={cn('w-full h-full flex flex-col justify-between p-4 bg-primary-container/25', className)}>
         <div className="flex items-center gap-1.5 text-primary">
           <AppIcon name="file-text" size="sm" />
-          <span className="type-overline">Story</span>
+          <span className="type-overline">{t('posts.storyLabel')}</span>
         </div>
         <p className="type-body text-on-surface line-clamp-3 leading-relaxed">
           {post.description}
         </p>
         <span className="type-caption text-on-surface-variant tabular-nums">
-          {formatDate(post.created_at)}
+          {formatDate(post.created_at, undefined, locale)}
         </span>
       </div>
     );
@@ -77,7 +79,7 @@ const StoryMediaThumb: React.FC<{
   return (
     <img
       src={resolvedUrl}
-      alt={post.title || 'Farm update'}
+      alt={post.title || t('posts.farmUpdateFallback')}
       loading="lazy"
       onError={() => setFailedSrc(resolvedUrl)}
       className={cn(
@@ -89,9 +91,10 @@ const StoryMediaThumb: React.FC<{
 };
 
 export default function MyPosts() {
+  const { t, locale } = useI18n();
   useSEO({
-    title: 'My Published Updates',
-    description: 'Manage your farm updates, customer interactions, and community engagement.',
+    title: t('posts.seoTitle'),
+    description: t('posts.seoDesc'),
   });
 
   const prefersReducedMotion = useReducedMotion();
@@ -116,14 +119,16 @@ export default function MyPosts() {
     [posts, searchQuery, activeFilter]
   );
 
+  const filterTabs = useMemo(() => getStudioFilterTabs(t), [t]);
+
   const confirmDelete = async () => {
     if (!postToDelete) return;
     try {
       await deletePost(postToDelete.id).unwrap();
-      toast.success('Post removed from community feed');
+      toast.success(t('posts.deletedToast'));
       setPostToDelete(null);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to delete post. Please try again.'));
+      toast.error(extractApiErrorMessage(error, t('posts.deleteError')));
     }
   };
 
@@ -132,8 +137,8 @@ export default function MyPosts() {
       <WorkspacePage>
         <WorkspaceState>
           <ErrorState
-            title="Couldn't load your farm stories"
-            description="Unable to fetch your published updates. Please check your connection and try again."
+            title={t('posts.loadErrorTitle')}
+            description={t('posts.loadErrorDesc')}
             onRetry={() => refetch()}
             retrying={isLoading}
           />
@@ -146,12 +151,12 @@ export default function MyPosts() {
     <WorkspacePage>
       {/* Header */}
       <PageHeader
-        title="Community Stories & Updates"
-        description="Publish crop lifecycle milestones, harvest dates, and transparent agricultural updates to local buyers."
+        title={t('posts.studioTitle')}
+        description={t('posts.studioDesc')}
         badge={
           <Badge variant="brand" className="gap-1.5">
             <AppIcon name="sparkles" size="sm" />
-            <span>Farmer Storyboard</span>
+            <span>{t('posts.storyboardBadge')}</span>
           </Badge>
         }
         actions={
@@ -161,7 +166,7 @@ export default function MyPosts() {
               className="relative inline-flex items-center justify-center flex-1 min-[600px]:flex-none min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] type-label state focus-ring touch-target whitespace-nowrap transition-colors"
             >
               <AppIcon name="arrow-up-right" size="sm" />
-              <span>Public Feed</span>
+              <span>{t('posts.publicFeedBtn')}</span>
             </Link>
             <Button
               type="button"
@@ -171,7 +176,7 @@ export default function MyPosts() {
               leftIcon={<AppIcon name="plus" size="sm" />}
               className="flex-1 min-[600px]:flex-none"
             >
-              New Story
+              {t('posts.newStoryBtn')}
             </Button>
           </div>
         }
@@ -181,7 +186,7 @@ export default function MyPosts() {
       <div className="grid grid-cols-2 min-[840px]:grid-cols-4 gap-3 min-[600px]:gap-4">
         <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-5">
           <div className="flex items-start justify-between gap-2 mb-3">
-            <span className="type-overline text-on-surface-variant">Total Stories</span>
+            <span className="type-overline text-on-surface-variant">{t('posts.kpiTotalStories')}</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
               <AppIcon name="leaf" size="nav" />
             </div>
@@ -193,7 +198,7 @@ export default function MyPosts() {
 
         <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-5">
           <div className="flex items-start justify-between gap-2 mb-3">
-            <span className="type-overline text-on-surface-variant">Community Likes</span>
+            <span className="type-overline text-on-surface-variant">{t('posts.kpiCommunityLikes')}</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-error-container text-error flex items-center justify-center shrink-0">
               <AppIcon name="heart" filled size="nav" />
             </div>
@@ -205,7 +210,7 @@ export default function MyPosts() {
 
         <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-5">
           <div className="flex items-start justify-between gap-2 mb-3">
-            <span className="type-overline text-on-surface-variant">Discussions</span>
+            <span className="type-overline text-on-surface-variant">{t('posts.kpiDiscussions')}</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
               <AppIcon name="chat" size="nav" />
             </div>
@@ -217,7 +222,7 @@ export default function MyPosts() {
 
         <div className="rounded-[var(--radius-card)] bg-surface border border-outline-variant p-4 min-[600px]:p-5">
           <div className="flex items-start justify-between gap-2 mb-3">
-            <span className="type-overline text-on-surface-variant">Tagged Harvests</span>
+            <span className="type-overline text-on-surface-variant">{t('posts.kpiTaggedHarvests')}</span>
             <div className="h-10 w-10 rounded-[var(--radius-chip)] bg-warning-container text-warning flex items-center justify-center shrink-0">
               <AppIcon name="bag" size="nav" />
             </div>
@@ -235,14 +240,14 @@ export default function MyPosts() {
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by title, description, #hashtag..."
-              aria-label="Search stories by title, description, or hashtag"
+              placeholder={t('posts.searchPlaceholder')}
+              aria-label={t('posts.searchAria')}
               leftElement={<AppIcon name="search" size="sm" />}
               rightElement={
                 searchQuery ? (
                   <IconButton
                     icon="close"
-                    label="Clear search"
+                    label={t('common.clearSearchAria')}
                     onClick={() => setSearchQuery('')}
                   />
                 ) : undefined
@@ -251,7 +256,7 @@ export default function MyPosts() {
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto pb-1 min-[600px]:pb-0 custom-scrollbar">
-            {STUDIO_FILTER_TABS.map((filter) => (
+            {filterTabs.map((filter) => (
               <Chip
                 key={filter.key}
                 selected={activeFilter === filter.key}
@@ -266,7 +271,7 @@ export default function MyPosts() {
         {/* View Switcher */}
         <div
           role="tablist"
-          aria-label="Story display mode"
+          aria-label={t('posts.viewModeAria')}
           className="inline-flex items-center gap-1 bg-surface-container border border-outline-variant p-0.5 rounded-[var(--radius-chip)] self-end min-[840px]:self-auto shrink-0"
         >
           <button
@@ -280,8 +285,8 @@ export default function MyPosts() {
                 ? 'bg-secondary-container text-on-secondary-container'
                 : 'text-on-surface-variant hover:text-on-surface'
             )}
-            title="Grid View"
-            aria-label="Grid View"
+            title={t('posts.gridView')}
+            aria-label={t('posts.gridView')}
           >
             <AppIcon name="grid" size="sm" />
           </button>
@@ -296,8 +301,8 @@ export default function MyPosts() {
                 ? 'bg-secondary-container text-on-secondary-container'
                 : 'text-on-surface-variant hover:text-on-surface'
             )}
-            title="List View"
-            aria-label="List View"
+            title={t('posts.listView')}
+            aria-label={t('posts.listView')}
           >
             <AppIcon name="list" size="sm" />
           </button>
@@ -322,8 +327,8 @@ export default function MyPosts() {
         </div>
       ) : posts.length === 0 ? (
         <EmptyState
-          title="No farm updates published yet"
-          description="Share your first crop lifecycle milestone, harvest schedule, or farming announcement to connect with local buyers."
+          title={t('posts.emptyTitle')}
+          description={t('posts.emptyDesc')}
           action={
             <Button
               type="button"
@@ -331,17 +336,17 @@ export default function MyPosts() {
               onClick={() => setIsCreateOpen(true)}
               leftIcon={<AppIcon name="plus" size="sm" />}
             >
-              Publish First Story
+              {t('posts.publishFirstBtn')}
             </Button>
           }
         />
       ) : filteredPosts.length === 0 ? (
         <EmptyState
-          title="No matching posts found"
+          title={t('posts.emptySearchTitle')}
           description={
             searchQuery
-              ? `No updates match "${searchQuery}". Try searching with different keywords or reset your filter.`
-              : 'No stories match the selected category filter.'
+              ? t('posts.emptySearchDesc', { query: searchQuery })
+              : t('posts.emptyFilterDesc')
           }
           action={
             <Button
@@ -352,7 +357,7 @@ export default function MyPosts() {
                 setActiveFilter('ALL');
               }}
             >
-              Clear Filters
+              {t('marketplace.clearFilters')}
             </Button>
           }
         />
@@ -390,13 +395,13 @@ export default function MyPosts() {
                   <div className="absolute top-2.5 left-2.5 right-20 flex flex-wrap items-center gap-1.5 pointer-events-none z-10">
                     {post.is_pinned && (
                       <span className="bg-primary text-on-primary px-2 py-0.5 rounded-[var(--radius-full)] type-caption font-medium inline-flex items-center gap-1">
-                        <AppIcon name="pin" size="sm" /> Pinned
+                        <AppIcon name="pin" size="sm" /> {t('posts.pinned')}
                       </span>
                     )}
                     {post.product && (
                       <span className="bg-surface text-on-surface border border-outline-variant px-2 py-0.5 rounded-[var(--radius-full)] type-caption font-medium inline-flex items-center gap-1 tabular-nums">
                         <AppIcon name="bag" size="sm" className="text-primary" />{' '}
-                        {formatCurrencyINR(post.product.price, { maximumFractionDigits: 2 })}
+                        {formatCurrencyINR(post.product.price, { maximumFractionDigits: 2, locale })}
                       </span>
                     )}
                     {isVideo && (
@@ -418,14 +423,14 @@ export default function MyPosts() {
                   >
                     <IconButton
                       icon="edit"
-                      label="Edit story"
+                      label={t('posts.editStoryAria')}
                       variant="outlined"
                       className="h-8 w-8 bg-surface"
                       onClick={() => setEditingPost(post)}
                     />
                     <IconButton
                       icon="trash"
-                      label="Delete story"
+                      label={t('posts.deleteStoryAria')}
                       variant="outlined"
                       disabled={isDeleting}
                       className="h-8 w-8 bg-surface text-error hover:bg-error-container/50"
@@ -438,7 +443,7 @@ export default function MyPosts() {
                 <div className="p-3.5 bg-surface flex-1 flex flex-col justify-between gap-2 border-t border-outline-variant">
                   <div className="min-w-0">
                     <h3 className="type-label text-on-surface group-hover:text-primary transition-colors truncate">
-                      {post.title || 'Farm Update'}
+                      {post.title || t('posts.farmUpdateFallback')}
                     </h3>
                     {firstMedia && post.description && (
                       <p className="type-caption text-on-surface-variant line-clamp-1 mt-0.5">
@@ -457,7 +462,7 @@ export default function MyPosts() {
                         <AppIcon name="chat" size="sm" /> {post.comments_count}
                       </span>
                     </div>
-                    <span className="tabular-nums truncate">{formatDate(post.created_at)}</span>
+                    <span className="tabular-nums truncate">{formatDate(post.created_at, undefined, locale)}</span>
                   </div>
                 </div>
               </motion.div>
@@ -483,7 +488,9 @@ export default function MyPosts() {
                 <button
                   type="button"
                   onClick={() => setEditingPost(post)}
-                  aria-label={`Edit "${post.title || 'Farm Update'}"`}
+                  aria-label={t('posts.editNamedAria', {
+                    title: post.title || t('posts.farmUpdateFallback'),
+                  })}
                   className="relative w-full min-[600px]:w-44 aspect-video min-[600px]:aspect-square rounded-[var(--radius-media)] bg-surface-container border border-outline-variant overflow-hidden shrink-0 cursor-pointer group text-left focus-ring"
                 >
                   <StoryMediaThumb post={post} />
@@ -504,12 +511,12 @@ export default function MyPosts() {
                       {post.is_pinned && (
                         <Badge variant="brand" size="sm" className="gap-1">
                           <AppIcon name="pin" size="sm" />
-                          <span>Pinned</span>
+                          <span>{t('posts.pinned')}</span>
                         </Badge>
                       )}
                       <span className="type-caption font-medium text-on-surface-variant inline-flex items-center gap-1">
                         <AppIcon name="calendar" size="sm" />
-                        {formatDate(post.created_at)}
+                        {formatDate(post.created_at, undefined, locale)}
                       </span>
                       {post.location && (
                         <span className="type-caption font-medium text-on-surface-variant inline-flex items-center gap-1">
@@ -524,7 +531,7 @@ export default function MyPosts() {
                       className="text-left focus-ring rounded-[var(--radius-xs)]"
                     >
                       <h3 className="type-subtitle min-[600px]:type-title text-on-surface hover:text-primary transition-colors">
-                        {post.title || 'Farm Update'}
+                        {post.title || t('posts.farmUpdateFallback')}
                       </h3>
                     </button>
 
@@ -553,18 +560,18 @@ export default function MyPosts() {
                         <AppIcon name="bag" size="sm" className="text-primary shrink-0" />
                         <span>{post.product.name}</span>
                         <span className="text-primary font-medium tabular-nums">
-                          {formatCurrencyINR(post.product.price, { maximumFractionDigits: 2 })}
+                          {formatCurrencyINR(post.product.price, { maximumFractionDigits: 2, locale })}
                         </span>
                       </div>
                     ) : (
                       <div className="flex items-center gap-4 type-caption font-medium text-on-surface-variant tabular-nums">
                         <span className="inline-flex items-center gap-1.5">
                           <AppIcon name="heart" filled size="sm" className="text-error" />{' '}
-                          {post.likes_count} likes
+                          {t('posts.likesCount', { count: post.likes_count })}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                           <AppIcon name="chat" size="sm" className="text-primary" />{' '}
-                          {post.comments_count} comments
+                          {t('posts.commentsCount', { count: post.comments_count })}
                         </span>
                       </div>
                     )}
@@ -577,7 +584,7 @@ export default function MyPosts() {
                         onClick={() => setEditingPost(post)}
                         leftIcon={<AppIcon name="edit" size="sm" />}
                       >
-                        Edit
+                        {t('common.edit')}
                       </Button>
                       <Button
                         type="button"
@@ -587,7 +594,7 @@ export default function MyPosts() {
                         className="text-error hover:bg-error-container/40"
                         leftIcon={<AppIcon name="trash" size="sm" />}
                       >
-                        Delete
+                        {t('common.delete')}
                       </Button>
                     </div>
                   </div>
@@ -617,10 +624,10 @@ export default function MyPosts() {
         isOpen={Boolean(postToDelete)}
         onClose={() => setPostToDelete(null)}
         onConfirm={confirmDelete}
-        title="Delete Farm Post"
-        description="Are you sure you want to delete this update? This action cannot be undone and will permanently remove this story and its comments from the community feed."
-        confirmLabel="Delete Post"
-        cancelLabel="Keep Story"
+        title={t('posts.deleteTitle')}
+        description={t('posts.deleteDesc')}
+        confirmLabel={t('posts.deleteConfirmBtn')}
+        cancelLabel={t('posts.keepStoryBtn')}
         variant="danger"
         isLoading={isDeleting}
       />

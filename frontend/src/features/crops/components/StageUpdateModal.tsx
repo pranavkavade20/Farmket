@@ -7,6 +7,7 @@ import { useUpdateCropStageMutation, useGetCropDetailsQuery } from '../cropsApi'
 import { toast } from 'sonner';
 import { Alert, Badge, Button, Modal, Textarea } from '@/components/ui';
 import { AppIcon, type AppIconName } from '@/components/icons';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn, extractApiErrorMessage } from '@/lib/utils';
 import type { CropStage } from '@/types/crops';
 import {
@@ -17,39 +18,40 @@ import {
 
 interface StageOption {
   id: CropStage;
-  label: string;
-  description: string;
+  labelKey: string;
+  descKey: string;
   iconName: AppIconName;
 }
 
 const STAGE_OPTIONS: ReadonlyArray<StageOption> = [
   {
     id: 'PLANTED',
-    label: 'Planted',
-    description: 'Seeds sown, initial germination underway',
+    labelKey: 'crops.planted',
+    descKey: 'cropPlanning.stagePlantedDesc',
     iconName: 'leaf',
   },
   {
     id: 'GROWING',
-    label: 'Actively Growing',
-    description: 'Vegetative growth, irrigation & foliage development',
+    labelKey: 'cropPlanning.stripGrowing',
+    descKey: 'cropPlanning.stageGrowingDesc',
     iconName: 'trending-up',
   },
   {
     id: 'NEAR_HARVEST',
-    label: 'Near Harvest',
-    description: 'Crops maturing, expected to harvest within 14 days',
+    labelKey: 'crops.nearHarvest',
+    descKey: 'cropPlanning.stageNearDesc',
     iconName: 'clock',
   },
   {
     id: 'HARVESTED',
-    label: 'Harvested',
-    description: 'Harvest complete, ready to distribute to buyers',
+    labelKey: 'crops.harvested',
+    descKey: 'cropPlanning.stageHarvestedDesc',
     iconName: 'package',
   },
 ];
 
 export const StageUpdateModal: React.FC = () => {
+  const { t } = useI18n();
   const dispatch = useAppDispatch();
   const { isStageUpdateModalOpen, selectedCropId } = useAppSelector((state) => state.crops);
   const [updateStage, { isLoading }] = useUpdateCropStageMutation();
@@ -92,10 +94,10 @@ export const StageUpdateModal: React.FC = () => {
     setSubmitError(null);
     try {
       await updateStage({ id: selectedCropId, ...data }).unwrap();
-      toast.success('Crop stage updated; interested buyers will be notified');
+      toast.success(t('cropPlanning.stageUpdatedToast'));
       handleClose();
     } catch (error) {
-      const message = extractApiErrorMessage(error, 'Failed to update crop stage.');
+      const message = extractApiErrorMessage(error, t('cropPlanning.stageUpdateError'));
       setSubmitError(message);
       toast.error(message);
     }
@@ -107,17 +109,17 @@ export const StageUpdateModal: React.FC = () => {
     <Modal
       isOpen={isStageUpdateModalOpen}
       onClose={handleClose}
-      title="Update Crop Lifecycle Stage"
+      title={t('cropPlanning.stageModalTitle')}
       description={
         cropName
-          ? `Advance ${cropName} to its next lifecycle stage and keep waitlisted buyers informed.`
-          : 'Advance lifecycle stages and keep waitlisted buyers informed.'
+          ? t('cropPlanning.stageModalDescNamed', { name: cropName })
+          : t('cropPlanning.stageModalDescDefault')
       }
       size="md"
       footer={
         <>
           <Button type="button" variant="outline" onClick={handleClose} disabled={isLoading}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             type="submit"
@@ -126,14 +128,14 @@ export const StageUpdateModal: React.FC = () => {
             isLoading={isLoading}
             leftIcon={<AppIcon name="sparkles" size="sm" />}
           >
-            Update Stage
+            {t('cropPlanning.updateStageBtn')}
           </Button>
         </>
       }
     >
       <form id="stage-update-form" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         {submitError && (
-          <Alert variant="danger" title="Could not update stage">
+          <Alert variant="danger" title={t('cropPlanning.stageUpdateErrTitle')}>
             {submitError}
           </Alert>
         )}
@@ -141,12 +143,12 @@ export const StageUpdateModal: React.FC = () => {
         {/* Interactive Stage Cards */}
         <div className="space-y-2">
           <span className="block type-overline text-on-surface-variant">
-            Select New Stage *
+            {t('cropPlanning.selectNewStage')}
           </span>
           <div
             className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-2.5"
             role="radiogroup"
-            aria-label="Growth Stage"
+            aria-label={t('cropPlanning.growthStageAria')}
           >
             {STAGE_OPTIONS.map((opt) => {
               const isSelected = selectedStage === opt.id;
@@ -185,18 +187,18 @@ export const StageUpdateModal: React.FC = () => {
                           isSelected ? 'text-primary' : 'text-on-surface'
                         )}
                       >
-                        {opt.label}
+                        {t(opt.labelKey)}
                       </span>
                       {isCurrent ? (
                         <Badge variant="default" size="sm">
-                          Current
+                          {t('cropPlanning.currentBadge')}
                         </Badge>
                       ) : isSelected ? (
                         <AppIcon name="check" size="sm" className="text-primary shrink-0" />
                       ) : null}
                     </div>
                     <p className="type-caption text-on-surface-variant leading-snug line-clamp-2">
-                      {opt.description}
+                      {t(opt.descKey)}
                     </p>
                   </div>
                 </button>
@@ -210,12 +212,12 @@ export const StageUpdateModal: React.FC = () => {
 
         {/* Remarks Input */}
         <Textarea
-          label="Field Remarks & Harvest Observations (Optional)"
-          placeholder="E.g., Flowering stage reached, organic neem spray applied, weather favorable..."
+          label={t('cropPlanning.remarksLabel')}
+          placeholder={t('cropPlanning.remarksPlaceholder')}
           rows={3}
           error={errors.remarks?.message}
           disabled={isLoading}
-          helperText="Notes are logged in your crop's historical timeline for buyer transparency."
+          helperText={t('cropPlanning.remarksHelper')}
           {...register('remarks')}
         />
       </form>

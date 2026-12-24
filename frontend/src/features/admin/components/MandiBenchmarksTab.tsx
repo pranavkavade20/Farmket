@@ -9,13 +9,16 @@ import {
   Skeleton,
   Textarea,
 } from '@/components/ui';
-import { extractApiErrorMessage, formatCurrencyINR } from '@/lib/utils';
+import { translateActive, useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
+import { extractApiErrorMessage, formatCurrencyINR, formatDate } from '@/lib/utils';
 import {
   adminModerationService,
   type MandiBenchmarkItem,
 } from '../services/adminModerationService';
 
 export const MandiBenchmarksTab: React.FC = () => {
+  const { t, locale } = useI18n();
   const [rows, setRows] = useState<MandiBenchmarkItem[]>([]);
   const [settledQuery, setSettledQuery] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +36,7 @@ export const MandiBenchmarksTab: React.FC = () => {
   const [modalPrice, setModalPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [referenceDate, setReferenceDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [sourceLabel, setSourceLabel] = useState('Reference Local Benchmark');
+  const [sourceLabel, setSourceLabel] = useState(() => translateActive('mandiBenchmarks.defaultSourceLabel'));
   const [saving, setSaving] = useState(false);
 
   // Bulk CSV paste/import
@@ -57,7 +60,7 @@ export const MandiBenchmarksTab: React.FC = () => {
       })
       .catch((err) => {
         if (!active) return;
-        setError(extractApiErrorMessage(err, 'Failed to load local mandi reference rates.'));
+        setError(extractApiErrorMessage(err, translateActive('mandiBenchmarks.loadError')));
         setSettledQuery(requestKey);
       });
     return () => {
@@ -68,7 +71,7 @@ export const MandiBenchmarksTab: React.FC = () => {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commodity.trim() || !marketName.trim() || !modalPrice) {
-      toast.error('Commodity name, market name, and modal price are required.');
+      toast.error(t('mandiBenchmarks.requiredFieldsError'));
       return;
     }
     setSaving(true);
@@ -83,14 +86,14 @@ export const MandiBenchmarksTab: React.FC = () => {
         reference_date: referenceDate,
         source_label: sourceLabel.trim() || 'Reference Local Benchmark',
       });
-      toast.success(`Added benchmark for ${commodity.trim()}`);
+      toast.success(t('mandiBenchmarks.addedToast', { name: commodity.trim() }));
       setCommodity('');
       setMinPrice('');
       setModalPrice('');
       setMaxPrice('');
       await loadRows();
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Could not add mandi benchmark.'));
+      toast.error(extractApiErrorMessage(err, t('mandiBenchmarks.addError')));
     } finally {
       setSaving(false);
     }
@@ -98,17 +101,22 @@ export const MandiBenchmarksTab: React.FC = () => {
 
   const handleImportCsv = async () => {
     if (!csvContent.trim()) {
-      toast.error('Paste CSV rows with header columns before importing.');
+      toast.error(t('mandiBenchmarks.csvEmptyError'));
       return;
     }
     setImportingCsv(true);
     try {
       const res = await adminModerationService.importMandiCsv(csvContent);
-      toast.success(`Imported ${res.imported} new and updated ${res.updated} benchmark row(s).`);
+      toast.success(
+        t('mandiBenchmarks.csvSuccessToast', {
+          imported: res.imported,
+          updated: res.updated,
+        })
+      );
       setCsvContent('');
       await loadRows();
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'CSV import failed.'));
+      toast.error(extractApiErrorMessage(err, t('mandiBenchmarks.csvError')));
     } finally {
       setImportingCsv(false);
     }
@@ -116,8 +124,8 @@ export const MandiBenchmarksTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Alert variant="info" title="Curated Local Mandi Reference Rates">
-        Benchmarks are manually curated or imported via CSV (never an external live market feed) and matched strictly against identical product units.
+      <Alert variant="info" title={t('mandiBenchmarks.alertTitle')}>
+        {t('mandiBenchmarks.alertBody')}
       </Alert>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -125,50 +133,50 @@ export const MandiBenchmarksTab: React.FC = () => {
           onSubmit={handleCreate}
           className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 space-y-3"
         >
-          <h3 className="type-subtitle text-on-surface">Add Reference Benchmark</h3>
+          <h3 className="type-subtitle text-on-surface">{t('mandiBenchmarks.addFormTitle')}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
-              label="Commodity Name"
-              placeholder="e.g., Red Tomato"
+              label={t('mandiBenchmarks.commodityLabel')}
+              placeholder={t('mandiBenchmarks.commodityPlaceholder')}
               value={commodity}
               onChange={(e) => setCommodity(e.target.value)}
             />
             <Input
-              label="Market / APMC"
-              placeholder="e.g., Pune APMC"
+              label={t('mandiBenchmarks.marketLabel')}
+              placeholder={t('mandiBenchmarks.marketPlaceholder')}
               value={marketName}
               onChange={(e) => setMarketName(e.target.value)}
             />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Select
-              label="Unit"
+              label={t('mandiBenchmarks.unitLabel')}
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
               options={[
-                { value: 'kg', label: 'kg' },
-                { value: 'g', label: 'g' },
-                { value: 'l', label: 'l' },
-                { value: 'unit', label: 'unit' },
-                { value: 'dozen', label: 'dozen' },
+                { value: 'kg', label: getUnitLabel(t, 'kg') },
+                { value: 'g', label: getUnitLabel(t, 'g') },
+                { value: 'l', label: getUnitLabel(t, 'l') },
+                { value: 'unit', label: getUnitLabel(t, 'unit') },
+                { value: 'dozen', label: getUnitLabel(t, 'dozen') },
               ]}
             />
             <Input
-              label="Min ₹"
+              label={t('mandiBenchmarks.minPriceLabel')}
               type="number"
               step="0.01"
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
             />
             <Input
-              label="Modal ₹ *"
+              label={t('mandiBenchmarks.modalPriceLabel')}
               type="number"
               step="0.01"
               value={modalPrice}
               onChange={(e) => setModalPrice(e.target.value)}
             />
             <Input
-              label="Max ₹"
+              label={t('mandiBenchmarks.maxPriceLabel')}
               type="number"
               step="0.01"
               value={maxPrice}
@@ -177,32 +185,32 @@ export const MandiBenchmarksTab: React.FC = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
-              label="Reference Date"
+              label={t('mandiBenchmarks.referenceDateLabel')}
               type="date"
               value={referenceDate}
               onChange={(e) => setReferenceDate(e.target.value)}
             />
             <Input
-              label="Source Label"
+              label={t('mandiBenchmarks.sourceLabel')}
               value={sourceLabel}
               onChange={(e) => setSourceLabel(e.target.value)}
             />
           </div>
           <Button type="submit" variant="primary" size="sm" isLoading={saving}>
-            Save Benchmark
+            {t('mandiBenchmarks.saveBenchmarkBtn')}
           </Button>
         </form>
 
         <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface p-4 space-y-3">
-          <h3 className="type-subtitle text-on-surface">Bulk Import via CSV</h3>
+          <h3 className="type-subtitle text-on-surface">{t('mandiBenchmarks.csvTitle')}</h3>
           <p className="type-caption text-on-surface-variant m-0">
-            Required columns: commodity_name,market_name,unit,min_price,modal_price,max_price,reference_date
+            {t('mandiBenchmarks.csvColumnsHint')}
           </p>
           <Textarea
             rows={5}
             value={csvContent}
             onChange={(e) => setCsvContent(e.target.value)}
-            placeholder={'commodity_name,market_name,unit,min_price,modal_price,max_price,reference_date\nTomato,Pune APMC,kg,30,40,48,2026-04-12'}
+            placeholder={t('mandiBenchmarks.csvPlaceholder')}
           />
           <Button
             type="button"
@@ -211,7 +219,7 @@ export const MandiBenchmarksTab: React.FC = () => {
             isLoading={importingCsv}
             onClick={() => void handleImportCsv()}
           >
-            Import CSV Rows
+            {t('mandiBenchmarks.importCsvBtn')}
           </Button>
         </div>
       </div>
@@ -221,11 +229,11 @@ export const MandiBenchmarksTab: React.FC = () => {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter commodities or APMC markets..."
+            placeholder={t('mandiBenchmarks.searchPlaceholder')}
             className="max-w-sm"
           />
           <Button type="button" variant="ghost" size="sm" onClick={() => void loadRows()}>
-            Refresh
+            {t('common.refresh')}
           </Button>
         </div>
         {error && <Alert variant="danger" title={error} />}
@@ -236,7 +244,7 @@ export const MandiBenchmarksTab: React.FC = () => {
           </div>
         ) : rows.length === 0 ? (
           <p className="p-6 type-body text-on-surface-variant text-center">
-            No reference mandi benchmarks recorded yet.
+            {t('mandiBenchmarks.emptyMessage')}
           </p>
         ) : (
           <div className="divide-y divide-outline-variant">
@@ -250,15 +258,18 @@ export const MandiBenchmarksTab: React.FC = () => {
                     {bm.commodity_name} · <span className="text-on-surface-variant">{bm.market_name}</span>
                   </p>
                   <p className="type-caption text-on-surface-variant">
-                    {bm.source_label} · {bm.reference_date}
+                    {bm.source_label} · {formatDate(bm.reference_date, undefined, locale)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 tabular-nums">
                   <Badge variant="neutral" size="sm">
-                    Modal {formatCurrencyINR(bm.modal_price)}/{bm.unit}
+                    {t('mandiBenchmarks.modalBadge', {
+                      price: formatCurrencyINR(bm.modal_price, { locale }),
+                      unit: getUnitLabel(t, bm.unit),
+                    })}
                   </Badge>
                   <span className="type-caption text-on-surface-variant">
-                    ({formatCurrencyINR(bm.min_price)}–{formatCurrencyINR(bm.max_price)})
+                    ({formatCurrencyINR(bm.min_price, { locale })}–{formatCurrencyINR(bm.max_price, { locale })})
                   </span>
                 </div>
               </div>
