@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity, StyleProp, ViewStyle } from 'react-native';
 import { AppText } from './AppText';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import {
   VegetablesCategorySvg,
   FruitsCategorySvg,
@@ -28,6 +29,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
   active = false,
 }) => {
   const { colors, isDark, radius, shadows } = useTheme();
+  const { t } = useI18n();
   const normalizedKey = (icon || slug || name).toLowerCase();
 
   const getCategoryTheme = () => {
@@ -109,7 +111,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
       activeOpacity={0.8}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Browse ${name}`}
+      accessibilityLabel={t('marketplace.browseCategoryAria', { name })}
       style={[
         styles.container,
         {

@@ -1,4 +1,5 @@
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 
 import { AboutHero } from '@/components/about/AboutHero';
 import { FarmerStory } from '@/components/about/FarmerStory';
@@ -8,10 +9,10 @@ import { AISection } from '@/components/about/AISection';
 import { FutureVision } from '@/components/about/FutureVision';
 
 const About = () => {
+  const { t } = useI18n();
   useSEO({
-    title: 'About Farmket | Our Ecosystem',
-    description:
-      'Learn how Farmket connects farmers and buyers directly with transparent harvest pricing, crop pre-bookings, and clear product discovery.',
+    title: t('about.seoTitle'),
+    description: t('about.seoDesc'),
   });
 
   return (

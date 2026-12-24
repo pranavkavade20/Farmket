@@ -1,6 +1,8 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AppIcon, Avatar } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { formatCurrencyINR } from '@/lib/utils/format';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 import farmerAvatar from '@/assets/images/hero/indian_farmer.png';
 import buyerAvatar from '@/assets/images/hero/young_buyer.png';
@@ -12,27 +14,28 @@ import harvestPhoto from '@/assets/images/farmer_product.png';
  * WhatsApp-style direct grower-to-buyer chat card using Farmket's existing palette.
  */
 export const AuthSocialShowcase: React.FC = () => {
+  const { t, locale } = useI18n();
   const shouldReduceMotion = useReducedMotion();
 
   return (
     <aside
-      aria-label="Farmket community and direct trade preview"
+      aria-label={t('authShowcase.loginAsideAria')}
       className="hidden min-[920px]:flex flex-col justify-center gap-7 pr-4 select-none"
     >
       {/* Editorial Headline */}
       <div className="space-y-3 max-w-[460px]">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-container text-on-primary-container border border-primary/20 type-label-medium">
           <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
-          <span>Direct Farm Social &amp; Commerce</span>
+          <span>{t('authShowcase.loginBadge')}</span>
         </div>
 
         <h2 className="type-display-small text-on-surface tracking-[-0.025em] m-0">
-          Fresh harvests,{' '}
-          <span className="text-brand-text">direct conversations.</span>
+          {t('authShowcase.loginHeading1')}{' '}
+          <span className="text-brand-text">{t('authShowcase.loginHeading2')}</span>
         </h2>
 
         <p className="type-body-large text-on-surface-variant m-0">
-          Follow real-time crop updates from verified local growers and message farms directly—no middlemen.
+          {t('authShowcase.loginDesc')}
         </p>
       </div>
 
@@ -68,16 +71,16 @@ export const AuthSocialShowcase: React.FC = () => {
                     size="xs"
                     filled
                     className="text-primary shrink-0"
-                    label="Verified farmer"
+                    label={t('authShowcase.verifiedFarmerAria')}
                   />
                 </div>
                 <p className="type-label-small text-on-surface-variant truncate m-0">
-                  Nashik Farms • Just now
+                  {t('authShowcase.farmerLocationTime')}
                 </p>
               </div>
             </div>
             <span className="px-2 py-0.5 rounded-full bg-success-container text-on-success-container type-label-small font-semibold">
-              Harvest Ready
+              {t('authShowcase.harvestReadyBadge')}
             </span>
           </div>
 
@@ -85,12 +88,12 @@ export const AuthSocialShowcase: React.FC = () => {
           <div className="relative mx-3 rounded-[14px] overflow-hidden bg-surface-container aspect-[16/10] border border-outline-variant/60">
             <img
               src={harvestPhoto}
-              alt="Fresh farm harvest crates ready for direct order"
+              alt={t('authShowcase.harvestPhotoAlt')}
               className="w-full h-full object-cover"
             />
             <div className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full bg-inverse-surface/85 backdrop-blur-sm text-inverse-on-surface type-label-small flex items-center gap-1.5">
               <AppIcon name="leaf" size="xs" className="text-primary" />
-              <span>Grade-A Organic • ₹38/kg</span>
+              <span>{t('authShowcase.organicRateTag', { price: formatCurrencyINR(38, { locale }) })}</span>
             </div>
           </div>
 
@@ -116,9 +119,9 @@ export const AuthSocialShowcase: React.FC = () => {
             </div>
 
             <p className="type-caption text-on-surface m-0">
-              <span className="font-semibold">148 likes</span>{' '}
+              <span className="font-semibold">{t('authShowcase.likesCount')}</span>{' '}
               <span className="text-on-surface-variant">
-                • Morning lot packed &amp; ready for local dispatch.
+                {t('authShowcase.postCaption')}
               </span>
             </p>
           </div>
@@ -155,7 +158,7 @@ export const AuthSocialShowcase: React.FC = () => {
                   Ananya Verma
                 </p>
                 <p className="text-[11px] leading-tight text-brand-text font-medium m-0">
-                  Active now
+                  {t('common.activeNow')}
                 </p>
               </div>
             </div>
@@ -165,11 +168,11 @@ export const AuthSocialShowcase: React.FC = () => {
           {/* Chat Bubbles */}
           <div className="space-y-2">
             <div className="max-w-[88%] rounded-[14px] rounded-tl-[4px] bg-surface-container px-3 py-2 text-on-surface type-caption">
-              Are 25 kg fresh crates available for pickup today?
+              {t('authShowcase.chatBuyerBubble')}
             </div>
 
             <div className="ml-auto max-w-[90%] rounded-[14px] rounded-tr-[4px] bg-primary-container text-on-primary-container px-3 py-2 type-caption">
-              <span>Yes! Packed &amp; reserved at farm rate.</span>
+              <span>{t('authShowcase.chatFarmerBubble')}</span>
               <span className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-80 tabular-nums">
                 <span>14:42</span>
                 <AppIcon name="check-double" size={12} className="text-brand-text" />
@@ -183,15 +186,15 @@ export const AuthSocialShowcase: React.FC = () => {
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-on-surface-variant type-caption">
         <span className="inline-flex items-center gap-1.5">
           <AppIcon name="shield-check" size="sm" className="text-brand-text" />
-          <span>Verified growers</span>
+          <span>{t('authShowcase.trustVerified')}</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <AppIcon name="chat" size="sm" className="text-brand-text" />
-          <span>Direct farm chat</span>
+          <span>{t('authShowcase.trustDirectChat')}</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <AppIcon name="leaf" size="sm" className="text-brand-text" />
-          <span>Zero middlemen</span>
+          <span>{t('authShowcase.trustZeroMiddlemen')}</span>
         </span>
       </div>
     </aside>

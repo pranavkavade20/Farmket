@@ -14,6 +14,7 @@ import { ArrowRight } from 'lucide-react-native';
 import { FarmketLogo } from '../../components/illustrations/FarmketLogo';
 import { AppButton, AppText } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { useSafeTopInset } from '../../hooks/useSafeTopInset';
 import { storage } from '../../utils/storage';
 
@@ -25,6 +26,7 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const { width, height } = useWindowDimensions();
   const { colors, radius, isReduceMotionEnabled } = useTheme();
+  const { t } = useI18n();
 
   const heroSize = Math.max(200, Math.min(width - 64, Math.round(height * 0.34), 300));
 
@@ -89,7 +91,7 @@ export default function WelcomeScreen() {
               style={styles.heroImage}
               contentFit="cover"
               transition={220}
-              accessibilityLabel="Farmket fresh produce landscape"
+              accessibilityLabel={t('auth.welcomeHeroAlt')}
             />
           </Animated.View>
 
@@ -106,7 +108,7 @@ export default function WelcomeScreen() {
               color={colors.text.primary}
               style={styles.headline}
             >
-              Welcome to Farmket
+              {t('auth.welcomeHeadline')}
             </AppText>
 
             <AppText
@@ -115,8 +117,7 @@ export default function WelcomeScreen() {
               color={colors.text.secondary}
               style={styles.description}
             >
-              Connect directly with local farmers, track live crop cycles, and
-              order fresh seasonal harvests with full transparency.
+              {t('auth.welcomeDesc')}
             </AppText>
           </Animated.View>
         </View>
@@ -129,7 +130,7 @@ export default function WelcomeScreen() {
           style={styles.actionsSection}
         >
           <AppButton
-            title="Sign In"
+            title={t('auth.signInBtn')}
             variant="primary"
             size="lg"
             shape="pill"
@@ -145,7 +146,7 @@ export default function WelcomeScreen() {
           />
 
           <AppButton
-            title="Create Account"
+            title={t('auth.createAccountSubmit')}
             variant="outline"
             size="lg"
             shape="pill"
@@ -158,11 +159,11 @@ export default function WelcomeScreen() {
             activeOpacity={0.7}
             hitSlop={{ top: 10, bottom: 10, left: 16, right: 16 }}
             accessibilityRole="button"
-            accessibilityLabel="Browse marketplace as guest"
+            accessibilityLabel={t('auth.welcomeBrowseGuest')}
             style={styles.guestLink}
           >
             <AppText variant="bodySmall" weight="semibold" color={colors.brand.text}>
-              Continue as guest
+              {t('auth.welcomeBrowseGuest')}
             </AppText>
           </TouchableOpacity>
         </Animated.View>

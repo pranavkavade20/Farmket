@@ -11,6 +11,7 @@ import {
   MenuItem,
   MenuTrigger,
 } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { formatNumber } from '@/lib/utils/format';
 import { SORT_OPTIONS, type AvailabilityFilter, type SortOption } from '../utils/marketplaceQuery';
 
@@ -30,83 +31,86 @@ export const MarketplaceFilterBar: React.FC<MarketplaceFilterBarProps> = ({
   activeFilterCount,
   onOpenMobileFilters,
   showSavedShortcut = false,
-}) => (
-  <header className="flex flex-col gap-[var(--space-4)] pb-[var(--space-4)] border-b border-outline-variant min-w-0">
-    {/* Compact Discovery Header + Primary Search */}
-    <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-center justify-between gap-[var(--space-4)] min-w-0">
-      <div className="flex flex-col gap-[var(--space-1)] min-w-0">
-        <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-          <h1 className="type-headline min-[600px]:type-display text-on-surface m-0">
-            Explore Fresh Harvests
-          </h1>
-          <Badge
-            variant="brand"
-            size="sm"
-            icon={<AppIcon name="store" size="sm" />}
+}) => {
+  const { t } = useI18n();
+  return (
+    <header className="flex flex-col gap-[var(--space-4)] pb-[var(--space-4)] border-b border-outline-variant min-w-0">
+      {/* Compact Discovery Header + Primary Search */}
+      <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-center justify-between gap-[var(--space-4)] min-w-0">
+        <div className="flex flex-col gap-[var(--space-1)] min-w-0">
+          <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+            <h1 className="type-headline min-[600px]:type-display text-on-surface m-0">
+              {t('marketplace.exploreHeading')}
+            </h1>
+            <Badge
+              variant="brand"
+              size="sm"
+              icon={<AppIcon name="store" size="sm" />}
+            >
+              {t('marketplace.directFromGrowers')}
+            </Badge>
+          </div>
+          <p className="type-body text-on-surface-variant m-0">
+            {t('marketplace.exploreSubtitle')}
+          </p>
+        </div>
+
+        {/* Prominent Search + Mobile Filter Trigger */}
+        <div className="flex items-center gap-[var(--space-2)] w-full min-[840px]:w-auto shrink-0">
+          <div className="flex-1 min-w-0 min-[840px]:w-[380px] min-[1200px]:w-[420px]">
+            <Input
+              type="search"
+              inputSize="sm"
+              aria-label={t('marketplace.searchAria')}
+              placeholder={t('marketplace.searchPlaceholder')}
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              leftElement={<AppIcon name="search" size="sm" />}
+              rightElement={
+                search ? (
+                  <IconButton
+                    icon="close"
+                    size="sm"
+                    label={t('common.clearSearchAria')}
+                    onClick={onClearSearch}
+                  />
+                ) : undefined
+              }
+              className="h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface-container border-outline-variant"
+            />
+          </div>
+
+          {/* Mobile/Tablet Filter Sheet Toggle (< 840px) */}
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            className="min-[840px]:hidden shrink-0 h-[var(--size-search-h)]"
+            leftIcon={<AppIcon name="sliders" size="sm" />}
+            onClick={onOpenMobileFilters}
           >
-            Direct from Growers
-          </Badge>
-        </div>
-        <p className="type-body text-on-surface-variant m-0">
-          Fresh farm produce and upcoming harvest pre-bookings listed directly by local farmers.
-        </p>
-      </div>
+            <span>{t('common.filters')}</span>
+            {activeFilterCount > 0 && (
+              <span className="inline-flex items-center justify-center h-[18px] min-w-[18px] px-1 rounded-full bg-primary text-on-primary type-caption font-medium tabular-nums">
+                {formatNumber(activeFilterCount, 0)}
+              </span>
+            )}
+          </Button>
 
-      {/* Prominent Search + Mobile Filter Trigger */}
-      <div className="flex items-center gap-[var(--space-2)] w-full min-[840px]:w-auto shrink-0">
-        <div className="flex-1 min-w-0 min-[840px]:w-[380px] min-[1200px]:w-[420px]">
-          <Input
-            type="search"
-            inputSize="sm"
-            aria-label="Search produce, farmer, or crop"
-            placeholder="Search produce, farmer, or crop..."
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            leftElement={<AppIcon name="search" size="sm" />}
-            rightElement={
-              search ? (
-                <IconButton
-                  icon="close"
-                  size="sm"
-                  label="Clear search"
-                  onClick={onClearSearch}
-                />
-              ) : undefined
-            }
-            className="h-[var(--size-search-h)] rounded-[var(--radius-search)] bg-surface-container border-outline-variant"
-          />
-        </div>
-
-        {/* Mobile/Tablet Filter Sheet Toggle (< 840px) */}
-        <Button
-          type="button"
-          variant="outline"
-          size="md"
-          className="min-[840px]:hidden shrink-0 h-[var(--size-search-h)]"
-          leftIcon={<AppIcon name="sliders" size="sm" />}
-          onClick={onOpenMobileFilters}
-        >
-          <span>Filters</span>
-          {activeFilterCount > 0 && (
-            <span className="inline-flex items-center justify-center h-[18px] min-w-[18px] px-1 rounded-full bg-primary text-on-primary type-caption font-medium tabular-nums">
-              {formatNumber(activeFilterCount, 0)}
-            </span>
+          {showSavedShortcut && (
+            <Link
+              to="/dashboard/saved"
+              className="inline-flex items-center justify-center gap-[var(--space-1)] h-[var(--size-search-h)] px-[var(--space-3)] rounded-[var(--radius-button)] border border-outline-variant bg-surface text-on-surface hover:border-primary hover:text-primary type-label shrink-0 state focus-ring whitespace-nowrap"
+            >
+              <AppIcon name="bookmark" size="sm" className="text-primary" />
+              <span className="hidden min-[600px]:inline">{t('common.saved')}</span>
+            </Link>
           )}
-        </Button>
-
-        {showSavedShortcut && (
-          <Link
-            to="/dashboard/saved"
-            className="inline-flex items-center justify-center gap-[var(--space-1)] h-[var(--size-search-h)] px-[var(--space-3)] rounded-[var(--radius-button)] border border-outline-variant bg-surface text-on-surface hover:border-primary hover:text-primary type-label shrink-0 state focus-ring whitespace-nowrap"
-          >
-            <AppIcon name="bookmark" size="sm" className="text-primary" />
-            <span className="hidden min-[600px]:inline">Saved</span>
-          </Link>
-        )}
+        </div>
       </div>
-    </div>
-  </header>
-);
+    </header>
+  );
+};
 
 export interface MarketplaceCatalogToolbarProps {
   isLoading: boolean;
@@ -169,6 +173,7 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
   onRemoveMinRating,
   onClearAll,
 }) => {
+  const { t, plural } = useI18n();
   const trimmedSearch = search.trim();
   const trimmedLocation = locationFilter.trim();
   const hasPriceRange = Boolean(minPrice.trim() || maxPrice.trim());
@@ -191,18 +196,16 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
       <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)] min-w-0">
         <div className="flex items-baseline gap-[var(--space-2)] min-w-0">
           <h2 className="type-subtitle text-on-surface m-0 truncate">
-            {selectedCategoryName || 'All Produce'}
+            {selectedCategoryName || t('marketplace.allProduce')}
           </h2>
           <span className="type-body text-on-surface-variant tabular-nums shrink-0">
-            {isLoading
-              ? 'Loading...'
-              : `· ${formatNumber(total, 0)} ${total === 1 ? 'harvest' : 'harvests'}`}
+            {isLoading ? t('common.loading') : plural('marketplace.harvestCount', total)}
           </span>
         </div>
 
         {/* Sort Control (>= 600px; on < 600px sort lives inside the filter sheet) */}
         <div className="hidden min-[600px]:flex items-center gap-[var(--space-2)] shrink-0">
-          <span className="type-caption text-on-surface-variant">Sort by</span>
+          <span className="type-caption text-on-surface-variant">{t('marketplace.sortBy')}</span>
           <Menu>
             <MenuTrigger>
               <Button
@@ -229,7 +232,7 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
                   icon={sortBy === option.value ? 'check' : undefined}
                   onClick={() => onSortChange(option.value)}
                 >
-                  {option.label}
+                  {t(option.labelKey)}
                 </MenuItem>
               ))}
             </MenuContent>
@@ -241,7 +244,7 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
       {hasActiveFilters && (
         <div
           className="flex flex-wrap items-center gap-[var(--space-2)]"
-          aria-label="Active filters"
+          aria-label={t('marketplace.activeFiltersAria')}
         >
           {selectedCategoryName && (
             <button
@@ -261,7 +264,7 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
               className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
             >
               <AppIcon name="clock" size="xs" className="text-warning" />
-              <span>Pre-Bookable</span>
+              <span>{t('marketplace.prebookable')}</span>
               <AppIcon name="close" size="xs" />
             </button>
           )}
@@ -273,7 +276,7 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
               className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
             >
               <AppIcon name="leaf" size="xs" className="text-primary" />
-              <span>Organic Only</span>
+              <span>{t('marketplace.organicOnly')}</span>
               <AppIcon name="close" size="xs" />
             </button>
           )}
@@ -285,7 +288,7 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
               className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
             >
               <AppIcon name="shield-check" size="xs" className="text-primary" />
-              <span>Verified Farms</span>
+              <span>{t('marketplace.verifiedFarms')}</span>
               <AppIcon name="close" size="xs" />
             </button>
           )}
@@ -296,7 +299,7 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
               onClick={onRemoveAvailability}
               className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
             >
-              <span>{availability === 'in_stock' ? 'In Stock Now' : 'Pre-Book Only'}</span>
+              <span>{availability === 'in_stock' ? t('marketplace.inStockNow') : t('marketplace.prebookOnly')}</span>
               <AppIcon name="close" size="xs" />
             </button>
           )}
@@ -308,7 +311,10 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
               className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-surface-container text-on-surface border border-outline-variant type-caption font-medium transition-colors state focus-ring cursor-pointer"
             >
               <span>
-                Price: {minPrice.trim() ? `₹${minPrice.trim()}` : '₹0'} – {maxPrice.trim() ? `₹${maxPrice.trim()}` : 'Any'}
+                {t('marketplace.priceRangeChip', {
+                  min: minPrice.trim() ? `₹${minPrice.trim()}` : '₹0',
+                  max: maxPrice.trim() ? `₹${maxPrice.trim()}` : t('common.any'),
+                })}
               </span>
               <AppIcon name="close" size="xs" />
             </button>
@@ -321,7 +327,7 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
               className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-surface-container text-on-surface border border-outline-variant type-caption font-medium transition-colors state focus-ring cursor-pointer"
             >
               <AppIcon name="star" size="xs" className="text-warning" />
-              <span>{minRating}★ &amp; up</span>
+              <span>{t('marketplace.ratingUp', { rating: minRating })}</span>
               <AppIcon name="close" size="xs" />
             </button>
           )}
@@ -345,7 +351,7 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
               className="inline-flex items-center gap-[var(--space-1)] h-7 px-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container text-on-secondary-container type-caption font-medium transition-colors state focus-ring cursor-pointer"
             >
               <AppIcon name="map-pin" size="xs" className="text-primary" />
-              <span>{radiusKm ? `Within ${formatNumber(radiusKm, 0)} km` : 'Near Me'}</span>
+              <span>{radiusKm ? t('marketplace.withinKm', { km: formatNumber(radiusKm, 0) }) : t('marketplace.nearMe')}</span>
               <AppIcon name="close" size="xs" />
             </button>
           )}
@@ -367,7 +373,7 @@ export const MarketplaceCatalogToolbar: React.FC<MarketplaceCatalogToolbarProps>
             onClick={onClearAll}
             className="type-caption font-medium text-primary hover:underline px-[var(--space-1)] rounded-[var(--radius-xs)] focus-ring cursor-pointer"
           >
-            Clear all
+            {t('common.clearAll')}
           </button>
         </div>
       )}

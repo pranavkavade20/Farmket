@@ -1,33 +1,42 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AppIcon, Button, Container, Input } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { FarmketLogo } from './FarmketLogo';
 
-const EXPLORE_LINKS = [
-  { name: 'Marketplace', to: '/marketplace' },
-  { name: 'Platform Features', to: '/#features' },
-  { name: 'How It Works', to: '/about#how-it-works' },
-  { name: 'Farm & Buyer Flow', to: '/#how-farmket-works' },
-] as const;
-
-const COMPANY_LINKS = [
-  { name: 'About Farmket', to: '/about' },
-  { name: 'Community Feed', to: '/feed' },
-  { name: 'Terms of Service', to: '/terms' },
-  { name: 'Privacy Policy', to: '/privacy' },
-] as const;
-
 const Footer = () => {
+  const { locale, t } = useI18n();
   const [email, setEmail] = useState('');
   const [newsletterError, setNewsletterError] = useState<string | null>(null);
   const [subscribed, setSubscribed] = useState(false);
+
+  const exploreLinks = [
+    { name: t('footer.marketplace'), to: '/marketplace' },
+    { name: t('footer.platformFeatures'), to: '/#features' },
+    { name: t('footer.howItWorks'), to: '/about#how-it-works' },
+    { name: t('footer.farmBuyerFlow'), to: '/#how-farmket-works' },
+  ];
+
+  const companyLinks = [
+    { name: t('footer.aboutFarmket'), to: '/about' },
+    { name: t('footer.communityFeed'), to: '/feed' },
+    { name: t('footer.termsOfService'), to: '/terms' },
+    { name: t('footer.privacyPolicy'), to: '/privacy' },
+  ];
+
+  const activeLocaleLabel =
+    locale === 'hi'
+      ? t('footer.localeHi')
+      : locale === 'mr'
+        ? t('footer.localeMr')
+        : t('footer.localeEn');
 
   const handleNewsletterSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = email.trim();
     if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
       setSubscribed(false);
-      setNewsletterError('Enter a valid email address.');
+      setNewsletterError(t('footer.invalidEmail'));
       return;
     }
     setNewsletterError(null);
@@ -43,18 +52,16 @@ const Footer = () => {
           <div className="col-span-1 min-[600px]:col-span-12 min-[840px]:col-span-4 min-[840px]:pr-6">
             <FarmketLogo size="lg" className="mb-4 p-1 -ml-1" />
             <p className="type-body text-on-surface-variant max-w-sm m-0">
-              Connecting farmers directly with buyers for a transparent,
-              traceable, and fresh agricultural marketplace without unnecessary
-              middlemen.
+              {t('footer.tagline')}
             </p>
           </div>
 
           {/* Explore Links */}
           <div className="col-span-1 min-[600px]:col-span-6 min-[840px]:col-span-2">
-            <h3 className="type-label text-on-surface mb-4 m-0">Platform</h3>
+            <h3 className="type-label text-on-surface mb-4 m-0">{t('footer.platformHeading')}</h3>
             <ul className="space-y-2 m-0 p-0 list-none">
-              {EXPLORE_LINKS.map((link) => (
-                <li key={link.name}>
+              {exploreLinks.map((link) => (
+                <li key={link.to}>
                   <Link
                     to={link.to}
                     className="inline-flex items-center py-1 type-body text-on-surface-variant hover:text-primary transition-standard focus-ring rounded-[var(--radius-xs)]"
@@ -68,10 +75,10 @@ const Footer = () => {
 
           {/* Company & Legal Links */}
           <div className="col-span-1 min-[600px]:col-span-6 min-[840px]:col-span-2">
-            <h3 className="type-label text-on-surface mb-4 m-0">Company</h3>
+            <h3 className="type-label text-on-surface mb-4 m-0">{t('footer.companyHeading')}</h3>
             <ul className="space-y-2 m-0 p-0 list-none">
-              {COMPANY_LINKS.map((link) => (
-                <li key={link.name}>
+              {companyLinks.map((link) => (
+                <li key={link.to}>
                   <Link
                     to={link.to}
                     className="inline-flex items-center py-1 type-body text-on-surface-variant hover:text-primary transition-standard focus-ring rounded-[var(--radius-xs)]"
@@ -86,11 +93,10 @@ const Footer = () => {
           {/* Seasonal Harvest Updates */}
           <div className="col-span-1 min-[600px]:col-span-12 min-[840px]:col-span-4">
             <h3 className="type-label text-on-surface mb-2 m-0">
-              Harvest Updates
+              {t('footer.harvestUpdatesHeading')}
             </h3>
             <p className="type-body text-on-surface-variant mb-4 m-0 max-w-sm">
-              Stay notified on upcoming crop harvests and seasonal marketplace
-              availability.
+              {t('footer.harvestUpdatesDesc')}
             </p>
 
             <form
@@ -109,15 +115,15 @@ const Footer = () => {
                       if (newsletterError) setNewsletterError(null);
                       if (subscribed) setSubscribed(false);
                     }}
-                    aria-label="Email address for harvest updates"
-                    placeholder="Email address..."
+                    aria-label={t('footer.emailAria')}
+                    placeholder={t('footer.emailPlaceholder')}
                     error={newsletterError ?? undefined}
                   />
                 </div>
                 <Button
                   type="submit"
                   variant="primary"
-                  aria-label="Subscribe to harvest updates"
+                  aria-label={t('footer.subscribeAria')}
                   className="h-[var(--size-field-h)] w-[var(--size-field-h)] px-0 shrink-0 rounded-[var(--radius-input)]"
                 >
                   <AppIcon name="arrow-right" size="sm" />
@@ -130,10 +136,7 @@ const Footer = () => {
                   className="flex items-center gap-1.5 type-caption text-success px-1 m-0"
                 >
                   <AppIcon name="check-circle" size="sm" />
-                  <span>
-                    Saved for preview — email newsletters are not wired to a
-                    mail server yet.
-                  </span>
+                  <span>{t('footer.previewNotice')}</span>
                 </p>
               )}
             </form>
@@ -143,10 +146,10 @@ const Footer = () => {
         {/* Bottom Meta Bar */}
         <div className="mt-10 pt-6 border-t border-outline-variant flex flex-col min-[600px]:flex-row justify-between items-center gap-4">
           <p className="type-body text-on-surface-variant m-0">
-            &copy; {new Date().getFullYear()} Farmket. All rights reserved.
+            {t('footer.copyright', { year: new Date().getFullYear() })}
           </p>
           <p className="type-caption text-on-surface-variant tabular-nums m-0">
-            English (EN) · INR (&#8377;)
+            {t('footer.localeMeta', { language: activeLocaleLabel })}
           </p>
         </div>
       </Container>

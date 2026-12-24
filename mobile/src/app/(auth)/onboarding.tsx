@@ -25,6 +25,7 @@ import { ArrowRight, Calendar, MessageSquare, Sprout } from 'lucide-react-native
 import { FarmketLogo } from '../../components/illustrations/FarmketLogo';
 import { AppButton, AppText } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { useSafeTopInset } from '../../hooks/useSafeTopInset';
 import { storage } from '../../utils/storage';
 
@@ -260,6 +261,28 @@ export default function OnboardingScreen() {
   const safeTopInset = useSafeTopInset();
   const { width, height } = useWindowDimensions();
   const { colors, isReduceMotionEnabled } = useTheme();
+  const { t } = useI18n();
+
+  const slides: OnboardingSlideData[] = [
+    {
+      ...SLIDES[0],
+      tag: t('auth.onboardingTag1'),
+      title: t('auth.onboardingTitle1'),
+      description: t('auth.onboardingDesc1'),
+    },
+    {
+      ...SLIDES[1],
+      tag: t('auth.onboardingTag2'),
+      title: t('auth.onboardingTitle2'),
+      description: t('auth.onboardingDesc2'),
+    },
+    {
+      ...SLIDES[2],
+      tag: t('auth.onboardingTag3'),
+      title: t('auth.onboardingTitle3'),
+      description: t('auth.onboardingDesc3'),
+    },
+  ];
 
   const listRef = useRef<FlatList<OnboardingSlideData>>(null);
   const scrollX = useSharedValue(0);
@@ -342,11 +365,11 @@ export default function OnboardingScreen() {
             activeOpacity={0.65}
             hitSlop={{ top: 10, bottom: 10, left: 12, right: 12 }}
             accessibilityRole="button"
-            accessibilityLabel="Skip onboarding"
+            accessibilityLabel={t('common.skip')}
             style={styles.skipBtn}
           >
             <AppText variant="body" weight="semibold" color={colors.text.secondary}>
-              Skip
+              {t('common.skip')}
             </AppText>
           </TouchableOpacity>
         ) : (
@@ -357,7 +380,7 @@ export default function OnboardingScreen() {
       {/* Horizontal Swipable Feature Slides */}
       <Animated.FlatList
         ref={listRef}
-        data={SLIDES}
+        data={slides}
         keyExtractor={(item) => item.id}
         horizontal
         pagingEnabled
@@ -401,7 +424,7 @@ export default function OnboardingScreen() {
         </View>
 
         <AppButton
-          title={isLastSlide ? 'Get Started' : 'Next'}
+          title={isLastSlide ? t('auth.onboardingGetStarted') : t('common.next')}
           variant="primary"
           size="lg"
           shape="pill"

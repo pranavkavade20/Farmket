@@ -75,10 +75,10 @@ export const Profile: React.FC = () => {
     try {
       const res = await api.patch('/notifications/preferences/', { [key]: nextVal });
       setNotifPrefs(res.data);
-      toast.success('Notification preference saved');
+      toast.success(t('profile.prefSavedToast'));
     } catch {
       setNotifPrefs(notifPrefs);
-      toast.error('Failed to update notification preferences.');
+      toast.error(t('profile.prefSaveError'));
     } finally {
       setSavingNotifPrefs(false);
     }
@@ -110,8 +110,8 @@ export const Profile: React.FC = () => {
     const items: SettingsNavItem[] = [
       {
         id: 'personal',
-        label: 'Edit Profile',
-        subtitle: 'Name, email, phone & address',
+        label: t('profile.tabEditProfile'),
+        subtitle: t('profile.tabEditProfileSub'),
         icon: 'user',
       },
     ];
@@ -119,11 +119,14 @@ export const Profile: React.FC = () => {
     if (hasRoleWorkspace && user) {
       items.push({
         id: 'workspace',
-        label: user.user_type === 'farmer' ? 'Farm Profile' : 'Buyer Preferences',
+        label:
+          user.user_type === 'farmer'
+            ? t('profile.tabFarmProfile')
+            : t('profile.tabBuyerPrefs'),
         subtitle:
           user.user_type === 'farmer'
-            ? 'Farm location, acreage & organic'
-            : 'Delivery address & sourcing notes',
+            ? t('profile.tabFarmProfileSub')
+            : t('profile.tabBuyerPrefsSub'),
         icon: user.user_type === 'farmer' ? 'leaf' : 'truck',
       });
     }
@@ -131,20 +134,20 @@ export const Profile: React.FC = () => {
     items.push(
       {
         id: 'security',
-        label: 'Password & Security',
-        subtitle: 'Password strength & recovery',
+        label: t('profile.tabSecurity'),
+        subtitle: t('profile.tabSecuritySub'),
         icon: 'lock',
       },
       {
         id: 'sessions',
-        label: 'Active Sessions',
-        subtitle: 'Logged-in devices & sign-out',
+        label: t('profile.tabSessions'),
+        subtitle: t('profile.tabSessionsSub'),
         icon: 'smartphone',
       }
     );
 
     return items;
-  }, [hasRoleWorkspace, user]);
+  }, [hasRoleWorkspace, t, user]);
 
   if (!user) {
     return (
@@ -161,16 +164,9 @@ export const Profile: React.FC = () => {
     setIsResendingVerification(true);
     try {
       const response = await authService.resendVerification(user.email);
-      toast.success(
-        response.detail || 'Verification link sent. Check your inbox and spam folder.'
-      );
+      toast.success(response.detail || t('profile.resendVerificationSuccess'));
     } catch (err) {
-      toast.error(
-        extractApiErrorMessage(
-          err,
-          'Could not resend verification email right now. Please try again shortly.'
-        )
-      );
+      toast.error(extractApiErrorMessage(err, t('profile.resendVerificationError')));
     } finally {
       setIsResendingVerification(false);
     }
@@ -180,12 +176,12 @@ export const Profile: React.FC = () => {
     <WorkspacePage gap="sm">
       <motion.div {...getFadeUpMotion(shouldReduceMotion, 0)}>
         <PageHeader
-          title="Account Settings"
-          description="Manage your profile, workspace preferences, password, and active sessions."
+          title={t('profile.title')}
+          description={t('profile.description')}
           badge={<RoleBadge role={user.user_type} size="sm" />}
           backLink={{
             to: '/dashboard',
-            label: 'Back to Dashboard',
+            label: t('profile.backToDashboard'),
           }}
         />
       </motion.div>
@@ -194,7 +190,7 @@ export const Profile: React.FC = () => {
         <motion.div {...getFadeUpMotion(shouldReduceMotion, 0.03)}>
           <Alert
             variant="warning"
-            title="Email address verification pending"
+            title={t('profile.emailPendingTitle')}
             action={
               <Button
                 type="button"
@@ -204,20 +200,19 @@ export const Profile: React.FC = () => {
                 disabled={isResendingVerification}
                 onClick={handleResendVerification}
               >
-                Resend Verification Link
+                {t('profile.resendVerificationBtn')}
               </Button>
             }
           >
-            Verify your email address ({user.email}) so you can recover account access and receive critical order alerts.
+            {t('profile.emailPendingDesc', { email: user.email })}
           </Alert>
         </motion.div>
       )}
 
       {user.user_type === 'farmer' && activeFarmerProfile?.verification_status === 'rejected' && (
         <motion.div {...getFadeUpMotion(shouldReduceMotion, 0.04)}>
-          <Alert variant="danger" title="Farmket Producer Verification Rejected">
-            {activeFarmerProfile.verification_notes ||
-              'Your farmer verification request requires updates. Review your Farm Profile details.'}
+          <Alert variant="danger" title={t('profile.farmerRejectedTitle')}>
+            {activeFarmerProfile.verification_notes || t('profile.farmerRejectedFallback')}
           </Alert>
         </motion.div>
       )}
@@ -227,7 +222,7 @@ export const Profile: React.FC = () => {
         {/* Left Settings Rail */}
         <motion.aside
           {...getFadeUpMotion(shouldReduceMotion, 0.05)}
-          aria-label="Account settings navigation"
+          aria-label={t('profile.navAria')}
           className="flex flex-col gap-[var(--space-4)] min-[840px]:sticky min-[840px]:top-[var(--space-2)]"
         >
           <ProfileOverviewHeader
@@ -239,7 +234,7 @@ export const Profile: React.FC = () => {
           {/* Compact Mobile / Tablet Horizontal Pill Switcher (<840px) */}
           <div
             role="tablist"
-            aria-label="Account settings sections"
+            aria-label={t('profile.sectionsAria')}
             className="flex min-[840px]:hidden items-center gap-[var(--space-2)] overflow-x-auto scrollbar-none py-0.5"
           >
             {navItems.map((item) => {
@@ -269,11 +264,11 @@ export const Profile: React.FC = () => {
           <div
             role="tablist"
             aria-orientation="vertical"
-            aria-label="Account settings sections"
+            aria-label={t('profile.sectionsAria')}
             className="hidden min-[840px]:flex flex-col rounded-2xl border border-outline-variant bg-surface-container-lowest p-2 gap-1"
           >
             <div className="px-3 pt-2 pb-1.5 type-overline text-on-surface-variant">
-              Accounts Center
+              {t('profile.accountsCenter')}
             </div>
             {navItems.map((item) => {
               const isSelected = effectiveTab === item.id;
@@ -354,14 +349,14 @@ export const Profile: React.FC = () => {
               </div>
               {notifPrefs && (
                 <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 space-y-2.5">
-                  <p className="type-label text-on-surface">Retention &amp; Alert Preferences</p>
+                  <p className="type-label text-on-surface">{t('profile.retentionPrefsTitle')}</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 type-caption">
                     {(
                       [
                         { key: 'followed_farm_updates', label: t('profile.followedUpdates') },
                         { key: 'harvest_reminders', label: t('profile.harvestReminders') },
                         { key: 'order_updates', label: t('profile.orderAlerts') },
-                        { key: 'cart_reminders', label: 'Abandoned Cart Reminders' },
+                        { key: 'cart_reminders', label: t('profile.cartReminders') },
                       ] as const
                     ).map((opt) => (
                       <label

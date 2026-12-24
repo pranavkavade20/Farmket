@@ -1,7 +1,7 @@
 import React from 'react';
 import { AppIcon } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
-import { formatNumber } from '@/lib/utils/format';
 
 interface HarvestCountdownProps {
   days: number;
@@ -14,6 +14,7 @@ export const HarvestCountdown: React.FC<HarvestCountdownProps> = ({
   className = '',
   size = 'md',
 }) => {
+  const { t, plural } = useI18n();
   const sizeClass =
     size === 'sm'
       ? 'min-h-6 px-[var(--space-2)] py-0.5 type-caption font-medium'
@@ -31,7 +32,7 @@ export const HarvestCountdown: React.FC<HarvestCountdownProps> = ({
         )}
       >
         <AppIcon name="sparkles" className={iconClass} />
-        <span>Harvest Ready</span>
+        <span>{t('product.harvestReadyBadge')}</span>
       </div>
     );
   }
@@ -46,7 +47,7 @@ export const HarvestCountdown: React.FC<HarvestCountdownProps> = ({
         )}
       >
         <AppIcon name="alert-circle" className={iconClass} />
-        <span>Harvest Today</span>
+        <span>{t('product.harvestTodayBadge')}</span>
       </div>
     );
   }
@@ -74,10 +75,7 @@ export const HarvestCountdown: React.FC<HarvestCountdownProps> = ({
           !isUrgent && !isSoon && 'text-on-surface-variant'
         )}
       />
-      <span>
-        Harvest in <strong className="font-medium">{formatNumber(days, 0)}</strong>{' '}
-        {days === 1 ? 'Day' : 'Days'}
-      </span>
+      <span>{plural('product.harvestInDays', days)}</span>
     </div>
   );
 };

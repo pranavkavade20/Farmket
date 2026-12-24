@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { fetchConversations } from '../../api/chat';
 import { getDashboardStatsApi } from '../../api/auth';
 import { AppText } from '../ui/AppText';
@@ -45,6 +46,7 @@ export function BottomTabBar({
   const insets = useSafeAreaInsets();
   const { colors, shadows } = useTheme();
   const { user } = useAuth();
+  const { t } = useI18n();
   const isFarmer = user?.user_type === 'farmer';
 
   // Fetch unread chat count for authenticated users
@@ -136,19 +138,19 @@ export function BottomTabBar({
   const getLabel = (routeName: string, fallbackTitle?: string) => {
     switch (routeName) {
       case 'index':
-        return 'Home';
+        return t('nav.home');
       case 'farmer-dashboard':
-        return 'Dashboard';
+        return t('nav.dashboard');
       case 'search':
-        return 'Marketplace';
+        return t('nav.marketplace');
       case 'farmer-products':
-        return 'Products';
+        return t('nav.products');
       case 'orders':
-        return 'Orders';
+        return t('nav.orders');
       case 'chat':
-        return 'Chat';
+        return t('nav.chat');
       case 'profile':
-        return 'Profile';
+        return t('nav.profileTab');
       default:
         return fallbackTitle || routeName;
     }

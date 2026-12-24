@@ -2,8 +2,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { AppIcon, Button, EmptyState, Textarea } from '@/components/ui';
 import type { Product, User } from '@/types';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
-import { formatDate, formatNumber } from '@/lib/utils/format';
+import { formatDate } from '@/lib/utils/format';
 
 export interface ProductReviewsSectionProps {
   product: Product;
@@ -29,7 +30,9 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
   onCommentChange,
   isSubmittingReview,
   onSubmitReview,
-}) => (
+}) => {
+  const { t, plural, locale } = useI18n();
+  return (
   <section
     aria-labelledby="reviews-heading"
     className="pt-[var(--space-10)] border-t border-outline-variant"
@@ -37,10 +40,10 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
     <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-3)] mb-[var(--space-8)]">
       <div>
         <h2 id="reviews-heading" className="type-headline text-on-surface m-0">
-          Customer Reviews &amp; Feedback
+          {t('product.reviewsTitle')}
         </h2>
         <p className="type-body text-on-surface-variant mt-[var(--space-1)] m-0">
-          Experiences shared by buyers who purchased this produce
+          {t('product.reviewsSubtitle')}
         </p>
       </div>
 
@@ -49,7 +52,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
           <AppIcon name="star" filled size="sm" className="text-warning" />
           <span className="type-label text-on-surface">{avgRating}</span>
           <span className="type-caption text-on-surface-variant">
-            ({formatNumber(reviewsCount, 0)} review{reviewsCount !== 1 ? 's' : ''})
+            ({plural('product.reviewCount', reviewsCount)})
           </span>
         </div>
       )}
@@ -62,8 +65,8 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
           <EmptyState
             size="sm"
             icon={<AppIcon name="chat" size="xl" />}
-            title="No reviews for this harvest yet"
-            description="Reviews submitted by signed-in buyers will appear here."
+            title={t('product.noReviewsTitle')}
+            description={t('product.noReviewsDesc')}
           />
         ) : (
           product.reviews.map((rev) => (
@@ -73,16 +76,16 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
             >
               <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-2)]">
                 <span className="type-subtitle text-on-surface">
-                  {rev.buyer_name || 'Buyer'}
+                  {rev.buyer_name || t('product.buyerDefault')}
                 </span>
                 <span className="type-caption text-on-surface-variant tabular-nums">
-                  {formatDate(rev.created_at)}
+                  {formatDate(rev.created_at, undefined, locale)}
                 </span>
               </div>
 
               <div
                 className="flex gap-[var(--space-1)] mb-[var(--space-3)]"
-                aria-label={`Rated ${rev.rating} out of 5 stars`}
+                aria-label={t('product.ratedAria', { rating: rev.rating })}
               >
                 {[1, 2, 3, 4, 5].map((starValue) => (
                   <AppIcon
@@ -108,23 +111,23 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
       {/* Write a Review Card */}
       <div className="h-fit min-[840px]:sticky min-[840px]:top-24 bg-surface p-[var(--space-6)] rounded-[var(--radius-card)] border border-outline-variant min-w-0">
         <h3 className="type-title text-on-surface mb-[var(--space-4)] m-0">
-          Write a Review
+          {t('product.writeReview')}
         </h3>
 
         {user ? (
           user.id === product.farmer ? (
             <div className="text-center py-[var(--space-6)]">
               <p className="type-body text-on-surface-variant m-0">
-                You cannot review your own harvest listing.
+                {t('product.cannotReviewOwn')}
               </p>
             </div>
           ) : (
             <form onSubmit={onSubmitReview} className="space-y-[var(--space-4)]">
               <div>
                 <p className="type-caption font-medium text-on-surface-variant uppercase tracking-wider mb-[var(--space-2)] m-0">
-                  Your Rating
+                  {t('product.yourRating')}
                 </p>
-                <div className="flex gap-[var(--space-1)]" role="group" aria-label="Select rating out of 5 stars">
+                <div className="flex gap-[var(--space-1)]" role="group" aria-label={t('product.selectRatingAria')}>
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
                       key={star}
@@ -132,7 +135,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                       onClick={() => onRatingChange(star)}
                       aria-pressed={star <= rating}
                       className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-flex items-center justify-center state focus-ring touch-target cursor-pointer"
-                      aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
+                      aria-label={t('product.rateStarsAria', { count: star })}
                     >
                       <AppIcon
                         name="star"
@@ -149,11 +152,11 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
               </div>
 
               <Textarea
-                label="Your Comment"
+                label={t('product.yourComment')}
                 value={comment}
                 onChange={(e) => onCommentChange(e.target.value)}
                 rows={4}
-                placeholder="Share details about produce freshness, packaging, and quality..."
+                placeholder={t('product.reviewPlaceholder')}
               />
 
               <Button
@@ -163,26 +166,27 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                 fullWidth
                 isLoading={isSubmittingReview}
               >
-                Submit Review
+                {t('product.submitReview')}
               </Button>
             </form>
           )
         ) : (
           <div className="text-center py-[var(--space-6)] space-y-[var(--space-4)]">
             <p className="type-body text-on-surface-variant m-0">
-              Please sign in to share a review for this harvest.
+              {t('product.signInToReviewDesc')}
             </p>
             <Link
               to="/login"
               className="relative inline-flex items-center justify-center w-full min-h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label state focus-ring touch-target whitespace-nowrap"
             >
-              Sign In to Review
+              {t('product.signInToReviewBtn')}
             </Link>
           </div>
         )}
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default ProductReviewsSection;

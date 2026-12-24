@@ -38,6 +38,7 @@ import {
   type BuyerAnalyticsData,
 } from '@/features/farmer/services/analyticsService';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import {
   cn,
   extractApiErrorMessage,
@@ -51,16 +52,17 @@ interface BuyerAnalyticsFetchState {
   error: string | null;
 }
 
-const DATE_RANGE_TABS: ReadonlyArray<{ id: AnalyticsDateRange; label: string }> = [
-  { id: '30d', label: '30 Days' },
-  { id: '90d', label: '90 Days' },
-  { id: '6m', label: '6 Months' },
+const DATE_RANGE_TABS: ReadonlyArray<{ id: AnalyticsDateRange; labelKey: string }> = [
+  { id: '30d', labelKey: 'analytics.range30d' },
+  { id: '90d', labelKey: 'analytics.range90d' },
+  { id: '6m', labelKey: 'analytics.range6m' },
 ];
 
 export const BuyerAnalytics: React.FC = () => {
+  const { t, locale } = useI18n();
   useSEO({
-    title: 'Spend Analytics | Farmket',
-    description: 'Track your direct-from-farm purchases, active orders, and 6-month spend trends.',
+    title: t('analytics.buyerSeoTitle'),
+    description: t('analytics.buyerSeoDesc'),
   });
 
   const navigate = useNavigate();
@@ -93,14 +95,14 @@ export const BuyerAnalytics: React.FC = () => {
         setFetchState((prev) => ({
           settledKey: requestKey,
           data: prev.data,
-          error: extractApiErrorMessage(error, 'Failed to load buyer spend analytics.'),
+          error: extractApiErrorMessage(error, t('analytics.loadErrorFallback')),
         }));
       });
 
     return () => {
       cancelled = true;
     };
-  }, [buyerId, requestKey]);
+  }, [buyerId, requestKey, t]);
 
   if (user?.user_type !== 'buyer') {
     return (
@@ -108,10 +110,10 @@ export const BuyerAnalytics: React.FC = () => {
         <WorkspaceState className="text-center">
           <EmptyState
             icon={<AppIcon name="chart-bar" size="xl" className="text-on-surface-variant" />}
-            title="Buyer Analytics Restricted"
-            description="Spend analytics and purchase trends are exclusively available to registered buyer accounts."
+            title={t('analytics.restrictedTitle')}
+            description={t('analytics.restrictedDesc')}
             action={{
-              label: 'Go to Dashboard',
+              label: t('analytics.goToDashboard'),
               onClick: () => navigate('/dashboard'),
               variant: 'primary',
             }}
@@ -126,7 +128,7 @@ export const BuyerAnalytics: React.FC = () => {
       <WorkspacePage>
         <WorkspaceState>
           <ErrorState
-            title="Could not load spend analytics"
+            title={t('analytics.loadErrorTitle')}
             description={fetchState.error}
             onRetry={() => setReloadTick((tick) => tick + 1)}
             retrying={loading}
@@ -147,14 +149,14 @@ export const BuyerAnalytics: React.FC = () => {
   return (
     <WorkspacePage>
       <PageHeader
-        title="Spend & Order Analytics"
-        badge={<Badge variant="brand">Buyer Analytics</Badge>}
-        description="Monitor your delivered farm-direct spend, active order pipeline, and monthly purchasing trends."
+        title={t('analytics.spendOrderTitle')}
+        badge={<Badge variant="brand">{t('analytics.buyerBadge')}</Badge>}
+        description={t('analytics.buyerDesc')}
         actions={
           <div className="flex flex-wrap items-center gap-2.5 w-full min-[600px]:w-auto min-[600px]:justify-end">
             <div
               role="tablist"
-              aria-label="Analytics date range"
+              aria-label={t('analytics.dateRangeAria')}
               className="inline-flex items-center bg-surface-container border border-outline-variant p-0.5 rounded-[var(--radius-chip)] gap-1"
             >
               {DATE_RANGE_TABS.map((tab) => {
@@ -173,7 +175,7 @@ export const BuyerAnalytics: React.FC = () => {
                         : 'text-on-surface-variant hover:text-on-surface'
                     )}
                   >
-                    {tab.label}
+                    {t(tab.labelKey)}
                   </button>
                 );
               })}
@@ -184,7 +186,7 @@ export const BuyerAnalytics: React.FC = () => {
               className="relative inline-flex items-center justify-center min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] type-label state focus-ring touch-target whitespace-nowrap transition-colors"
             >
               <AppIcon name="cart" size="sm" />
-              <span>My Orders</span>
+              <span>{t('analytics.myOrders')}</span>
             </Link>
 
             <Link
@@ -192,7 +194,7 @@ export const BuyerAnalytics: React.FC = () => {
               className="relative inline-flex items-center justify-center min-h-[var(--size-control-h)] min-w-[64px] px-[var(--space-4)] gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label state focus-ring touch-target whitespace-nowrap transition-colors"
             >
               <AppIcon name="store" size="sm" />
-              <span>Explore Marketplace</span>
+              <span>{t('analytics.exploreMarketplace')}</span>
             </Link>
           </div>
         }
@@ -210,31 +212,31 @@ export const BuyerAnalytics: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 min-[600px]:grid-cols-3 gap-[var(--space-4)]">
           <KPICard
-            title="Total Delivered Spend"
-            value={formatCurrencyINR(data?.kpis.total_spent ?? 0)}
+            title={t('analytics.totalDeliveredSpend')}
+            value={formatCurrencyINR(data?.kpis.total_spent ?? 0, { locale })}
             icon={<AppIcon name="rupee" size="md" />}
             variant="brand"
-            description="Completed farm-direct orders"
+            description={t('analytics.completedOrdersDesc')}
             delay={0.02}
           />
           <KPICard
-            title="Total Orders"
+            title={t('analytics.totalOrders')}
             value={formatNumber(data?.kpis.total_orders ?? 0, 0)}
             icon={<AppIcon name="bag" size="md" />}
             variant="info"
-            description="View full order history"
+            description={t('analytics.viewFullHistory')}
             delay={0.06}
             onClick={() => navigate('/dashboard/orders')}
           />
           <KPICard
-            title="Active In-Progress"
+            title={t('analytics.activeInProgress')}
             value={formatNumber(data?.kpis.pending_orders ?? 0, 0)}
             icon={<AppIcon name="clock" size="md" />}
             variant="warning"
             description={
               data?.kpis.pending_orders
-                ? 'Pending & processing orders'
-                : 'No pending orders'
+                ? t('analytics.pendingProcessingDesc')
+                : t('analytics.noPendingOrders')
             }
             delay={0.1}
             onClick={() => navigate('/dashboard/orders')}
@@ -244,18 +246,18 @@ export const BuyerAnalytics: React.FC = () => {
 
       <ChartCard
         icon="trending-up"
-        title="Monthly Spend Trend"
-        description="Delivered marketplace spend over your selected time window."
+        title={t('analytics.monthlySpendTrend')}
+        description={t('analytics.monthlySpendDesc')}
         loading={loading}
         isEmpty={!hasSpendActivity}
-        emptyMessage="No delivered order spend recorded in this period yet."
+        emptyMessage={t('analytics.emptySpendChart')}
         headerAction={
           <div className="min-[600px]:text-right">
             <span className="type-caption text-on-surface-variant block">
-              Period Spend
+              {t('analytics.periodSpend')}
             </span>
             <span className="type-title font-medium text-on-surface tabular-nums">
-              {formatCurrencyINR(periodSpendTotal)}
+              {formatCurrencyINR(periodSpendTotal, { locale })}
             </span>
           </div>
         }
@@ -288,13 +290,13 @@ export const BuyerAnalytics: React.FC = () => {
               tickFormatter={formatAxisINR}
             />
             <Tooltip
-              content={<ChartTooltip valueFormatter={(v) => formatCurrencyINR(v)} />}
+              content={<ChartTooltip valueFormatter={(v) => formatCurrencyINR(v, { locale })} />}
               cursor={CHART_LINE_CURSOR}
             />
             <Area
               type="monotone"
               dataKey="spent"
-              name="Spent"
+              name={t('analytics.spentSeries')}
               stroke={CHART_SERIES_COLORS[0]}
               strokeWidth={2.5}
               fill="url(#farmketBuyerSpendGrad)"

@@ -33,7 +33,7 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
       <div className="ml-auto flex items-center gap-1 min-[600px]:gap-2 shrink-0">
         <Link
           to="/marketplace"
-          title="Browse Public Marketplace"
+          title={t('nav.browseMarketplace')}
           className="hidden min-[840px]:inline-flex items-center gap-2 h-[var(--size-control-h)] px-3 rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target"
         >
           <AppIcon name="store" size="nav" />
@@ -47,7 +47,7 @@ export const DashboardNavbar = ({ className }: DashboardNavbarProps) => {
             {user.user_type === 'buyer' && (
               <Link
                 to="/cart"
-                aria-label={`Shopping cart with ${itemCount} items`}
+                aria-label={t('nav.cartAria', { count: itemCount })}
                 className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface transition-standard state focus-ring touch-target"
               >
                 <AppIcon name="cart" size="nav" />

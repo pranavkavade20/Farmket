@@ -11,6 +11,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppInput, AppButton, AppCard, AppHeader } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { Lock, KeyRound, CheckCircle2 } from 'lucide-react-native';
 import { resetPasswordApi } from '../../api/auth';
 import { normalizeApiError } from '../../api/client';
@@ -19,6 +20,7 @@ export default function ResetPasswordScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
   const params = useLocalSearchParams<{ token?: string }>();
 
   const [token, setToken] = useState(params.token || '');
@@ -29,21 +31,15 @@ export default function ResetPasswordScreen() {
 
   const handleReset = async () => {
     if (!token.trim()) {
-      Alert.alert(
-        'Required',
-        'Please paste the reset code or token from your email.'
-      );
+      Alert.alert(t('auth.requiredTitle'), t('auth.mobileResetTokenRequired'));
       return;
     }
     if (newPassword.length < 8) {
-      Alert.alert(
-        'Password Too Short',
-        'Your new password must be at least 8 characters long.'
-      );
+      Alert.alert(t('auth.mobileResetShortTitle'), t('auth.mobileResetShortDesc'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      Alert.alert('Mismatch', 'New passwords do not match.');
+      Alert.alert(t('auth.mobileResetMismatchTitle'), t('auth.mobileResetMismatchDesc'));
       return;
     }
 
@@ -56,11 +52,8 @@ export default function ResetPasswordScreen() {
       });
       setSuccess(true);
     } catch (error) {
-      const msg = normalizeApiError(
-        error,
-        'Failed to reset password. The link or code may have expired.'
-      );
-      Alert.alert('Reset Failed', msg);
+      const msg = normalizeApiError(error, t('auth.mobileResetFailedDesc'));
+      Alert.alert(t('auth.mobileResetFailedTitle'), msg);
     } finally {
       setLoading(false);
     }
@@ -71,7 +64,7 @@ export default function ResetPasswordScreen() {
       style={[styles.container, { backgroundColor: colors.background.main }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <AppHeader title="New Password" showBack />
+      <AppHeader title={t('auth.mobileResetHeader')} showBack />
 
       <ScrollView
         contentContainerStyle={[
@@ -83,16 +76,14 @@ export default function ResetPasswordScreen() {
       >
         <View style={styles.header}>
           <AppText variant="h1" weight="bold" style={styles.title}>
-            {success ? 'All Done!' : 'Create New Password'}
+            {success ? t('auth.mobileResetAllDone') : t('auth.mobileResetCreateTitle')}
           </AppText>
           <AppText
             variant="body"
             color={colors.text.secondary}
             style={styles.subtitle}
           >
-            {success
-              ? 'Your password has been changed. You can now sign in with your updated credentials.'
-              : 'Enter the reset code sent to your email and your desired new password.'}
+            {success ? t('auth.mobileResetDoneDesc') : t('auth.mobileResetFormDesc')}
           </AppText>
         </View>
 
@@ -108,7 +99,7 @@ export default function ResetPasswordScreen() {
                 <CheckCircle2 size={34} color={colors.status.successText} />
               </View>
               <AppText variant="h2" weight="bold" style={styles.successTitle}>
-                Password Reset Successfully
+                {t('auth.mobileResetSuccessTitle')}
               </AppText>
               <AppText
                 variant="bodySmall"
@@ -116,10 +107,10 @@ export default function ResetPasswordScreen() {
                 align="center"
                 style={styles.successSubtitle}
               >
-                All other active sessions have been safely terminated.
+                {t('auth.mobileResetSuccessSub')}
               </AppText>
               <AppButton
-                title="Sign In with New Password"
+                title={t('auth.mobileResetSignInBtn')}
                 onPress={() => router.replace('/(auth)/login')}
                 fullWidth
                 size="lg"
@@ -129,8 +120,8 @@ export default function ResetPasswordScreen() {
           ) : (
             <>
               <AppInput
-                label="RESET CODE / TOKEN"
-                placeholder="Paste code from email"
+                label={t('auth.resetTokenLabel')}
+                placeholder={t('auth.resetTokenPlaceholder')}
                 value={token}
                 onChangeText={setToken}
                 autoCapitalize="none"
@@ -138,8 +129,8 @@ export default function ResetPasswordScreen() {
               />
 
               <AppInput
-                label="NEW PASSWORD"
-                placeholder="Minimum 8 characters"
+                label={t('auth.newPasswordLabel')}
+                placeholder={t('auth.newPasswordPlaceholder')}
                 value={newPassword}
                 onChangeText={setNewPassword}
                 secureTextEntry
@@ -147,8 +138,8 @@ export default function ResetPasswordScreen() {
               />
 
               <AppInput
-                label="CONFIRM NEW PASSWORD"
-                placeholder="Re-enter password"
+                label={t('auth.confirmNewPasswordLabel')}
+                placeholder={t('auth.reenterPasswordPlaceholder')}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 secureTextEntry
@@ -156,7 +147,7 @@ export default function ResetPasswordScreen() {
               />
 
               <AppButton
-                title="Update Password"
+                title={t('auth.resetUpdateBtn')}
                 onPress={handleReset}
                 loading={loading}
                 fullWidth

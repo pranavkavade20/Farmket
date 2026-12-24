@@ -1,6 +1,7 @@
 import React from 'react';
 import { AppIcon, Badge, Button, Card } from '@/components/ui';
 import type { CartItemDetail } from '@/features/orders/services/orderService';
+import { useI18n } from '@/i18n/I18nContext';
 import { formatCurrencyINR } from '@/lib/utils';
 import {
   PAYMENT_OPTIONS,
@@ -36,9 +37,10 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
   checkoutFormId,
   onProceedToCheckout,
 }) => {
+  const { t, plural, locale } = useI18n();
   const selectedPayment =
     PAYMENT_OPTIONS.find((option) => option.id === paymentMethod) ?? PAYMENT_OPTIONS[0];
-  const formattedTotal = formatCurrencyINR(summary.totalAmount);
+  const formattedTotal = formatCurrencyINR(summary.totalAmount, { locale });
 
   return (
     <>
@@ -48,10 +50,10 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
           className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)]"
         >
           <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-4)]">
-            <h2 className="type-title text-on-surface m-0">Order Breakdown</h2>
+            <h2 className="type-title text-on-surface m-0">{t('cart.orderBreakdown')}</h2>
             {step === 'checkout' && (
               <Badge variant="brand" size="sm" autoIcon={false}>
-                Final Review
+                {t('cart.finalReviewBadge')}
               </Badge>
             )}
           </div>
@@ -69,7 +71,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
                   </strong>
                 </span>
                 <span className="font-medium text-on-surface tabular-nums shrink-0">
-                  {formatCurrencyINR(item.subtotal)}
+                  {formatCurrencyINR(item.subtotal, { locale })}
                 </span>
               </div>
             ))}
@@ -77,7 +79,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
 
           <div className="space-y-[var(--space-2)] py-[var(--space-4)] border-b border-outline-variant type-caption">
             <div className="flex justify-between items-center text-on-surface-variant">
-              <span>Produce Subtotal ({summary.totalUnits} units)</span>
+              <span>{t('cart.produceSubtotal', { units: summary.totalUnits })}</span>
               <span className="font-medium text-on-surface tabular-nums">
                 {formattedTotal}
               </span>
@@ -85,30 +87,30 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
 
             {summary.isMixedBasket && (
               <div className="flex justify-between items-center text-on-surface-variant">
-                <span>Fulfillment Split</span>
+                <span>{t('cart.fulfillmentSplit')}</span>
                 <span className="font-medium text-on-surface tabular-nums">
-                  {summary.regularCount} ready · {summary.prebookingCount} pre-book
+                  {t('cart.fulfillmentSplitVal', { ready: summary.regularCount, prebook: summary.prebookingCount })}
                 </span>
               </div>
             )}
 
             <div className="flex justify-between items-center text-on-surface-variant">
               <span className="flex items-center gap-1.5">
-                <span>Delivery Arrangement</span>
+                <span>{t('cart.deliveryArrangement')}</span>
                 <AppIcon
                   name="truck"
                   size="xs"
                   className="text-primary shrink-0"
                 />
               </span>
-              <span className="font-medium text-on-surface">Direct with Producer</span>
+              <span className="font-medium text-on-surface">{t('cart.directWithProducer')}</span>
             </div>
 
             {step === 'checkout' && (
               <div className="flex justify-between items-center text-on-surface-variant pt-1">
-                <span>Settlement Preference</span>
+                <span>{t('cart.settlementPreference')}</span>
                 <span className="font-medium text-on-surface">
-                  {selectedPayment.shortLabel}
+                  {t(selectedPayment.labelKey, selectedPayment.shortLabel)}
                 </span>
               </div>
             )}
@@ -117,10 +119,10 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
           <div className="py-[var(--space-4)] flex justify-between items-baseline gap-[var(--space-2)]">
             <div>
               <p className="type-caption uppercase tracking-wider font-medium text-on-surface-variant m-0">
-                Order Total
+                {t('cart.orderTotal')}
               </p>
               <p className="type-caption text-on-surface-variant m-0">
-                Based on listed unit prices
+                {t('cart.basedOnListedPrices')}
               </p>
             </div>
             <span className="type-display text-primary tabular-nums">{formattedTotal}</span>
@@ -138,7 +140,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
                 onClick={onProceedToCheckout}
                 rightIcon={<AppIcon name="chevron-right" size="sm" />}
               >
-                Proceed to Checkout
+                {t('cart.proceedToCheckout')}
               </Button>
             ) : (
               <Button
@@ -152,7 +154,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
                 disabled={isPlacing || !isAddressReady || hasOutOfStockItem}
                 leftIcon={<AppIcon name="lock" size="sm" />}
               >
-                Place Farm Order · {formattedTotal}
+                {t('cart.placeFarmOrder', { total: formattedTotal })}
               </Button>
             )}
           </div>
@@ -164,9 +166,9 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
                   <AppIcon name={badge.icon} size="sm" />
                 </div>
                 <span className="type-caption font-medium leading-tight">
-                  {badge.top}
+                  {t(badge.topKey, badge.top)}
                   <br />
-                  {badge.bottom}
+                  {t(badge.bottomKey, badge.bottom)}
                 </span>
               </div>
             ))}
@@ -179,7 +181,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
         <div className="flex items-center justify-between gap-[var(--space-3)] max-w-[var(--size-content-max)] mx-auto">
           <div className="min-w-0">
             <p className="type-caption text-on-surface-variant m-0">
-              {summary.itemCount} {summary.itemCount === 1 ? 'item' : 'items'}
+              {plural('common.itemCount', summary.itemCount)}
             </p>
             <p className="type-title text-primary tabular-nums m-0 truncate">
               {formattedTotal}
@@ -196,7 +198,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
               rightIcon={<AppIcon name="chevron-right" size="sm" />}
               className="shrink-0"
             >
-              Checkout
+              {t('cart.stepCheckout')}
             </Button>
           ) : (
             <Button
@@ -209,7 +211,7 @@ export const CartSummaryPanel: React.FC<CartSummaryPanelProps> = ({
               leftIcon={<AppIcon name="lock" size="sm" />}
               className="shrink-0"
             >
-              Place Order
+              {t('cart.placeOrder')}
             </Button>
           )}
         </div>

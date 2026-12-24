@@ -17,6 +17,7 @@ import {
   AppText,
 } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { useAuth } from '../../context/AuthContext';
 import { verifyEmailChangeApi } from '../../api/auth';
 import { normalizeApiError } from '../../api/client';
@@ -43,6 +44,7 @@ export default function VerifyEmailChangeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
   const { clearLocalSession } = useAuth();
   const params = useLocalSearchParams<{ token?: string }>();
 
@@ -51,7 +53,7 @@ export default function VerifyEmailChangeScreen() {
   const [verifying, setVerifying] = useState(Boolean(initialRawToken));
   const [verified, setVerified] = useState(false);
   const [successMessage, setSuccessMessage] = useState(
-    'Your email address has been updated. All active sessions have been signed out for security.'
+    t('auth.verifyChangeSuccessDefault')
   );
   const [error, setError] = useState<string | null>(null);
 
@@ -62,7 +64,7 @@ export default function VerifyEmailChangeScreen() {
     async (rawInput: string) => {
       const extracted = extractEmailChangeToken(rawInput);
       if (!extracted) {
-        setError('Enter the confirmation token or paste the link sent to your new email.');
+        setError(t('auth.mobileVerifyChangeEmptyError'));
         return;
       }
 
@@ -71,23 +73,15 @@ export default function VerifyEmailChangeScreen() {
       try {
         const res = await verifyEmailChangeApi(extracted);
         await clearLocalSession().catch(() => {});
-        setSuccessMessage(
-          res.detail ||
-            'Your email address has been successfully updated. Please log in with your new email.'
-        );
+        setSuccessMessage(res.detail || t('auth.verifyChangeSuccessDefault'));
         setVerified(true);
       } catch (err: unknown) {
-        setError(
-          normalizeApiError(
-            err,
-            'This email change confirmation token is invalid, already used, or expired.'
-          )
-        );
+        setError(normalizeApiError(err, t('auth.mobileVerifyChangeInvalid')));
       } finally {
         setVerifying(false);
       }
     },
-    [clearLocalSession]
+    [clearLocalSession, t]
   );
 
   useEffect(() => {
@@ -104,7 +98,7 @@ export default function VerifyEmailChangeScreen() {
       style={[styles.container, { backgroundColor: colors.background.main }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <AppHeader title="Confirm Email Change" showBack />
+      <AppHeader title={t('auth.mobileVerifyChangeHeader')} showBack />
 
       <ScrollView
         contentContainerStyle={[
@@ -116,12 +110,12 @@ export default function VerifyEmailChangeScreen() {
       >
         <View style={styles.header}>
           <AppText variant="h1" weight="bold" style={styles.title}>
-            {verified ? 'Email Updated' : 'Verify New Email'}
+            {verified ? t('auth.mobileVerifyChangeUpdatedTitle') : t('auth.mobileVerifyChangeTitle')}
           </AppText>
           <AppText variant="body" color={colors.text.secondary}>
             {verified
-              ? 'Your sign-in email has been changed cleanly.'
-              : 'Paste the confirmation token or full verification link sent to your new email address.'}
+              ? t('auth.mobileVerifyChangeUpdatedDesc')
+              : t('auth.mobileVerifyChangeFormDesc')}
           </AppText>
         </View>
 
@@ -137,7 +131,7 @@ export default function VerifyEmailChangeScreen() {
                 <CheckCircle2 size={34} color={colors.status.successText} />
               </View>
               <AppText variant="h2" weight="bold" style={{ marginBottom: 8 }}>
-                Email Change Confirmed
+                {t('auth.mobileVerifyChangeConfirmed')}
               </AppText>
               <AppText
                 variant="bodySmall"
@@ -148,7 +142,7 @@ export default function VerifyEmailChangeScreen() {
                 {successMessage}
               </AppText>
               <AppButton
-                title="Sign In with New Email"
+                title={t('auth.mobileVerifyChangeSignInNew')}
                 onPress={() => router.replace('/(auth)/login')}
                 fullWidth
                 size="lg"
@@ -169,7 +163,7 @@ export default function VerifyEmailChangeScreen() {
               >
                 <MailCheck size={18} color={colors.brand.text} />
                 <AppText variant="caption" color={colors.text.secondary} style={{ flex: 1 }}>
-                  Completing this step signs out active sessions so you can sign in fresh with your new email.
+                  {t('auth.mobileVerifyChangeInfoBanner')}
                 </AppText>
               </View>
 
@@ -195,8 +189,8 @@ export default function VerifyEmailChangeScreen() {
               ) : null}
 
               <AppInput
-                label="CONFIRMATION TOKEN OR LINK"
-                placeholder="Paste token or verification URL"
+                label={t('auth.mobileVerifyChangeHeader')}
+                placeholder={t('auth.verifyChangeTokenPlaceholder')}
                 value={tokenInput}
                 onChangeText={(text) => {
                   setTokenInput(text);
@@ -208,7 +202,7 @@ export default function VerifyEmailChangeScreen() {
               />
 
               <AppButton
-                title="Confirm Email Change"
+                title={t('auth.mobileVerifyChangeHeader')}
                 onPress={() => performVerify(tokenInput)}
                 loading={verifying}
                 disabled={verifying}

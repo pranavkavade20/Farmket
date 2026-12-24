@@ -40,6 +40,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 
 type FarmTab = 'produce' | 'crops' | 'about';
 
@@ -63,6 +64,7 @@ export function FarmerStorefrontContent({
   const { colors, radius } = useTheme();
   const { user } = useAuth();
   const { addToCart } = useCart();
+  const { t } = useI18n();
 
   const [activeTab, setActiveTab] = useState<FarmTab>('produce');
   const [messaging, setMessaging] = useState(false);
@@ -101,14 +103,14 @@ export function FarmerStorefrontContent({
   const crops = useMemo(() => cropsRes?.results ?? [], [cropsRes]);
 
   if (!farmerData && loadingFarmer) {
-    return <LoadingState message="Loading farm storefront..." />;
+    return <LoadingState message={t('farmerProfile.loadingStorefront')} />;
   }
 
   if (!farmerData && (farmerError || !farmer)) {
     return (
       <ErrorState
-        title="Farmer profile unavailable"
-        description="We couldn't load this farm right now. Please try again."
+        title={t('farmerProfile.unavailableMobileTitle')}
+        description={t('farmerProfile.loadErrorMobileDesc')}
         onRetry={() => refetchFarmer()}
         retrying={isRefetching}
       />
@@ -119,8 +121,8 @@ export function FarmerStorefrontContent({
 
   const fullName = farmer.user?.first_name
     ? `${farmer.user.first_name} ${farmer.user.last_name || ''}`.trim()
-    : farmer.user?.username || 'Farm Grower';
-  const farmTitle = farmer.farm_name || `${fullName}'s Farm`;
+    : farmer.user?.username || t('farmerProfile.farmGrowerDefault');
+  const farmTitle = farmer.farm_name || t('farmerProfile.farmersFarm', { name: fullName });
   const ratingNumber = Number(farmer.rating || 0);
   const isSelfFarmer = user?.id === farmer.user?.id;
   const isBuyer = user?.user_type === 'buyer';
@@ -135,15 +137,15 @@ export function FarmerStorefrontContent({
     try {
       if (farmer.is_saved) {
         await unsaveFarmer(farmer.id);
-        setBannerMsg(`Removed ${farmTitle} from saved farms.`);
+        setBannerMsg(t('farmerProfile.removedFarmToast', { name: farmTitle }));
       } else {
         await saveFarmer(farmer.id);
-        setBannerMsg(`Saved ${farmTitle} to your saved farms.`);
+        setBannerMsg(t('farmerProfile.savedFarmBanner', { name: farmTitle }));
       }
       await queryClient.invalidateQueries({ queryKey: ['farmer-profile', farmerId] });
       await queryClient.invalidateQueries({ queryKey: ['saved-farmers'] });
     } catch {
-      setBannerMsg('Unable to update saved farm right now.');
+      setBannerMsg(t('farmerProfile.updateSavedFarmError'));
     } finally {
       setSavingFarm(false);
     }
@@ -159,7 +161,7 @@ export function FarmerStorefrontContent({
       const conv = await getOrCreateConversation(farmer.user.id);
       router.push(`/chat/${conv.id}`);
     } catch {
-      setBannerMsg('Unable to start chat conversation right now.');
+      setBannerMsg(t('product.chatStartError'));
     } finally {
       setMessaging(false);
     }
@@ -168,7 +170,10 @@ export function FarmerStorefrontContent({
   const handleShareFarm = async () => {
     try {
       await Share.share({
-        message: `Check out ${farmTitle} (${farmer.location || 'Local Farm'}) on Farmket!`,
+        message: t('farmerProfile.shareMessage', {
+          name: farmTitle,
+          location: farmer.location || t('farmerProfile.localFarm'),
+        }),
       });
     } catch {
       // Dismissed
@@ -189,11 +194,11 @@ export function FarmerStorefrontContent({
       await addToCart(prod.id, Math.max(1, prod.minimum_order || 1), isPrebook);
       setBannerMsg(
         isPrebook
-          ? `Added ${prod.name} pre-booking to your basket.`
-          : `Added ${prod.name} to your basket.`
+          ? t('product.prebookAddedToast', { name: prod.name })
+          : t('saved.addedBasketToast', { name: prod.name })
       );
     } catch {
-      setBannerMsg('Could not add item to your basket.');
+      setBannerMsg(t('saved.addBasketError'));
     }
   };
 
@@ -235,7 +240,7 @@ export function FarmerStorefrontContent({
             </View>
 
             <AppText variant="bodySmall" color={colors.text.secondary}>
-              Managed by {fullName}
+              {t('farmerProfile.managedBy', { name: fullName })}
             </AppText>
 
             <View style={styles.metaBadges}>
@@ -250,7 +255,7 @@ export function FarmerStorefrontContent({
 
               {farmer.organic_certified ? (
                 <AppBadge
-                  label="Organic (Self-Declared)"
+                  label={t('saved.organicSelfDeclared')}
                   variant="organic"
                   size="xs"
                   icon={<Leaf size={11} color={colors.brand.text} />}
@@ -285,11 +290,11 @@ export function FarmerStorefrontContent({
                 fill={ratingNumber > 0 ? colors.brand.yellow : 'transparent'}
               />
               <AppText variant="bodyLarge" weight="bold" tabularNums>
-                {ratingNumber > 0 ? ratingNumber.toFixed(1) : 'New'}
+                {ratingNumber > 0 ? ratingNumber.toFixed(1) : t('farmerProfile.statNew')}
               </AppText>
             </View>
             <AppText variant="caption" color={colors.text.muted}>
-              Rating
+              {t('farmerProfile.statRating')}
             </AppText>
           </View>
 
@@ -300,7 +305,7 @@ export function FarmerStorefrontContent({
               {products.length}
             </AppText>
             <AppText variant="caption" color={colors.text.muted}>
-              Produce
+              {t('farmerProfile.statProduce')}
             </AppText>
           </View>
 
@@ -311,7 +316,7 @@ export function FarmerStorefrontContent({
               {farmer.total_sales || 0}
             </AppText>
             <AppText variant="caption" color={colors.text.muted}>
-              Sales
+              {t('farmerProfile.statSales')}
             </AppText>
           </View>
 
@@ -322,7 +327,7 @@ export function FarmerStorefrontContent({
               {farmer.farm_size || '—'}
             </AppText>
             <AppText variant="caption" color={colors.text.muted}>
-              Farm Size
+              {t('farmerProfile.statFarmSize')}
             </AppText>
           </View>
         </View>
@@ -332,13 +337,13 @@ export function FarmerStorefrontContent({
             embedded ? (
               <>
                 <PrimaryButton
-                  title="Manage Products"
+                  title={t('farmerProfile.manageProducts')}
                   size="sm"
                   onPress={() => router.push('/(tabs)/farmer-products')}
                   style={styles.flexOne}
                 />
                 <SecondaryButton
-                  title="Share Storefront"
+                  title={t('farmerProfile.shareStorefront')}
                   size="sm"
                   leftIcon={<Share2 size={15} color={colors.brand.text} />}
                   onPress={handleShareFarm}
@@ -347,7 +352,7 @@ export function FarmerStorefrontContent({
               </>
             ) : (
               <PrimaryButton
-                title="Edit Farm Profile"
+                title={t('farmerProfile.editFarmProfile')}
                 fullWidth
                 onPress={() => router.push('/edit-profile')}
               />
@@ -355,7 +360,7 @@ export function FarmerStorefrontContent({
           ) : (
             <>
               <PrimaryButton
-                title="Message Farmer"
+                title={t('product.messageFarmer')}
                 loading={messaging}
                 leftIcon={<MessageCircle size={17} color={colors.text.onPrimary} />}
                 onPress={handleMessage}
@@ -363,7 +368,7 @@ export function FarmerStorefrontContent({
               />
               {!user || isBuyer ? (
                 <SecondaryButton
-                  title={farmer.is_saved ? 'Saved' : 'Save Farm'}
+                  title={farmer.is_saved ? t('common.saved') : t('farmerProfile.saveFarmBtn')}
                   loading={savingFarm}
                   leftIcon={
                     <Bookmark
@@ -377,7 +382,7 @@ export function FarmerStorefrontContent({
                 />
               ) : (
                 <SecondaryButton
-                  title="Share Farm"
+                  title={t('farmerProfile.shareFarm')}
                   leftIcon={<Share2 size={17} color={colors.brand.text} />}
                   onPress={handleShareFarm}
                   style={styles.flexOne}
@@ -391,9 +396,9 @@ export function FarmerStorefrontContent({
       {/* Tab Selector */}
       <SegmentedControl
         tabs={[
-          { key: 'produce', label: 'Produce', count: products.length },
-          { key: 'crops', label: 'Live Crops', count: crops.length },
-          { key: 'about', label: 'About Farm' },
+          { key: 'produce', label: t('farmerProfile.tabProduceShort'), count: products.length },
+          { key: 'crops', label: t('farmerProfile.tabLiveCrops'), count: crops.length },
+          { key: 'about', label: t('farmerProfile.tabAboutShort') },
         ]}
         activeTab={activeTab}
         onTabChange={(key) => setActiveTab(key as FarmTab)}
@@ -403,8 +408,8 @@ export function FarmerStorefrontContent({
         products.length === 0 ? (
           <EmptyState
             icon={<Package size={32} color={colors.brand.text} />}
-            title="No produce listed yet"
-            description="This farmer has not published harvest listings yet."
+            title={t('farmerProfile.noProduceMobileTitle')}
+            description={t('farmerProfile.noProduceMobileDesc')}
           />
         ) : (
           <View style={styles.listGap}>
@@ -423,8 +428,8 @@ export function FarmerStorefrontContent({
         crops.length === 0 ? (
           <EmptyState
             icon={<Sprout size={32} color={colors.brand.text} />}
-            title="No active crops tracked"
-            description="Live crop lifecycle batches will appear here once planted."
+            title={t('farmerProfile.noCropsTitle')}
+            description={t('farmerProfile.noCropsDesc')}
           />
         ) : (
           <View style={styles.listGap}>
@@ -446,12 +451,12 @@ export function FarmerStorefrontContent({
       ) : (
         <AppCard variant="elevated" padding="lg" style={styles.aboutCard}>
           <AppText variant="h3" weight="bold">
-            Farm Details & Verification
+            {t('farmerProfile.detailsVerification')}
           </AppText>
 
           <View style={styles.detailRow}>
             <AppText variant="bodySmall" color={colors.text.muted}>
-              Grower
+              {t('farmerProfile.detailGrower')}
             </AppText>
             <AppText variant="bodySmall" weight="semibold">
               {fullName}
@@ -460,33 +465,33 @@ export function FarmerStorefrontContent({
 
           <View style={styles.detailRow}>
             <AppText variant="bodySmall" color={colors.text.muted}>
-              Location
+              {t('farmerProfile.detailLocation')}
             </AppText>
             <AppText variant="bodySmall" weight="semibold">
-              {farmer.location || 'Verified Regional Farm'}
+              {farmer.location || t('farmerProfile.verifiedRegionalFarm')}
             </AppText>
           </View>
 
           <View style={styles.detailRow}>
             <AppText variant="bodySmall" color={colors.text.muted}>
-              Farm Area
+              {t('farmerProfile.detailFarmArea')}
             </AppText>
             <AppText variant="bodySmall" weight="semibold">
-              {farmer.farm_size || 'Family-owned parcel'}
+              {farmer.farm_size || t('farmerProfile.familyParcel')}
             </AppText>
           </View>
 
           <View style={styles.detailRow}>
             <AppText variant="bodySmall" color={colors.text.muted}>
-              Producer Verification
+              {t('farmerProfile.detailVerification')}
             </AppText>
             <AppBadge
               label={
                 Boolean(farmer.is_farmer_verified || farmer.user?.is_farmer_verified)
-                  ? 'Verified Producer'
+                  ? t('farmerProfile.verifiedProducerShort')
                   : farmer.organic_certified
-                  ? 'Self-Declared Organic'
-                  : 'Standard Listing'
+                  ? t('farmerProfile.selfDeclaredOrganic')
+                  : t('farmerProfile.standardListing')
               }
               variant={
                 Boolean(farmer.is_farmer_verified || farmer.user?.is_farmer_verified)
@@ -504,7 +509,7 @@ export function FarmerStorefrontContent({
       <AuthGateModal
         visible={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
-        description="Sign in to message this farmer or add fresh produce to your basket."
+        description={t('farmerProfile.signInMessageGate')}
       />
     </View>
   );

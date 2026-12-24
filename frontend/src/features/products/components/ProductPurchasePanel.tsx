@@ -7,6 +7,8 @@ import CropTimeline from '@/features/products/components/CropTimeline';
 import { HarvestCountdown } from '@/features/products/components/HarvestCountdown';
 import { DemandMeter } from '@/features/products/components/DemandMeter';
 import { productService } from '@/features/products/services/productService';
+import { useI18n } from '@/i18n/I18nContext';
+import { getCropStageLabel, getUnitLabel } from '@/i18n/labels';
 import { cn } from '@/lib/utils/cn';
 import { formatCurrencyINR, formatDate, formatNumber } from '@/lib/utils/format';
 
@@ -53,6 +55,8 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
   onMessageFarmer,
   onNavigateLogin,
 }) => {
+  const { t, plural, locale } = useI18n();
+  const displayUnit = getUnitLabel(t, product.unit);
   const minOrder = Math.max(1, product.minimum_order || 1);
   const isAvailableNow = product.is_available && product.in_stock;
   const maxAvailable = isAvailableNow
@@ -109,7 +113,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           fullWidth
           onClick={onNavigateLogin}
         >
-          Sign In to Buy
+          {t('product.signInToBuy')}
         </Button>
       );
     }
@@ -117,7 +121,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
     if (user.user_type === 'farmer' || user.user_type === 'admin') {
       return (
         <Button type="button" variant="outline" size="lg" fullWidth disabled>
-          {user.user_type === 'farmer' ? 'Farmers Cannot Buy' : 'Admins Cannot Buy'}
+          {user.user_type === 'farmer' ? t('product.farmersCannotBuy') : t('product.adminsCannotBuy')}
         </Button>
       );
     }
@@ -133,7 +137,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             leftIcon={<AppIcon name="cart" size="sm" />}
             onClick={onAddToCart}
           >
-            Buy Now
+            {t('product.buyNow')}
           </Button>
         );
       case 'LOW_STOCK':
@@ -146,14 +150,14 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             leftIcon={<AppIcon name="cart" size="sm" />}
             onClick={onAddToCart}
           >
-            Buy Now (Low Stock)
+            {t('product.buyNowLowStock')}
           </Button>
         );
       case 'READY_FOR_PREBOOKING':
         if (product.is_prebook_cutoff_reached) {
           return (
             <Button type="button" variant="outline" size="lg" fullWidth disabled>
-              Pre-booking Closed
+              {t('product.prebookingClosed')}
             </Button>
           );
         }
@@ -166,14 +170,14 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             leftIcon={<AppIcon name="calendar" size="sm" />}
             onClick={onOpenReservation}
           >
-            Reserve Harvest
+            {t('product.reserveHarvest')}
           </Button>
         );
       case 'READY_TO_HARVEST':
         if (product.is_prebook_cutoff_reached) {
           return (
             <Button type="button" variant="outline" size="lg" fullWidth disabled>
-              Pre-booking Closed
+              {t('product.prebookingClosed')}
             </Button>
           );
         }
@@ -186,7 +190,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             leftIcon={<AppIcon name="calendar" size="sm" />}
             onClick={onOpenReservation}
           >
-            Priority Harvest Reservation
+            {t('product.priorityReservation')}
           </Button>
         );
       case 'SOLD_OUT':
@@ -198,13 +202,13 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             fullWidth
             onClick={onOpenWaitlist}
           >
-            Join Waiting List
+            {t('product.joinWaitlist')}
           </Button>
         );
       default:
         return (
           <Button type="button" variant="outline" size="lg" fullWidth disabled>
-            Unavailable
+            {t('product.unavailable')}
           </Button>
         );
     }
@@ -214,7 +218,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
     <div className="flex flex-col justify-start min-w-0">
       <div className="mb-[var(--space-6)]">
         <span className="type-caption font-medium uppercase tracking-wider text-primary mb-[var(--space-2)] inline-block">
-          {product.category_name || 'Farm Produce'}
+          {product.category_name || t('marketplace.farmHarvest')}
         </span>
 
         <h1 className="type-headline min-[600px]:type-display text-on-surface mb-[var(--space-3)] m-0">
@@ -227,14 +231,13 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             <div className="inline-flex items-center gap-[var(--space-1)] bg-warning-container text-on-warning-container border border-warning/20 px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] type-label tabular-nums">
               <AppIcon name="star" filled size="sm" className="text-warning" />
               <span>
-                {avgRating} ({formatNumber(reviewsCount, 0)} review
-                {reviewsCount !== 1 ? 's' : ''})
+                {avgRating} ({plural('product.reviewCount', reviewsCount)})
               </span>
             </div>
           ) : (
             <div className="inline-flex items-center gap-[var(--space-1)] bg-primary-container text-on-primary-container border border-primary/20 px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] type-label">
               <AppIcon name="leaf" size="sm" />
-              <span>Fresh Harvest</span>
+              <span>{t('product.freshHarvest')}</span>
             </div>
           )}
 
@@ -242,18 +245,18 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             <Link
               to={`/farmers/${product.farmer}`}
               className="state focus-ring inline-flex items-center gap-[var(--space-1)] text-on-surface hover:text-primary type-label bg-surface-container border border-outline-variant hover:border-outline px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] transition-colors"
-              title={`Visit ${product.farmer_name || 'grower'}'s storefront`}
+              title={t('product.visitStorefrontTitle', { name: product.farmer_name || t('product.farmketGrower') })}
             >
               <AppIcon name="store" size="sm" className="text-primary shrink-0" />
               <span className="truncate max-w-[220px]">
-                {product.farmer_name || 'Farmket Grower'}
+                {product.farmer_name || t('product.farmketGrower')}
               </span>
               <AppIcon name="arrow-up-right" size="sm" className="text-on-surface-variant shrink-0" />
             </Link>
           ) : (
             <div className="inline-flex items-center gap-[var(--space-1)] text-on-surface type-label bg-surface-container border border-outline-variant px-[var(--space-3)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)]">
               <AppIcon name="store" size="sm" className="text-primary shrink-0" />
-              <span>{product.farmer_name || 'Farmket Grower'}</span>
+              <span>{product.farmer_name || t('product.farmketGrower')}</span>
             </div>
           )}
         </div>
@@ -265,20 +268,20 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               {formattedPrice}
             </span>
             <span className="type-body-large text-on-surface-variant">
-              / {product.unit}
+              / {displayUnit}
             </span>
           </div>
           <div className="text-right">
             <span className="type-body text-on-surface-variant tabular-nums block">
               {isAvailableNow
-                ? `${formatNumber(maxAvailable, 0)} ${product.unit} available`
+                ? t('product.availableQty', { qty: formatNumber(maxAvailable, 0), unit: displayUnit })
                 : product.is_prebookable
-                  ? `${formatNumber(maxAvailable, 0)} ${product.unit} open to reserve`
-                  : 'Currently out of stock'}
+                  ? t('product.openToReserveQty', { qty: formatNumber(maxAvailable, 0), unit: displayUnit })
+                  : t('product.currentlyOutOfStock')}
             </span>
             {minOrder > 1 && (
               <span className="type-caption text-on-surface-variant tabular-nums">
-                Min. order: {formatNumber(minOrder, 0)} {product.unit}
+                {t('product.minOrder', { qty: formatNumber(minOrder, 0), unit: displayUnit })}
               </span>
             )}
           </div>
@@ -288,16 +291,15 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
       {/* Description & Harvest Date */}
       <div className="mb-[var(--space-6)] space-y-[var(--space-2)]">
         <h2 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider m-0">
-          About This Harvest
+          {t('product.aboutHarvest')}
         </h2>
         <p className="type-body-large text-on-surface-variant m-0 max-w-[75ch]">
-          {product.description ||
-            'Direct-from-grower agricultural produce listed with transparent per-unit pricing and live harvest status.'}
+          {product.description || t('product.defaultDesc')}
         </p>
         {product.harvest_date && (
           <p className="inline-flex items-center gap-[var(--space-1)] type-caption text-on-surface-variant tabular-nums m-0">
             <AppIcon name="calendar" size="sm" className="text-primary shrink-0" />
-            <span>Harvest date: {formatDate(product.harvest_date)}</span>
+            <span>{t('product.harvestDateLabel', { date: formatDate(product.harvest_date, undefined, locale) })}</span>
           </p>
         )}
 
@@ -311,30 +313,29 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
                 <span className="inline-flex items-center gap-1 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container px-2.5 py-0.5 font-medium">
                   <AppIcon name="tag" size="xs" />
                   {product.harvest_grade === 'grade_a'
-                    ? 'Grade A'
+                    ? t('grades.gradeA')
                     : product.harvest_grade === 'grade_b'
-                    ? 'Grade B'
+                    ? t('grades.gradeB')
                     : product.harvest_grade === 'heirloom'
-                    ? 'Heirloom Select'
+                    ? t('grades.heirloomSelect')
                     : product.harvest_grade}
                 </span>
               )}
               {typeof product.shelf_life_days === 'number' && product.shelf_life_days > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-[var(--radius-chip)] bg-surface border border-outline-variant px-2.5 py-0.5 tabular-nums">
                   <AppIcon name="clock" size="xs" className="text-primary" />
-                  Best within {formatNumber(product.shelf_life_days, 0)} day
-                  {product.shelf_life_days === 1 ? '' : 's'}
+                  {plural('product.bestWithin', product.shelf_life_days)}
                 </span>
               )}
               {product.harvest_lot_code && (
                 <span className="inline-flex items-center gap-1 rounded-[var(--radius-chip)] bg-surface border border-outline-variant px-2.5 py-0.5 font-mono">
-                  Lot: {product.harvest_lot_code}
+                  {t('product.lotPrefix', { code: product.harvest_lot_code })}
                 </span>
               )}
             </div>
             {product.storage_tip && (
               <p className="type-caption text-on-surface-variant m-0">
-                Storage tip: {product.storage_tip}
+                {t('product.storageTip', { tip: product.storage_tip })}
               </p>
             )}
           </div>
@@ -347,10 +348,10 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           <div className="flex flex-wrap justify-between items-start gap-[var(--space-3)] mb-[var(--space-4)]">
             <div>
               <h3 className="type-subtitle text-on-surface m-0">
-                Crop Growth &amp; Pre-booking
+                {t('product.cropGrowthPrebooking')}
               </h3>
               <p className="type-body text-on-surface-variant m-0">
-                Current progress of this harvest lot
+                {t('product.currentLotProgress')}
               </p>
             </div>
             {product.harvest_countdown > 0 && (
@@ -361,17 +362,17 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           <ProgressBar
             value={cropProgress}
             label={
-              <span className="capitalize">
+              <span>
                 {cropStage
-                  ? cropStage.replace(/_/g, ' ').toLowerCase()
-                  : 'Growth Progress'}
+                  ? getCropStageLabel(t, cropStage)
+                  : t('crops.growthProgress')}
               </span>
             }
             showValue
             ariaLabel={
               cropStage
-                ? `${cropStage.replace(/_/g, ' ').toLowerCase()} progress`
-                : 'Crop growth progress'
+                ? t('crops.growthProgressAria', { stage: getCropStageLabel(t, cropStage) })
+                : t('crops.growthProgress')
             }
             className="mb-[var(--space-4)]"
           />
@@ -379,18 +380,18 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           <div className="grid grid-cols-2 gap-[var(--space-3)] mb-[var(--space-4)]">
             <div className="bg-surface rounded-[var(--radius-card)] p-[var(--space-3)] border border-outline-variant">
               <p className="type-caption text-on-surface-variant font-medium uppercase mb-0.5 m-0">
-                Reserved
+                {t('product.reservedCaps')}
               </p>
               <p className="type-subtitle tabular-nums text-on-surface m-0">
-                {formatNumber(product.reserved_quantity, 0)} {product.unit}
+                {formatNumber(product.reserved_quantity, 0)} {displayUnit}
               </p>
             </div>
             <div className="bg-surface rounded-[var(--radius-card)] p-[var(--space-3)] border border-outline-variant">
               <p className="type-caption text-on-surface-variant font-medium uppercase mb-0.5 m-0">
-                Remaining
+                {t('product.remainingCaps')}
               </p>
               <p className="type-subtitle tabular-nums text-on-surface m-0">
-                {formatNumber(maxAvailable, 0)} {product.unit}
+                {formatNumber(maxAvailable, 0)} {displayUnit}
               </p>
             </div>
           </div>
@@ -399,7 +400,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             <div className="mb-[var(--space-3)] rounded-[var(--radius-md)] border border-outline-variant bg-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2 type-caption">
               {product.expected_harvest_date && (
                 <span className="text-on-surface-variant tabular-nums">
-                  Expected harvest ETA: <strong className="text-on-surface">{formatDate(product.expected_harvest_date)}</strong>
+                  {t('product.expectedHarvestEta')} <strong className="text-on-surface">{formatDate(product.expected_harvest_date, undefined, locale)}</strong>
                 </span>
               )}
               {(product.prebook_cutoff_days ?? 0) > 0 && product.prebook_closes_on && (
@@ -411,8 +412,8 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
                   }
                 >
                   {product.is_prebook_cutoff_reached
-                    ? `Pre-booking closed on ${formatDate(product.prebook_closes_on)}`
-                    : `Pre-book closes ${formatDate(product.prebook_closes_on)} (${product.prebook_cutoff_days}d before harvest)`}
+                    ? t('product.prebookClosedOn', { date: formatDate(product.prebook_closes_on, undefined, locale) })
+                    : t('product.prebookClosesWithDays', { date: formatDate(product.prebook_closes_on, undefined, locale), days: product.prebook_cutoff_days ?? 0 })}
                 </span>
               )}
             </div>
@@ -421,8 +422,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           {product.reservation_count > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] pt-[var(--space-3)] border-t border-outline-variant">
               <span className="type-caption font-medium text-on-surface-variant tabular-nums">
-                {formatNumber(product.reservation_count, 0)} buyer
-                {product.reservation_count !== 1 ? 's' : ''} reserved
+                {plural('product.buyersReserved', product.reservation_count)}
               </span>
               <DemandMeter reservationCount={product.reservation_count} />
             </div>
@@ -450,7 +450,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
                 onClick={onDecreaseQuantity}
                 disabled={quantity <= minOrder}
                 className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full bg-surface-container text-on-surface flex items-center justify-center state focus-ring cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                aria-label="Decrease quantity"
+                aria-label={t('common.decreaseQtyAria')}
               >
                 <AppIcon name="minus" size="sm" />
               </button>
@@ -462,7 +462,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
                 onClick={onIncreaseQuantity}
                 disabled={maxAvailable > 0 && quantity >= maxAvailable}
                 className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full bg-surface-container text-on-surface flex items-center justify-center state focus-ring cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                aria-label="Increase quantity"
+                aria-label={t('common.increaseQtyAria')}
               >
                 <AppIcon name="plus" size="sm" />
               </button>
@@ -493,7 +493,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
                 }
                 onClick={onToggleSave}
               >
-                {isSaved ? 'Saved Produce' : 'Save Produce'}
+                {isSaved ? t('product.savedProduceBtn') : t('product.saveProduceBtn')}
               </Button>
             )}
 
@@ -518,7 +518,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
                 )}
                 onClick={onToggleFollow}
               >
-                {isFollowing ? 'Following Harvest' : 'Follow Harvest'}
+                {isFollowing ? t('product.followingHarvestBtn') : t('product.followHarvestBtn')}
               </Button>
             )}
 
@@ -530,7 +530,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               leftIcon={<AppIcon name="chat" size="sm" className="text-primary" />}
               onClick={onMessageFarmer}
             >
-              Message Farmer
+              {t('product.messageFarmer')}
             </Button>
           </div>
         )}
@@ -542,7 +542,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AppIcon name="scale" size="sm" className="text-primary shrink-0" />
-              <span className="type-label text-on-surface">vs. Local Mandi Reference</span>
+              <span className="type-label text-on-surface">{t('product.vsLocalMandi')}</span>
             </div>
             <Badge
               variant={
@@ -555,21 +555,26 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               size="sm"
             >
               {mandiCmp.price_position === 'below_mandi'
-                ? `${Math.abs(mandiCmp.delta_percent ?? 0)}% below mandi modal`
+                ? t('product.belowMandiModal', { pct: Math.abs(mandiCmp.delta_percent ?? 0) })
                 : mandiCmp.price_position === 'above_mandi'
-                  ? `${Math.abs(mandiCmp.delta_percent ?? 0)}% above mandi modal`
-                  : 'At mandi modal price'}
+                  ? t('product.aboveMandiModal', { pct: Math.abs(mandiCmp.delta_percent ?? 0) })
+                  : t('product.atMandiModal')}
             </Badge>
           </div>
           <p className="type-body-small text-on-surface tabular-nums m-0">
-            {mandiCmp.primary_benchmark.market_name} modal:{' '}
-            <strong>{formatCurrencyINR(mandiCmp.primary_benchmark.modal_price)}</strong> /{' '}
-            {mandiCmp.primary_benchmark.unit} (range{' '}
-            {formatCurrencyINR(mandiCmp.primary_benchmark.min_price)}–
-            {formatCurrencyINR(mandiCmp.primary_benchmark.max_price)})
+            {t('product.mandiModalLine', { market: mandiCmp.primary_benchmark.market_name })}{' '}
+            <strong>{formatCurrencyINR(mandiCmp.primary_benchmark.modal_price, { locale })}</strong> /{' '}
+            {getUnitLabel(t, mandiCmp.primary_benchmark.unit)}{' '}
+            {t('product.mandiRange', {
+              min: formatCurrencyINR(mandiCmp.primary_benchmark.min_price, { locale }),
+              max: formatCurrencyINR(mandiCmp.primary_benchmark.max_price, { locale }),
+            })}
           </p>
           <p className="type-caption text-on-surface-variant m-0">
-            Source: {mandiCmp.source_label} · Updated {formatDate(mandiCmp.reference_date || mandiCmp.primary_benchmark.reference_date)}
+            {t('product.mandiSourceUpdated', {
+              source: mandiCmp.source_label || '',
+              date: formatDate(mandiCmp.reference_date || mandiCmp.primary_benchmark.reference_date, undefined, locale),
+            })}
           </p>
         </div>
       )}
@@ -581,9 +586,9 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             <AppIcon name="store" size="nav" />
           </div>
           <div className="min-w-0">
-            <h4 className="type-label text-on-surface m-0">Direct from Grower</h4>
+            <h4 className="type-label text-on-surface m-0">{t('product.directFromGrowerTitle')}</h4>
             <p className="type-caption text-on-surface-variant m-0">
-              Grower-set per-unit pricing
+              {t('product.directFromGrowerDesc')}
             </p>
           </div>
         </div>
@@ -593,9 +598,9 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             <AppIcon name="chat" size="nav" />
           </div>
           <div className="min-w-0">
-            <h4 className="type-label text-on-surface m-0">Direct Coordination</h4>
+            <h4 className="type-label text-on-surface m-0">{t('product.directCoordTitle')}</h4>
             <p className="type-caption text-on-surface-variant m-0">
-              Confirm pickup or schedule in chat
+              {t('product.directCoordDesc')}
             </p>
           </div>
         </div>

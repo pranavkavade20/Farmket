@@ -1,4 +1,5 @@
 import { AppIcon, type AppIconName } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
 
@@ -8,18 +9,19 @@ interface Props {
 }
 
 export const DemandMeter = ({ reservationCount, className = '' }: Props) => {
-  let demandLevel = 'Low';
+  const { t } = useI18n();
+  let demandLabel = t('product.demandLow');
   let toneClass = 'bg-primary-container text-on-primary-container border border-primary/20';
   let iconClass = 'text-primary';
   let iconName: AppIconName = 'trending-up';
 
   if (reservationCount > 50) {
-    demandLevel = 'High';
+    demandLabel = t('product.demandHigh');
     toneClass = 'bg-error-container text-on-error-container border border-error/20';
     iconClass = 'text-error';
     iconName = 'flame';
   } else if (reservationCount > 10) {
-    demandLevel = 'Medium';
+    demandLabel = t('product.demandMedium');
     toneClass = 'bg-warning-container text-on-warning-container border border-warning/20';
     iconClass = 'text-warning';
   }
@@ -33,9 +35,9 @@ export const DemandMeter = ({ reservationCount, className = '' }: Props) => {
       )}
     >
       <AppIcon name={iconName} size="sm" className={iconClass} />
-      <span>{demandLevel} Demand</span>
+      <span>{demandLabel}</span>
       <span className="type-caption ml-[var(--space-1)]">
-        ({formatNumber(reservationCount, 0)} reserved)
+        {t('product.reservedCount', { count: formatNumber(reservationCount, 0) })}
       </span>
     </div>
   );

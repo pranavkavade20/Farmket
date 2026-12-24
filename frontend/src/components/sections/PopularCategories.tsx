@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { AppIcon, EmptyState, Skeleton } from '@/components/ui';
-import { formatNumber } from '@/lib/utils/format';
+import { useI18n } from '@/i18n/I18nContext';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 import type { Category } from '@/types';
@@ -32,6 +32,7 @@ export const PopularCategories = ({
   categories,
   isLoading = false,
 }: PopularCategoriesProps) => {
+  const { t, plural } = useI18n();
   const shouldReduceMotion = useReducedMotion();
   const visibleCategories = categories.slice(0, 6);
 
@@ -40,17 +41,16 @@ export const PopularCategories = ({
       <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-end justify-between gap-[var(--space-4)] mb-[var(--space-8)]">
         <div className="min-w-0">
           <span className="type-overline text-primary block mb-[var(--space-2)]">
-            Catalog Taxonomy
+            {t('home.categoriesEyebrow')}
           </span>
           <h2
             id="categories-heading"
             className="type-headline min-[600px]:type-display-small text-on-surface m-0"
           >
-            Explore Agricultural Categories
+            {t('home.categoriesHeading')}
           </h2>
           <p className="type-body-large text-on-surface-variant mt-[var(--space-2)] max-w-[54ch] m-0">
-            Filter marketplace listings by crop type and product category to
-            find available harvests faster.
+            {t('home.categoriesDesc')}
           </p>
         </div>
 
@@ -58,7 +58,7 @@ export const PopularCategories = ({
           to="/marketplace"
           className="state touch-target focus-ring self-start min-[600px]:self-auto inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline type-label text-primary whitespace-nowrap shrink-0"
         >
-          <span>All Categories</span>
+          <span>{t('home.allCategoriesBtn')}</span>
           <AppIcon name="chevron-right" size="sm" />
         </Link>
       </div>
@@ -68,7 +68,7 @@ export const PopularCategories = ({
         <div
           className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)]"
           aria-busy="true"
-          aria-label="Loading product categories"
+          aria-label={t('home.loadingCategoriesAria')}
         >
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
@@ -95,8 +95,8 @@ export const PopularCategories = ({
             const hasCount =
               typeof c.product_count === 'number' && c.product_count > 0;
             const countLabel = hasCount
-              ? `${formatNumber(c.product_count, 0)} ${c.product_count === 1 ? 'listing' : 'listings'}`
-              : 'Explore listings';
+              ? plural('home.listingCount', c.product_count ?? 0)
+              : t('home.exploreListings');
             const imageSrc = resolveMediaUrl(c.image);
 
             return (
@@ -146,15 +146,15 @@ export const PopularCategories = ({
       ) : (
         <EmptyState
           icon={<AppIcon name="leaf" size="2xl" />}
-          title="Browse the full Farmket catalog"
-          description="Explore all available agricultural produce directly in the marketplace."
+          title={t('home.categoriesEmptyTitle')}
+          description={t('home.categoriesEmptyDesc')}
           size="sm"
           action={
             <Link
               to="/marketplace"
               className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label whitespace-nowrap"
             >
-              <span>Go to Marketplace</span>
+              <span>{t('home.goToMarketplaceBtn')}</span>
               <AppIcon name="chevron-right" size="sm" />
             </Link>
           }

@@ -2,10 +2,12 @@ import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Alert, AppIcon, Card, OrderStatusBadge } from '@/components/ui';
 import type { Order } from '@/types';
+import { useI18n } from '@/i18n/I18nContext';
+import { getOrderStatusLabel } from '@/i18n/labels';
 import { formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils/cn';
 import { getFadeUpMotion } from '@/styles/motion';
-import { getOrderStepIndex, ORDER_STEPS } from '../utils/orderHelpers';
+import { getOrderStepIndex, getOrderSteps } from '../utils/orderHelpers';
 
 export interface OrderTimelineProps {
   order: Order;
@@ -15,13 +17,16 @@ export interface OrderTimelineProps {
  * Displays the responsive 4-stage fulfillment stepper alongside per-item audit history.
  */
 export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
+  const { t, locale } = useI18n();
   const shouldReduceMotion = Boolean(useReducedMotion());
   const currentStepIndex = getOrderStepIndex(order.status);
+  const steps = getOrderSteps(t);
 
   const historyEntries = order.items.flatMap((item) =>
     (item.status_history || []).map((entry) => ({
       ...entry,
-      productName: item.product_name || `Product #${item.product}`,
+      productName:
+        item.product_name || t('orders.productFallbackId', { id: item.product }),
     }))
   );
 
@@ -35,14 +40,14 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
           >
             <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] mb-[var(--space-6)]">
               <h2 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
-                Fulfillment Pipeline &amp; Milestones
+                {t('orders.timelineHeader', 'Fulfillment Pipeline & Milestones')}
               </h2>
               <OrderStatusBadge status={order.status} size="sm" />
             </div>
 
             {/* Compact Vertical Stepper (<600px) */}
             <div className="flex flex-col gap-[var(--space-4)] min-[600px]:hidden">
-              {ORDER_STEPS.map((stepItem, idx) => {
+              {steps.map((stepItem, idx) => {
                 const isCompleted = currentStepIndex >= idx;
                 const isCurrent = currentStepIndex === idx;
                 return (
@@ -59,7 +64,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
                       >
                         {isCompleted ? <AppIcon name="check" size="md" /> : idx + 1}
                       </div>
-                      {idx < ORDER_STEPS.length - 1 && (
+                      {idx < steps.length - 1 && (
                         <div
                           className={cn(
                             'w-0.5 h-5 mt-1 rounded-full',
@@ -92,13 +97,13 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
 
             {/* Horizontal Stepper (>=600px) */}
             <div className="hidden min-[600px]:flex items-start justify-between px-[var(--space-2)]">
-              {ORDER_STEPS.map((stepItem, idx) => {
+              {steps.map((stepItem, idx) => {
                 const isCompleted = currentStepIndex >= idx;
                 const isCurrent = currentStepIndex === idx;
 
                 return (
                   <React.Fragment key={stepItem.key}>
-                    <div className="flex flex-col items-center gap-[var(--space-2)] relative z-10 text-center min-w-0 max-w-[140px]">
+                    <div className="flex flex-col items-center gap-[var(--space-2)] relative z-10 text-center min-w-0 max-w-[150px]">
                       <div
                         className={cn(
                           'h-[var(--size-avatar)] w-[var(--size-avatar)] rounded-full flex items-center justify-center type-label transition-colors',
@@ -112,7 +117,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
                       </div>
                       <span
                         className={cn(
-                          'type-label whitespace-nowrap',
+                          'type-label break-words leading-snug',
                           isCurrent
                             ? 'text-primary'
                             : isCompleted
@@ -127,7 +132,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
                       </span>
                     </div>
 
-                    {idx < ORDER_STEPS.length - 1 && (
+                    {idx < steps.length - 1 && (
                       <div className="flex-1 h-1 mx-[var(--space-3)] mt-[18px] rounded-full bg-surface-variant overflow-hidden">
                         <motion.div
                           className="h-full bg-primary rounded-full"
@@ -148,10 +153,13 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
       ) : (
         <Alert
           variant="danger"
-          title="Order Cancelled"
+          title={t('orders.cancelledAlertTitle', 'Order Cancelled')}
           icon={<AppIcon name="x-circle" size="sm" />}
         >
-          This order has been cancelled and will not be fulfilled.
+          {t(
+            'orders.cancelledAlertDesc',
+            'This order has been cancelled and will not be fulfilled.'
+          )}
         </Alert>
       )}
 
@@ -161,7 +169,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
             <div className="flex items-center gap-[var(--space-2)] pb-[var(--space-4)] border-b border-outline-variant mb-[var(--space-4)]">
               <AppIcon name="clock" size="sm" className="text-primary" />
               <h3 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
-                Fulfillment Journey &amp; Audit History
+                {t('orders.auditHistoryTitle', 'Fulfillment Journey & Audit History')}
               </h3>
             </div>
 
@@ -173,30 +181,29 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
                 >
                   <div className="flex items-start min-[600px]:items-center gap-[var(--space-2)] min-w-0">
                     <span className="h-2 w-2 rounded-full bg-primary shrink-0 mt-1.5 min-[600px]:mt-0" />
-                    <span className="text-on-surface-variant">
-                      Item{' '}
-                      <strong className="font-medium text-on-surface">
-                        {entry.productName}
-                      </strong>{' '}
-                      updated from{' '}
-                      <span className="capitalize font-medium text-warning">
-                        {entry.previous_status}
-                      </span>{' '}
-                      to{' '}
-                      <span className="capitalize font-medium text-success">
-                        {entry.new_status}
-                      </span>
-                      {entry.updated_by_name && <span> by {entry.updated_by_name}</span>}
+                    <span className="text-on-surface-variant break-words">
+                      {t('orders.auditEntry', {
+                        product: entry.productName,
+                        from: getOrderStatusLabel(t, entry.previous_status) || '—',
+                        to: getOrderStatusLabel(t, entry.new_status),
+                      })}
+                      {entry.updated_by_name ? (
+                        <> {t('orders.auditEntryBy', { name: entry.updated_by_name })}</>
+                      ) : null}
                     </span>
                   </div>
                   <span className="text-on-surface-variant font-medium shrink-0 tabular-nums">
-                    {formatDate(entry.timestamp, {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                    {formatDate(
+                      entry.timestamp,
+                      {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      },
+                      locale
+                    )}
                   </span>
                 </div>
               ))}

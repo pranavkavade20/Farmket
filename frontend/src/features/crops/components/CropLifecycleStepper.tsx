@@ -1,6 +1,8 @@
 import React from 'react';
 import type { CropStage } from '@/types/crops';
 import { AppIcon, type AppIconName } from '@/components/icons';
+import { useI18n } from '@/i18n/I18nContext';
+import { getCropStageLabel } from '@/i18n/labels';
 import { cn } from '@/lib/utils/cn';
 
 export interface CropLifecycleStepperProps {
@@ -12,16 +14,15 @@ export interface CropLifecycleStepperProps {
 
 interface StageDefinition {
   id: CropStage;
-  label: string;
-  shortLabel: string;
+  shortLabelKey: string;
   iconName: AppIconName;
 }
 
 const STAGES: StageDefinition[] = [
-  { id: 'PLANTED', label: 'Planted', shortLabel: 'Planted', iconName: 'leaf' },
-  { id: 'GROWING', label: 'Growing', shortLabel: 'Growing', iconName: 'trending-up' },
-  { id: 'NEAR_HARVEST', label: 'Near Harvest', shortLabel: 'Harvest Ready', iconName: 'clock' },
-  { id: 'HARVESTED', label: 'Harvested', shortLabel: 'Done', iconName: 'package' },
+  { id: 'PLANTED', shortLabelKey: 'crops.planted', iconName: 'leaf' },
+  { id: 'GROWING', shortLabelKey: 'crops.growing', iconName: 'trending-up' },
+  { id: 'NEAR_HARVEST', shortLabelKey: 'marketplace.stageHarvestReady', iconName: 'clock' },
+  { id: 'HARVESTED', shortLabelKey: 'crops.shortDone', iconName: 'package' },
 ];
 
 export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
@@ -30,19 +31,21 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
   compact = false,
   variant,
 }) => {
+  const { t } = useI18n();
   const resolvedVariant = variant ?? (compact ? 'compact' : 'stepper');
   const currentIndex = STAGES.findIndex((s) => s.id === currentStage);
   const activeIndex = currentIndex >= 0 ? currentIndex : 0;
 
   if (resolvedVariant === 'segmented') {
     const activeStage = STAGES[activeIndex] || STAGES[0];
+    const activeLabel = getCropStageLabel(t, activeStage.id);
     const pct = Math.round(((activeIndex + 1) / STAGES.length) * 100);
 
     return (
       <div className={cn('w-full flex flex-col gap-1.5', className)}>
         <div className="flex justify-between items-center gap-2 px-0.5">
           <span className="type-caption font-medium text-on-surface">
-            Growth Progress
+            {t('crops.growthProgress')}
           </span>
           <span className="type-caption font-medium uppercase tracking-wider text-on-surface-variant tabular-nums">
             {pct}%
@@ -55,7 +58,7 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
           aria-valuenow={pct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Growth progress"
+          aria-label={t('crops.growthProgressAria')}
         >
           {STAGES.map((stage, idx) => {
             const isCompleted = idx <= activeIndex;
@@ -83,8 +86,8 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
           <div className="flex gap-1.5 items-center">
             <AppIcon name={activeStage.iconName} size="sm" className="text-primary shrink-0" />
             <span className="type-caption text-on-surface-variant">
-              Current:{' '}
-              <span className="text-on-surface font-medium">{activeStage.label}</span>
+              {t('crops.currentStage')}{' '}
+              <span className="text-on-surface font-medium">{activeLabel}</span>
             </span>
           </div>
         </div>
@@ -94,6 +97,7 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
 
   if (resolvedVariant === 'compact') {
     const activeStage = STAGES[activeIndex] || STAGES[0];
+    const activeLabel = getCropStageLabel(t, activeStage.id);
     const pct = Math.round(((activeIndex + 1) / STAGES.length) * 100);
 
     return (
@@ -101,7 +105,7 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
         <div className="flex items-center justify-between gap-2 type-caption">
           <div className="flex items-center gap-1.5 font-medium text-on-surface min-w-0">
             <AppIcon name={activeStage.iconName} size="sm" className="text-primary shrink-0" />
-            <span className="truncate">{activeStage.label}</span>
+            <span className="truncate">{activeLabel}</span>
           </div>
           <span className="type-caption font-medium text-on-surface-variant tabular-nums shrink-0">
             {pct}%
@@ -130,13 +134,14 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
 
   return (
     <div className={cn('w-full', className)}>
-      <nav aria-label="Crop Growth Lifecycle" className="w-full">
+      <nav aria-label={t('crops.lifecycleAria')} className="w-full">
         <ol className="grid grid-cols-4 w-full">
           {STAGES.map((stage, idx) => {
             const isDone = idx < activeIndex;
             const isCurrent = idx === activeIndex;
             const prevConnected = idx <= activeIndex;
             const nextConnected = idx < activeIndex;
+            const stageLabel = getCropStageLabel(t, stage.id);
 
             return (
               <li
@@ -172,7 +177,7 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
                       ? 'bg-primary-container border-primary text-on-primary-container font-medium'
                       : 'bg-surface-container border-outline text-on-surface-variant'
                   )}
-                  title={`${stage.label} stage`}
+                  title={t('crops.stageTitle', { stage: stageLabel })}
                 >
                   {isDone ? (
                     <AppIcon name="check" size="sm" />
@@ -191,7 +196,7 @@ export const CropLifecycleStepper: React.FC<CropLifecycleStepperProps> = ({
                       : 'text-on-surface-variant'
                   )}
                 >
-                  {stage.shortLabel}
+                  {t(stage.shortLabelKey)}
                 </span>
               </li>
             );

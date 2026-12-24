@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AppIcon, Avatar, Button, Card, StatusBadge } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getReservationStatusLabel, getUnitLabel } from '@/i18n/labels';
 import type { CropReservation } from '@/types/crops';
 import { formatDate, resolveMediaUrl } from '@/lib/utils';
 import { getFadeUpMotion } from '@/styles/motion';
@@ -44,6 +46,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
   onRequestReject,
   onRequestCancel,
 }) => {
+  const { t, locale } = useI18n();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
 
@@ -56,9 +59,13 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
   );
   const contactName = isFarmer
     ? reservation.buyer_name
-    : reservation.farmer_name || 'Verified Grower';
+    : reservation.farmer_name || t('reservations.verifiedGrower');
   const chatTargetId = isFarmer ? reservation.buyer : reservation.farmer_id;
   const statusInfo = getReservationStatusPresentation(reservation.reservation_status);
+  const statusLabel =
+    reservation.reservation_status === 'PENDING'
+      ? t('reservations.pendingApproval')
+      : getReservationStatusLabel(t, reservation.reservation_status);
 
   const harvestDate =
     reservation.expected_harvest_date || reservation.expected_delivery_date;
@@ -91,7 +98,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                   className="text-primary"
                 />
                 <span className="type-caption font-medium text-on-surface-variant">
-                  Farm Harvest Allocation
+                  {t('reservations.allocationBanner')}
                 </span>
               </div>
             )}
@@ -99,7 +106,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
             <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
               <StatusBadge
                 status={statusInfo.badgeStatus}
-                label={statusInfo.label}
+                label={statusLabel}
                 size="sm"
               />
 
@@ -124,7 +131,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                   className="text-on-surface-variant shrink-0"
                 />
                 <span>
-                  Est. Harvest: {harvestDate ? formatDate(harvestDate) : 'Upcoming'}
+                  {t('product.estHarvestLabel')} {harvestDate ? formatDate(harvestDate, undefined, locale) : t('product.upcoming')}
                 </span>
               </p>
             </div>
@@ -138,7 +145,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                 />
                 <div className="min-w-0">
                   <p className="type-caption text-on-surface-variant m-0">
-                    {isFarmer ? 'Requested by Buyer' : 'Farm Producer'}
+                    {isFarmer ? t('reservations.requestedByBuyer') : t('reservations.farmProducer')}
                   </p>
                   <p className="type-label text-on-surface truncate m-0">{contactName}</p>
                 </div>
@@ -147,8 +154,8 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
               {chatTargetId ? (
                 <Link
                   to={`/messages?user=${chatTargetId}`}
-                  aria-label={`Message ${contactName}`}
-                  title={`Message ${contactName}`}
+                  aria-label={t('reservations.messageAria', { name: contactName })}
+                  title={t('reservations.messageAria', { name: contactName })}
                   className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] bg-surface border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary transition-standard state focus-ring touch-target shrink-0"
                 >
                   <AppIcon name="chat" size="sm" />
@@ -156,8 +163,8 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
               ) : (
                 <span
                   role="img"
-                  aria-label="Direct chat unavailable"
-                  title="Direct chat unavailable"
+                  aria-label={t('reservations.chatUnavailableAria')}
+                  title={t('reservations.chatUnavailableAria')}
                   className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--radius-full)] bg-surface-variant border border-outline-variant text-on-surface-variant opacity-50 shrink-0"
                 >
                   <AppIcon name="chat" size="sm" />
@@ -168,26 +175,26 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
             <div className="grid grid-cols-2 gap-2.5">
               <div className="p-2.5 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant">
                 <span className="type-caption text-on-surface-variant font-medium uppercase tracking-wider block">
-                  Reserved Qty
+                  {t('reservations.reservedQtyLabel')}
                 </span>
                 <span className="type-label text-on-surface tabular-nums">
-                  {reservation.quantity_reserved} {reservation.unit || 'units'}
+                  {reservation.quantity_reserved} {getUnitLabel(t, reservation.unit || 'unit')}
                 </span>
               </div>
               <div className="p-2.5 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant">
                 <span className="type-caption text-on-surface-variant font-medium uppercase tracking-wider block">
-                  Estimated Total
+                  {t('reservations.estimatedTotalLabel')}
                 </span>
                 <span className="type-label text-primary tabular-nums">
-                  {estimatedTotal || 'TBD at Harvest'}
+                  {estimatedTotal || t('reservations.tbdAtHarvest')}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center justify-between type-caption text-on-surface-variant pt-2 border-t border-outline-variant">
-              <span>Requested on</span>
+              <span>{t('reservations.requestedOn')}</span>
               <span className="font-medium text-on-surface tabular-nums">
-                {formatDate(reservation.reserved_at)}
+                {formatDate(reservation.reserved_at, undefined, locale)}
               </span>
             </div>
           </div>
@@ -206,7 +213,7 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                   leftIcon={<AppIcon name="x-circle" size="sm" />}
                   className="flex-1 text-error border-error/40 hover:bg-error-container/40"
                 >
-                  Reject
+                  {t('reservations.rejectBtn')}
                 </Button>
                 <Button
                   type="button"
@@ -218,17 +225,17 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                   leftIcon={<AppIcon name="check-circle" size="sm" />}
                   className="flex-1"
                 >
-                  Approve
+                  {t('reservations.approveBtn')}
                 </Button>
               </div>
             ) : reservation.reservation_status === 'CONFIRMED' ? (
               <div className="w-full text-center py-2 px-3 bg-success-container rounded-[var(--radius-md)] type-caption font-medium text-success flex items-center justify-center gap-1.5">
                 <AppIcon name="check-circle" size="sm" />
-                <span>Harvest allocation secured</span>
+                <span>{t('reservations.allocationSecured')}</span>
               </div>
             ) : (
               <div className="w-full text-center py-2 px-3 bg-surface-container border border-outline-variant rounded-[var(--radius-md)] type-caption font-medium text-on-surface-variant">
-                Reservation {reservation.reservation_status.toLowerCase()}
+                {t('reservations.reservationStatusNote', { status: getReservationStatusLabel(t, reservation.reservation_status) })}
               </div>
             )
           ) : reservation.reservation_status === 'PENDING' ? (
@@ -242,27 +249,27 @@ export const ReservationCard: React.FC<ReservationCardProps> = ({
                 leftIcon={<AppIcon name="x-circle" size="sm" />}
                 className="w-full text-error border-error/40 hover:bg-error-container/40"
               >
-                Cancel Reservation
+                {t('reservations.cancelReservationBtn')}
               </Button>
             </div>
           ) : reservation.reservation_status === 'CONFIRMED' ? (
             <div className="space-y-2 pt-[var(--space-2)]">
               <div className="w-full text-center py-2 px-3 bg-success-container rounded-[var(--radius-md)] type-caption font-medium text-success flex items-center justify-center gap-1.5">
                 <AppIcon name="check-circle" size="sm" />
-                <span>Confirmed by Farmer</span>
+                <span>{t('reservations.confirmedByFarmer')}</span>
               </div>
               {reservation.product_slug && (
                 <Link
                   to={`/marketplace/${reservation.product_slug}`}
                   className="w-full inline-flex items-center justify-center min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 type-label transition-standard state focus-ring touch-target"
                 >
-                  View Marketplace Listing
+                  {t('reservations.viewMarketplaceListing')}
                 </Link>
               )}
             </div>
           ) : (
             <div className="w-full text-center py-2 px-3 bg-surface-container border border-outline-variant rounded-[var(--radius-md)] type-caption font-medium text-on-surface-variant">
-              Pre-booking {reservation.reservation_status.toLowerCase()}
+              {t('reservations.prebookingStatusNote', { status: getReservationStatusLabel(t, reservation.reservation_status) })}
             </div>
           )}
         </div>

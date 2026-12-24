@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import { AppIcon, Button, Container } from '@/components/ui';
 import { FarmketLogo } from '@/components/common';
 
 const NotFound = () => {
   const prefersReducedMotion = useReducedMotion();
-  useSEO({ title: '404 — Page Not Found' });
+  const { t } = useI18n();
+  useSEO({ title: t('notFound.seoTitle') });
 
   return (
     <Container className="flex min-h-[80dvh] flex-col items-center justify-center py-[var(--space-10)] text-center">
@@ -30,10 +32,10 @@ const NotFound = () => {
         </p>
 
         <h1 className="mt-[var(--space-4)] type-headline min-[600px]:type-display text-on-surface">
-          Page not found
+          {t('notFound.heading')}
         </h1>
         <p className="mx-auto mt-[var(--space-3)] max-w-sm type-body text-on-surface-variant">
-          Looks like this field is empty. The page you&apos;re looking for doesn&apos;t exist or has been moved.
+          {t('notFound.description')}
         </p>
 
         <div className="mt-[var(--space-8)] flex flex-col min-[600px]:flex-row items-stretch min-[600px]:items-center justify-center gap-[var(--space-3)]">
@@ -42,7 +44,7 @@ const NotFound = () => {
             className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-6)] py-[var(--space-3)] type-label text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
           >
             <AppIcon name="home" size="sm" />
-            <span>Go Home</span>
+            <span>{t('common.goHome')}</span>
           </Link>
           <Button
             variant="outlined"
@@ -51,7 +53,7 @@ const NotFound = () => {
             leftIcon={<AppIcon name="arrow-left" size="sm" />}
             className="min-h-[var(--size-search-h)]"
           >
-            Go back
+            {t('common.goBack')}
           </Button>
         </div>
       </motion.div>

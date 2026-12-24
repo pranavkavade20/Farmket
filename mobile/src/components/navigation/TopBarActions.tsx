@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { ShoppingBag, Bell, MessageSquare, PlusCircle } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { HeaderIconButton } from '../ui/AppHeader';
 import { NotificationsModal } from '../ui/NotificationsModal';
 import { useCart } from '../../context/CartContext';
@@ -26,7 +27,7 @@ export function TopBarActions({
   showNotifications = true,
   showChat = false,
   onAddPress,
-  addAccessibilityLabel = 'Create new',
+  addAccessibilityLabel,
   badgeCutoutColor,
   rightExtra,
 }: TopBarActionsProps) {
@@ -34,6 +35,7 @@ export function TopBarActions({
   const { user } = useAuth();
   const { itemCount } = useCart();
   const { colors } = useTheme();
+  const { t } = useI18n();
   const [notificationsVisible, setNotificationsVisible] = useState(false);
 
   const isBuyer = user?.user_type === 'buyer' || !user;
@@ -75,7 +77,7 @@ export function TopBarActions({
           <HeaderIconButton
             icon={<PlusCircle size={22} color={colors.text.primary} strokeWidth={2} />}
             onPress={onAddPress}
-            accessibilityLabel={addAccessibilityLabel}
+            accessibilityLabel={addAccessibilityLabel ?? t('common.createNew')}
           />
         ) : null}
 
@@ -85,8 +87,8 @@ export function TopBarActions({
             onPress={() => router.push('/(tabs)/chat')}
             accessibilityLabel={
               unreadChatCount > 0
-                ? `Messages, ${unreadChatCount} unread`
-                : 'Messages'
+                ? t('notifications.messagesUnreadAria', { count: unreadChatCount })
+                : t('nav.messages')
             }
             badgeCount={unreadChatCount}
             badgeColor={colors.status.danger}
@@ -100,8 +102,8 @@ export function TopBarActions({
             onPress={() => setNotificationsVisible(true)}
             accessibilityLabel={
               unreadNotificationsCount > 0
-                ? `Notifications, ${unreadNotificationsCount} unread`
-                : 'Notifications'
+                ? t('notifications.unreadAria', { count: unreadNotificationsCount })
+                : t('notifications.title')
             }
             badgeCount={unreadNotificationsCount}
             badgeColor={colors.status.danger}

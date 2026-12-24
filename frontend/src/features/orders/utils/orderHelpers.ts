@@ -1,4 +1,10 @@
 import type { BadgeVariant, StatusBadgeType } from '@/components/ui/Badge';
+import {
+  getActiveLocale,
+  translateActive,
+  type SupportedLocale,
+  type TranslateFn,
+} from '@/i18n/I18nContext';
 import type { Order, OrderStatus, PaymentStatus } from '@/types';
 import type { CropReservation } from '@/types/crops';
 import { formatCurrencyINR, formatDate, parseNumericValue } from '../../../lib/utils/format.ts';
@@ -39,6 +45,31 @@ export const ORDER_STEPS = [
   { key: 'delivered', label: 'Delivered', desc: 'Received fresh & settled' },
 ] as const;
 
+export function getOrderSteps(t: TranslateFn = translateActive) {
+  return [
+    {
+      key: 'pending' as const,
+      label: t('orders.step.pendingLabel', 'Order Placed'),
+      desc: t('orders.step.pendingDesc', 'Awaiting farmer acceptance'),
+    },
+    {
+      key: 'processing' as const,
+      label: t('orders.step.processingLabel', 'In Processing'),
+      desc: t('orders.step.processingDesc', 'Harvesting & packing fresh produce'),
+    },
+    {
+      key: 'shipped' as const,
+      label: t('orders.step.shippedLabel', 'Out for Delivery'),
+      desc: t('orders.step.shippedDesc', 'In transit with farm logistics'),
+    },
+    {
+      key: 'delivered' as const,
+      label: t('orders.step.deliveredLabel', 'Delivered'),
+      desc: t('orders.step.deliveredDesc', 'Received fresh & settled'),
+    },
+  ];
+}
+
 export interface OrderStatsSummary {
   total: number;
   pending: number;
@@ -63,17 +94,21 @@ export function getOrderStepIndex(status: OrderStatus | string): number {
   return ORDER_STEPS.findIndex((step) => step.key === status);
 }
 
-export function getPaymentMethodLabel(paymentMethod?: string | null): string {
+export function getPaymentMethodLabel(
+  paymentMethod?: string | null,
+  t: TranslateFn = translateActive
+): string {
   const normalized = (paymentMethod || 'cod').toLowerCase();
-  if (normalized === 'cod') return 'Cash on Delivery (COD)';
-  if (normalized === 'upi') return 'UPI Payment';
-  if (normalized === 'online') return 'Online Payment';
+  if (normalized === 'cod') return t('payments.methodCod', 'Cash on Delivery (COD)');
+  if (normalized === 'upi') return t('payments.methodUpiFull', 'UPI Payment');
+  if (normalized === 'online') return t('payments.methodOnline', 'Online Payment');
   return normalized.toUpperCase();
 }
 
 export function getPaymentStatusMeta(
   paymentStatus?: PaymentStatus | string | null,
-  paymentMethod?: string | null
+  paymentMethod?: string | null,
+  t: TranslateFn = translateActive
 ): { label: string; variant: BadgeVariant; description: string } {
   const normalized = (paymentStatus || '').toLowerCase();
   const method = (paymentMethod || 'cod').toLowerCase();
@@ -81,61 +116,90 @@ export function getPaymentStatusMeta(
   switch (normalized) {
     case 'paid':
       return {
-        label: 'Paid',
+        label: t('payments.meta.paidLabel', 'Paid'),
         variant: 'success',
         description:
           method === 'cod'
-            ? 'Cash collected upon delivery confirmation and invoice issued.'
-            : 'Verified payment received and invoice issued.',
+            ? t(
+                'payments.meta.paidCodDesc',
+                'Cash collected upon delivery confirmation and invoice issued.'
+              )
+            : t(
+                'payments.meta.paidOnlineDesc',
+                'Verified payment received and invoice issued.'
+              ),
       };
     case 'pending_payment':
       return {
-        label: 'Awaiting Payment',
+        label: t('payments.meta.pendingPaymentLabel', 'Awaiting Payment'),
         variant: 'warning',
-        description: 'Complete digital payment to authorize grower fulfillment.',
+        description: t(
+          'payments.meta.pendingPaymentDesc',
+          'Complete digital payment to authorize grower fulfillment.'
+        ),
       };
     case 'failed':
       return {
-        label: 'Payment Failed',
+        label: t('payments.meta.failedLabel', 'Payment Failed'),
         variant: 'danger',
-        description: 'Payment attempt did not succeed. Retry payment to continue.',
+        description: t(
+          'payments.meta.failedDesc',
+          'Payment attempt did not succeed. Retry payment to continue.'
+        ),
       };
     case 'cod_pending':
       return {
-        label: 'COD Pending Collection',
+        label: t('payments.meta.codPendingLabel', 'COD Pending Collection'),
         variant: 'info',
-        description:
-          'Cash collected upon delivery. Final paid status and PDF invoice require Farmer/Admin collection confirmation.',
+        description: t(
+          'payments.meta.codPendingDesc',
+          'Cash collected upon delivery. Final paid status and PDF invoice require Farmer/Admin collection confirmation.'
+        ),
       };
     case 'partially_refunded':
       return {
-        label: 'Partially Refunded',
+        label: t('payments.meta.partiallyRefundedLabel', 'Partially Refunded'),
         variant: 'info',
-        description: 'Cancelled line-item total has been refunded to your payment source.',
+        description: t(
+          'payments.meta.partiallyRefundedDesc',
+          'Cancelled line-item total has been refunded to your payment source.'
+        ),
       };
     case 'refunded':
       return {
-        label: 'Refunded',
+        label: t('payments.meta.refundedLabel', 'Refunded'),
         variant: 'neutral',
-        description: 'Full order payment refunded to your payment source.',
+        description: t(
+          'payments.meta.refundedDesc',
+          'Full order payment refunded to your payment source.'
+        ),
       };
     case 'legacy_unverified':
       return {
-        label: 'Legacy Order',
+        label: t('payments.meta.legacyLabel', 'Legacy Order'),
         variant: 'outline',
-        description: 'Historical order placed prior to gateway verification.',
+        description: t(
+          'payments.meta.legacyDesc',
+          'Historical order placed prior to gateway verification.'
+        ),
       };
     case 'cancelled':
       return {
-        label: 'Cancelled',
+        label: t('payments.meta.cancelledLabel', 'Cancelled'),
         variant: 'failed',
-        description: 'Order cancelled prior to payment collection.',
+        description: t(
+          'payments.meta.cancelledDesc',
+          'Order cancelled prior to payment collection.'
+        ),
       };
     default:
       return {
-        label: method === 'cod' ? 'COD Pending' : 'Unpaid',
+        label:
+          method === 'cod'
+            ? t('payments.codPending', 'COD Pending')
+            : t('payments.unpaid', 'Unpaid'),
         variant: 'warning',
-        description: 'Payment verification pending.',
+        description: t('payments.meta.unpaidFallbackDesc', 'Payment verification pending.'),
       };
   }
 }
@@ -153,16 +217,18 @@ export function isFarmerAcceptBlocked(
 
 export function formatRelativeHoursOrDays(
   isoDate: string,
-  referenceNowMs = Date.now()
+  referenceNowMs = Date.now(),
+  t: TranslateFn = translateActive,
+  locale: SupportedLocale = getActiveLocale()
 ): string {
   const ts = new Date(isoDate).getTime();
   if (Number.isNaN(ts)) return '—';
   const diffHours = Math.floor(Math.max(0, referenceNowMs - ts) / (1000 * 60 * 60));
-  if (diffHours < 1) return 'Just now';
-  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffHours < 1) return t('orders.justNow', 'Just now');
+  if (diffHours < 24) return t('orders.hoursAgo', { count: diffHours }, `${diffHours}h ago`);
   const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 30) return `${diffDays}d ago`;
-  return formatDate(isoDate);
+  if (diffDays < 30) return t('orders.daysAgo', { count: diffDays }, `${diffDays}d ago`);
+  return formatDate(isoDate, undefined, locale);
 }
 
 export function computeOrderStats(orders: Order[]): OrderStatsSummary {
@@ -304,17 +370,18 @@ export function filterReservations(
 }
 
 export function getReservationStatusPresentation(
-  status: CropReservation['reservation_status']
+  status: CropReservation['reservation_status'],
+  t: TranslateFn = translateActive
 ): { badgeStatus: StatusBadgeType; label: string } {
   switch (status) {
     case 'CONFIRMED':
-      return { badgeStatus: 'success', label: 'Confirmed' };
+      return { badgeStatus: 'success', label: t('reservations.confirmed', 'Confirmed') };
     case 'CANCELLED':
-      return { badgeStatus: 'failed', label: 'Cancelled' };
+      return { badgeStatus: 'failed', label: t('reservations.cancelled', 'Cancelled') };
     case 'PENDING':
-      return { badgeStatus: 'pending', label: 'Pending Approval' };
+      return { badgeStatus: 'pending', label: t('reservations.pendingApproval', 'Pending Approval') };
     case 'COMPLETED':
-      return { badgeStatus: 'success', label: 'Completed' };
+      return { badgeStatus: 'success', label: t('reservations.completed', 'Completed') };
     default:
       return { badgeStatus: 'expired', label: status };
   }
@@ -338,12 +405,13 @@ export function getOrderStatusToneVariant(tab: OrderFilterTab): BadgeVariant {
 
 export function estimateReservationTotalFormatted(
   priceStr?: string,
-  qtyStr?: string
+  qtyStr?: string,
+  locale: SupportedLocale = getActiveLocale()
 ): string | null {
   if (!priceStr) return null;
   const price = parseNumericValue(priceStr);
   if (price <= 0) return null;
   const rawQty = parseNumericValue(qtyStr);
   const qty = rawQty > 0 ? rawQty : 1;
-  return formatCurrencyINR(price * qty);
+  return formatCurrencyINR(price * qty, { locale });
 }

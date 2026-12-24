@@ -19,6 +19,7 @@ import { WaitlistModal } from '@/features/products/components/WaitlistModal';
 import { useCart } from '@/features/buyer';
 import { useAuth } from '@/features/auth';
 import { formatCurrencyINR, parseNumericValue } from '@/lib/utils/format';
+import { useI18n } from '@/i18n/I18nContext';
 import { toast } from 'sonner';
 import api from '@/lib/api';
 import axios from 'axios';
@@ -26,6 +27,7 @@ import axios from 'axios';
 const ProductDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t, locale } = useI18n();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [growthDetails, setGrowthDetails] = useState<CropGrowth | null>(null);
@@ -56,10 +58,10 @@ const ProductDetails = () => {
     requestKey && loadErrorState?.key === requestKey ? loadErrorState.message : null;
 
   useSEO({
-    title: product ? `${product.name} | Farmket Marketplace` : 'Harvest Details | Farmket',
+    title: product ? t('product.seoTitle', { name: product.name }) : t('product.seoTitleDefault'),
     description:
       product?.description.slice(0, 160) ||
-      'View product and harvest details on Farmket.',
+      t('product.seoDescDefault'),
   });
 
   useEffect(() => {
@@ -97,7 +99,7 @@ const ProductDetails = () => {
         if (!isNotFound) {
           setLoadErrorState({
             key: requestKey,
-            message: 'We could not load this harvest listing right now. Please try again.',
+            message: t('product.loadErrorDesc'),
           });
         }
       })
@@ -108,21 +110,21 @@ const ProductDetails = () => {
     return () => {
       isMounted = false;
     };
-  }, [id, requestKey]);
+  }, [id, requestKey, t]);
 
   const handleAddToCart = async () => {
     if (!product) return;
     if (!user) {
-      toast.error('Please sign in to add produce to your cart.', {
+      toast.error(t('product.signInToCart'), {
         action: {
-          label: 'Sign In',
+          label: t('product.signInAction'),
           onClick: () => navigate('/login'),
         },
       });
       return;
     }
     if (user.user_type !== 'buyer') {
-      toast.info('Cart purchases are available on buyer accounts.');
+      toast.info(t('product.buyerCartOnly'));
       return;
     }
     await addToCart(product, quantity);
@@ -131,16 +133,16 @@ const ProductDetails = () => {
   const handleSaveToggle = async () => {
     if (!product) return;
     if (!user) {
-      toast.error('Please sign in as a buyer to save produce.', {
+      toast.error(t('product.signInSave'), {
         action: {
-          label: 'Sign In',
+          label: t('product.signInAction'),
           onClick: () => navigate('/login'),
         },
       });
       return;
     }
     if (user.user_type !== 'buyer') {
-      toast.info('Saving produce is available on buyer accounts.');
+      toast.info(t('product.buyerSaveOnly'));
       return;
     }
     if (savingBookmark) return;
@@ -150,14 +152,14 @@ const ProductDetails = () => {
     try {
       if (nextSaved) {
         await productService.saveProduct(product.slug);
-        toast.success(`Saved ${product.name}`);
+        toast.success(t('product.savedToast', { name: product.name }));
       } else {
         await productService.unsaveProduct(product.slug);
-        toast.success(`Removed ${product.name} from saved items`);
+        toast.success(t('product.removedSavedToast', { name: product.name }));
       }
     } catch {
       setIsSaved(!nextSaved);
-      toast.error('Failed to update saved item');
+      toast.error(t('product.saveErrorToast'));
     } finally {
       setSavingBookmark(false);
     }
@@ -166,9 +168,9 @@ const ProductDetails = () => {
   const handleFollowToggle = async () => {
     if (!product) return;
     if (!user) {
-      toast.error('Please sign in to follow harvest updates.', {
+      toast.error(t('product.signInFollow'), {
         action: {
-          label: 'Sign In',
+          label: t('product.signInAction'),
           onClick: () => navigate('/login'),
         },
       });
@@ -178,14 +180,14 @@ const ProductDetails = () => {
       if (isFollowing) {
         await productService.unfollowProduct(product.slug);
         setIsFollowing(false);
-        toast.success('Unfollowed harvest updates');
+        toast.success(t('product.unfollowedToast'));
       } else {
         await productService.followProduct(product.slug);
         setIsFollowing(true);
-        toast.success('Following crop for harvest updates');
+        toast.success(t('product.followedToast'));
       }
     } catch {
-      toast.error('Failed to update follow status');
+      toast.error(t('product.followError'));
     }
   };
 
@@ -193,7 +195,7 @@ const ProductDetails = () => {
     e.preventDefault();
     if (!product || !user) return;
     if (!comment.trim()) {
-      toast.error('Please write a review comment');
+      toast.error(t('product.reviewCommentRequired'));
       return;
     }
     setIsSubmittingReview(true);
@@ -205,18 +207,18 @@ const ProductDetails = () => {
       setProduct({ ...product, reviews: [newReview, ...product.reviews] });
       setRating(5);
       setComment('');
-      toast.success('Review submitted');
+      toast.success(t('product.reviewSubmitted'));
     } catch {
-      toast.error('Failed to submit review');
+      toast.error(t('product.reviewSubmitError'));
     } finally {
       setIsSubmittingReview(false);
     }
   };
 
   const formattedPrice = useMemo(() => {
-    if (!product) return formatCurrencyINR(0);
-    return formatCurrencyINR(parseNumericValue(product.price));
-  }, [product]);
+    if (!product) return formatCurrencyINR(0, { locale });
+    return formatCurrencyINR(parseNumericValue(product.price), { locale });
+  }, [product, locale]);
 
   const { avgRating, reviewsCount } = useMemo(() => {
     if (product && product.reviews && product.reviews.length > 0) {
@@ -238,16 +240,16 @@ const ProductDetails = () => {
       <Container maxWidth="narrow" className="py-[var(--space-12)] min-h-[70dvh] flex items-center">
         <ErrorState
           tone="error"
-          title="Unable to Load Product"
+          title={t('product.loadErrorTitle')}
           description={loadError}
-          retryLabel="Try Again"
+          retryLabel={t('common.tryAgain')}
           onRetry={() => setRetryNonce((n) => n + 1)}
           action={
             <Link
               to="/marketplace"
               className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline type-label text-on-surface hover:border-primary"
             >
-              <span>Back to Marketplace</span>
+              <span>{t('product.backToMarketplace')}</span>
             </Link>
           }
         />
@@ -261,14 +263,14 @@ const ProductDetails = () => {
         <EmptyState
           icon={<AppIcon name="leaf" size="2xl" />}
           iconVariant="neutral"
-          title="Harvest Listing Not Found"
-          description="This product may have been unlisted or the URL may be incorrect."
+          title={t('product.notFoundTitle')}
+          description={t('product.notFoundDesc')}
           action={
             <Link
               to="/marketplace"
               className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label state focus-ring touch-target whitespace-nowrap"
             >
-              Return to Marketplace
+              {t('product.returnToMarketplace')}
             </Link>
           }
         />
@@ -291,19 +293,19 @@ const ProductDetails = () => {
           className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] -ml-3 rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target w-fit"
         >
           <AppIcon name="arrow-left" size="sm" />
-          <span>Back to Marketplace</span>
+          <span>{t('product.backToMarketplace')}</span>
         </Link>
 
         <nav
-          aria-label="Breadcrumb"
+          aria-label={t('product.breadcrumbAria')}
           className="flex flex-wrap items-center gap-[var(--space-2)] type-caption font-medium text-on-surface-variant"
         >
           <Link to="/" className="hover:text-on-surface rounded-[var(--radius-xs)] focus-ring">
-            Home
+            {t('product.breadcrumbHome')}
           </Link>
           <span aria-hidden="true">/</span>
           <Link to="/marketplace" className="hover:text-on-surface rounded-[var(--radius-xs)] focus-ring">
-            Marketplace
+            {t('product.breadcrumbMarketplace')}
           </Link>
           <span aria-hidden="true">/</span>
           <span className="text-on-surface truncate max-w-xs">

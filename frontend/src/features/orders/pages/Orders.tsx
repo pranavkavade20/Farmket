@@ -6,6 +6,8 @@ import { useAuth } from '@/features/auth';
 import { chatService } from '@/features/chat/services/chatService';
 import { orderService } from '@/features/orders';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
+import { getOrderStatusLabel } from '@/i18n/labels';
 import { extractApiErrorMessage, formatCurrencyINR, parseNumericValue } from '@/lib/utils';
 import type { Order } from '@/types';
 import { OrderStatsStrip, type OrderStatItem } from '../components/OrderStatsStrip';
@@ -19,32 +21,24 @@ import {
   type OrderFilterTab,
 } from '../utils/orderHelpers';
 
-const TAB_LABELS: Record<OrderFilterTab, string> = {
-  all: 'All',
-  pending: 'Pending',
-  processing: 'Processing',
-  shipped: 'Shipped',
-  delivered: 'Delivered',
-  cancelled: 'Cancelled',
-};
-
 const Orders: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, locale } = useI18n();
   const isFarmer = user?.user_type === 'farmer';
   const isAdmin = user?.user_type === 'admin';
 
   useSEO({
     title: isAdmin
-      ? 'Platform Orders & Refunds | Farmket'
+      ? t('orders.seoTitleAdmin', 'Platform Orders & Refunds | Farmket')
       : isFarmer
-      ? 'Received Orders | Farmket'
-      : 'My Orders | Farmket',
+      ? t('orders.seoTitleFarmer', 'Received Orders | Farmket')
+      : t('orders.seoTitleBuyer', 'My Orders | Farmket'),
     description: isAdmin
-      ? 'Monitor platform orders, COD settlement status, and failed refund retries.'
+      ? t('orders.seoDescAdmin', 'Monitor platform orders, COD settlement status, and failed refund retries.')
       : isFarmer
-      ? 'Manage, accept, and fulfill incoming orders from your buyers on Farmket.'
-      : 'Track your Farmket purchases and delivery status.',
+      ? t('orders.seoDescFarmer', 'Manage, accept, and fulfill incoming orders from your buyers on Farmket.')
+      : t('orders.seoDescBuyer', 'Track your Farmket purchases and delivery status.'),
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -105,7 +99,7 @@ const Orders: React.FC = () => {
         }
       } catch (err) {
         if (!cancelled) {
-          const message = extractApiErrorMessage(err, 'Failed to load orders.');
+          const message = extractApiErrorMessage(err, t('orders.loadErrorFallback', 'Failed to load orders.'));
           setFetchErrorState({ key: requestKey, message });
           toast.error(message);
         }
@@ -120,6 +114,7 @@ const Orders: React.FC = () => {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestKey, isAdmin, failedRefundsOnly, liveSyncCount]);
 
   const handleItemTransition = async (
@@ -133,16 +128,16 @@ const Orders: React.FC = () => {
       await orderService.updateItemStatus(itemId, newStatus);
       toast.success(
         newStatus === 'processing'
-          ? 'Order accepted and marked for fulfillment.'
+          ? t('orders.itemAcceptedToast', 'Order accepted and marked for fulfillment.')
           : newStatus === 'shipped'
-          ? 'Item marked as shipped.'
+          ? t('orders.itemShippedToast', 'Item marked as shipped.')
           : newStatus === 'delivered'
-          ? 'Delivery confirmed.'
-          : `Item status updated to ${newStatus}.`
+          ? t('orders.itemDeliveredToast', 'Delivery confirmed.')
+          : t('orders.itemUpdatedToast', { status: getOrderStatusLabel(t, newStatus) })
       );
       setRetryCount((prev) => prev + 1);
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Failed to update item status.'));
+      toast.error(extractApiErrorMessage(err, t('orders.itemUpdateError', 'Failed to update item status.')));
     } finally {
       setUpdatingItemId(null);
     }
@@ -172,35 +167,39 @@ const Orders: React.FC = () => {
   const farmerMetricItems = useMemo<OrderStatItem[]>(
     () => [
       {
-        title: 'Total Orders',
+        key: 'total',
+        title: t('orders.kpiTotalOrders', 'Total Orders'),
         value: stats.total,
         icon: 'bag',
         variant: 'brand',
         onClick: () => setActiveTab('all'),
       },
       {
-        title: 'Needs Action',
+        key: 'needs_action',
+        title: t('orders.kpiNeedsAction', 'Needs Action'),
         value: stats.pending,
         icon: 'clock',
         variant: 'warning',
         onClick: () => setActiveTab('pending'),
       },
       {
-        title: 'Fulfilling',
+        key: 'fulfilling',
+        title: t('orders.kpiFulfilling', 'Fulfilling'),
         value: stats.processing,
         icon: 'truck',
         variant: 'info',
         onClick: () => setActiveTab('processing'),
       },
       {
-        title: 'Delivered Revenue',
-        value: formatCurrencyINR(stats.deliveredRevenue),
+        key: 'delivered_revenue',
+        title: t('orders.kpiDeliveredRevenue', 'Delivered Revenue'),
+        value: formatCurrencyINR(stats.deliveredRevenue, { locale }),
         icon: 'trending-up',
         variant: 'emerald',
         onClick: () => setActiveTab('delivered'),
       },
     ],
-    [stats]
+    [stats, t, locale]
   );
 
   const failedRefundOrdersCount = useMemo(
@@ -227,7 +226,8 @@ const Orders: React.FC = () => {
   const adminMetricItems = useMemo<OrderStatItem[]>(
     () => [
       {
-        title: 'Loaded Orders',
+        key: 'loaded',
+        title: t('orders.kpiLoadedOrders', 'Loaded Orders'),
         value: orders.length,
         icon: 'bag',
         variant: 'brand',
@@ -237,38 +237,41 @@ const Orders: React.FC = () => {
         },
       },
       {
-        title: 'Failed Refunds',
+        key: 'failed_refunds',
+        title: t('orders.kpiFailedRefunds', 'Failed Refunds'),
         value: failedRefundOrdersCount,
         icon: 'alert-circle',
         variant: 'warning',
         onClick: () => setFailedRefundsOnly((prev) => !prev),
       },
       {
-        title: 'Awaiting Payment',
+        key: 'awaiting_payment',
+        title: t('orders.kpiAwaitingPayment', 'Awaiting Payment'),
         value: orders.filter((o) => ['pending_payment', 'failed'].includes(o.payment_status || '')).length,
         icon: 'credit-card',
         variant: 'info',
         onClick: () => setActiveTab('pending'),
       },
       {
-        title: 'Verified Net Revenue',
-        value: formatCurrencyINR(settledRevenueTotal),
+        key: 'net_revenue',
+        title: t('orders.kpiNetRevenue', 'Verified Net Revenue'),
+        value: formatCurrencyINR(settledRevenueTotal, { locale }),
         icon: 'trending-up',
         variant: 'emerald',
         onClick: () => setActiveTab('delivered'),
       },
     ],
-    [orders, failedRefundOrdersCount, settledRevenueTotal]
+    [orders, failedRefundOrdersCount, settledRevenueTotal, t, locale]
   );
 
   const filterTabs = useMemo(
     () =>
       ORDER_FILTER_TABS.map((tab) => ({
         key: tab,
-        label: TAB_LABELS[tab],
+        label: tab === 'all' ? t('common.all', 'All') : getOrderStatusLabel(t, tab),
         count: tabCounts[tab],
       })),
-    [tabCounts]
+    [tabCounts, t]
   );
 
   const detailUrlPrefix = isAdmin
@@ -280,17 +283,36 @@ const Orders: React.FC = () => {
   return (
     <WorkspacePage>
       <PageHeader
-        title={isAdmin ? 'Platform Orders & Refunds' : isFarmer ? 'Received Orders' : 'My Orders'}
+        title={
+          isAdmin
+            ? t('orders.titleAdmin', 'Platform Orders & Refunds')
+            : isFarmer
+            ? t('orders.titleFarmer', 'Received Orders')
+            : t('orders.titleBuyer', 'My Orders')
+        }
         description={
           isAdmin
-            ? 'Inspect buyer orders, verified payment statuses, COD cash collection, and retry failed refunds.'
+            ? t(
+                'orders.subtitleAdmin',
+                'Inspect buyer orders, verified payment statuses, COD cash collection, and retry failed refunds.'
+              )
             : isFarmer
-            ? 'Review incoming buyer requests, accept items for harvest packing, and advance shipment milestones.'
-            : 'Track your Farmket produce orders, monitor fulfillment progress, and contact growers.'
+            ? t(
+                'orders.subtitleFarmer',
+                'Review incoming buyer requests, accept items for harvest packing, and advance shipment milestones.'
+              )
+            : t(
+                'orders.subtitleBuyer',
+                'Track your Farmket produce orders, monitor fulfillment progress, and contact growers.'
+              )
         }
         badge={
           <Badge variant={isAdmin ? 'info' : isFarmer ? 'brand' : 'default'} size="sm" autoIcon={false}>
-            {isAdmin ? 'Admin Console' : isFarmer ? 'Farmer Portal' : 'Buyer Account'}
+            {isAdmin
+              ? t('orders.badgeAdmin', 'Admin Console')
+              : isFarmer
+              ? t('orders.badgeFarmer', 'Farmer Portal')
+              : t('orders.badgeBuyer', 'Buyer Account')}
           </Badge>
         }
         actions={
@@ -302,14 +324,16 @@ const Orders: React.FC = () => {
                 onClick={() => setFailedRefundsOnly((prev) => !prev)}
                 leftIcon={<AppIcon name="alert-circle" size="sm" />}
               >
-                {failedRefundsOnly ? 'Showing Failed Refunds' : 'Filter Failed Refunds'}
+                {failedRefundsOnly
+                  ? t('refunds.showingFailedBtn', 'Showing Failed Refunds')
+                  : t('refunds.filterFailedBtn', 'Filter Failed Refunds')}
               </Button>
               <Link
                 to="/dashboard/admin/revenue"
                 className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline bg-transparent text-primary type-label transition-standard state focus-ring touch-target whitespace-nowrap"
               >
                 <AppIcon name="chart-bar" size="sm" />
-                <span>Revenue Analytics</span>
+                <span>{t('orders.revenueAnalyticsLink', 'Revenue Analytics')}</span>
               </Link>
             </div>
           ) : isFarmer ? (
@@ -318,7 +342,7 @@ const Orders: React.FC = () => {
               className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline bg-transparent text-primary type-label transition-standard state focus-ring touch-target whitespace-nowrap"
             >
               <AppIcon name="leaf" size="sm" />
-              <span>Crop Lifecycles</span>
+              <span>{t('orders.cropLifecyclesLink', 'Crop Lifecycles')}</span>
             </Link>
           ) : (
             <Link
@@ -326,7 +350,7 @@ const Orders: React.FC = () => {
               className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label transition-standard state focus-ring touch-target whitespace-nowrap"
             >
               <AppIcon name="bag" size="sm" />
-              <span>Browse Marketplace</span>
+              <span>{t('orders.browseMarketplace', 'Browse Marketplace')}</span>
             </Link>
           )
         }
@@ -339,21 +363,21 @@ const Orders: React.FC = () => {
         tabs={filterTabs}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        tabListLabel="Order status filter"
+        tabListLabel={t('orders.filterAria', 'Order status filter')}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder={
           isFarmer
-            ? 'Search buyer, order #, crop...'
-            : 'Search by order # or product...'
+            ? t('orders.searchFarmerPlaceholder', 'Search buyer, order #, crop...')
+            : t('orders.searchBuyerPlaceholder', 'Search by order # or product...')
         }
-        searchAriaLabel="Search orders"
+        searchAriaLabel={t('orders.searchAria', 'Search orders')}
       />
 
       {fetchError && orders.length === 0 ? (
         <ErrorState
           tone="error"
-          title="Could not load orders"
+          title={t('orders.loadErrorTitle', 'Could not load orders')}
           description={fetchError}
           onRetry={() => setRetryCount((prev) => prev + 1)}
         />
@@ -371,18 +395,27 @@ const Orders: React.FC = () => {
             icon: <AppIcon name="package" size="2xl" />,
             title:
               activeTab !== 'all' || searchQuery.trim()
-                ? 'No matching orders'
-                : 'No orders yet',
+                ? t('orders.emptyFilteredTitle', 'No matching orders')
+                : t('orders.emptyTitle', 'No orders yet'),
             description:
               activeTab !== 'all' || searchQuery.trim()
-                ? 'Try clearing your search or switching order status filters.'
+                ? t(
+                    'orders.emptyFilteredDesc',
+                    'Try clearing your search or switching order status filters.'
+                  )
                 : isFarmer
-                ? 'Incoming buyer purchases and crop pre-booking orders will appear here.'
-                : 'You have not placed any orders yet. Explore fresh harvest produce on the marketplace.',
+                ? t(
+                    'orders.emptyFarmerDesc',
+                    'Incoming buyer purchases and crop pre-booking orders will appear here.'
+                  )
+                : t(
+                    'orders.emptyBuyerDesc',
+                    'You have not placed any orders yet. Explore fresh harvest produce on the marketplace.'
+                  ),
             action:
               activeTab !== 'all' || searchQuery.trim()
                 ? {
-                    label: 'Reset Filters',
+                    label: t('orders.resetFilters', 'Reset Filters'),
                     onClick: () => {
                       setActiveTab('all');
                       setSearchQuery('');
@@ -390,12 +423,12 @@ const Orders: React.FC = () => {
                   }
                 : isFarmer
                 ? {
-                    label: 'Add Products to Sell',
+                    label: t('orders.addProductsToSell', 'Add Products to Sell'),
                     onClick: () => navigate('/dashboard/products/new'),
                     icon: <AppIcon name="plus" size="sm" />,
                   }
                 : {
-                    label: 'Browse Marketplace',
+                    label: t('orders.browseMarketplace', 'Browse Marketplace'),
                     onClick: () => navigate('/marketplace'),
                     icon: <AppIcon name="bag" size="sm" />,
                   },

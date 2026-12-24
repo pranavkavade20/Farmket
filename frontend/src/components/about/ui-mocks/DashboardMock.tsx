@@ -1,39 +1,24 @@
 import type { CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AppIcon, type AppIconName } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import { formatCurrencyINR, formatNumber } from '@/lib/utils/format';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 
 interface StatPreview {
-  label: string;
+  labelKey: string;
   value: string;
   icon: AppIconName;
   trend: string;
 }
 
-const STATS: StatPreview[] = [
-  {
-    label: 'Harvest Volume',
-    value: `${formatNumber(4200, 0)} kg`,
-    icon: 'package',
-    trend: '+12%',
-  },
-  {
-    label: 'Direct Sales',
-    value: formatCurrencyINR(124500),
-    icon: 'trending-up',
-    trend: '+8%',
-  },
-  {
-    label: 'Active Buyers',
-    value: formatNumber(24, 0),
-    icon: 'users',
-    trend: '+3',
-  },
+const NAV_ITEM_KEYS = [
+  'about.mockDashNavOverview',
+  'about.mockDashNavInventory',
+  'about.mockDashNavOrders',
+  'about.mockDashNavPrebookings',
 ];
-
-const NAV_ITEMS = ['Overview', 'Inventory', 'Orders', 'Pre-Bookings'];
 const DEMAND_BARS = [30, 45, 25, 60, 75, 40, 90, 65, 80];
 
 export const DashboardMock = ({
@@ -43,12 +28,34 @@ export const DashboardMock = ({
   className?: string;
   style?: CSSProperties;
 }) => {
+  const { t, locale } = useI18n();
   const prefersReducedMotion = useReducedMotion();
+
+  const stats: StatPreview[] = [
+    {
+      labelKey: 'about.mockDashStatVolume',
+      value: `${formatNumber(4200, 0)} ${t('units.kg')}`,
+      icon: 'package',
+      trend: '+12%',
+    },
+    {
+      labelKey: 'about.mockDashStatSales',
+      value: formatCurrencyINR(124500, { locale }),
+      icon: 'trending-up',
+      trend: '+8%',
+    },
+    {
+      labelKey: 'about.mockDashStatBuyers',
+      value: formatNumber(24, 0),
+      icon: 'users',
+      trend: '+3',
+    },
+  ];
 
   return (
     <div
       style={style}
-      aria-label="Illustrative preview of the farmer dashboard"
+      aria-label={t('about.mockDashAria')}
       className={cn(
         'flex w-full max-w-4xl min-w-0 overflow-hidden rounded-[var(--radius-panel)] border border-outline-variant bg-surface text-on-surface shadow-e1',
         className
@@ -63,16 +70,16 @@ export const DashboardMock = ({
           <span className="type-subtitle text-on-surface">Farmket</span>
         </div>
         <div className="flex flex-col gap-[var(--space-1)]">
-          {NAV_ITEMS.map((item, i) => (
+          {NAV_ITEM_KEYS.map((key, i) => (
             <div
-              key={item}
+              key={key}
               className={`rounded-[var(--radius-chip)] px-[var(--space-3)] py-[var(--space-1)] type-caption font-medium ${
                 i === 0
                   ? 'bg-primary-container text-on-primary-container'
                   : 'text-on-surface-variant'
               }`}
             >
-              {item}
+              {t(key)}
             </div>
           ))}
         </div>
@@ -83,22 +90,22 @@ export const DashboardMock = ({
         <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)]">
           <div className="min-w-0">
             <h3 className="type-subtitle min-[600px]:type-title font-medium text-on-surface">
-              Farm Overview
+              {t('about.mockDashTitle')}
             </h3>
             <p className="type-caption text-on-surface-variant">
-              Sample seller inventory and order activity
+              {t('about.mockDashSub')}
             </p>
           </div>
           <span className="inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] border border-outline-variant bg-surface-container px-[var(--space-3)] type-label-small text-on-surface-variant shrink-0">
-            Illustrative Preview
+            {t('about.mockIllustrativePreview')}
           </span>
         </div>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 gap-[var(--space-3)] min-[600px]:grid-cols-3 min-[600px]:gap-[var(--space-4)] min-w-0">
-          {STATS.map((stat, i) => (
+          {stats.map((stat, i) => (
             <motion.div
-              key={stat.label}
+              key={stat.labelKey}
               initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={
@@ -114,7 +121,7 @@ export const DashboardMock = ({
             >
               <div className="flex items-center gap-[var(--space-1)] type-caption font-medium text-on-surface-variant">
                 <AppIcon name={stat.icon} size="sm" className="shrink-0" />
-                <span className="truncate">{stat.label}</span>
+                <span className="truncate">{t(stat.labelKey)}</span>
               </div>
               <div className="flex flex-wrap items-baseline justify-between gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
                 <span className="type-subtitle min-[600px]:type-title font-medium tabular-nums whitespace-nowrap text-on-surface">
@@ -133,10 +140,10 @@ export const DashboardMock = ({
           <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
             <div className="flex items-center gap-[var(--space-2)] type-caption font-medium text-on-surface-variant">
               <AppIcon name="chart-bar" size="sm" className="shrink-0" />
-              <span>Order Activity Trend</span>
+              <span>{t('about.mockDashChartTitle')}</span>
             </div>
             <span className="type-caption font-medium text-primary">
-              Seasonal Peak Window
+              {t('about.mockDashPeakWindow')}
             </span>
           </div>
           <div

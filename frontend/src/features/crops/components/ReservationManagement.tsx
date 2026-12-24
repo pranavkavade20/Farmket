@@ -7,10 +7,13 @@ import {
 } from '../cropsApi';
 import { toast } from 'sonner';
 import { AppIcon, Badge, Button, ConfirmDialog, EmptyState, StatusBadge } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getReservationStatusLabel, getUnitLabel } from '@/i18n/labels';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { cn, extractApiErrorMessage, formatDate } from '@/lib/utils';
 
 export const ReservationManagement: React.FC = () => {
+  const { t, locale } = useI18n();
   const { data: reservations, isLoading } = useGetReservationsQuery();
   const [approveReservation, { isLoading: isApproving }] = useApproveReservationMutation();
   const [rejectReservation, { isLoading: isRejecting }] = useRejectReservationMutation();
@@ -24,10 +27,10 @@ export const ReservationManagement: React.FC = () => {
       setProcessingId(id);
       await approveReservation(id).unwrap();
       toast.success(
-        buyerName ? `Reservation for ${buyerName} approved` : 'Reservation approved'
+        buyerName ? t('reservations.approvedToast', { name: buyerName }) : t('reservations.allocationSecured')
       );
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to approve reservation.'));
+      toast.error(extractApiErrorMessage(error, t('reservations.approveError')));
     } finally {
       setProcessingId(null);
     }
@@ -40,12 +43,12 @@ export const ReservationManagement: React.FC = () => {
       await rejectReservation(rejectTarget.id).unwrap();
       toast.success(
         rejectTarget.buyerName
-          ? `Reservation for ${rejectTarget.buyerName} rejected`
-          : 'Reservation rejected'
+          ? t('reservations.rejectedToast', { name: rejectTarget.buyerName })
+          : t('reservations.declinedMobile')
       );
       setRejectTarget(null);
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to reject reservation.'));
+      toast.error(extractApiErrorMessage(error, t('reservations.rejectError')));
     } finally {
       setProcessingId(null);
     }
@@ -58,6 +61,7 @@ export const ReservationManagement: React.FC = () => {
   const processedReservations =
     reservations?.filter((r) => r.reservation_status !== 'PENDING') || [];
   const totalCount = reservations?.length || 0;
+  const requestWord = totalCount === 1 ? t('reservations.requestWord_one') : t('reservations.requestWord_other');
 
   return (
     <div className="pt-2">
@@ -76,23 +80,23 @@ export const ReservationManagement: React.FC = () => {
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="type-subtitle text-on-surface">
-                  Quick Pre-Booking Queue
+                  {t('reservations.quickQueueTitle')}
                 </h3>
                 {pendingReservations.length > 0 && (
                   <Badge variant="pending" size="sm" className="tabular-nums">
-                    {pendingReservations.length} Pending
+                    {t('reservations.pendingCountBadge', { count: pendingReservations.length })}
                   </Badge>
                 )}
               </div>
               <p className="type-caption text-on-surface-variant mt-0.5 tabular-nums">
-                {totalCount} pre-booking {totalCount === 1 ? 'request' : 'requests'} across active crops — quick review inline
+                {t('reservations.queueSubtitle', { count: totalCount, word: requestWord })}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 text-on-surface-variant shrink-0">
             <span className="type-caption font-medium hidden min-[600px]:inline text-on-surface-variant">
-              {isExpanded ? 'Hide Queue' : 'Review Requests'}
+              {isExpanded ? t('reservations.hideQueue') : t('reservations.reviewRequests')}
             </span>
             <AppIcon
               name="chevron-down"
@@ -120,13 +124,13 @@ export const ReservationManagement: React.FC = () => {
               <div className="p-4 min-[600px]:p-6 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-outline-variant bg-surface px-3.5 py-2.5">
                   <p className="type-caption text-on-surface-variant">
-                    Need search, status filtering, or direct buyer chat?
+                    {t('reservations.openWorkspaceHint')}
                   </p>
                   <Link
                     to="/farmer/prebookings"
                     className="inline-flex items-center gap-1 type-label-small text-primary hover:underline"
                   >
-                    <span>Open Pre-Bookings Workspace</span>
+                    <span>{t('reservations.openWorkspaceLink')}</span>
                     <AppIcon name="arrow-up-right" size="xs" />
                   </Link>
                 </div>
@@ -136,10 +140,10 @@ export const ReservationManagement: React.FC = () => {
                   <div className="space-y-3">
                     <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-1">
                       <h4 className="type-overline text-warning flex items-center gap-1.5 tabular-nums">
-                        <AppIcon name="clock" size="sm" /> Action Required ({pendingReservations.length})
+                        <AppIcon name="clock" size="sm" /> {t('reservations.actionRequiredCount', { count: pendingReservations.length })}
                       </h4>
                       <span className="type-caption text-on-surface-variant">
-                        Confirm allocations before harvest completion
+                        {t('reservations.confirmBeforeHarvest')}
                       </span>
                     </div>
 
@@ -158,7 +162,7 @@ export const ReservationManagement: React.FC = () => {
                                   {res.buyer_name}
                                 </span>
                                 <Badge variant="pending" size="sm">
-                                  Pending
+                                  {t('reservations.pending')}
                                 </Badge>
                                 <span className="type-caption font-medium text-primary inline-flex items-center gap-1">
                                   <AppIcon name="package" size="sm" />
@@ -168,9 +172,9 @@ export const ReservationManagement: React.FC = () => {
 
                               <p className="type-caption text-on-surface-variant flex flex-wrap items-center gap-x-3 gap-y-1">
                                 <span>
-                                  Requested quantity:{' '}
+                                  {t('reservations.requestedQtyInline')}{' '}
                                   <strong className="text-on-surface font-medium tabular-nums">
-                                    {res.quantity_reserved} {res.unit || 'units'}
+                                    {res.quantity_reserved} {getUnitLabel(t, res.unit || 'unit')}
                                   </strong>
                                 </span>
                                 <span aria-hidden="true" className="hidden min-[600px]:inline">
@@ -178,7 +182,7 @@ export const ReservationManagement: React.FC = () => {
                                 </span>
                                 <span className="inline-flex items-center gap-1 text-on-surface-variant">
                                   <AppIcon name="calendar" size="sm" />
-                                  {formatDate(res.reserved_at)}
+                                  {formatDate(res.reserved_at, undefined, locale)}
                                 </span>
                               </p>
                             </div>
@@ -195,7 +199,7 @@ export const ReservationManagement: React.FC = () => {
                                 leftIcon={<AppIcon name="x-circle" size="sm" />}
                                 className="flex-1 min-[600px]:flex-none text-error border-error/40 hover:bg-error-container/40"
                               >
-                                Reject
+                                {t('reservations.rejectBtn')}
                               </Button>
                               <Button
                                 type="button"
@@ -207,7 +211,7 @@ export const ReservationManagement: React.FC = () => {
                                 leftIcon={<AppIcon name="check-circle" size="sm" />}
                                 className="flex-1 min-[600px]:flex-none"
                               >
-                                Approve
+                                {t('reservations.approveBtn')}
                               </Button>
                             </div>
                           </div>
@@ -221,7 +225,7 @@ export const ReservationManagement: React.FC = () => {
                 {processedReservations.length > 0 && (
                   <div className="space-y-3">
                     <h4 className="type-overline text-on-surface-variant flex items-center gap-1.5 tabular-nums">
-                      <AppIcon name="check-circle" size="sm" className="text-primary" /> Recent Pre-booking History ({processedReservations.length})
+                      <AppIcon name="check-circle" size="sm" className="text-primary" /> {t('reservations.recentHistoryCount', { count: processedReservations.length })}
                     </h4>
 
                     <div className="bg-surface rounded-[var(--radius-card)] border border-outline-variant overflow-hidden divide-y divide-outline-variant">
@@ -234,11 +238,11 @@ export const ReservationManagement: React.FC = () => {
                             <p className="type-label text-on-surface">
                               {res.buyer_name}
                               <span className="font-normal text-on-surface-variant ml-1.5 tabular-nums">
-                                · {res.quantity_reserved} {res.unit || 'units'} of {res.crop_name}
+                                · {res.quantity_reserved} {getUnitLabel(t, res.unit || 'unit')} · {res.crop_name}
                               </span>
                             </p>
                             <p className="text-on-surface-variant type-caption">
-                              Requested on {formatDate(res.reserved_at)}
+                              {t('reservations.requestedOnDate', { date: formatDate(res.reserved_at, undefined, locale) })}
                             </p>
                           </div>
 
@@ -252,9 +256,9 @@ export const ReservationManagement: React.FC = () => {
                                 ? 'pending'
                                 : 'expired'
                             }
-                            label={res.reservation_status}
+                            label={getReservationStatusLabel(t, res.reservation_status)}
                             size="sm"
-                            className="self-start min-[600px]:self-center shrink-0 capitalize"
+                            className="self-start min-[600px]:self-center shrink-0"
                           />
                         </div>
                       ))}
@@ -268,8 +272,8 @@ export const ReservationManagement: React.FC = () => {
                     icon={<AppIcon name="package" size="xl" />}
                     iconVariant="brand"
                     size="sm"
-                    title="No pre-booking requests yet"
-                    description="When buyers pre-book upcoming crop harvests from the marketplace, their requests appear here for quick approval."
+                    title={t('reservations.emptyFarmerTitle')}
+                    description={t('reservations.emptyFarmerDesc')}
                   />
                 )}
               </div>
@@ -282,13 +286,13 @@ export const ReservationManagement: React.FC = () => {
         isOpen={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}
         onConfirm={handleConfirmReject}
-        title="Reject Buyer Reservation"
+        title={t('reservations.rejectModalQueueTitle')}
         description={
           rejectTarget?.buyerName
-            ? `Rejecting this request releases reserved harvest stock from ${rejectTarget.buyerName}. Continue?`
-            : 'Rejecting this reservation releases reserved stock back to available inventory. Continue?'
+            ? t('reservations.rejectModalQueueDescNamed', { name: rejectTarget.buyerName })
+            : t('reservations.rejectModalQueueDescAnon')
         }
-        confirmLabel="Reject Request"
+        confirmLabel={t('reservations.rejectRequestBtn')}
         variant="danger"
         isLoading={isRejecting}
       />

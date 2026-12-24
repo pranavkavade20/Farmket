@@ -60,10 +60,10 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
 
   const roleLabel =
     user.user_type === 'farmer'
-      ? 'Farmer'
+      ? t('roles.farmer')
       : user.user_type === 'admin'
-      ? 'Admin'
-      : 'Buyer';
+      ? t('roles.admin')
+      : t('roles.buyer');
 
   const avatarSrc = resolveMediaUrl(user.profile_picture) || undefined;
   const isLinkActive = (path: string) => location.pathname === path;
@@ -74,12 +74,12 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
   const accountLinks: DropdownDestination[] = [
     {
       to: dashboardHome,
-      label: user.user_type === 'admin' ? 'Executive Overview' : 'Dashboard',
+      label: user.user_type === 'admin' ? t('nav.executiveOverview') : t('nav.dashboard'),
       icon: 'dashboard',
     },
     {
       to: '/dashboard/profile',
-      label: 'Account Settings',
+      label: t('nav.accountSettings'),
       icon: 'user',
     },
   ];
@@ -87,38 +87,38 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
   const quickActions: DropdownDestination[] =
     user.user_type === 'admin'
       ? [
-          { to: '/dashboard/admin/users', label: 'Manage Users', icon: 'users' },
-          { to: '/dashboard/admin/marketplace', label: 'Marketplace Health', icon: 'store' },
-          { to: '/dashboard/admin/revenue', label: 'Revenue Overview', icon: 'chart-bar' },
-          { to: '/dashboard/admin/orders', label: 'Orders & Refunds', icon: 'bag' },
+          { to: '/dashboard/admin/users', label: t('nav.manageUsers'), icon: 'users' },
+          { to: '/dashboard/admin/marketplace', label: t('nav.marketplaceHealth'), icon: 'store' },
+          { to: '/dashboard/admin/revenue', label: t('nav.revenueOverview'), icon: 'chart-bar' },
+          { to: '/dashboard/admin/orders', label: t('nav.ordersRefunds'), icon: 'bag' },
         ]
       : user.user_type === 'farmer'
       ? [
-          { to: '/dashboard/products/new', label: 'Add Product', icon: 'plus-circle' },
+          { to: '/dashboard/products/new', label: t('nav.addProduct'), icon: 'plus-circle' },
           {
             to: '/farmer/prebookings',
-            label: 'Pre-Bookings',
+            label: t('nav.preBookings'),
             icon: 'calendar',
             trailing: pendingReservationCount > 0 ? String(pendingReservationCount) : undefined,
           },
-          { to: '/messages', label: 'Messages', icon: 'chat' },
+          { to: '/messages', label: t('nav.messages'), icon: 'chat' },
         ]
       : [
           {
             to: '/cart',
-            label: 'Harvest Basket',
+            label: t('nav.harvestBasket'),
             icon: 'bag',
             trailing: itemCount > 0 ? String(itemCount) : undefined,
           },
-          { to: '/dashboard/orders', label: 'Track Orders', icon: 'cart' },
-          { to: '/dashboard/saved', label: 'Saved Items', icon: 'bookmark' },
-          { to: '/messages', label: 'Messages', icon: 'chat' },
+          { to: '/dashboard/orders', label: t('nav.trackOrders'), icon: 'cart' },
+          { to: '/dashboard/saved', label: t('nav.savedItems'), icon: 'bookmark' },
+          { to: '/messages', label: t('nav.messages'), icon: 'chat' },
         ];
 
   const themeOptions: { value: ThemeMode; label: string; icon: AppIconName }[] = [
-    { value: 'system', label: 'System', icon: 'theme-system' },
-    { value: 'light', label: 'Light', icon: 'sun' },
-    { value: 'dark', label: 'Dark', icon: 'moon' },
+    { value: 'system', label: t('nav.themeSystem'), icon: 'theme-system' },
+    { value: 'light', label: t('nav.themeLight'), icon: 'sun' },
+    { value: 'dark', label: t('nav.themeDark'), icon: 'moon' },
   ];
 
   const renderMenuLink = ({ to, label, icon, trailing }: DropdownDestination) => {
@@ -159,7 +159,7 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
       <MenuTrigger>
         <button
           type="button"
-          aria-label="User navigation menu"
+          aria-label={t('nav.userMenu')}
           className={cn(
             'flex items-center gap-2 h-[var(--size-control-h)] px-1 min-[600px]:px-2 rounded-[var(--radius-full)] transition-standard state focus-ring touch-target cursor-pointer',
             isOpen && 'bg-surface-variant'
@@ -214,7 +214,7 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
                     size="sm"
                     filled
                     className="text-primary shrink-0"
-                    aria-label="Email verified"
+                    aria-label={t('nav.emailVerified')}
                   />
                 )}
               </div>
@@ -245,7 +245,7 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
           <MenuSeparator className="mx-2 my-1.5" />
 
           <MenuLabel className="px-2.5 pt-1 pb-1 type-overline text-on-surface-variant">
-            Quick Actions
+            {t('nav.quickActions')}
           </MenuLabel>
           {quickActions.map(renderMenuLink)}
 
@@ -255,13 +255,13 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
           <div className="px-2 py-1.5">
             <div className="flex items-center justify-between px-1 mb-1.5">
               <span className="type-caption font-medium text-on-surface-variant">
-                Appearance
+                {t('nav.appearance')}
               </span>
             </div>
             <div
               className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface-container border border-outline-variant/60"
               role="group"
-              aria-label="Appearance theme"
+              aria-label={t('nav.appearance')}
             >
               {themeOptions.map((opt) => {
                 const selected = mode === opt.value;
@@ -312,7 +312,7 @@ export const NavUserDropdown = ({ className }: NavUserDropdownProps) => {
             onClick={handleLogout}
             className="min-h-[44px] px-2.5 py-1.5 rounded-xl"
           >
-            Log Out
+            {t('common.logOut')}
           </MenuItem>
         </div>
       </MenuContent>

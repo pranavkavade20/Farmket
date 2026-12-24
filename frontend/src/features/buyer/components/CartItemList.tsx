@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AppIcon, Badge, Card, Chip, IconButton } from '@/components/ui';
 import type { CartItemDetail } from '@/features/orders/services/orderService';
+import { useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { formatCurrencyINR, resolveMediaUrl } from '@/lib/utils';
 import { cn } from '@/lib/utils/cn';
 import {
@@ -35,6 +37,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
   onUpdateQuantity,
   onRemoveItem,
 }) => {
+  const { t, locale } = useI18n();
   const shouldReduceMotion = Boolean(useReducedMotion());
   const [failedImages, setFailedImages] = useState<Record<string, true>>({});
 
@@ -47,9 +50,9 @@ export const CartItemList: React.FC<CartItemListProps> = ({
   const visibleItems = filterCartItemsByMode(items, effectiveFilter);
 
   const filterChips: { id: BasketFilterMode; label: string; count: number }[] = [
-    { id: 'all', label: 'All Basket Items', count: summary.itemCount },
-    { id: 'regular', label: 'Ready Harvest', count: summary.regularCount },
-    { id: 'prebooking', label: 'Pre-Bookings', count: summary.prebookingCount },
+    { id: 'all', label: t('cart.filterAll'), count: summary.itemCount },
+    { id: 'regular', label: t('cart.filterReady'), count: summary.regularCount },
+    { id: 'prebooking', label: t('cart.filterPrebook'), count: summary.prebookingCount },
   ];
 
   return (
@@ -57,7 +60,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
       {summary.isMixedBasket && (
         <div
           role="region"
-          aria-label="Filter basket by fulfillment type"
+          aria-label={t('cart.filterAria')}
           className="flex flex-wrap items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-card)] border border-outline-variant bg-surface-container px-[var(--space-4)] py-[var(--space-3)]"
         >
           <div className="flex flex-wrap items-center gap-[var(--space-2)]">
@@ -73,7 +76,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
             ))}
           </div>
           <span className="type-caption text-on-surface-variant">
-            All basket items submit together at checkout
+            {t('cart.mixedWebNote')}
           </span>
         </div>
       )}
@@ -81,7 +84,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
       <AnimatePresence initial={false}>
         {visibleItems.map((item) => {
           const isUpdating = updatingItemId === item.id;
-          const unit = item.product_details.unit || 'kg';
+          const unit = getUnitLabel(t, item.product_details.unit || 'kg');
           const rawImage =
             item.product_details.images.find((img) => img.is_primary)?.image ||
             item.product_details.images[0]?.image;
@@ -127,7 +130,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
                     {item.is_prebooking && (
                       <div className="absolute top-1.5 left-1.5 z-10">
                         <Badge variant="warning" size="sm" autoIcon={false}>
-                          Pre-Book
+                          {t('cart.preBookBadge')}
                         </Badge>
                       </div>
                     )}
@@ -145,21 +148,22 @@ export const CartItemList: React.FC<CartItemListProps> = ({
                           </Link>
                           {isOutOfStock && (
                             <Badge variant="danger" size="sm" autoIcon={false}>
-                              Out of Stock
+                              {t('common.outOfStock')}
                             </Badge>
                           )}
                         </div>
 
                         <p className="type-caption text-on-surface-variant m-0 mt-0.5">
-                          By{' '}
+                          {t('cart.byPrefix')}{' '}
                           <strong className="font-medium text-on-surface">
-                            {item.product_details.farmer_name || 'Verified Farmer'}
+                            {item.product_details.farmer_name || t('cart.verifiedFarmer')}
                           </strong>
                         </p>
 
                         <p className="type-caption font-medium text-on-surface-variant m-0 mt-1 tabular-nums">
                           {formatCurrencyINR(item.product_details.price, {
                             maximumFractionDigits: 2,
+                            locale,
                           })}{' '}
                           / {unit}
                         </p>
@@ -167,7 +171,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
 
                       <IconButton
                         icon="trash"
-                        label={`Remove ${item.product_details.name}`}
+                        label={t('common.removeFromCartAria', { name: item.product_details.name })}
                         onClick={() => onRemoveItem(item.id)}
                         disabled={isUpdating}
                         className="text-on-surface-variant hover:text-error shrink-0"
@@ -181,7 +185,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
                             type="button"
                             onClick={() => onUpdateQuantity(item.id, item.quantity - 1)}
                             disabled={isUpdating}
-                            aria-label={`Decrease quantity of ${item.product_details.name}`}
+                            aria-label={`${t('common.decreaseQtyAria')}: ${item.product_details.name}`}
                             className="relative h-8 w-8 rounded-full inline-grid place-items-center bg-surface border border-outline-variant text-on-surface state focus-ring touch-target cursor-pointer disabled:opacity-[var(--state-disabled)] disabled:pointer-events-none"
                           >
                             <AppIcon name="minus" size="sm" />
@@ -203,7 +207,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
                             type="button"
                             onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
                             disabled={isUpdating || isAtMaxStock || isOutOfStock}
-                            aria-label={`Increase quantity of ${item.product_details.name}`}
+                            aria-label={`${t('common.increaseQtyAria')}: ${item.product_details.name}`}
                             className="relative h-8 w-8 rounded-full inline-grid place-items-center bg-surface border border-outline-variant text-on-surface state focus-ring touch-target cursor-pointer disabled:opacity-[var(--state-disabled)] disabled:pointer-events-none"
                           >
                             <AppIcon name="plus" size="sm" />
@@ -212,19 +216,19 @@ export const CartItemList: React.FC<CartItemListProps> = ({
 
                         {isOutOfStock ? (
                           <span className="type-caption text-error">
-                            Remove unavailable item before placing order
+                            {t('cart.removeOutOfStockInline')}
                           </span>
                         ) : maxQty !== null && isAtMaxStock ? (
                           <span className="type-caption text-on-surface-variant tabular-nums">
-                            Max {maxQty} {unit} available
+                            {t('cart.maxAvailable', { max: maxQty, unit })}
                           </span>
                         ) : null}
                       </div>
 
                       <div className="text-right ml-auto">
-                        <p className="type-caption text-on-surface-variant m-0">Subtotal</p>
+                        <p className="type-caption text-on-surface-variant m-0">{t('cart.subtotal')}</p>
                         <p className="type-title text-on-surface tabular-nums m-0">
-                          {formatCurrencyINR(item.subtotal)}
+                          {formatCurrencyINR(item.subtotal, { locale })}
                         </p>
                       </div>
                     </div>
@@ -242,7 +246,7 @@ export const CartItemList: React.FC<CartItemListProps> = ({
           className="relative inline-flex items-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] type-label text-on-surface-variant hover:text-primary state focus-ring touch-target"
         >
           <AppIcon name="arrow-left" size="sm" />
-          <span>Continue Browsing Marketplace</span>
+          <span>{t('cart.continueBrowsing')}</span>
         </Link>
       </div>
     </div>

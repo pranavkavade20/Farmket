@@ -1,5 +1,6 @@
 import { useSyncExternalStore, type CSSProperties } from 'react';
 import { useTheme } from '@/context';
+import { useI18n } from '@/i18n/I18nContext';
 import farmerImg from '@/assets/images/hero/indian_farmer.png';
 import buyerImg from '@/assets/images/hero/young_buyer.png';
 import farmBackgroundImg from '@/assets/images/hero/farm-background.png';
@@ -64,12 +65,13 @@ const script = async (a: Act<StoryState>) => {
 
 export const FarmerBuyerStoryStage = () => {
   const { isDark } = useTheme();
+  const { t } = useI18n();
   const isWideViewport = useSyncExternalStore(subscribeWide, getWideSnapshot, () => true);
 
   return (
     <div
       role="region"
-      aria-label="Farmket direct farmer-to-buyer produce journey"
+      aria-label={t('stageshow.storyRegionAria')}
       className="fk-story-stage farmket-look w-full max-w-[460px] min-[840px]:max-w-none mx-auto"
     >
       <Stage<StoryState>
@@ -266,7 +268,7 @@ export const FarmerBuyerStoryStage = () => {
               <div className="fk-farmer-figure" data-crop data-active={isFarmerActive || undefined}>
                 <img
                   src={farmerImg}
-                  alt="Indian farmer smiling while holding a woven basket of fresh vegetables"
+                  alt={t('stageshow.farmerImgAlt')}
                   width={1024}
                   height={1024}
                   decoding="async"
@@ -281,22 +283,22 @@ export const FarmerBuyerStoryStage = () => {
               >
                 <div className="fk-lot-head">
                   <Check on={isFarmerActive} size={compact ? 14 : 15} />
-                  <Text className="fk-lot-title">Fresh from the farm</Text>
+                  <Text className="fk-lot-title">{t('stageshow.lotTitle')}</Text>
                 </div>
                 <States
                   value={isFarmerActive ? 'packed' : 'rate'}
                   align="start"
                   className="fk-lot-sub"
                   states={{
-                    rate: 'Grower-set pricing',
-                    packed: 'Harvest packed',
+                    rate: t('stageshow.lotRate'),
+                    packed: t('stageshow.lotPacked'),
                   }}
                 />
               </div>
 
               {/* Scene 3: Central Farmket Hub */}
               {!compact && (
-                <Text className="fk-hub-eyebrow fk-hub-eyebrow--top">Farmket Exchange</Text>
+                <Text className="fk-hub-eyebrow fk-hub-eyebrow--top">{t('stageshow.hubEyebrow')}</Text>
               )}
               <div
                 className="fk-hub-wrap"
@@ -321,8 +323,8 @@ export const FarmerBuyerStoryStage = () => {
                         align="start"
                         className="fk-hub-sub"
                         states={{
-                          network: 'Direct grower network',
-                          connected: 'Connecting farmers and buyers',
+                          network: t('stageshow.hubNetwork'),
+                          connected: t('stageshow.hubConnected'),
                         }}
                       />
                     </div>
@@ -337,7 +339,7 @@ export const FarmerBuyerStoryStage = () => {
                     <div className="fk-hub-medallion">
                       <img
                         src="/web-farmket.png"
-                        alt="Farmket Hub"
+                        alt={t('stageshow.hubAlt')}
                         width={44}
                         height={44}
                         decoding="async"
@@ -350,8 +352,8 @@ export const FarmerBuyerStoryStage = () => {
                           align="center"
                           className="fk-hub-badge-text"
                           states={{
-                            network: 'Direct grower network',
-                            connected: 'Connecting farmers and buyers',
+                            network: t('stageshow.hubNetwork'),
+                            connected: t('stageshow.hubConnected'),
                           }}
                         />
                       </div>
@@ -364,7 +366,7 @@ export const FarmerBuyerStoryStage = () => {
               <div className="fk-buyer-portal" data-crop data-active={isFulfilled || undefined}>
                 <img
                   src={buyerImg}
-                  alt="Buyer ordering fresh farm produce on a smartphone"
+                  alt={t('stageshow.buyerImgAlt')}
                   width={1024}
                   height={1024}
                   decoding="async"
@@ -403,8 +405,8 @@ export const FarmerBuyerStoryStage = () => {
                     align="start"
                     className="fk-order-title"
                     states={{
-                      available: 'Fresh produce available',
-                      confirmed: 'Order placed successfully',
+                      available: t('stageshow.orderAvailable'),
+                      confirmed: t('stageshow.orderConfirmed'),
                     }}
                   />
                   <States
@@ -412,8 +414,8 @@ export const FarmerBuyerStoryStage = () => {
                     align="start"
                     className="fk-order-sub"
                     states={{
-                      ready: 'Ready for direct order',
-                      direct: 'Direct from local grower',
+                      ready: t('stageshow.orderReady'),
+                      direct: t('stageshow.orderDirect'),
                     }}
                   />
                 </div>

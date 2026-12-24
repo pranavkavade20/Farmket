@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppInput, AppButton, AppCard, AppHeader } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { Mail, KeyRound, CheckCircle2, ArrowRight } from 'lucide-react-native';
 import { forgotPasswordApi } from '../../api/auth';
 import { normalizeApiError } from '../../api/client';
@@ -20,6 +21,7 @@ export default function ForgotPasswordScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
 
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,7 +29,7 @@ export default function ForgotPasswordScreen() {
 
   const handleReset = async () => {
     if (!email.trim()) {
-      Alert.alert('Required', 'Please enter your registered email address.');
+      Alert.alert(t('auth.requiredTitle'), t('auth.mobileForgotRequired'));
       return;
     }
 
@@ -36,11 +38,8 @@ export default function ForgotPasswordScreen() {
       await forgotPasswordApi(email.trim());
       setSubmitted(true);
     } catch (error) {
-      const msg = normalizeApiError(
-        error,
-        'Unable to send password reset link. Please try again.'
-      );
-      Alert.alert('Notice', msg);
+      const msg = normalizeApiError(error, t('auth.forgotError'));
+      Alert.alert(t('auth.noticeTitle'), msg);
     } finally {
       setLoading(false);
     }
@@ -51,7 +50,7 @@ export default function ForgotPasswordScreen() {
       style={[styles.container, { backgroundColor: colors.background.main }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <AppHeader title="Password Recovery" showBack />
+      <AppHeader title={t('auth.mobileForgotHeader')} showBack />
 
       <ScrollView
         contentContainerStyle={[
@@ -63,14 +62,14 @@ export default function ForgotPasswordScreen() {
       >
         <View style={styles.header}>
           <AppText variant="h1" weight="bold" style={styles.title}>
-            Forgot Password?
+            {t('auth.forgotPassword')}
           </AppText>
           <AppText
             variant="body"
             color={colors.text.secondary}
             style={styles.subtitle}
           >
-            Enter your email and we&apos;ll send you a recovery code to securely reset your password.
+            {t('auth.mobileForgotDesc')}
           </AppText>
         </View>
 
@@ -86,7 +85,7 @@ export default function ForgotPasswordScreen() {
                 <CheckCircle2 size={34} color={colors.status.successText} />
               </View>
               <AppText variant="h2" weight="bold" style={styles.successTitle}>
-                Check your inbox
+                {t('auth.forgotSentTitle')}
               </AppText>
               <AppText
                 variant="bodySmall"
@@ -94,14 +93,10 @@ export default function ForgotPasswordScreen() {
                 align="center"
                 style={styles.successSubtitle}
               >
-                We&apos;ve sent a verification code to{' '}
-                <AppText variant="bodySmall" weight="bold">
-                  {email}
-                </AppText>
-                . Check your email to proceed.
+                {t('auth.mobileForgotSentDesc', { email })}
               </AppText>
               <AppButton
-                title="Enter Reset Code"
+                title={t('auth.mobileEnterResetCode')}
                 variant="primary"
                 shape="pill"
                 leftIcon={<KeyRound size={18} color={colors.text.onPrimary} />}
@@ -110,7 +105,7 @@ export default function ForgotPasswordScreen() {
                 style={{ marginBottom: 10 }}
               />
               <AppButton
-                title="Back to Sign In"
+                title={t('auth.backToSignIn')}
                 variant="outline"
                 shape="pill"
                 onPress={() => router.replace('/(auth)/login')}
@@ -120,8 +115,8 @@ export default function ForgotPasswordScreen() {
           ) : (
             <>
               <AppInput
-                label="EMAIL ADDRESS"
-                placeholder="name@example.com"
+                label={t('auth.emailLabel')}
+                placeholder={t('auth.emailPlaceholder')}
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -130,7 +125,7 @@ export default function ForgotPasswordScreen() {
               />
 
               <AppButton
-                title="Send Recovery Code"
+                title={t('auth.mobileSendRecoveryCode')}
                 onPress={handleReset}
                 loading={loading}
                 fullWidth
@@ -152,7 +147,7 @@ export default function ForgotPasswordScreen() {
                 style={styles.hasCodeButton}
               >
                 <AppText variant="caption" weight="bold" color={colors.brand.text}>
-                  Already have a reset code? Tap here
+                  {t('auth.mobileHaveResetCode')}
                 </AppText>
               </TouchableOpacity>
             </>

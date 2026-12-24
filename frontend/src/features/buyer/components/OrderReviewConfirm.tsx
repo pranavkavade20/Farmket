@@ -1,5 +1,6 @@
 import React from 'react';
 import { Alert, AppIcon, Button, Card } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { formatCurrencyINR } from '@/lib/utils';
 import {
   PAYMENT_OPTIONS,
@@ -38,11 +39,13 @@ export const OrderReviewConfirm: React.FC<OrderReviewConfirmProps> = ({
   onDismissError,
   onBackToBasket,
 }) => {
+  const { t, locale } = useI18n();
   const selectedPayment =
     PAYMENT_OPTIONS.find((option) => option.id === paymentMethod) ?? PAYMENT_OPTIONS[0];
   const trimmedAddress = deliveryAddress.trim();
   const trimmedNotes = notes.trim();
-  const formattedTotal = formatCurrencyINR(summary.totalAmount);
+  const formattedTotal = formatCurrencyINR(summary.totalAmount, { locale });
+  const lineItemLabel = summary.itemCount === 1 ? t('checkout.lineItem_one') : t('checkout.lineItem_other');
 
   return (
     <Card
@@ -51,17 +54,17 @@ export const OrderReviewConfirm: React.FC<OrderReviewConfirmProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] pb-[var(--space-3)] border-b border-outline-variant">
         <div>
-          <h2 className="type-title text-on-surface m-0">Final Order Review</h2>
+          <h2 className="type-title text-on-surface m-0">{t('checkout.finalReviewTitle')}</h2>
           <p className="type-caption text-on-surface-variant m-0 mt-0.5">
-            Verify delivery details and settlement preference before submitting your order.
+            {t('checkout.finalReviewSubtitle')}
           </p>
         </div>
         <span className="type-title text-primary tabular-nums">{formattedTotal}</span>
       </div>
 
       {hasOutOfStockItem && (
-        <Alert variant="warning" title="Unavailable items in basket">
-          One or more items in your basket are currently out of stock. Return to your basket to remove unavailable items before placing the order.
+        <Alert variant="warning" title={t('checkout.unavailableInBasketTitle')}>
+          {t('checkout.unavailableInBasketBody')}
         </Alert>
       )}
 
@@ -73,27 +76,26 @@ export const OrderReviewConfirm: React.FC<OrderReviewConfirmProps> = ({
 
       <dl className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)] m-0">
         <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-3)]">
-          <dt className="type-caption text-on-surface-variant">Delivery Destination</dt>
+          <dt className="type-caption text-on-surface-variant">{t('checkout.deliveryDestination')}</dt>
           <dd className="type-body text-on-surface m-0 mt-1 break-words">
-            {trimmedAddress || 'Enter your delivery address above to continue.'}
+            {trimmedAddress || t('checkout.enterAddressPrompt')}
           </dd>
         </div>
 
         <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-3)]">
-          <dt className="type-caption text-on-surface-variant">Settlement Preference</dt>
+          <dt className="type-caption text-on-surface-variant">{t('cart.settlementPreference')}</dt>
           <dd className="type-body text-on-surface m-0 mt-1 font-medium">
-            {selectedPayment.label}
+            {t(selectedPayment.labelKey, selectedPayment.label)}
           </dd>
           <dd className="type-caption text-on-surface-variant m-0 mt-0.5">
-            {summary.itemCount} {summary.itemCount === 1 ? 'line item' : 'line items'} ·{' '}
-            {summary.totalUnits} total units
+            {t('checkout.lineItemsMeta', { count: summary.itemCount, label: lineItemLabel, units: summary.totalUnits })}
           </dd>
         </div>
       </dl>
 
       {trimmedNotes && (
         <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-3)]">
-          <div className="type-caption text-on-surface-variant">Delivery Notes</div>
+          <div className="type-caption text-on-surface-variant">{t('checkout.deliveryNotesTitle')}</div>
           <p className="type-body text-on-surface m-0 mt-1 break-words">{trimmedNotes}</p>
         </div>
       )}
@@ -107,7 +109,7 @@ export const OrderReviewConfirm: React.FC<OrderReviewConfirmProps> = ({
           disabled={isSubmitting}
           leftIcon={<AppIcon name="arrow-left" size="sm" />}
         >
-          Back to Basket
+          {t('checkout.backToBasket')}
         </Button>
 
         <Button
@@ -119,7 +121,7 @@ export const OrderReviewConfirm: React.FC<OrderReviewConfirmProps> = ({
           disabled={isSubmitting || !isAddressReady || hasOutOfStockItem}
           leftIcon={<AppIcon name="check-circle" size="sm" />}
         >
-          Confirm &amp; Place Order · {formattedTotal}
+          {t('checkout.confirmPlaceOrder', { total: formattedTotal })}
         </Button>
       </div>
     </Card>

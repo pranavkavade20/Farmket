@@ -9,6 +9,7 @@ import {
 } from '@/hooks/useNotificationWebSocket';
 import { cn } from '@/lib/utils/cn';
 import { formatDate, formatRelativeTime } from '@/lib/utils/format';
+import { useI18n } from '@/i18n/I18nContext';
 import {
   AppIcon,
   Badge,
@@ -184,6 +185,7 @@ function getNotificationTarget(notif: NotificationItem, userType?: string): stri
 
 export default function NotificationCenter() {
   const { user } = useAuth();
+  const { locale, t } = useI18n();
   const userId = user?.id ?? null;
   const navigate = useNavigate();
 
@@ -255,9 +257,9 @@ export default function NotificationCenter() {
         console.error('Failed to fetch notifications', err);
         if (requestId !== requestSeqRef.current) return;
         if (!hasLoadedOnceRef.current) {
-          setError('Unable to load notifications right now.');
+          setError(t('notifications.loadError'));
         } else if (!silent) {
-          toast.error('Failed to refresh notifications.');
+          toast.error(t('notifications.refreshError'));
         }
       } finally {
         if (requestId === requestSeqRef.current) {
@@ -266,7 +268,7 @@ export default function NotificationCenter() {
         }
       }
     },
-    [userId, fetchLatestNotifications]
+    [userId, fetchLatestNotifications, t]
   );
 
   const handleWsEvent = useCallback(
@@ -364,7 +366,7 @@ export default function NotificationCenter() {
       .catch((err) => {
         console.error('Failed to fetch notifications', err);
         if (active && requestId === requestSeqRef.current) {
-          setError('Unable to load notifications right now.');
+          setError(t('notifications.loadError'));
         }
       })
       .finally(() => {
@@ -376,7 +378,7 @@ export default function NotificationCenter() {
     return () => {
       active = false;
     };
-  }, [userId, fetchLatestNotifications]);
+  }, [userId, fetchLatestNotifications, t]);
 
   // Fallback polling only while WebSocket is disconnected
   useEffect(() => {
@@ -424,7 +426,7 @@ export default function NotificationCenter() {
       });
     } catch (err) {
       console.error('Failed to mark notification as read', err);
-      toast.error('Could not mark notification as read.');
+      toast.error(t('notifications.markReadError'));
     } finally {
       setMarkingIds((prev) => prev.filter((itemId) => itemId !== id));
     }
@@ -445,7 +447,7 @@ export default function NotificationCenter() {
       });
     } catch (err) {
       console.error('Failed to mark all notifications as read', err);
-      toast.error('Failed to mark all notifications as read.');
+      toast.error(t('notifications.markAllError'));
     } finally {
       setIsMarkingAll(false);
     }
@@ -468,7 +470,11 @@ export default function NotificationCenter() {
         <button
           ref={triggerButtonRef}
           type="button"
-          aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+          aria-label={
+            unreadCount > 0
+              ? t('notifications.unreadAria', { count: unreadCount })
+              : t('notifications.title')
+          }
           className={cn(
             'relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center transition-standard state focus-ring touch-target cursor-pointer',
             isOpen
@@ -490,16 +496,16 @@ export default function NotificationCenter() {
         </button>
       </PopoverTrigger>
 
-      <PopoverContent align="end" maxWidthPx={384} ariaLabel="Notifications">
+      <PopoverContent align="end" maxWidthPx={384} ariaLabel={t('notifications.title')}>
         {/* Header */}
         <div className="px-4 py-3 border-b border-outline-variant bg-surface flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <h3 className="type-subtitle text-on-surface m-0 truncate">
-              Notifications
+              {t('notifications.title')}
             </h3>
             {unreadCount > 0 && (
               <Badge variant="info" size="sm" autoIcon={false} className="tabular-nums">
-                {unreadCount} new
+                {t('notifications.unreadNew', { count: unreadCount })}
               </Badge>
             )}
           </div>
@@ -514,13 +520,13 @@ export default function NotificationCenter() {
                 disabled={isMarkingAll}
                 leftIcon={<AppIcon name="check-circle" size="sm" />}
               >
-                Mark all
+                {t('notifications.markAll')}
               </Button>
             )}
 
             <IconButton
               icon="refresh"
-              label="Refresh notifications"
+              label={t('notifications.refreshAria')}
               onClick={() => void refreshNotifications({ silent: false, force: true })}
               disabled={isLoading || isRefreshing}
               className={cn(isRefreshing && '[&_svg]:animate-spin motion-reduce:[&_svg]:animate-none')}
@@ -528,7 +534,7 @@ export default function NotificationCenter() {
 
             <IconButton
               icon="close"
-              label="Close notifications"
+              label={t('notifications.closeAria')}
               onClick={handleCloseFromHeader}
               className="min-[600px]:hidden -mr-1"
             />
@@ -542,7 +548,7 @@ export default function NotificationCenter() {
               className="p-4 flex flex-col gap-4"
               role="status"
               aria-busy="true"
-              aria-label="Loading notifications"
+              aria-label={t('notifications.loadingAria')}
             >
               {[0, 1, 2].map((item) => (
                 <div key={item} className="flex items-start gap-3">
@@ -559,7 +565,7 @@ export default function NotificationCenter() {
             <ErrorState
               size="sm"
               tone="error"
-              title="Couldn't load notifications"
+              title={t('notifications.loadErrorTitle')}
               description={error}
               onRetry={() => void refreshNotifications({ silent: false, force: true })}
               retrying={isLoading || isRefreshing}
@@ -569,8 +575,8 @@ export default function NotificationCenter() {
             <EmptyState
               size="sm"
               icon={<AppIcon name="bell" size="xl" className="text-on-surface-variant" />}
-              title="You're all caught up"
-              description="No new notifications right now."
+              title={t('notifications.allCaughtUpTitle')}
+              description={t('notifications.allCaughtUpDesc')}
               className="border-0 rounded-none bg-transparent"
             />
           ) : (
@@ -579,8 +585,8 @@ export default function NotificationCenter() {
                 const visual = getNotificationVisual(notif.notification_type);
                 const targetPath = getNotificationTarget(notif, user.user_type);
                 const isMarkingItem = markingIds.includes(notif.id);
-                const relativeLabel = formatRelativeTime(notif.created_at);
-                const fullDate = formatDate(notif.created_at);
+                const relativeLabel = formatRelativeTime(notif.created_at, { locale, t });
+                const fullDate = formatDate(notif.created_at, undefined, locale);
 
                 return (
                   <li
@@ -641,8 +647,8 @@ export default function NotificationCenter() {
                       <div className="pt-3 pr-2 shrink-0">
                         <IconButton
                           icon="check"
-                          title="Mark as read"
-                          label={`Mark "${notif.title}" as read`}
+                          title={t('notifications.markAsRead')}
+                          label={t('notifications.markAsReadAria', { title: notif.title })}
                           onClick={() => void markAsRead(notif.id)}
                           disabled={isMarkingItem}
                         />

@@ -34,6 +34,8 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useTheme } from '../context/ThemeContext';
+import { useI18n } from '../i18n/I18nContext';
+import { getUnitLabel } from '../i18n/labels';
 import { formatCurrency } from '../utils/format';
 
 type BasketFilter = 'all' | 'ready' | 'prebook';
@@ -44,6 +46,7 @@ export default function CartScreen() {
   const { colors, radius, shadows } = useTheme();
   const { user } = useAuth();
   const { cart, loading, itemCount, refreshCart, updateQuantity, removeItem } = useCart();
+  const { t, plural } = useI18n();
 
   const [filter, setFilter] = useState<BasketFilter>('all');
   const [refreshing, setRefreshing] = useState(false);
@@ -104,9 +107,11 @@ export default function CartScreen() {
     }
     if (maxAllowed > 0 && nextQty > maxAllowed) {
       setActionError(
-        `Maximum available quantity for ${item.product_details?.name || 'this item'} is ${maxAllowed} ${
-          item.product_details?.unit || 'unit'
-        }.`
+        t('cart.maxAvailableError', {
+          name: item.product_details?.name || t('cart.thisItem'),
+          max: maxAllowed,
+          unit: getUnitLabel(t, item.product_details?.unit || 'unit'),
+        })
       );
       return;
     }
@@ -116,7 +121,7 @@ export default function CartScreen() {
     try {
       await updateQuantity(item.id, nextQty);
     } catch {
-      setActionError('Unable to update quantity. Please try again.');
+      setActionError(t('cart.updateQtyError'));
     } finally {
       setUpdatingId(null);
     }
@@ -130,7 +135,7 @@ export default function CartScreen() {
       await removeItem(confirmRemoveItem.id);
       setConfirmRemoveItem(null);
     } catch {
-      setActionError('Unable to remove this item right now.');
+      setActionError(t('cart.removeItemError'));
     } finally {
       setUpdatingId(null);
     }
@@ -149,7 +154,7 @@ export default function CartScreen() {
       }
       setConfirmClearAll(false);
     } catch {
-      setActionError('Could not remove all items from your basket.');
+      setActionError(t('cart.clearAllError'));
     } finally {
       setClearingAll(false);
     }
@@ -158,12 +163,12 @@ export default function CartScreen() {
   if (!user) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Your Basket" showBack />
+        <AppHeader title={t('cart.yourBasket')} showBack />
         <EmptyState
           icon={<ShoppingBag size={36} color={colors.brand.text} />}
-          title="Sign in to view your basket"
-          description="Keep track of ready harvests and upcoming crop pre-bookings directly with farmers."
-          actionTitle="Sign In"
+          title={t('cart.signInTitle')}
+          description={t('cart.signInDesc')}
+          actionTitle={t('product.signInAction')}
           onAction={() => router.push('/(auth)/login')}
         />
       </View>
@@ -173,12 +178,12 @@ export default function CartScreen() {
   if (user.user_type !== 'buyer') {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Basket" showBack />
+        <AppHeader title={t('cart.stepBasket')} showBack />
         <EmptyState
           icon={<Leaf size={36} color={colors.brand.text} />}
-          title="Buyer Basket Only"
-          description="As a farmer, manage incoming customer orders and crop pre-bookings from your Farm Workspace."
-          actionTitle="Go to Home"
+          title={t('cart.buyerOnlyTitle')}
+          description={t('cart.buyerOnlyDesc')}
+          actionTitle={t('cart.goToHome')}
           onAction={() => router.replace('/(tabs)')}
         />
       </View>
@@ -188,8 +193,8 @@ export default function CartScreen() {
   if (loading && !cart) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Your Basket" showBack />
-        <LoadingState message="Loading your farm basket..." />
+        <AppHeader title={t('cart.yourBasket')} showBack />
+        <LoadingState message={t('cart.loadingMobile')} />
       </View>
     );
   }
@@ -197,19 +202,19 @@ export default function CartScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <AppHeader
-        title="Your Basket"
-        subtitle={items.length > 0 ? `${itemCount} units across ${items.length} items` : undefined}
+        title={t('cart.yourBasket')}
+        subtitle={items.length > 0 ? t('cart.unitsAcrossItems', { units: itemCount, items: items.length }) : undefined}
         showBack
         rightActions={
           items.length > 0 ? (
             <TouchableOpacity
               onPress={() => setConfirmClearAll(true)}
               accessibilityRole="button"
-              accessibilityLabel="Clear basket"
+              accessibilityLabel={t('cart.clearBasketAria')}
               style={styles.clearBtn}
             >
               <AppText variant="label" color={colors.status.danger} weight="semibold">
-                Clear
+                {t('common.clear')}
               </AppText>
             </TouchableOpacity>
           ) : undefined
@@ -219,9 +224,9 @@ export default function CartScreen() {
       {items.length === 0 ? (
         <EmptyState
           icon={<ShoppingBag size={38} color={colors.brand.text} />}
-          title="Your basket is empty"
-          description="Explore fresh harvests and pre-book upcoming farm produce directly from verified growers."
-          actionTitle="Explore Marketplace"
+          title={t('cart.emptyMobileTitle')}
+          description={t('cart.emptyMobileDesc')}
+          actionTitle={t('cart.exploreMarketplace')}
           onAction={() => router.push('/(tabs)/search')}
         />
       ) : (
@@ -271,10 +276,10 @@ export default function CartScreen() {
                 <Info size={18} color={colors.status.infoText} />
                 <View style={styles.bannerCopy}>
                   <AppText variant="label" color={colors.status.infoText} weight="bold">
-                    Mixed Harvest & Pre-Booking Basket
+                    {t('cart.mixedTitle')}
                   </AppText>
                   <AppText variant="caption" color={colors.status.infoText}>
-                    Ready harvest items dispatch now, while pre-booked yields are held for upcoming harvest dates.
+                    {t('cart.mixedDesc')}
                   </AppText>
                 </View>
               </View>
@@ -287,9 +292,9 @@ export default function CartScreen() {
             >
               {(
                 [
-                  { id: 'all', label: `All (${items.length})` },
-                  { id: 'ready', label: `Ready Harvest (${readyItems.length})` },
-                  { id: 'prebook', label: `Pre-Bookings (${prebookItems.length})` },
+                  { id: 'all', label: `${t('common.all')} (${items.length})` },
+                  { id: 'ready', label: `${t('cart.filterReady')} (${readyItems.length})` },
+                  { id: 'prebook', label: `${t('cart.filterPrebook')} (${prebookItems.length})` },
                 ] as { id: BasketFilter; label: string }[]
               ).map((chip) => {
                 const active = filter === chip.id;
@@ -373,14 +378,14 @@ export default function CartScreen() {
                               router.push(`/product/${prod?.slug || item.product}`)
                             }
                           >
-                            {prod?.name || 'Farm Produce'}
+                            {prod?.name || t('cart.farmProduceDefault')}
                           </AppText>
 
                           <TouchableOpacity
                             onPress={() => setConfirmRemoveItem(item)}
                             disabled={isBusy}
                             accessibilityRole="button"
-                            accessibilityLabel={`Remove ${prod?.name || 'item'}`}
+                            accessibilityLabel={t('common.removeFromCartAria', { name: prod?.name || t('cart.thisItem') })}
                             style={[
                               styles.trashBtn,
                               { backgroundColor: colors.background.elevated, borderRadius: radius.full },
@@ -391,12 +396,12 @@ export default function CartScreen() {
                         </View>
 
                         <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                          By {prod?.farmer_name || 'Verified Farmer'}
+                          {t('cart.byPrefix')} {prod?.farmer_name || t('cart.verifiedFarmer')}
                         </AppText>
 
                         <View style={styles.badgeLine}>
                           <AppBadge
-                            label={item.is_prebooking ? 'Pre-Booking' : 'Ready Harvest'}
+                            label={item.is_prebooking ? t('cart.preBookingBadge') : t('cart.filterReady')}
                             variant={item.is_prebooking ? 'warning' : 'success'}
                             size="xs"
                             icon={
@@ -406,7 +411,7 @@ export default function CartScreen() {
                             }
                           />
                           <AppText variant="caption" color={colors.text.muted} tabularNums>
-                            {formatCurrency(unitPrice)} / {prod?.unit || 'kg'}
+                            {formatCurrency(unitPrice)} / {getUnitLabel(t, prod?.unit || 'kg')}
                           </AppText>
                         </View>
                       </View>
@@ -432,7 +437,7 @@ export default function CartScreen() {
                           onPress={() => handleQuantityChange(item, item.quantity - 1)}
                           disabled={isBusy}
                           accessibilityRole="button"
-                          accessibilityLabel="Decrease quantity"
+                          accessibilityLabel={t('common.decreaseQtyAria')}
                           style={styles.stepBtn}
                         >
                           <Minus size={16} color={colors.text.primary} />
@@ -444,14 +449,14 @@ export default function CartScreen() {
                           tabularNums
                           style={styles.stepValue}
                         >
-                          {item.quantity} {prod?.unit || ''}
+                          {item.quantity} {prod?.unit ? getUnitLabel(t, prod.unit) : ''}
                         </AppText>
 
                         <TouchableOpacity
                           onPress={() => handleQuantityChange(item, item.quantity + 1)}
                           disabled={isBusy}
                           accessibilityRole="button"
-                          accessibilityLabel="Increase quantity"
+                          accessibilityLabel={t('common.increaseQtyAria')}
                           style={styles.stepBtn}
                         >
                           <Plus size={16} color={colors.brand.text} />
@@ -460,7 +465,7 @@ export default function CartScreen() {
 
                       <View style={styles.subtotalCol}>
                         <AppText variant="caption" color={colors.text.muted}>
-                          Item Total
+                          {t('cart.itemTotal')}
                         </AppText>
                         <AppText
                           variant="h3"
@@ -479,13 +484,13 @@ export default function CartScreen() {
 
             <AppCard variant="elevated" padding="lg" style={styles.summaryCard}>
               <AppText variant="h3" weight="bold" style={styles.summaryHeading}>
-                Farm-Direct Price Breakdown
+                {t('cart.farmDirectBreakdown')}
               </AppText>
 
               {readyItems.length > 0 ? (
                 <View style={styles.summaryRow}>
                   <AppText variant="bodySmall" color={colors.text.secondary}>
-                    Ready Harvest ({readyItems.length})
+                    {t('cart.readyHarvestCount', { count: readyItems.length })}
                   </AppText>
                   <AppText variant="bodySmall" weight="semibold" tabularNums>
                     {formatCurrency(readySubtotal)}
@@ -496,7 +501,7 @@ export default function CartScreen() {
               {prebookItems.length > 0 ? (
                 <View style={styles.summaryRow}>
                   <AppText variant="bodySmall" color={colors.text.secondary}>
-                    Pre-Booked Crops ({prebookItems.length})
+                    {t('cart.prebookedCropsCount', { count: prebookItems.length })}
                   </AppText>
                   <AppText variant="bodySmall" weight="semibold" tabularNums>
                     {formatCurrency(prebookSubtotal)}
@@ -506,10 +511,10 @@ export default function CartScreen() {
 
               <View style={styles.summaryRow}>
                 <AppText variant="bodySmall" color={colors.text.secondary}>
-                  Middleman Markup & Platform Fee
+                  {t('cart.middlemanFee')}
                 </AppText>
                 <AppText variant="bodySmall" weight="bold" color={colors.brand.text}>
-                  ₹0 (Direct)
+                  {t('cart.zeroDirect')}
                 </AppText>
               </View>
 
@@ -520,7 +525,7 @@ export default function CartScreen() {
                 ]}
               >
                 <AppText variant="bodyLarge" weight="bold">
-                  Basket Total
+                  {t('cart.basketTotal')}
                 </AppText>
                 <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums>
                   {formatCurrency(totalAmount)}
@@ -538,7 +543,7 @@ export default function CartScreen() {
               >
                 <ShieldCheck size={16} color={colors.brand.text} />
                 <AppText variant="caption" color={colors.brand.text} style={styles.flexOne}>
-                  100% of produce value connects directly with local farmers. COD and UPI supported at checkout.
+                  {t('cart.trustDirectNote')}
                 </AppText>
               </View>
             </AppCard>
@@ -558,7 +563,7 @@ export default function CartScreen() {
             <View style={styles.bottomRow}>
               <View>
                 <AppText variant="caption" color={colors.text.secondary}>
-                  Total ({items.length} {items.length === 1 ? 'item' : 'items'})
+                  {plural('common.itemCount', items.length)}
                 </AppText>
                 <AppText variant="h2" weight="bold" color={colors.text.primary} tabularNums>
                   {formatCurrency(totalAmount)}
@@ -566,7 +571,7 @@ export default function CartScreen() {
               </View>
 
               <PrimaryButton
-                title="Proceed to Checkout"
+                title={t('cart.proceedToCheckout')}
                 size="lg"
                 rightIcon={<ArrowRight size={18} color={colors.text.onPrimary} />}
                 onPress={() => router.push('/checkout')}
@@ -579,9 +584,9 @@ export default function CartScreen() {
 
       <ConfirmationDialog
         visible={Boolean(confirmRemoveItem)}
-        title="Remove from basket?"
-        description={`Remove ${confirmRemoveItem?.product_details?.name || 'this produce'} from your farm basket?`}
-        confirmLabel="Remove"
+        title={t('cart.confirmRemoveTitle')}
+        description={t('cart.confirmRemoveDesc', { name: confirmRemoveItem?.product_details?.name || t('cart.thisProduce') })}
+        confirmLabel={t('common.remove')}
         destructive
         loading={updatingId !== null}
         onConfirm={handleConfirmRemove}
@@ -590,9 +595,9 @@ export default function CartScreen() {
 
       <ConfirmationDialog
         visible={confirmClearAll}
-        title="Clear entire basket?"
-        description={`All ${items.length} items will be removed from your basket.`}
-        confirmLabel="Clear Basket"
+        title={t('cart.confirmClearTitle')}
+        description={t('cart.confirmClearDesc', { count: items.length })}
+        confirmLabel={t('cart.clearBasketBtn')}
         destructive
         loading={clearingAll}
         onConfirm={handleConfirmClearAll}

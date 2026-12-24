@@ -16,6 +16,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 import type { Product, Category } from '@/types';
 
@@ -62,7 +63,17 @@ export const WeeklyBestSelling = ({
   categories = [],
   isLoading = false,
 }: WeeklyBestSellingProps) => {
+  const { t } = useI18n();
   const shouldReduceMotion = useReducedMotion();
+
+  const tabLabel = (tab: string) => {
+    if (tab === ALL_PRODUCE_TAB) return t('home.allProduceTab');
+    if (tab === 'Fresh Vegetables') return t('home.tabFreshVeg');
+    if (tab === 'Fruits') return t('home.tabFruits');
+    if (tab === 'Grains & Pulses') return t('home.tabGrains');
+    if (tab === 'Spices & Herbs') return t('home.tabSpices');
+    return tab;
+  };
 
   const tabOptions = useMemo(() => {
     if (categories.length > 0) {
@@ -92,17 +103,16 @@ export const WeeklyBestSelling = ({
       <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-end justify-between mb-[var(--space-6)] gap-[var(--space-4)]">
         <div className="min-w-0">
           <span className="type-overline text-primary block mb-[var(--space-2)]">
-            Direct Farm Listings
+            {t('home.featuredEyebrow')}
           </span>
           <h2
             id="featured-produce-heading"
             className="type-headline min-[600px]:type-display-small text-on-surface m-0"
           >
-            Featured Agricultural Produce
+            {t('home.featuredHeading')}
           </h2>
           <p className="type-body-large text-on-surface-variant mt-[var(--space-2)] max-w-[54ch] m-0">
-            Compare available harvests, unit pricing, and farmer listings ready
-            for direct purchase.
+            {t('home.featuredDesc')}
           </p>
         </div>
 
@@ -110,7 +120,7 @@ export const WeeklyBestSelling = ({
           to="/marketplace"
           className="state touch-target focus-ring self-start min-[840px]:self-auto inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline type-label text-primary whitespace-nowrap shrink-0"
         >
-          <span>View Full Marketplace</span>
+          <span>{t('home.viewFullMarketplaceBtn')}</span>
           <AppIcon name="chevron-right" size="sm" />
         </Link>
       </div>
@@ -122,10 +132,10 @@ export const WeeklyBestSelling = ({
           onValueChange={setActiveTab}
           className="w-full"
         >
-          <TabsList aria-label="Filter featured produce by category">
+          <TabsList aria-label={t('home.filterByCategoryAria')}>
             {tabOptions.map((tab) => (
               <TabsTrigger key={tab} value={tab}>
-                {tab}
+                {tabLabel(tab)}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -137,7 +147,7 @@ export const WeeklyBestSelling = ({
         <div
           className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 min-[1200px]:grid-cols-4 gap-[var(--space-4)]"
           aria-busy="true"
-          aria-label="Loading featured agricultural products"
+          aria-label={t('home.loadingFeaturedAria')}
         >
           {Array.from({ length: 4 }).map((_, idx) => (
             <ProductCardSkeleton key={idx} />
@@ -177,13 +187,13 @@ export const WeeklyBestSelling = ({
           icon={<AppIcon name="package" size="2xl" />}
           title={
             currentTab !== ALL_PRODUCE_TAB
-              ? `No featured listings in "${currentTab}" right now`
-              : 'No featured produce listings available yet'
+              ? t('home.featuredEmptyCatTitle', { category: tabLabel(currentTab) })
+              : t('home.featuredEmptyTitle')
           }
           description={
             currentTab !== ALL_PRODUCE_TAB
-              ? 'Switch back to all produce categories or browse the full marketplace catalog to discover more listings.'
-              : 'Farmers can list fresh harvest lots directly from their seller dashboard, or you can browse the marketplace catalog.'
+              ? t('home.featuredEmptyCatDesc')
+              : t('home.featuredEmptyDesc')
           }
           size="md"
           action={
@@ -193,14 +203,14 @@ export const WeeklyBestSelling = ({
                 onClick={() => setActiveTab(ALL_PRODUCE_TAB)}
                 leftIcon={<AppIcon name="refresh" size="sm" />}
               >
-                Show All Produce
+                {t('home.showAllProduceBtn')}
               </Button>
             ) : (
               <Link
                 to="/marketplace"
                 className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label whitespace-nowrap"
               >
-                <span>Browse Marketplace</span>
+                <span>{t('home.browseMarketplaceBtn')}</span>
                 <AppIcon name="chevron-right" size="sm" />
               </Link>
             )
@@ -211,7 +221,7 @@ export const WeeklyBestSelling = ({
                 to="/marketplace"
                 className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] border border-outline text-primary type-label whitespace-nowrap"
               >
-                <span>Browse Marketplace</span>
+                <span>{t('home.browseMarketplaceBtn')}</span>
                 <AppIcon name="chevron-right" size="sm" />
               </Link>
             ) : undefined

@@ -10,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { BottomSheet } from './BottomSheet';
 import { AppText } from './AppText';
 import { AppEmptyState } from './AppEmptyState';
@@ -46,6 +47,7 @@ export function NotificationsModal({
   const queryClient = useQueryClient();
   const { colors, radius } = useTheme();
   const { user } = useAuth();
+  const { locale, t } = useI18n();
 
   const { data: notifications = [], isLoading } = useQuery({
     queryKey: ['notifications'],
@@ -115,8 +117,12 @@ export function NotificationsModal({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Notifications"
-      subtitle={unreadCount > 0 ? `${unreadCount} unread updates` : 'All caught up'}
+      title={t('notifications.title')}
+      subtitle={
+        unreadCount > 0
+          ? t('notifications.unreadUpdates', { count: unreadCount })
+          : t('notifications.allCaughtUp')
+      }
       headerLeft={<Bell size={20} color={colors.brand.primary} />}
       maxHeight="85%"
     >
@@ -147,7 +153,7 @@ export function NotificationsModal({
                 color={colors.semantic.onPrimaryContainer}
                 style={{ marginLeft: 6 }}
               >
-                Mark all as read
+                {t('notifications.markAllAsRead')}
               </AppText>
             </TouchableOpacity>
           </View>
@@ -156,9 +162,9 @@ export function NotificationsModal({
         {!user ? (
           <AppEmptyState
             icon={<Bell size={38} color={colors.brand.primary} />}
-            title="Sign in for Alerts"
-            description="Sign in to track real-time order updates, pre-bookings, and harvest progress."
-            actionTitle="Sign In"
+            title={t('notifications.signInTitle')}
+            description={t('notifications.signInDesc')}
+            actionTitle={t('auth.signInBtn')}
             onAction={() => {
               onClose();
               router.push('/(auth)/login');
@@ -171,9 +177,9 @@ export function NotificationsModal({
         ) : notifications.length === 0 ? (
           <AppEmptyState
             icon={<Bell size={38} color={colors.brand.primary} />}
-            title="All Caught Up"
-            description="You have no notifications yet. We'll alert you on order updates and harvests."
-            actionTitle="Back to App"
+            title={t('notifications.allCaughtUp')}
+            description={t('notifications.allCaughtUpMobileDesc')}
+            actionTitle={t('notifications.backToApp')}
             onAction={onClose}
           />
         ) : (
@@ -224,7 +230,7 @@ export function NotificationsModal({
                       color={colors.text.muted}
                       style={{ marginLeft: 8 }}
                     >
-                      {formatDate(item.created_at)}
+                      {formatDate(item.created_at, locale)}
                     </AppText>
                   </View>
 

@@ -1,9 +1,11 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { DashboardMock } from './ui-mocks/DashboardMock';
 import { AppIcon, Container } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 
 export const AboutHero = () => {
+  const { t } = useI18n();
   const prefersReducedMotion = useReducedMotion();
 
   return (
@@ -21,19 +23,19 @@ export const AboutHero = () => {
         >
           <div className="mb-[var(--space-5)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
             <AppIcon name="leaf" size="sm" className="text-primary shrink-0" />
-            <span>A more direct way to trade fresh produce</span>
+            <span>{t('about.heroBadge')}</span>
           </div>
 
           <h1 className="mb-[var(--space-5)] text-4xl min-[600px]:text-5xl min-[840px]:text-6xl font-normal leading-[1.1] tracking-tight text-on-surface">
-            From the farm.
+            {t('about.heroTitleLine1')}
             <br className="hidden min-[600px]:block" />{' '}
             <span className="font-medium text-primary">
-              Straight to your table.
+              {t('about.heroTitleLine2')}
             </span>
           </h1>
 
           <p className="mx-auto max-w-2xl type-body-large text-on-surface-variant">
-            Farmket brings farmers and buyers together to discover fresh produce, connect directly, and make sourcing simpler.
+            {t('about.heroDesc')}
           </p>
 
           <div className="mt-[var(--space-8)] flex flex-col min-[600px]:flex-row items-stretch min-[600px]:items-center justify-center gap-[var(--space-3)] w-full min-[600px]:w-auto">
@@ -41,14 +43,14 @@ export const AboutHero = () => {
               href="#how-it-works"
               className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] bg-primary px-[var(--space-6)] py-[var(--space-3)] type-label text-on-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
             >
-              <span>See how it works</span>
+              <span>{t('about.seeHowItWorksBtn')}</span>
               <AppIcon name="chevron-down" size="sm" />
             </a>
             <a
               href="#farmer-experience"
               className="relative inline-flex min-h-[var(--size-search-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline bg-surface px-[var(--space-6)] py-[var(--space-3)] type-label text-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
             >
-              <span>Explore the platform</span>
+              <span>{t('about.explorePlatformBtn')}</span>
               <AppIcon name="arrow-right" size="sm" />
             </a>
           </div>

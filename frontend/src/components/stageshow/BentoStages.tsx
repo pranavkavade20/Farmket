@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTheme } from '@/context';
+import { useI18n } from '@/i18n/I18nContext';
 import {
   Avatar,
   Badge,
@@ -82,13 +83,14 @@ const CROP_FILLER = [
 
 export function CropLifecycleTile() {
   const { isDark } = useTheme();
+  const { t } = useI18n();
   const [picture, width] = usePictureWidth();
   const compact = width < 560;
 
   return (
     <Tile
       area="hero"
-      title={<b>Track crops to harvest.</b>}
+      title={<b>{t('stageshow.cropTileTitle')}</b>}
       picture={
         <div ref={picture} className="fk-picture" style={{ height: compact ? 278 : 276 }}>
           <Stage<Beat>
@@ -107,8 +109,8 @@ export function CropLifecycleTile() {
                   {/* Subject crop row */}
                   <div className="fk-crop-row">
                     <div className="fk-crop-info">
-                      <Text className="fk-crop-name">Kesar Mangoes</Text>
-                      <Text className="fk-crop-sub">Junagadh · Lot #08</Text>
+                      <Text className="fk-crop-name">{t('stageshow.cropKesarMangoes')}</Text>
+                      <Text className="fk-crop-sub">{t('stageshow.cropKesarSub')}</Text>
                     </div>
                     {!compact && (
                       <Meter
@@ -122,16 +124,16 @@ export function CropLifecycleTile() {
                       tone={s.on ? 'success' : 'neutral'}
                       icon={s.on ? <Icon name="check" size={12} /> : undefined}
                     >
-                      <Roll variant="fade">{s.on ? 'Near Harvest' : 'Growing'}</Roll>
+                      <Roll variant="fade">{s.on ? t('stageshow.cropNearHarvest') : t('stageshow.cropGrowing')}</Roll>
                     </Badge>
                     {!compact && (
                       <div className="fk-crop-qty">
                         <Count
                           value={s.on ? 120 : 40}
                           duration={600}
-                          format={(n) => `${Math.round(n)}kg`}
+                          format={(n) => `${Math.round(n)} ${t('units.kg')}`}
                         />
-                        <Text>booked</Text>
+                        <Text>{t('stageshow.cropBookedSuffix')}</Text>
                       </div>
                     )}
                   </div>
@@ -139,14 +141,14 @@ export function CropLifecycleTile() {
                   {/* Neighbor real row */}
                   <div className="fk-crop-row">
                     <div className="fk-crop-info">
-                      <Text className="fk-crop-name">Nagpur Oranges</Text>
-                      <Text className="fk-crop-sub">Vidarbha · Ready</Text>
+                      <Text className="fk-crop-name">{t('stageshow.cropNagpurOranges')}</Text>
+                      <Text className="fk-crop-sub">{t('stageshow.cropNagpurSub')}</Text>
                     </div>
                     {!compact && <Meter value={1} tone="success" className="fk-crop-meter" />}
                     <Badge className="fk-crop-badge" tone="accent">
-                      Harvested
+                      {t('stageshow.cropHarvested')}
                     </Badge>
-                    {!compact && <Text className="fk-crop-qty">340 kg</Text>}
+                    {!compact && <Text className="fk-crop-qty">{`340 ${t('units.kg')}`}</Text>}
                   </div>
 
                   {/* Filler rows down to crop */}
@@ -166,7 +168,7 @@ export function CropLifecycleTile() {
 
               if (compact) {
                 return (
-                  <Window title="Crop Lifecycles" className="fk-crop-win fk-crop-win--compact" body={{ 'data-crop': '' }}>
+                  <Window title={t('nav.cropLifecycles')} className="fk-crop-win fk-crop-win--compact" body={{ 'data-crop': '' }}>
                     {rows}
                   </Window>
                 );
@@ -174,13 +176,13 @@ export function CropLifecycleTile() {
 
               return (
                 <Window
-                  title="Crop Lifecycles"
+                  title={t('nav.cropLifecycles')}
                   className="fk-crop-win"
                   sidebarWidth={154}
                   body={{ 'data-crop': '' }}
                   sidebar={
                     <div className="fk-crop-side">
-                      <div className="fk-crop-brand">Farm Studio</div>
+                      <div className="fk-crop-brand">{t('stageshow.farmStudioBrand')}</div>
                       {[58, 72, 48, 64].map((w, i) => (
                         <div key={i} className="fk-crop-nav" data-active={i === 1 || undefined}>
                           <Bar w={11} h={11} r={3} tone={i === 1 ? 4 : 2} />
@@ -198,7 +200,7 @@ export function CropLifecycleTile() {
         </div>
       }
     >
-      Follow planted lots through every growth stage and open pre-booking before harvest day.
+      {t('stageshow.cropTileDesc')}
     </Tile>
   );
 }
@@ -206,15 +208,16 @@ export function CropLifecycleTile() {
 /* ── Tile 2 (1×1 Stat / Statement): Grower-Set Direct Pricing ── */
 
 export function DirectPricingTile() {
+  const { t } = useI18n();
   return (
     <Tile area="stat" title={null}>
       <div className="fk-stat">
-        <span className="fk-stat-lead">Transparent Unit Rates</span>
+        <span className="fk-stat-lead">{t('stageshow.pricingLead')}</span>
         <div className="fk-stat-figure">
-          <span className="fk-stat-accent">₹</span> / kg
+          <span className="fk-stat-accent">₹</span> / {t('units.kg')}
         </div>
         <span className="fk-stat-label">
-          Set directly by the farmer per kg, crate, or quintal with zero broker markups.
+          {t('stageshow.pricingLabel')}
         </span>
       </div>
     </Tile>
@@ -225,12 +228,13 @@ export function DirectPricingTile() {
 
 export function GrowerChatTile() {
   const { isDark } = useTheme();
+  const { t } = useI18n();
   const [picture, width] = usePictureWidth();
 
   return (
     <Tile
       area="chat"
-      title={<b>Direct grower chat.</b>}
+      title={<b>{t('stageshow.chatTileTitle')}</b>}
       picture={
         <div ref={picture} className="fk-picture" style={{ height: 186 }}>
           <Stage<Beat>
@@ -253,9 +257,9 @@ export function GrowerChatTile() {
                   <Bar w={42} h={5} tone={2} />
                 </div>
                 <Thread app="imessage" className="fk-chat-thread">
-                  <Bubble from="them">40 kg Grade-A crates packed for 6 AM.</Bubble>
+                  <Bubble from="them">{t('stageshow.chatBubbleThem')}</Bubble>
                   {s.on && (
-                    <Bubble from="me">Confirmed — picking up at 7:30.</Bubble>
+                    <Bubble from="me">{t('stageshow.chatBubbleMe')}</Bubble>
                   )}
                 </Thread>
               </div>
@@ -264,7 +268,7 @@ export function GrowerChatTile() {
         </div>
       }
     >
-      Confirm grade and pickup time directly.
+      {t('stageshow.chatTileDesc')}
     </Tile>
   );
 }
@@ -273,12 +277,13 @@ export function GrowerChatTile() {
 
 export function OrderFulfillmentTile() {
   const { isDark } = useTheme();
+  const { t } = useI18n();
   const [picture, width] = usePictureWidth();
 
   return (
     <Tile
       area="fulfill"
-      title={<b>Item-level fulfillment.</b>}
+      title={<b>{t('stageshow.fulfillTileTitle')}</b>}
       picture={
         <div ref={picture} className="fk-picture" style={{ height: 204 }}>
           <Stage<Beat>
@@ -302,23 +307,23 @@ export function OrderFulfillmentTile() {
                       <div className="fk-fulfill-left">
                         <Check on={true} size={16} />
                         <div className="fk-fulfill-meta">
-                          <Text className="fk-fulfill-title">Order #FK-418</Text>
-                          <Text className="fk-fulfill-sub">Prepared at farm</Text>
+                          <Text className="fk-fulfill-title">{t('stageshow.fulfillOrderCode')}</Text>
+                          <Text className="fk-fulfill-sub">{t('stageshow.fulfillOrderSub')}</Text>
                         </div>
                       </div>
-                      <Badge tone="neutral">Packed</Badge>
+                      <Badge tone="neutral">{t('stageshow.fulfillPacked')}</Badge>
                     </div>
 
                     <div className="fk-fulfill-node" data-target="order-dst">
                       <div className="fk-fulfill-left">
                         <Check on={s.on} pending={!s.on} size={16} />
                         <div className="fk-fulfill-meta">
-                          <Text className="fk-fulfill-title">Buyer Delivery</Text>
-                          <Text className="fk-fulfill-sub">Status synced to order</Text>
+                          <Text className="fk-fulfill-title">{t('stageshow.fulfillDeliveryTitle')}</Text>
+                          <Text className="fk-fulfill-sub">{t('stageshow.fulfillDeliverySub')}</Text>
                         </div>
                       </div>
                       <Badge tone={s.on ? 'success' : 'warning'}>
-                        <Roll variant="fade">{s.on ? 'Delivered' : 'Shipped'}</Roll>
+                        <Roll variant="fade">{s.on ? t('stageshow.fulfillDelivered') : t('stageshow.fulfillShipped')}</Roll>
                       </Badge>
                     </div>
                   </div>
@@ -340,7 +345,7 @@ export function OrderFulfillmentTile() {
         </div>
       }
     >
-      Track each order item from farm dispatch to delivery.
+      {t('stageshow.fulfillTileDesc')}
     </Tile>
   );
 }
@@ -352,13 +357,14 @@ const SALES_SERIES = [14, 19, 17, 25, 23, 31, 36, 34, 42, 48];
 
 export function SalesChartTile() {
   const { isDark } = useTheme();
+  const { t } = useI18n();
   const [picture, width] = usePictureWidth();
   const chartWidth = Math.max(160, width - 64);
 
   return (
     <Tile
       area="chart"
-      title={<b>Sales &amp; demand insights.</b>}
+      title={<b>{t('stageshow.salesTileTitle')}</b>}
       picture={
         <div ref={picture} className="fk-picture" style={{ height: 204 }}>
           <Stage<Beat>
@@ -373,7 +379,7 @@ export function SalesChartTile() {
           >
             {(s) => (
               <div className="fk-chart-card">
-                <Text className="fk-chart-kicker">Sample Weekly Volume</Text>
+                <Text className="fk-chart-kicker">{t('stageshow.salesKicker')}</Text>
                 <Count
                   className="fk-chart-figure"
                   value={s.on ? 48200 : 28400}
@@ -397,7 +403,7 @@ export function SalesChartTile() {
         </div>
       }
     >
-      Monitor revenue trends and category performance.
+      {t('stageshow.salesTileDesc')}
     </Tile>
   );
 }

@@ -14,6 +14,7 @@ import {
   type AppIconName,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
+import { useI18n } from '@/i18n/I18nContext';
 
 export interface LegalDocumentSection {
   id: string;
@@ -48,7 +49,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
   documentTitle,
   documentDescription,
   companionLink,
-  badgeLabel = 'Draft — Pending Legal Review',
+  badgeLabel,
   noticeTitle,
   noticeBody,
   metadata,
@@ -56,6 +57,8 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
   icon,
 }) => {
   const { user } = useAuth();
+  const { t } = useI18n();
+  const resolvedBadgeLabel = badgeLabel ?? t('legal.draftBadge');
 
   return (
     <Section spacing="md" className="w-full">
@@ -70,7 +73,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                     to="/"
                     className="hover:text-on-surface transition-standard rounded-[var(--radius-xs)] focus-ring"
                   >
-                    Home
+                    {t('nav.home')}
                   </Link>
                 </li>
                 <li aria-hidden="true">
@@ -81,12 +84,12 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                 </li>
               </ol>
             }
-            backLink={{ to: '/', label: 'Back to Home' }}
+            backLink={{ to: '/', label: t('legal.backToHome') }}
             title={documentTitle}
             description={documentDescription}
             badge={
               <Badge variant="warning" size="sm">
-                {badgeLabel}
+                {resolvedBadgeLabel}
               </Badge>
             }
             actions={
@@ -107,7 +110,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
           <div className="grid grid-cols-1 min-[840px]:grid-cols-12 gap-[var(--space-6)] items-start min-w-0">
             {/* Sidebar Table of Contents & Status */}
             <aside
-              aria-label="Document navigation and metadata"
+              aria-label={t('legal.docNavAria')}
               className="min-[840px]:col-span-4 min-[1200px]:col-span-3 min-[840px]:sticky min-[840px]:top-[calc(var(--size-topbar-h)+var(--space-6))] space-y-[var(--space-4)] min-w-0"
             >
               <Card variant="subtle">
@@ -117,12 +120,12 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                       <AppIcon name={icon} size="sm" />
                     </div>
                     <CardTitle className="type-label text-on-surface">
-                      On This Page
+                      {t('legal.onThisPage')}
                     </CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <nav aria-label={`${documentTitle} sections`}>
+                  <nav aria-label={t('legal.docSectionsAria', { title: documentTitle })}>
                     <ol className="space-y-[var(--space-1)] list-none p-0 m-0">
                       {sections.map((section) => (
                         <li key={section.id}>
@@ -145,25 +148,25 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
               <Card variant="outline">
                 <CardHeader className="pb-[var(--space-2)]">
                   <CardTitle className="type-label text-on-surface">
-                    Document Status
+                    {t('legal.documentStatus')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-[var(--space-3)]">
                   <dl className="space-y-[var(--space-2)] m-0">
                     <div>
-                      <dt className="type-caption text-on-surface-variant">Approval Stage</dt>
+                      <dt className="type-caption text-on-surface-variant">{t('legal.approvalStage')}</dt>
                       <dd className="type-label-medium text-on-surface m-0 mt-0.5">
                         {metadata.status}
                       </dd>
                     </div>
                     <div>
-                      <dt className="type-caption text-on-surface-variant">Effective Date</dt>
+                      <dt className="type-caption text-on-surface-variant">{t('legal.effectiveDate')}</dt>
                       <dd className="type-label-medium text-on-surface m-0 mt-0.5">
                         {metadata.lastUpdated}
                       </dd>
                     </div>
                     <div>
-                      <dt className="type-caption text-on-surface-variant">Operator Reference</dt>
+                      <dt className="type-caption text-on-surface-variant">{t('legal.operatorReference')}</dt>
                       <dd className="type-label-medium text-on-surface m-0 mt-0.5">
                         {metadata.entityReference}
                       </dd>
@@ -186,7 +189,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                     <div className="space-y-[var(--space-4)] max-w-[75ch] min-w-0">
                       <div className="space-y-[var(--space-1)]">
                         <span className="type-overline text-primary block">
-                          Section {section.number}
+                          {t('legal.sectionLabel', { number: section.number })}
                         </span>
                         <h2
                           id={`${section.id}-heading`}
@@ -225,7 +228,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                         />
                         <p className="type-caption text-on-surface-variant m-0">
                           <strong className="font-medium text-on-surface">
-                            Placeholder for Legal Review:{' '}
+                            {t('legal.reviewPlaceholderPrefix')}
                           </strong>
                           {section.reviewPlaceholder}
                         </p>
@@ -240,10 +243,10 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                 <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-4)]">
                   <div className="space-y-0.5 min-w-0">
                     <h2 className="type-subtitle text-on-surface m-0">
-                      Related Platform Resources
+                      {t('legal.relatedTitle')}
                     </h2>
                     <p className="type-body text-on-surface-variant m-0">
-                      Review our companion legal outline or return to the Farmket platform.
+                      {t('legal.relatedDesc')}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-[var(--space-2)] shrink-0">
@@ -257,7 +260,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                       to={user ? '/dashboard' : '/register'}
                       className="state touch-target focus-ring inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-5)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label transition-standard whitespace-nowrap"
                     >
-                      <span>{user ? 'Open Dashboard' : 'Return to Registration'}</span>
+                      <span>{user ? t('common.openDashboard') : t('legal.returnToRegistration')}</span>
                       <AppIcon name="arrow-right" size="sm" />
                     </Link>
                   </div>

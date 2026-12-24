@@ -17,6 +17,7 @@ import { useAuth } from '@/features/auth';
 import { buyerService, useCart } from '@/features/buyer';
 import { orderService, PaymentGatewayModal, type PlaceOrderPayload } from '@/features/orders';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import type { PaymentSession } from '@/types';
 import { extractApiErrorMessage } from '@/lib/utils';
 import { cn } from '@/lib/utils/cn';
@@ -33,11 +34,13 @@ import {
   type CheckoutFormValues,
 } from '../schemas/cartSchemas';
 
-const CartSkeleton = () => (
+const CartSkeleton = () => {
+  const { t } = useI18n();
+  return (
   <div
     role="status"
     aria-busy="true"
-    aria-label="Loading harvest basket"
+    aria-label={t('cart.loadingAria')}
     className="space-y-[var(--space-6)] py-[var(--space-2)]"
   >
     <Skeleton rounded="sm" className="h-10 w-56 max-w-full" />
@@ -65,12 +68,14 @@ const CartSkeleton = () => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 const Cart = () => {
+  const { t, plural } = useI18n();
   useSEO({
-    title: 'Your Basket | Farmket',
-    description: 'Review your fresh harvest basket and place direct farm orders.',
+    title: t('cart.seoTitle'),
+    description: t('cart.seoDesc'),
   });
 
   const checkoutFormId = useId();
@@ -185,7 +190,7 @@ const Cart = () => {
 
   const handleProceedToCheckout = () => {
     if (hasOutOfStockItem) {
-      toast.error('Remove out-of-stock items from your basket before continuing.');
+      toast.error(t('cart.removeOutOfStockToast'));
       return;
     }
     setSubmitError(null);
@@ -194,7 +199,7 @@ const Cart = () => {
 
   const handlePlaceOrder = async (values: CheckoutFormValues) => {
     if (hasOutOfStockItem) {
-      setSubmitError('Remove out-of-stock items from your basket before placing an order.');
+      setSubmitError(t('cart.removeOutOfStockError'));
       return;
     }
 
@@ -210,15 +215,15 @@ const Cart = () => {
       if (order.payment_session) {
         setCreatedOrderId(order.id);
         setActivePaymentSession(order.payment_session);
-        toast.info('Order created. Complete payment to confirm your order.');
+        toast.info(t('checkout.orderCreatedPaymentInfo'));
       } else {
-        toast.success('Order placed successfully.');
+        toast.success(t('checkout.orderPlacedSuccess'));
         navigate(`/dashboard/orders/${order.id}`);
       }
     } catch (err) {
       const message = extractApiErrorMessage(
         err,
-        'Could not place your order. Check your connection and try again.'
+        t('checkout.orderPlaceError')
       );
       setSubmitError(message);
       toast.error(message);
@@ -239,7 +244,7 @@ const Cart = () => {
         <WorkspaceState>
           <ErrorState
             tone="error"
-            title="Could not load your harvest basket"
+            title={t('cart.loadErrorTitle')}
             description={error}
             onRetry={() => void refreshCart().catch(() => undefined)}
           />
@@ -255,10 +260,10 @@ const Cart = () => {
           <EmptyState
             icon={<AppIcon name="bag" size="2xl" />}
             iconVariant="brand"
-            title="Your harvest basket is empty"
-            description="Discover freshly harvested vegetables, seasonal fruits, and grains directly from verified local growers."
+            title={t('cart.emptyTitle')}
+            description={t('cart.emptyDesc')}
             action={{
-              label: 'Explore Marketplace',
+              label: t('cart.exploreMarketplace'),
               onClick: () => navigate('/marketplace'),
               icon: <AppIcon name="leaf" size="sm" />,
             }}
@@ -267,7 +272,7 @@ const Cart = () => {
 
           <div className="mt-[var(--space-8)] pt-[var(--space-8)] border-t border-outline-variant max-w-lg mx-auto">
             <p className="type-caption uppercase tracking-wider font-medium text-on-surface-variant mb-[var(--space-3)]">
-              Popular Farm Categories
+              {t('cart.popularCategoriesHeading')}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-[var(--space-2)]">
               {POPULAR_CATEGORIES.map((chip) => (
@@ -277,7 +282,7 @@ const Cart = () => {
                   onClick={() => navigate(`/marketplace?category=${chip.cat}`)}
                   className="relative inline-flex items-center h-[var(--size-chip-h)] px-[var(--space-3)] rounded-[var(--radius-chip)] type-label bg-surface text-on-surface border border-outline hover:border-primary hover:text-primary transition-standard state focus-ring touch-target cursor-pointer"
                 >
-                  {chip.label}
+                  {t(chip.labelKey, chip.label)}
                 </button>
               ))}
             </div>
@@ -297,26 +302,26 @@ const Cart = () => {
             <Link
               to="/marketplace"
               className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] -ml-2 rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface transition-standard state focus-ring touch-target shrink-0"
-              aria-label="Continue shopping"
+              aria-label={t('cart.continueShoppingAria')}
             >
               <AppIcon name="arrow-left" size="sm" />
             </Link>
             <h1 className="type-headline min-[600px]:type-display text-on-surface m-0">
-              {step === 'cart' ? 'Harvest Basket' : 'Checkout & Delivery'}
+              {step === 'cart' ? t('cart.basketTitle') : t('cart.checkoutTitle')}
             </h1>
             <Badge variant="brand" size="sm" autoIcon={false}>
-              {items.length} {items.length === 1 ? 'Item' : 'Items'}
+              {plural('common.itemCount', items.length)}
             </Badge>
           </div>
           <p className="type-body text-on-surface-variant mt-[var(--space-1)] mb-0">
             {step === 'cart'
-              ? 'Review your selected produce and adjust quantities before checkout.'
-              : 'Confirm your delivery destination and preferred settlement method.'}
+              ? t('cart.basketSubtitle')
+              : t('cart.checkoutSubtitle')}
           </p>
         </div>
 
         <nav
-          aria-label="Checkout Progress"
+          aria-label={t('cart.stepProgressAria')}
           className="flex items-center gap-[var(--space-2)] select-none self-end min-[600px]:self-auto shrink-0"
         >
           <button
@@ -340,7 +345,7 @@ const Cart = () => {
                 step === 'cart' ? 'text-primary' : 'text-on-surface-variant group-hover:text-on-surface'
               )}
             >
-              Basket
+              {t('cart.stepBasket')}
             </span>
           </button>
 
@@ -379,7 +384,7 @@ const Cart = () => {
                 step === 'checkout' ? 'text-primary' : 'text-on-surface-variant'
               )}
             >
-              Checkout
+              {t('cart.stepCheckout')}
             </span>
           </button>
         </nav>

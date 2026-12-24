@@ -1,12 +1,13 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { AppIcon, Container, type AppIconName } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 
 interface JourneyStep {
   number: string;
-  label: string;
-  title: string;
-  description: string;
+  labelKey: string;
+  titleKey: string;
+  descKey: string;
   icon: AppIconName;
   labelClassName: string;
   tintClassName: string;
@@ -15,28 +16,27 @@ interface JourneyStep {
 const steps: JourneyStep[] = [
   {
     number: '01',
-    label: 'For farmers',
-    title: 'List what you grow',
-    description: 'Share available produce, quantity, and harvest details in one place.',
+    labelKey: 'about.flowStep1Label',
+    titleKey: 'about.flowStep1Title',
+    descKey: 'about.flowStep1Desc',
     icon: 'leaf',
     labelClassName: 'text-primary',
     tintClassName: 'bg-primary-container text-on-primary-container',
   },
   {
     number: '02',
-    label: 'On Farmket',
-    title: 'Get discovered',
-    description:
-      'Relevant listings are easier to find with clear product details and category filtering.',
+    labelKey: 'about.flowStep2Label',
+    titleKey: 'about.flowStep2Title',
+    descKey: 'about.flowStep2Desc',
     icon: 'store',
     labelClassName: 'text-primary',
     tintClassName: 'bg-secondary-container text-on-secondary-container',
   },
   {
     number: '03',
-    label: 'For buyers',
-    title: 'Source farm-direct',
-    description: 'Explore fresh options, compare what matters, and connect with growers.',
+    labelKey: 'about.flowStep3Label',
+    titleKey: 'about.flowStep3Title',
+    descKey: 'about.flowStep3Desc',
     icon: 'search-filter',
     labelClassName: 'text-warning',
     tintClassName: 'bg-warning-container text-warning',
@@ -44,6 +44,7 @@ const steps: JourneyStep[] = [
 ];
 
 export const MarketplaceFlow = () => {
+  const { t } = useI18n();
   const prefersReducedMotion = useReducedMotion();
 
   return (
@@ -65,21 +66,21 @@ export const MarketplaceFlow = () => {
           className="mx-auto mb-[var(--space-10)] min-[600px]:mb-[var(--space-12)] max-w-2xl text-center"
         >
           <div className="mb-[var(--space-4)] inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
-            How Farmket works
+            {t('about.flowBadge')}
           </div>
           <h2
             id="journey-title"
             className="type-headline min-[600px]:type-display text-on-surface"
           >
-            Three steps. A more direct journey.
+            {t('about.flowTitle')}
           </h2>
           <p className="mx-auto mt-[var(--space-4)] max-w-xl type-body-large text-on-surface-variant">
-            Farmket helps fresh produce move from the people who grow it to the people who need it.
+            {t('about.flowDesc')}
           </p>
         </motion.div>
 
         <ol className="relative grid grid-cols-1 gap-[var(--space-4)] min-[840px]:grid-cols-3 min-[840px]:gap-[var(--space-6)]">
-          {steps.map(({ number, label, title, description, icon, labelClassName, tintClassName }, index) => (
+          {steps.map(({ number, labelKey, titleKey, descKey, icon, labelClassName, tintClassName }, index) => (
             <motion.li
               key={number}
               initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
@@ -107,13 +108,13 @@ export const MarketplaceFlow = () => {
                 </span>
               </div>
               <p className={`mb-[var(--space-2)] type-label ${labelClassName}`}>
-                {label}
+                {t(labelKey)}
               </p>
               <h3 className="type-title font-medium text-on-surface">
-                {title}
+                {t(titleKey)}
               </h3>
               <p className="mt-[var(--space-2)] type-body text-on-surface-variant">
-                {description}
+                {t(descKey)}
               </p>
               {index < steps.length - 1 && (
                 <span
@@ -138,7 +139,7 @@ export const MarketplaceFlow = () => {
           }
           className="mt-[var(--space-8)] text-center type-body text-on-surface-variant"
         >
-          Less friction between harvest and the people looking for it.
+          {t('about.flowFooterNote')}
         </motion.p>
       </Container>
     </section>

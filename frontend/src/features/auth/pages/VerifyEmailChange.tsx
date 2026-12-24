@@ -3,17 +3,19 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AppIcon, Button } from '@/components/ui';
 import { authService, useAuth } from '@/features/auth';
+import { useI18n } from '@/i18n/I18nContext';
 import { AuthCard, AuthCompanionCard, AuthTrustFooter } from '../components/AuthCard';
 import { AuthCardHeader } from '../components/AuthCardHeader';
 
 type VerifyState = 'verifying' | 'success' | 'error';
 
-const extractErrorMessage = (err: unknown): string => {
+const extractErrorMessage = (err: unknown, fallback: string): string => {
   const data = (err as { response?: { data?: { detail?: string; error?: string } } })?.response?.data;
-  return data?.detail || data?.error || 'This email change link is invalid or has expired.';
+  return data?.detail || data?.error || fallback;
 };
 
 const VerifyEmailChange: React.FC = () => {
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { logout } = useAuth();
@@ -22,7 +24,7 @@ const VerifyEmailChange: React.FC = () => {
 
   const [state, setState] = useState<VerifyState>(token ? 'verifying' : 'error');
   const [message, setMessage] = useState<string>(
-    token ? '' : 'No email change verification token was found in this link.'
+    token ? '' : t('auth.verifyChangeNoToken')
   );
 
   // Guard single-use token verification against React StrictMode double invocation.
@@ -48,11 +50,11 @@ const VerifyEmailChange: React.FC = () => {
 
         if (!isActive) return;
         setState('success');
-        setMessage(res.detail || 'Your email address has been updated. Please sign in with your new email.');
+        setMessage(res.detail || t('auth.verifyChangeSuccessDefault'));
       } catch (err) {
         if (!isActive) return;
         setState('error');
-        setMessage(extractErrorMessage(err));
+        setMessage(extractErrorMessage(err, t('auth.verifyChangeErrorDefault')));
       }
     };
 
@@ -61,7 +63,7 @@ const VerifyEmailChange: React.FC = () => {
     return () => {
       isActive = false;
     };
-  }, [token, logout]);
+  }, [token, logout, t]);
 
   const cardMotion = shouldReduceMotion
     ? {}
@@ -77,29 +79,29 @@ const VerifyEmailChange: React.FC = () => {
         {state === 'verifying' && (
           <>
             <AuthCardHeader
-              badgeLabel="Security verification"
+              badgeLabel={t('auth.verifyChangeBadge')}
               badgeIcon="shield-check"
               heroIcon="loader"
               heroTone="primary"
-              title="Updating your email"
-              description="Please wait while we confirm your new email address."
+              title={t('auth.verifyChangeVerifyingTitle')}
+              description={t('auth.verifyChangeVerifyingDesc')}
             />
             <div className="flex items-center justify-center gap-2 py-2 text-on-surface-variant type-body">
               <AppIcon name="loader" size="md" className="text-primary" />
-              <span>Verifying token...</span>
+              <span>{t('auth.verifyChangeVerifyingToken')}</span>
             </div>
-            <AuthTrustFooter text="Single-use security confirmation" />
+            <AuthTrustFooter text={t('auth.verifyChangeSingleUse')} />
           </>
         )}
 
         {state === 'success' && (
           <>
             <AuthCardHeader
-              badgeLabel="Email updated"
+              badgeLabel={t('auth.verifyChangeSuccessBadge')}
               badgeIcon="check-circle"
               heroIcon="verified"
               heroTone="success"
-              title="Email address verified"
+              title={t('auth.verifyChangeSuccessTitle')}
               description={message}
             />
             <div className="space-y-3">
@@ -110,22 +112,22 @@ const VerifyEmailChange: React.FC = () => {
                 fullWidth
                 onClick={() => navigate('/login', { replace: true })}
               >
-                Continue to Sign In
+                {t('auth.verifyContinueTo', { target: t('auth.signInBtn') })}
               </Button>
             </div>
-            <AuthTrustFooter text="Existing sessions signed out for your security" />
+            <AuthTrustFooter text={t('auth.verifyChangeSuccessFooter')} />
           </>
         )}
 
         {state === 'error' && (
           <>
             <AuthCardHeader
-              badgeLabel="Link unavailable"
+              badgeLabel={t('auth.verifyChangeErrorBadge')}
               badgeIcon="alert-circle"
               badgeVariant="warning"
               heroIcon="alert-circle"
               heroTone="error"
-              title="Could not verify email change"
+              title={t('auth.verifyChangeErrorTitle')}
               description={message}
             />
             <div className="space-y-3">
@@ -136,13 +138,13 @@ const VerifyEmailChange: React.FC = () => {
                 fullWidth
                 onClick={() => navigate('/login', { replace: true })}
               >
-                Go to Sign In
+                {t('auth.verifyChangeGoSignIn')}
               </Button>
               <Link
                 to="/marketplace"
                 className="flex items-center justify-center w-full py-2.5 type-label font-medium text-on-surface-variant hover:text-on-surface transition-standard rounded-xl focus-ring"
               >
-                Browse Marketplace
+                {t('nav.browseMarketplace')}
               </Link>
             </div>
             <AuthTrustFooter />
@@ -151,8 +153,8 @@ const VerifyEmailChange: React.FC = () => {
       </AuthCard>
 
       <AuthCompanionCard
-        prompt="Need to request a new email change link?"
-        actionLabel="Sign in to account settings"
+        prompt={t('auth.verifyChangeRequestPrompt')}
+        actionLabel={t('auth.verifyChangeRequestAction')}
         to="/login"
       />
     </motion.div>

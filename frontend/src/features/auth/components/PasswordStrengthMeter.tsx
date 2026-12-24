@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppIcon } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import { evaluatePasswordStrength } from '../utils/passwordStrength';
 
@@ -17,10 +18,27 @@ const SEGMENT_TONES = [
 export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
   password,
 }) => {
+  const { t } = useI18n();
   if (!password) return null;
 
   const strength = evaluatePasswordStrength(password);
   const activeTone = SEGMENT_TONES[Math.max(0, Math.min(3, strength.score - 1))];
+
+  const strengthLabel =
+    strength.score <= 1
+      ? t('auth.pwWeak')
+      : strength.score === 2
+        ? t('auth.pwFair')
+        : strength.score === 3
+          ? t('auth.pwGood')
+          : t('auth.pwStrong');
+
+  const checkLabelMap: Record<string, string> = {
+    minLength: t('auth.pwMinLength'),
+    uppercase: t('auth.pwUppercase'),
+    number: t('auth.pwNumber'),
+    symbol: t('auth.pwSymbol'),
+  };
 
   return (
     <div className="mt-2.5 space-y-2.5" aria-live="polite">
@@ -28,7 +46,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
       <div className="flex items-center gap-2">
         <div
           role="progressbar"
-          aria-label="Password strength"
+          aria-label={t('auth.passwordStrengthAria')}
           aria-valuemin={0}
           aria-valuemax={4}
           aria-valuenow={strength.score}
@@ -59,7 +77,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
           )}
         >
           <AppIcon name="shield-check" size="xs" />
-          <span>{strength.label}</span>
+          <span>{strengthLabel}</span>
         </span>
       </div>
 
@@ -80,7 +98,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
               size="xs"
               className="shrink-0"
             />
-            <span>{check.label}</span>
+            <span>{checkLabelMap[check.id] ?? check.label}</span>
           </li>
         ))}
       </ul>

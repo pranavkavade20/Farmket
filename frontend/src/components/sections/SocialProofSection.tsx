@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
 import { analyticsService, type PlatformStats } from '@/features/farmer';
 import { Container, Skeleton } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { formatNumber } from '@/lib/utils/format';
 
 function formatStatConfig(rawNumber: number) {
@@ -86,38 +87,19 @@ const AnimatedCounter = ({
 
 interface CapabilitySpec {
   index: string;
-  title: string;
-  description: string;
+  titleKey: string;
+  descKey: string;
 }
 
 const PLATFORM_CAPABILITIES: CapabilitySpec[] = [
-  {
-    index: '01',
-    title: 'Direct Unit Pricing',
-    description:
-      'Farmers publish exact prices per kg, crate, or quintal with zero distributor inflation.',
-  },
-  {
-    index: '02',
-    title: 'Structured Discovery',
-    description:
-      'Browse produce by crop category, organic flag, and live harvest availability.',
-  },
-  {
-    index: '03',
-    title: 'Producer Controls',
-    description:
-      'Growers track crop stages, active lots, and pricing from mobile or desktop.',
-  },
-  {
-    index: '04',
-    title: 'Direct Fulfillment',
-    description:
-      'Place marketplace orders or request crop pre-bookings straight from the grower.',
-  },
+  { index: '01', titleKey: 'home.cap1Title', descKey: 'home.cap1Desc' },
+  { index: '02', titleKey: 'home.cap2Title', descKey: 'home.cap2Desc' },
+  { index: '03', titleKey: 'home.cap3Title', descKey: 'home.cap3Desc' },
+  { index: '04', titleKey: 'home.cap4Title', descKey: 'home.cap4Desc' },
 ];
 
 export const SocialProofSection = () => {
+  const { t } = useI18n();
   const [statsData, setStatsData] = useState<PlatformStats | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -156,8 +138,8 @@ export const SocialProofSection = () => {
 
   const ordersLabel =
     (statsData?.completed_orders ?? 0) > 0
-      ? 'Completed Direct Orders'
-      : 'Direct Orders Placed';
+      ? t('home.statCompletedOrders')
+      : t('home.statDirectOrdersPlaced');
 
   const citiesOrProductsCount =
     (statsData?.cities_count ?? 0) > 0
@@ -166,20 +148,20 @@ export const SocialProofSection = () => {
 
   const citiesOrProductsLabel =
     (statsData?.cities_count ?? 0) > 0
-      ? 'Farming Regions Reached'
-      : 'Active Produce Listings';
+      ? t('home.statFarmingRegions')
+      : t('home.statActiveListings');
 
   const rawStats = [
     {
       label:
         (statsData?.verified_farmers ?? 0) > 0
-          ? 'Verified Farm Producers'
-          : 'Registered Farmers',
+          ? t('home.statVerifiedProducers')
+          : t('home.statRegisteredFarmers'),
       raw: farmersCount,
       ...formatStatConfig(farmersCount),
     },
     {
-      label: 'Direct Buyers Onboarded',
+      label: t('home.statDirectBuyers'),
       raw: buyersCount,
       ...formatStatConfig(buyersCount),
     },
@@ -236,33 +218,32 @@ export const SocialProofSection = () => {
         <div className="grid grid-cols-1 min-[840px]:grid-cols-12 gap-[var(--space-4)] min-[840px]:gap-[var(--space-8)] items-end mb-[var(--space-10)]">
           <div className="min-[840px]:col-span-7 min-w-0">
             <span className="type-overline text-primary block mb-[var(--space-2)]">
-              Why Farmket
+              {t('home.whyFarmket')}
             </span>
             <h2
               id="platform-proof-heading"
               className="type-headline min-[600px]:type-display text-on-surface m-0 max-w-[24ch]"
             >
-              Built for direct agricultural commerce.
+              {t('home.proofHeading')}
             </h2>
           </div>
           <p className="min-[840px]:col-span-5 type-body-large text-on-surface-variant m-0 max-w-[42ch]">
-            Replacing multi-tier broker opacity with verified digital trade
-            infrastructure for farms and buyers.
+            {t('home.proofDesc')}
           </p>
         </div>
 
         {/* Hairline-Ruled Architectural Specification Strip */}
         <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-4 gap-y-[var(--space-6)] gap-x-[var(--space-8)] border-t border-outline-variant pt-[var(--space-8)]">
           {PLATFORM_CAPABILITIES.map((cap) => (
-            <div key={cap.title} className="flex flex-col min-w-0">
+            <div key={cap.index} className="flex flex-col min-w-0">
               <span className="font-mono type-caption text-primary tabular-nums mb-[var(--space-2)]">
                 {cap.index}
               </span>
               <h3 className="type-subtitle text-on-surface mb-[var(--space-2)] m-0">
-                {cap.title}
+                {t(cap.titleKey)}
               </h3>
               <p className="type-body text-on-surface-variant m-0">
-                {cap.description}
+                {t(cap.descKey)}
               </p>
             </div>
           ))}

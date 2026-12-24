@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { useI18n } from '@/i18n/I18nContext';
 import { formatNumber } from '@/lib/utils/format';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
@@ -11,6 +12,7 @@ export interface HeroEditorialContentProps {
 }
 
 export const HeroEditorialContent = ({ stats }: HeroEditorialContentProps) => {
+  const { t } = useI18n();
   const shouldReduceMotion = usePrefersReducedMotion();
 
   const enterProps = (delay: number) =>
@@ -28,10 +30,10 @@ export const HeroEditorialContent = ({ stats }: HeroEditorialContentProps) => {
 
   const proof = [
     stats?.farmers
-      ? `${formatNumber(stats.farmers, 0)}+ farmers selling direct`
+      ? t('home.heroFarmersProof', { count: formatNumber(stats.farmers, 0) })
       : null,
     stats?.ordersFulfilled
-      ? `${formatNumber(stats.ordersFulfilled, 0)}+ orders fulfilled`
+      ? t('home.heroOrdersProof', { count: formatNumber(stats.ordersFulfilled, 0) })
       : null,
   ].filter(Boolean) as string[];
 
@@ -42,7 +44,7 @@ export const HeroEditorialContent = ({ stats }: HeroEditorialContentProps) => {
         className="mb-[var(--space-2)] inline-flex items-center gap-[var(--space-3)] type-overline text-brand-text m-0"
       >
         <span className="h-[2px] w-7 rounded-full bg-primary shrink-0" aria-hidden="true" />
-        <span>Direct farm-to-buyer exchange</span>
+        <span>{t('home.heroEyebrow')}</span>
       </motion.p>
 
       <motion.h1
@@ -50,13 +52,13 @@ export const HeroEditorialContent = ({ stats }: HeroEditorialContentProps) => {
         {...enterProps(0.04)}
         className="w-full text-[2rem] leading-[1.08] tracking-[-0.03em] font-semibold min-[600px]:text-[2.375rem] min-[600px]:leading-[1.06] min-[960px]:text-[2.625rem] min-[1100px]:text-[2.95rem] min-[1280px]:text-[3.375rem] min-[1024px]:leading-[1.05] min-[1280px]:tracking-[-0.032em] min-[1024px]:whitespace-nowrap text-on-surface m-0"
       >
-        Connecting  
+        {t('home.heroLine1')}{' '}
         <br className="min-[600px]:hidden" />{' '}
         <span className="text-brand-secondary dark:text-primary whitespace-nowrap">
-          Farms to Markets.
+          {t('home.heroLine2')}
         </span>
         <br className="min-[600px]:hidden" />{' '}
-        <span className="whitespace-nowrap">Bringing Freshness to You.</span>
+        <span className="whitespace-nowrap">{t('home.heroLine3')}</span>
       </motion.h1>
 
       <motion.div
@@ -64,8 +66,7 @@ export const HeroEditorialContent = ({ stats }: HeroEditorialContentProps) => {
         className="mt-[var(--space-2)] min-[600px]:mt-[var(--space-3)] flex flex-col min-[960px]:flex-row min-[960px]:items-baseline min-[960px]:justify-between gap-x-[var(--space-8)] gap-y-[var(--space-2)]"
       >
         <p className="max-w-[88ch] type-body min-[600px]:type-body-large text-on-surface-variant m-0">
-          Discover fresh farm produce, connect directly with growers, and enjoy
-          fair pricing — no middlemen.
+          {t('home.heroSubtitle')}
         </p>
 
         {proof.length > 0 && (

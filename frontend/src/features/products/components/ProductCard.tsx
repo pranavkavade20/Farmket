@@ -6,6 +6,8 @@ import { useCart } from '@/features/buyer';
 import { useAuth } from '@/features/auth';
 import { productService } from '@/features/products/services/productService';
 import { AppIcon, Button, Badge } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { cn } from '@/lib/utils/cn';
 import { formatCurrencyINR, formatNumber, parseNumericValue } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
@@ -20,9 +22,11 @@ export interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = React.memo(
   ({ product, onAddToCart, onSaveChange, hideAddToCart = false, className }) => {
+    const { t, plural, locale } = useI18n();
     const navigate = useNavigate();
     const { cart, addToCart, updateQuantity } = useCart();
     const { user } = useAuth();
+    const displayUnit = getUnitLabel(t, product.unit);
     const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
     const [syncedSavedProp, setSyncedSavedProp] = useState<boolean>(Boolean(product.is_saved));
     const [isSaved, setIsSaved] = useState<boolean>(Boolean(product.is_saved));
@@ -38,13 +42,13 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
       e.preventDefault();
       e.stopPropagation();
       if (!user) {
-        toast.error('Please sign in as a buyer to save produce.', {
-          action: { label: 'Sign In', onClick: () => navigate('/login') },
+        toast.error(t('marketplace.signInSaveError'), {
+          action: { label: t('nav.signIn'), onClick: () => navigate('/login') },
         });
         return;
       }
       if (user.user_type !== 'buyer') {
-        toast.info('Saving produce is available on buyer accounts.');
+        toast.info(t('marketplace.buyerSaveOnly'));
         return;
       }
       if (savingFavorite) return;
@@ -54,15 +58,15 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
       try {
         if (nextSaved) {
           await productService.saveProduct(product.slug);
-          toast.success(`Saved ${product.name}`);
+          toast.success(t('marketplace.savedItemToast', { name: product.name }));
         } else {
           await productService.unsaveProduct(product.slug);
-          toast.success(`Removed ${product.name} from saved items`);
+          toast.success(t('marketplace.removedSavedToast', { name: product.name }));
         }
         onSaveChange?.(product, nextSaved);
       } catch {
         setIsSaved(!nextSaved);
-        toast.error('Could not update saved item right now.');
+        toast.error(t('marketplace.saveErrorToast'));
       } finally {
         setSavingFavorite(false);
       }
@@ -84,16 +88,16 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
 
     const handleDefaultAdd = async () => {
       if (!user) {
-        toast.error('Please sign in to add produce to your cart.', {
+        toast.error(t('marketplace.signInCartError'), {
           action: {
-            label: 'Sign In',
+            label: t('nav.signIn'),
             onClick: () => navigate('/login'),
           },
         });
         return;
       }
       if (user.user_type !== 'buyer') {
-        toast.info('Cart purchases are available on buyer accounts.');
+        toast.info(t('marketplace.buyerCartOnly'));
         return;
       }
       await addToCart(product, minOrder);
@@ -131,8 +135,8 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
     }, [product.reviews, product.average_rating, product.reviews_count]);
 
     const formattedPrice = useMemo(
-      () => formatCurrencyINR(parseNumericValue(product.price)),
-      [product.price]
+      () => formatCurrencyINR(parseNumericValue(product.price), { locale }),
+      [product.price, locale]
     );
 
     const isPrebookable =
@@ -152,13 +156,13 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
     const stockLabel = useMemo(() => {
       if (isAvailable) {
         return maxStock > 0
-          ? `${formatNumber(maxStock, 0)} ${product.unit} left`
-          : 'In stock';
+          ? t('marketplace.qtyLeft', { count: formatNumber(maxStock, 0), unit: displayUnit })
+          : t('marketplace.inStockLower');
       }
-      if (isPrebookable) return 'Reserve now';
-      if (product.is_prebook_cutoff_reached) return 'Pre-book closed';
-      return 'Sold out';
-    }, [isAvailable, isPrebookable, maxStock, product.is_prebook_cutoff_reached, product.unit]);
+      if (isPrebookable) return t('marketplace.reserveNow');
+      if (product.is_prebook_cutoff_reached) return t('marketplace.prebookClosedLower');
+      return t('marketplace.soldOutLower');
+    }, [isAvailable, isPrebookable, maxStock, product.is_prebook_cutoff_reached, displayUnit, t]);
 
     return (
       <article
@@ -172,21 +176,21 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
         <div className="absolute left-[var(--space-3)] top-[var(--space-3)] z-10 flex flex-wrap gap-[var(--space-1)] max-w-[calc(100%-56px)]">
           {product.is_organic && (
             <Badge variant="success" size="sm" icon={<AppIcon name="leaf" size="xs" />}>
-              Organic
+              {t('marketplace.organic')}
             </Badge>
           )}
 
           {!isAvailable && !isPrebookable ? (
             <Badge variant="failed" size="sm">
-              Sold Out
+              {t('common.soldOut')}
             </Badge>
           ) : isPrebookable ? (
             <Badge variant="submitted" size="sm">
-              Pre-book
+              {t('marketplace.preBook')}
             </Badge>
           ) : isGrowing && cropProgress > 0 ? (
             <Badge variant="in-progress" size="sm">
-              {formatNumber(cropProgress, 0)}% Grown
+              {t('marketplace.grownPct', { pct: formatNumber(cropProgress, 0) })}
             </Badge>
           ) : null}
         </div>
@@ -197,9 +201,13 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             type="button"
             onClick={handleToggleSave}
             disabled={savingFavorite}
-            aria-label={isSaved ? `Unsave ${product.name}` : `Save ${product.name}`}
+            aria-label={
+              isSaved
+                ? t('marketplace.unsaveAria', { name: product.name })
+                : t('marketplace.saveAria', { name: product.name })
+            }
             aria-pressed={isSaved}
-            title={isSaved ? 'Saved' : 'Save produce'}
+            title={isSaved ? t('common.saved') : t('marketplace.saveTooltip')}
             className={cn(
               'absolute right-[var(--space-3)] top-[var(--space-3)] z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border shadow-e1 transition-colors state focus-ring cursor-pointer disabled:opacity-60',
               isSaved
@@ -231,7 +239,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             ) : (
               <div className="flex flex-col items-center justify-center gap-[var(--space-1)] text-on-surface-variant p-[var(--space-4)]">
                 <AppIcon name="leaf" size="2xl" />
-                <span className="type-caption">Farm Harvest</span>
+                <span className="type-caption">{t('marketplace.farmHarvest')}</span>
               </div>
             )}
           </div>
@@ -243,7 +251,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             {/* Category & Rating */}
             <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-1)] min-w-0">
               <span className="type-caption font-medium uppercase tracking-wider text-on-surface-variant truncate">
-                {product.category_name || 'Farm Harvest'}
+                {product.category_name || t('marketplace.farmHarvest')}
               </span>
 
               {ratingText ? (
@@ -258,7 +266,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                 </div>
               ) : (
                 <span className="type-caption font-medium text-on-primary-container bg-primary-container px-[var(--space-2)] py-0.5 rounded-[var(--radius-chip)] shrink-0">
-                  Fresh
+                  {t('common.fresh')}
                 </span>
               )}
             </div>
@@ -286,13 +294,15 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                   <Link
                     to={`/farmers/${product.farmer}`}
                     className="type-caption text-on-surface-variant hover:text-primary transition-colors truncate focus-ring rounded-[var(--radius-xs)]"
-                    title={`Visit ${product.farmer_name || 'farmer'}'s storefront`}
+                    title={t('marketplace.visitStorefrontTitle', {
+                      name: product.farmer_name || t('roles.farmer'),
+                    })}
                   >
-                    {product.farm_name || product.farmer_name || 'Farmket Grower'}
+                    {product.farm_name || product.farmer_name || t('marketplace.farmketGrower')}
                   </Link>
                 ) : (
                   <span className="type-caption text-on-surface-variant truncate">
-                    {product.farm_name || product.farmer_name || 'Farmket Grower'}
+                    {product.farm_name || product.farmer_name || t('marketplace.farmketGrower')}
                   </span>
                 )}
                 {product.is_farmer_verified && (
@@ -300,7 +310,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                     name="shield-check"
                     size="xs"
                     className="text-primary shrink-0"
-                    aria-label="Verified Farmket Producer"
+                    aria-label={t('marketplace.verifiedProducerAria')}
                   />
                 )}
               </div>
@@ -308,7 +318,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
               {typeof product.distance_km === 'number' ? (
                 <span className="inline-flex items-center gap-0.5 type-caption font-medium text-brand-text shrink-0 tabular-nums">
                   <AppIcon name="map-pin" size="xs" className="shrink-0" />
-                  <span>{formatNumber(product.distance_km, 1)} km</span>
+                  <span>{formatNumber(product.distance_km, 1)} {t('common.kmUnit')}</span>
                 </span>
               ) : product.farm_location ? (
                 <span className="inline-flex items-center gap-0.5 type-caption text-on-surface-variant truncate max-w-[110px]">
@@ -322,10 +332,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
             {product.harvest_countdown > 0 && isGrowing && (
               <div className="flex items-center gap-[var(--space-1)] mt-[var(--space-2)] type-caption font-medium text-primary tabular-nums">
                 <AppIcon name="clock" size="xs" className="shrink-0" />
-                <span>
-                  Ready in {formatNumber(product.harvest_countdown, 0)}{' '}
-                  {product.harvest_countdown === 1 ? 'day' : 'days'}
-                </span>
+                <span>{plural('marketplace.readyInDays', product.harvest_countdown)}</span>
               </div>
             )}
           </div>
@@ -338,7 +345,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                   {formattedPrice}
                 </span>
                 <span className="type-caption text-on-surface-variant">
-                  / {product.unit}
+                  / {displayUnit}
                 </span>
               </div>
 
@@ -354,7 +361,9 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                     type="button"
                     onClick={handleDecrease}
                     aria-label={
-                      cartItem.quantity <= 1 ? 'Remove from cart' : 'Decrease quantity'
+                      cartItem.quantity <= 1
+                        ? t('common.removeFromCartAria')
+                        : t('common.decreaseQtyAria')
                     }
                     className="relative flex h-8 w-8 items-center justify-center rounded-full bg-surface text-primary transition-colors state focus-ring cursor-pointer"
                   >
@@ -367,8 +376,8 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                     type="button"
                     onClick={handleIncrease}
                     disabled={reachedMaxStock}
-                    aria-label="Increase quantity"
-                    title={reachedMaxStock ? 'Maximum available quantity reached' : undefined}
+                    aria-label={t('common.increaseQtyAria')}
+                    title={reachedMaxStock ? t('common.maxQtyReached') : undefined}
                     className="relative flex h-8 w-8 items-center justify-center rounded-full bg-surface text-primary transition-colors state focus-ring cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <AppIcon name="plus" size="sm" />
@@ -383,7 +392,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                   onClick={() => (onAddToCart ? onAddToCart(product) : handleDefaultAdd())}
                   leftIcon={<AppIcon name="cart" size="sm" />}
                 >
-                  Add to Cart
+                  {t('marketplace.addToCart')}
                 </Button>
               ) : isPrebookable ? (
                 <Link
@@ -391,7 +400,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                   className="relative w-full inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] type-label transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
                 >
                   <AppIcon name="clock" size="sm" className="text-warning" />
-                  <span>Pre-order Harvest</span>
+                  <span>{t('marketplace.preorderHarvest')}</span>
                 </Link>
               ) : (
                 <Button
@@ -401,7 +410,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
                   fullWidth
                   disabled
                 >
-                  {product.is_prebook_cutoff_reached ? 'Pre-book Closed' : 'Out of Stock'}
+                  {product.is_prebook_cutoff_reached ? t('marketplace.prebookClosed') : t('common.outOfStock')}
                 </Button>
               ))}
           </div>

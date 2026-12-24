@@ -72,6 +72,7 @@ export const stageUpdateSchema = z.object({
 export type StageUpdateFormValues = z.infer<typeof stageUpdateSchema>;
 
 export function createReservationRequestSchema(maxAvailable: number, unit: string) {
+  void unit;
   return z.object({
     quantity: z
       .string()
@@ -80,7 +81,7 @@ export function createReservationRequestSchema(maxAvailable: number, unit: strin
         if (!value) return false;
         const numeric = Number(value);
         return Number.isFinite(numeric) && numeric > 0 && numeric <= maxAvailable;
-      }, `Enter a quantity between 0.1 and ${maxAvailable} ${unit}`),
+      }, 'crops.reservationRangeError'),
   });
 }
 

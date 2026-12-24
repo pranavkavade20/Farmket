@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppIcon, IconButton, Input } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 
 export interface FilterTabOption<T extends string> {
@@ -33,6 +34,7 @@ export function OrdersFilterBar<T extends string>({
   searchPlaceholder,
   searchAriaLabel,
 }: OrdersFilterBarProps<T>) {
+  const { t } = useI18n();
   return (
     <div className="flex flex-col min-[840px]:flex-row min-[840px]:items-center justify-between gap-[var(--space-3)]">
       <div
@@ -84,7 +86,7 @@ export function OrdersFilterBar<T extends string>({
             searchQuery ? (
               <IconButton
                 icon="close"
-                label="Clear search"
+                label={t('common.clearSearchAria', 'Clear search')}
                 onClick={() => onSearchChange('')}
                 className="h-8 w-8"
               />

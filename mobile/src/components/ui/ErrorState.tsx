@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
 import { AlertCircle, RefreshCw } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { AppText } from './AppText';
 import { AppButton } from './AppButton';
 
@@ -15,14 +16,18 @@ export interface ErrorStateProps {
 }
 
 export function ErrorState({
-  title = 'Something went wrong',
-  description = 'We could not load this data right now. Please check your connection and try again.',
-  retryLabel = 'Try Again',
+  title,
+  description,
+  retryLabel,
   onRetry,
   retrying = false,
   style,
 }: ErrorStateProps) {
   const { colors } = useTheme();
+  const { t } = useI18n();
+  const resolvedTitle = title ?? t('common.somethingWentWrong');
+  const resolvedDescription = description ?? t('common.loadErrorMobileDesc');
+  const resolvedRetryLabel = retryLabel ?? t('common.tryAgain');
 
   return (
     <View style={[styles.container, style]} accessibilityRole="alert">
@@ -36,7 +41,7 @@ export function ErrorState({
       </View>
 
       <AppText variant="h2" weight="bold" align="center" style={styles.title}>
-        {title}
+        {resolvedTitle}
       </AppText>
 
       <AppText
@@ -45,12 +50,12 @@ export function ErrorState({
         align="center"
         style={styles.description}
       >
-        {description}
+        {resolvedDescription}
       </AppText>
 
       {onRetry && (
         <AppButton
-          title={retryLabel}
+          title={resolvedRetryLabel}
           onPress={onRetry}
           loading={retrying}
           variant="primary"

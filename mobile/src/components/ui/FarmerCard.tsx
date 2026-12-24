@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { MapPin, Star, CheckCircle2, ChevronRight, Leaf } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import type { FarmerProfile } from '../../api/farmers';
 import { AppCard } from './AppCard';
 import { AppText } from './AppText';
@@ -16,10 +17,11 @@ export interface FarmerCardProps {
 
 export function FarmerCard({ farmer, onPress, style }: FarmerCardProps) {
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
   const fullName = farmer.user?.first_name
     ? `${farmer.user.first_name} ${farmer.user.last_name || ''}`.trim()
-    : farmer.user?.username || 'Farm Producer';
-  const farmTitle = farmer.farm_name || `${fullName}'s Farm`;
+    : farmer.user?.username || t('marketplace.farmProducer');
+  const farmTitle = farmer.farm_name || t('marketplace.farmersFarm', { name: fullName });
   const ratingValue = farmer.rating ? Number(farmer.rating).toFixed(1) : null;
 
   return (
@@ -27,7 +29,7 @@ export function FarmerCard({ farmer, onPress, style }: FarmerCardProps) {
       activeOpacity={0.84}
       onPress={() => onPress?.(farmer)}
       accessibilityRole="button"
-      accessibilityLabel={`View ${farmTitle}`}
+      accessibilityLabel={t('marketplace.viewFarmAria', { name: farmTitle })}
     >
       <AppCard
         variant="default"
@@ -70,14 +72,14 @@ export function FarmerCard({ farmer, onPress, style }: FarmerCardProps) {
                 numberOfLines={1}
                 style={{ marginLeft: 4, flexShrink: 1 }}
               >
-                {farmer.location || 'Local Farm'}
+                {farmer.location || t('marketplace.localFarm')}
               </AppText>
             </View>
 
             <View style={styles.badgesRow}>
               {farmer.organic_certified && (
                 <AppBadge
-                  label="Organic Claim"
+                  label={t('marketplace.organicClaimBadge')}
                   variant="organic"
                   size="xs"
                   icon={<Leaf size={10} color={colors.status.successText} />}
@@ -102,7 +104,7 @@ export function FarmerCard({ farmer, onPress, style }: FarmerCardProps) {
               )}
               {farmer.total_sales > 0 && (
                 <AppText variant="caption" color={colors.text.muted}>
-                  {farmer.total_sales} sales
+                  {t('marketplace.salesCount', { count: farmer.total_sales })}
                 </AppText>
               )}
             </View>

@@ -13,40 +13,24 @@ import {
   type AppIconName,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
+import { useI18n } from '@/i18n/I18nContext';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 
 interface StoryStep {
   id: string;
-  title: string;
-  description: string;
+  titleKey: string;
+  descKey: string;
   icon: AppIconName;
 }
 
 const steps: StoryStep[] = [
-  {
-    id: 'digital-production',
-    title: 'Digital Production',
-    description:
-      'Farmers organize harvest inventory, crop growth stages, and farm updates to maintain a clear view of operations directly on the platform.',
-    icon: 'leaf',
-  },
-  {
-    id: 'product-generation',
-    title: 'Product Generation',
-    description:
-      'Create clear harvest listings with per-unit pricing, crop milestone progress, and live available quantity ready for buyers.',
-    icon: 'chart-bar',
-  },
-  {
-    id: 'direct-marketplace',
-    title: 'Direct Marketplace',
-    description:
-      'Listings appear directly in the Farmket catalog so retail and wholesale buyers can inspect produce and connect without middlemen.',
-    icon: 'trending-up',
-  },
+  { id: 'digital-production', titleKey: 'about.farmerStep1Title', descKey: 'about.farmerStep1Desc', icon: 'leaf' },
+  { id: 'product-generation', titleKey: 'about.farmerStep2Title', descKey: 'about.farmerStep2Desc', icon: 'chart-bar' },
+  { id: 'direct-marketplace', titleKey: 'about.farmerStep3Title', descKey: 'about.farmerStep3Desc', icon: 'trending-up' },
 ];
 
 export const FarmerStory = () => {
+  const { t } = useI18n();
   const [activeStepId, setActiveStepId] = useState<string>(steps[0].id);
   const prefersReducedMotion = useReducedMotion();
   const { user } = useAuth();
@@ -58,12 +42,12 @@ export const FarmerStory = () => {
   const activeStep = steps[currentIndex];
 
   const farmerCta = !user
-    ? { to: '/register', label: 'Create Farmer Account' }
+    ? { to: '/register', label: t('home.createFarmerAccountBtn') }
     : user.user_type === 'farmer'
-      ? { to: '/dashboard/products/new', label: 'Add New Product Listing' }
+      ? { to: '/dashboard/products/new', label: t('home.addNewProductBtn') }
       : user.user_type === 'admin'
-        ? { to: '/dashboard/admin/executive', label: 'Open Admin Dashboard' }
-        : { to: '/dashboard', label: 'Go to Dashboard' };
+        ? { to: '/dashboard/admin/executive', label: t('about.openAdminDashboardBtn') }
+        : { to: '/dashboard', label: t('home.goToDashboardBtn') };
 
   return (
     <section
@@ -76,7 +60,7 @@ export const FarmerStory = () => {
         <div className="mb-[var(--space-6)] flex max-w-2xl flex-col items-center text-center min-w-0">
           <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
             <AppIcon name={activeStep.icon} size="sm" className="text-primary shrink-0" />
-            <span>The Farmer Experience</span>
+            <span>{t('about.farmerExpBadge')}</span>
           </div>
 
           <AnimatePresence mode="wait">
@@ -98,10 +82,10 @@ export const FarmerStory = () => {
                 id="farmer-story-title"
                 className="type-headline min-[600px]:type-display text-on-surface"
               >
-                {activeStep.title}
+                {t(activeStep.titleKey)}
               </h2>
               <p className="mt-[var(--space-3)] max-w-xl type-body-large text-on-surface-variant">
-                {activeStep.description}
+                {t(activeStep.descKey)}
               </p>
             </motion.div>
           </AnimatePresence>
@@ -114,7 +98,7 @@ export const FarmerStory = () => {
           className="flex flex-col items-center w-full"
         >
           <TabsList
-            aria-label="Farmer experience steps"
+            aria-label={t('about.farmerStepsAria')}
             className="w-auto min-h-0 border-b-0 mb-[var(--space-8)] flex-wrap justify-center gap-[var(--space-2)] overflow-visible"
           >
             {steps.map((step) => (
@@ -124,7 +108,7 @@ export const FarmerStory = () => {
                 className="min-h-[var(--size-control-h)] rounded-[var(--radius-button)] px-[var(--space-4)] py-[var(--space-2)] type-label border border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-on-primary"
               >
                 <AppIcon name={step.icon} size="sm" />
-                <span>{step.title}</span>
+                <span>{t(step.titleKey)}</span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -158,18 +142,18 @@ export const FarmerStory = () => {
                     <div className="mb-[var(--space-6)] flex flex-wrap items-center justify-between gap-[var(--space-3)] border-b border-outline-variant pb-[var(--space-4)]">
                       <div className="min-w-0">
                         <h3 className="type-title font-medium text-on-surface">
-                          Live Marketplace
+                          {t('about.liveMarketplaceTitle')}
                         </h3>
                         <p className="type-caption text-on-surface-variant">
-                          Real-time direct listings
+                          {t('about.liveMarketplaceSub')}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-[var(--space-2)]">
                         <span className="inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] border border-outline-variant bg-surface-container px-[var(--space-3)] type-caption font-medium text-on-surface-variant">
-                          Direct Price
+                          {t('about.chipDirectPrice')}
                         </span>
                         <span className="inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] border border-outline-variant bg-surface-container px-[var(--space-3)] type-caption font-medium text-on-surface-variant">
-                          Harvest Ready
+                          {t('about.chipHarvestReady')}
                         </span>
                       </div>
                     </div>

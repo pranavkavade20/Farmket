@@ -2,6 +2,8 @@ import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
 import { AppText } from './AppText';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getCropStageLabel, getOrderStatusLabel, getReservationStatusLabel } from '../../i18n/labels';
 import { Leaf } from 'lucide-react-native';
 
 export interface AppBadgeProps {
@@ -46,6 +48,7 @@ export const AppBadge: React.FC<AppBadgeProps> = ({
   style,
 }) => {
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
 
   let badgeColor = colors.text.secondary;
   let badgeBg = colors.background.variant;
@@ -57,7 +60,7 @@ export const AppBadge: React.FC<AppBadgeProps> = ({
     badgeColor = colors.status.successText;
     badgeBg = colors.status.successMuted;
     borderColor = 'transparent';
-    displayLabel = label || 'Organic';
+    displayLabel = label || t('marketplace.organic');
     effectiveIcon =
       effectiveIcon || (
         <Leaf size={11} color={colors.status.successText} strokeWidth={2.4} />
@@ -68,22 +71,22 @@ export const AppBadge: React.FC<AppBadgeProps> = ({
       badgeColor = colors.cropStage.planted.color;
       badgeBg = colors.cropStage.planted.bg;
       borderColor = colors.cropStage.planted.border;
-      displayLabel = colors.cropStage.planted.label;
+      displayLabel = getCropStageLabel(t, 'PLANTED');
     } else if (s === 'GROWING') {
       badgeColor = colors.cropStage.growing.color;
       badgeBg = colors.cropStage.growing.bg;
       borderColor = colors.cropStage.growing.border;
-      displayLabel = colors.cropStage.growing.label;
+      displayLabel = getCropStageLabel(t, 'GROWING');
     } else if (s === 'NEAR_HARVEST') {
       badgeColor = colors.cropStage.nearHarvest.color;
       badgeBg = colors.cropStage.nearHarvest.bg;
       borderColor = colors.cropStage.nearHarvest.border;
-      displayLabel = colors.cropStage.nearHarvest.label;
+      displayLabel = getCropStageLabel(t, 'NEAR_HARVEST');
     } else if (s === 'HARVESTED') {
       badgeColor = colors.cropStage.harvested.color;
       badgeBg = colors.cropStage.harvested.bg;
       borderColor = colors.cropStage.harvested.border;
-      displayLabel = colors.cropStage.harvested.label;
+      displayLabel = getCropStageLabel(t, 'HARVESTED');
     }
   } else if (status || variant === 'orderStatus') {
     const st = (status || label).toLowerCase();
@@ -91,33 +94,35 @@ export const AppBadge: React.FC<AppBadgeProps> = ({
       badgeColor = colors.orderStatus.pending.color;
       badgeBg = colors.orderStatus.pending.bg;
       borderColor = colors.orderStatus.pending.border;
-      displayLabel = colors.orderStatus.pending.label;
+      displayLabel = getOrderStatusLabel(t, 'pending');
     } else if (st === 'processing') {
       badgeColor = colors.orderStatus.processing.color;
       badgeBg = colors.orderStatus.processing.bg;
       borderColor = colors.orderStatus.processing.border;
-      displayLabel = colors.orderStatus.processing.label;
+      displayLabel = getOrderStatusLabel(t, 'processing');
     } else if (st === 'shipped') {
       badgeColor = colors.orderStatus.shipped.color;
       badgeBg = colors.orderStatus.shipped.bg;
       borderColor = colors.orderStatus.shipped.border;
-      displayLabel = colors.orderStatus.shipped.label;
+      displayLabel = getOrderStatusLabel(t, 'shipped');
     } else if (st === 'delivered' || st === 'confirmed' || st === 'completed') {
       badgeColor = colors.orderStatus.delivered.color;
       badgeBg = colors.orderStatus.delivered.bg;
       borderColor = colors.orderStatus.delivered.border;
       displayLabel =
         st === 'confirmed'
-          ? 'Confirmed'
+          ? getOrderStatusLabel(t, 'confirmed')
           : st === 'completed'
-          ? 'Completed'
-          : colors.orderStatus.delivered.label;
+          ? getReservationStatusLabel(t, 'COMPLETED')
+          : getOrderStatusLabel(t, 'delivered');
     } else if (st === 'cancelled' || st === 'rejected') {
       badgeColor = colors.orderStatus.cancelled.color;
       badgeBg = colors.orderStatus.cancelled.bg;
       borderColor = colors.orderStatus.cancelled.border;
       displayLabel =
-        st === 'rejected' ? 'Declined' : colors.orderStatus.cancelled.label;
+        st === 'rejected'
+          ? getReservationStatusLabel(t, 'REJECTED')
+          : getOrderStatusLabel(t, 'cancelled');
     }
   } else if (marketState || variant === 'marketState') {
     const ms = (marketState || label).toUpperCase();
@@ -125,27 +130,27 @@ export const AppBadge: React.FC<AppBadgeProps> = ({
       badgeColor = colors.marketState.availableNow.color;
       badgeBg = colors.marketState.availableNow.bg;
       borderColor = colors.marketState.availableNow.border;
-      displayLabel = colors.marketState.availableNow.label;
+      displayLabel = t('marketplace.stateAvailableNow');
     } else if (ms === 'READY_FOR_PREBOOKING') {
       badgeColor = colors.marketState.readyForPrebooking.color;
       badgeBg = colors.marketState.readyForPrebooking.bg;
       borderColor = colors.marketState.readyForPrebooking.border;
-      displayLabel = colors.marketState.readyForPrebooking.label;
+      displayLabel = t('marketplace.statePrebookOpen');
     } else if (ms === 'READY_TO_HARVEST') {
       badgeColor = colors.marketState.readyToHarvest.color;
       badgeBg = colors.marketState.readyToHarvest.bg;
       borderColor = colors.marketState.readyToHarvest.border;
-      displayLabel = colors.marketState.readyToHarvest.label;
+      displayLabel = t('marketplace.stateHarvestSoon');
     } else if (ms === 'LOW_STOCK') {
       badgeColor = colors.marketState.lowStock.color;
       badgeBg = colors.marketState.lowStock.bg;
       borderColor = colors.marketState.lowStock.border;
-      displayLabel = colors.marketState.lowStock.label;
+      displayLabel = t('marketplace.stateLowStock');
     } else if (ms === 'SOLD_OUT') {
       badgeColor = colors.marketState.soldOut.color;
       badgeBg = colors.marketState.soldOut.bg;
       borderColor = colors.marketState.soldOut.border;
-      displayLabel = colors.marketState.soldOut.label;
+      displayLabel = t('marketplace.stateSoldOut');
     }
   } else {
     switch (variant) {

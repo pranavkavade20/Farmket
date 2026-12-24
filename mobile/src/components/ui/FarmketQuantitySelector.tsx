@@ -2,6 +2,8 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity, StyleProp, ViewStyle } from 'react-native';
 import { AppText } from './AppText';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getUnitLabel } from '../../i18n/labels';
 import { Minus, Plus } from 'lucide-react-native';
 
 interface FarmketQuantitySelectorProps {
@@ -24,6 +26,8 @@ export const FarmketQuantitySelector: React.FC<FarmketQuantitySelectorProps> = (
   style,
 }) => {
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
+  const displayUnit = getUnitLabel(t, unit);
 
   const handleDecrement = () => {
     if (quantity > min) {
@@ -45,7 +49,7 @@ export const FarmketQuantitySelector: React.FC<FarmketQuantitySelectorProps> = (
         color={colors.text.primary}
         style={styles.title}
       >
-        Select Quantity
+        {t('common.selectQuantity')}
       </AppText>
 
       <View
@@ -70,7 +74,7 @@ export const FarmketQuantitySelector: React.FC<FarmketQuantitySelectorProps> = (
           onPress={handleDecrement}
           disabled={quantity <= min}
           activeOpacity={0.7}
-          accessibilityLabel="Decrease quantity"
+          accessibilityLabel={t('common.decreaseQtyAria')}
         >
           <Minus
             size={18}
@@ -92,7 +96,7 @@ export const FarmketQuantitySelector: React.FC<FarmketQuantitySelectorProps> = (
               weight="medium"
               color={colors.text.secondary}
             >
-              {unit}
+              {displayUnit}
             </AppText>
           </AppText>
         </View>
@@ -109,7 +113,7 @@ export const FarmketQuantitySelector: React.FC<FarmketQuantitySelectorProps> = (
           onPress={handleIncrement}
           disabled={quantity >= max}
           activeOpacity={0.7}
-          accessibilityLabel="Increase quantity"
+          accessibilityLabel={t('common.increaseQtyAria')}
         >
           <Plus
             size={18}

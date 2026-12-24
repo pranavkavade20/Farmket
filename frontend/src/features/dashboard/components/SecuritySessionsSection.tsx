@@ -15,6 +15,7 @@ import {
   Textarea,
 } from '@/components/ui';
 import { authService } from '@/features/auth';
+import { useI18n } from '@/i18n/I18nContext';
 import { PasswordStrengthMeter } from '@/features/auth/components/PasswordStrengthMeter';
 import type { User } from '@/types';
 import { formatDate } from '@/lib/utils';
@@ -38,6 +39,7 @@ export interface SecurityCredentialsPanelProps {
 export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> = ({
   user,
 }) => {
+  const { t } = useI18n();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
@@ -82,12 +84,9 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
         new_password: '',
         confirm_password: '',
       });
-      toast.success(response.detail || 'Password updated successfully.');
+      toast.success(response.detail || t('profile.passwordUpdatedToast'));
     } catch (err) {
-      const message = extractApiErrorMessage(
-        err,
-        'Could not update password. Verify your current password and try again.'
-      );
+      const message = extractApiErrorMessage(err, t('profile.passwordUpdateError'));
       setSubmitError(message);
       toast.error(message);
     }
@@ -101,8 +100,8 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
       >
         <ProfileSectionHeader
           icon="lock"
-          title="Change Password"
-          description="Use a strong, unique password to keep your Farmket account secure."
+          title={t('profile.changePasswordTitle')}
+          description={t('profile.changePasswordDesc')}
         />
 
         <form
@@ -117,35 +116,35 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
           )}
 
           <Input
-            label="Current Password"
+            label={t('profile.currentPasswordLabel')}
             type="password"
             autoComplete="current-password"
-            placeholder="Enter your current password"
+            placeholder={t('profile.currentPasswordPlaceholder')}
             leftElement={<AppIcon name="key" size="sm" />}
-            error={errors.old_password?.message}
+            error={errors.old_password?.message ? t(errors.old_password.message, errors.old_password.message) : undefined}
             {...register('old_password')}
           />
 
           <div className="flex flex-col gap-[var(--space-2)]">
             <Input
-              label="New Password"
+              label={t('auth.newPasswordLabel')}
               type="password"
               autoComplete="new-password"
-              placeholder="Minimum 8 characters"
+              placeholder={t('auth.newPasswordPlaceholder')}
               leftElement={<AppIcon name="lock" size="sm" />}
-              error={errors.new_password?.message}
+              error={errors.new_password?.message ? t(errors.new_password.message, errors.new_password.message) : undefined}
               {...register('new_password')}
             />
             <PasswordStrengthMeter password={watchedNewPassword} />
           </div>
 
           <Input
-            label="Confirm New Password"
+            label={t('auth.confirmNewPasswordLabel')}
             type="password"
             autoComplete="new-password"
-            placeholder="Re-enter your new password"
+            placeholder={t('auth.reenterNewPasswordPlaceholder')}
             leftElement={<AppIcon name="lock" size="sm" />}
-            error={errors.confirm_password?.message}
+            error={errors.confirm_password?.message ? t(errors.confirm_password.message, errors.confirm_password.message) : undefined}
             {...register('confirm_password')}
           />
 
@@ -157,7 +156,7 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
               disabled={isSubmitting}
               leftIcon={<AppIcon name="check" size="sm" />}
             >
-              Update Password
+              {t('auth.resetUpdateBtn')}
             </Button>
           </div>
         </form>
@@ -169,8 +168,8 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
       >
         <ProfileSectionHeader
           icon="shield-check"
-          title="Account Protection Overview"
-          description="Authentication safeguards currently active on your account."
+          title={t('profile.accountProtectionTitle')}
+          description={t('profile.accountProtectionDesc')}
         />
 
         <div className="mt-[var(--space-4)] rounded-2xl border border-outline-variant bg-surface-container-low/40 divide-y divide-outline-variant overflow-hidden">
@@ -183,14 +182,14 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
                 <AppIcon name="shield-check" size="sm" />
               </div>
               <div className="min-w-0">
-                <div className="type-label text-on-surface">Session Authentication</div>
+                <div className="type-label text-on-surface">{t('profile.sessionAuthTitle')}</div>
                 <p className="type-caption text-on-surface-variant m-0 mt-0.5">
-                  Signed JWT access and rotating refresh tokens protect API requests.
+                  {t('profile.sessionAuthDesc')}
                 </p>
               </div>
             </div>
             <Badge variant="info" size="sm" className="shrink-0">
-              JWT Active
+              {t('profile.jwtActive')}
             </Badge>
           </div>
 
@@ -203,7 +202,7 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
                 <AppIcon name="mail" size="sm" />
               </div>
               <div className="min-w-0">
-                <div className="type-label text-on-surface">Recovery Email</div>
+                <div className="type-label text-on-surface">{t('profile.recoveryEmailTitle')}</div>
                 <p className="type-caption text-on-surface-variant m-0 mt-0.5 break-all">
                   {user.email}
                 </p>
@@ -214,7 +213,7 @@ export const SecurityCredentialsPanel: React.FC<SecurityCredentialsPanelProps> =
               size="sm"
               className="shrink-0"
             >
-              {user.is_verified ? 'Verified' : 'Unverified'}
+              {user.is_verified ? t('profile.verifiedLabel') : t('profile.unverifiedLabel')}
             </Badge>
           </div>
         </div>
@@ -235,6 +234,7 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
   user,
   onLogoutAll,
 }) => {
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isRevokingAll, setIsRevokingAll] = useState(false);
@@ -261,11 +261,9 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
     setIsRevokingAll(true);
     try {
       await onLogoutAll();
-      toast.success('Signed out across all active sessions.');
+      toast.success(t('profile.revokedAllToast'));
     } catch (err) {
-      toast.error(
-        extractApiErrorMessage(err, 'Signed out locally, but server session cleanup reported an error.')
-      );
+      toast.error(extractApiErrorMessage(err, t('profile.revokedAllError')));
     } finally {
       setIsRevokingAll(false);
       setIsConfirmOpen(false);
@@ -292,15 +290,10 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
       localStorage.removeItem('user');
       window.dispatchEvent(new Event('auth:logout'));
       setIsDeleteModalOpen(false);
-      toast.success(
-        response.detail || 'Your account has been permanently deleted.'
-      );
+      toast.success(response.detail || t('profile.accountDeletedToast'));
       navigate('/login', { replace: true });
     } catch (err) {
-      const message = extractApiErrorMessage(
-        err,
-        'Unable to delete account right now. Please verify your password and active orders.'
-      );
+      const message = extractApiErrorMessage(err, t('profile.deleteAccountFallbackError'));
       setDeleteError(message);
     }
   };
@@ -314,8 +307,8 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
         >
           <ProfileSectionHeader
             icon="smartphone"
-            title="Where You're Logged In"
-            description="Details of the authenticated web session currently in use."
+            title={t('profile.loggedInTitle')}
+            description={t('profile.loggedInDesc')}
           />
 
           <div className="mt-[var(--space-4)] rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-4)]">
@@ -328,15 +321,18 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-                  <span className="type-label text-on-surface">Web Browser Session</span>
+                  <span className="type-label text-on-surface">{t('profile.webBrowserSession')}</span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-success-container px-2.5 py-0.5 type-caption font-medium text-on-success-container">
                     <span className="w-1.5 h-1.5 rounded-full bg-success" />
-                    Active now
+                    {t('common.activeNow')}
                   </span>
                 </div>
                 <p className="type-caption text-on-surface-variant m-0 mt-1 break-all">
-                  Signed in as @{user.username} ({user.email}) · Member since{' '}
-                  {formatDate(user.created_at)}
+                  {t('profile.signedInAsMeta', {
+                    username: user.username,
+                    email: user.email,
+                    date: formatDate(user.created_at, undefined, locale),
+                  })}
                 </p>
               </div>
             </div>
@@ -350,13 +346,13 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
           <ProfileSectionHeader
             icon="logout"
             tone="danger"
-            title="Sign Out Everywhere"
-            description="Immediately invalidate every active session and refresh token on all browsers and devices."
+            title={t('profile.signOutEverywhereTitle')}
+            description={t('profile.signOutEverywhereDesc')}
           />
 
           <div className="mt-[var(--space-4)] flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-4)]">
             <p className="type-body-small text-on-surface-variant m-0 max-w-2xl">
-              Use this option if you notice unfamiliar activity, updated your password after sharing a device, or signed in on a public terminal.
+              {t('profile.signOutEverywhereBody')}
             </p>
             <Button
               type="button"
@@ -365,7 +361,7 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
               onClick={() => setIsConfirmOpen(true)}
               className="shrink-0 self-start min-[600px]:self-center"
             >
-              Revoke All Active Sessions
+              {t('profile.revokeAllBtn')}
             </Button>
           </div>
         </Card>
@@ -378,13 +374,13 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
             <ProfileSectionHeader
               icon="trash"
               tone="danger"
-              title="Delete Account"
-              description="Permanently deactivate your Farmket account and anonymize personal details."
+              title={t('profile.deleteAccountTitle')}
+              description={t('profile.deleteAccountDesc')}
             />
 
             <div className="mt-[var(--space-4)] flex flex-col min-[600px]:flex-row min-[600px]:items-center justify-between gap-[var(--space-4)]">
               <p className="type-body-small text-on-surface-variant m-0 max-w-2xl">
-                Completed order invoices and financial records remain archived for legal and accounting compliance, while your name, email, phone, address, and listings are permanently deactivated.
+                {t('profile.deleteAccountComplianceBody')}
               </p>
               <Button
                 type="button"
@@ -397,7 +393,7 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
                 }}
                 className="shrink-0 self-start min-[600px]:self-center"
               >
-                Delete Account
+                {t('profile.deleteAccountTitle')}
               </Button>
             </div>
           </Card>
@@ -408,8 +404,8 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
           >
             <ProfileSectionHeader
               icon="shield-check"
-              title="Administrator Account Protection"
-              description="Platform administrator accounts cannot be deleted through self-service."
+              title={t('profile.adminProtectionTitle')}
+              description={t('profile.adminProtectionDesc')}
             />
           </Card>
         )}
@@ -422,10 +418,10 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
         }}
         onConfirm={handleConfirmLogoutAll}
         variant="danger"
-        title="Revoke all active sessions?"
-        description="You will be signed out immediately on this browser and every other device where your Farmket account is logged in."
-        confirmLabel="Revoke All Sessions"
-        cancelLabel="Cancel"
+        title={t('profile.revokeConfirmTitle')}
+        description={t('profile.revokeConfirmDesc')}
+        confirmLabel={t('profile.revokeConfirmLabel')}
+        cancelLabel={t('common.cancel')}
         isLoading={isRevokingAll}
       />
 
@@ -433,8 +429,8 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
         isOpen={isDeleteModalOpen}
         onClose={handleCloseDeleteModal}
         closeOnBackdropClick={!isDeleting}
-        title="Delete your Farmket account?"
-        description="This permanently deactivates your account, revokes all active devices, and cannot be undone."
+        title={t('profile.deleteModalWebTitle')}
+        description={t('profile.deleteModalWebDesc')}
         size="sm"
       >
         <form
@@ -449,29 +445,29 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
           )}
 
           <Input
-            label="Current Password"
+            label={t('profile.currentPasswordLabel')}
             type="password"
             autoComplete="current-password"
-            placeholder="Enter your password"
+            placeholder={t('profile.enterPasswordPlaceholder')}
             leftElement={<AppIcon name="lock" size="sm" />}
-            error={deleteErrors.password?.message}
+            error={deleteErrors.password?.message ? t(deleteErrors.password.message, deleteErrors.password.message) : undefined}
             {...registerDelete('password')}
           />
 
           <Input
-            label='Type "DELETE" to confirm'
+            label={t('profile.typeDeleteLabel')}
             type="text"
             autoComplete="off"
-            placeholder="DELETE"
-            error={deleteErrors.confirmation?.message}
+            placeholder={t('common.deleteKeyword')}
+            error={deleteErrors.confirmation?.message ? t(deleteErrors.confirmation.message, deleteErrors.confirmation.message) : undefined}
             {...registerDelete('confirmation')}
           />
 
           <Textarea
-            label="Reason (Optional)"
+            label={t('profile.reasonOptionalLabel')}
             rows={2}
-            placeholder="Tell us briefly why you are leaving..."
-            error={deleteErrors.reason?.message}
+            placeholder={t('profile.reasonWebPlaceholder')}
+            error={deleteErrors.reason?.message ? t(deleteErrors.reason.message, deleteErrors.reason.message) : undefined}
             {...registerDelete('reason')}
           />
 
@@ -482,7 +478,7 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
               onClick={handleCloseDeleteModal}
               disabled={isDeleting}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -491,7 +487,7 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
               disabled={isDeleting}
               leftIcon={<AppIcon name="trash" size="sm" />}
             >
-              Permanently Delete
+              {t('profile.permanentlyDeleteBtn')}
             </Button>
           </div>
         </form>

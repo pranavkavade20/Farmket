@@ -13,12 +13,14 @@ import {
   LoadingState,
 } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 
 export default function FarmerProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
+  const { t } = useI18n();
 
   const {
     data: farmer,
@@ -45,8 +47,8 @@ export default function FarmerProfileScreen() {
   if (loadingFarmer) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Farm Storefront" showBack />
-        <LoadingState message="Loading farm profile..." />
+        <AppHeader title={t('farmerProfile.headerTitle')} showBack />
+        <LoadingState message={t('farmerProfile.loadingMobile')} />
       </View>
     );
   }
@@ -54,10 +56,10 @@ export default function FarmerProfileScreen() {
   if (farmerError || !farmer) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Farm Storefront" showBack />
+        <AppHeader title={t('farmerProfile.headerTitle')} showBack />
         <ErrorState
-          title="Farmer profile unavailable"
-          description="We couldn't load this farm right now. Please try again."
+          title={t('farmerProfile.unavailableMobileTitle')}
+          description={t('farmerProfile.loadErrorMobileDesc')}
           onRetry={() => refetchFarmer()}
           retrying={isRefetching}
         />
@@ -67,13 +69,16 @@ export default function FarmerProfileScreen() {
 
   const fullName = farmer.user?.first_name
     ? `${farmer.user.first_name} ${farmer.user.last_name || ''}`.trim()
-    : farmer.user?.username || 'Farm Grower';
-  const farmTitle = farmer.farm_name || `${fullName}'s Farm`;
+    : farmer.user?.username || t('farmerProfile.farmGrowerDefault');
+  const farmTitle = farmer.farm_name || t('farmerProfile.farmersFarm', { name: fullName });
 
   const handleShareFarm = async () => {
     try {
       await Share.share({
-        message: `Check out ${farmTitle} (${farmer.location || 'Local Farm'}) on Farmket!`,
+        message: t('farmerProfile.shareMessage', {
+          name: farmTitle,
+          location: farmer.location || t('farmerProfile.localFarm'),
+        }),
       });
     } catch {
       // Dismissed
@@ -89,7 +94,7 @@ export default function FarmerProfileScreen() {
         rightActions={
           <HeaderIconButton
             icon={<Share2 size={21} color={colors.text.primary} strokeWidth={2} />}
-            accessibilityLabel="Share farm"
+            accessibilityLabel={t('farmerProfile.shareFarmAria')}
             onPress={handleShareFarm}
           />
         }

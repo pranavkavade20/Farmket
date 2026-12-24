@@ -2,6 +2,8 @@ import React from 'react';
 import { cn } from '@/lib/utils/cn';
 import type { OrderStatus } from '@/types';
 import { AppIcon } from '@/components/icons';
+import { useI18n } from '@/i18n/I18nContext';
+import { getCropStageLabel, getOrderStatusLabel, getRoleLabel } from '@/i18n/labels';
 
 export type BadgeVariant =
   | 'default'
@@ -191,15 +193,16 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   shape = 'rounded',
   className,
 }) => {
+  const { t } = useI18n();
   const normalized = status.toLowerCase().replace(/_/g, '-') as BadgeVariant;
   const labels: Record<string, string> = {
-    pending: 'Pending',
-    'in-progress': 'In progress',
-    submitted: 'Submitted',
-    'in-review': 'In review',
-    success: 'Success',
-    failed: 'Failed',
-    expired: 'Expired',
+    pending: t('orders.pending', 'Pending'),
+    'in-progress': t('badges.inProgress', 'In progress'),
+    submitted: t('badges.submitted', 'Submitted'),
+    'in-review': t('badges.inReview', 'In review'),
+    success: t('badges.success', 'Success'),
+    failed: t('payments.failed', 'Failed'),
+    expired: t('badges.expired', 'Expired'),
   };
 
   const displayLabel = label || labels[normalized] || status;
@@ -218,18 +221,20 @@ export const OrderStatusBadge: React.FC<{
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }> = ({ status, className, size = 'sm' }) => {
+  const { t } = useI18n();
+  const normalized = status.toLowerCase();
   const map: Record<string, { label: string; variant: BadgeVariant }> = {
-    pending: { label: 'Pending', variant: 'pending' },
-    confirmed: { label: 'Confirmed', variant: 'submitted' },
-    processing: { label: 'In progress', variant: 'in-progress' },
-    shipped: { label: 'Shipped', variant: 'in-progress' },
-    delivered: { label: 'Delivered', variant: 'success' },
-    cancelled: { label: 'Cancelled', variant: 'failed' },
-    failed: { label: 'Failed', variant: 'failed' },
-    expired: { label: 'Expired', variant: 'expired' },
+    pending: { label: getOrderStatusLabel(t, 'pending'), variant: 'pending' },
+    confirmed: { label: getOrderStatusLabel(t, 'confirmed'), variant: 'submitted' },
+    processing: { label: t('badges.inProgress', 'In progress'), variant: 'in-progress' },
+    shipped: { label: getOrderStatusLabel(t, 'shipped'), variant: 'in-progress' },
+    delivered: { label: getOrderStatusLabel(t, 'delivered'), variant: 'success' },
+    cancelled: { label: getOrderStatusLabel(t, 'cancelled'), variant: 'failed' },
+    failed: { label: t('payments.failed', 'Failed'), variant: 'failed' },
+    expired: { label: t('badges.expired', 'Expired'), variant: 'expired' },
   };
 
-  const current = map[status.toLowerCase()] || { label: status, variant: 'default' };
+  const current = map[normalized] || { label: status, variant: 'default' };
   return (
     <Badge variant={current.variant} size={size} className={className}>
       {current.label}
@@ -244,11 +249,12 @@ export const CropStageBadge: React.FC<{
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }> = ({ stage, className, size = 'sm' }) => {
+  const { t } = useI18n();
   const map: Record<string, { label: string; variant: BadgeVariant }> = {
-    PLANTED: { label: 'Planted', variant: 'in-progress' },
-    GROWING: { label: 'Growing', variant: 'success' },
-    NEAR_HARVEST: { label: 'Near Harvest', variant: 'pending' },
-    HARVESTED: { label: 'Harvested', variant: 'success' },
+    PLANTED: { label: getCropStageLabel(t, 'PLANTED'), variant: 'in-progress' },
+    GROWING: { label: getCropStageLabel(t, 'GROWING'), variant: 'success' },
+    NEAR_HARVEST: { label: getCropStageLabel(t, 'NEAR_HARVEST'), variant: 'pending' },
+    HARVESTED: { label: getCropStageLabel(t, 'HARVESTED'), variant: 'success' },
   };
 
   const current = map[stage] || { label: stage, variant: 'default' };
@@ -264,6 +270,7 @@ export const QualityBadge: React.FC<{
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }> = ({ isOrganic = true, className, size = 'sm' }) => {
+  const { t } = useI18n();
   if (!isOrganic) return null;
   return (
     <Badge
@@ -272,7 +279,7 @@ export const QualityBadge: React.FC<{
       icon={<AppIcon name="leaf" size="xs" />}
       className={className}
     >
-      <span>Organic</span>
+      <span>{t('marketplace.organic', 'Organic')}</span>
     </Badge>
   );
 };
@@ -282,10 +289,11 @@ export const RoleBadge: React.FC<{
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }> = ({ role, className, size = 'sm' }) => {
+  const { t } = useI18n();
   const map: Record<string, { label: string; variant: BadgeVariant }> = {
-    farmer: { label: 'Farmer', variant: 'brand' },
-    buyer: { label: 'Buyer', variant: 'in-progress' },
-    admin: { label: 'Admin', variant: 'failed' },
+    farmer: { label: getRoleLabel(t, 'farmer'), variant: 'brand' },
+    buyer: { label: getRoleLabel(t, 'buyer'), variant: 'in-progress' },
+    admin: { label: getRoleLabel(t, 'admin'), variant: 'failed' },
   };
   const current = map[role.toLowerCase()] || { label: role, variant: 'default' };
   return (

@@ -12,6 +12,8 @@ import {
   type DataTableProps,
 } from '@/components/ui';
 import type { Order } from '@/types';
+import { useI18n } from '@/i18n/I18nContext';
+import { getOrderStatusLabel } from '@/i18n/labels';
 import {
   formatCurrencyINR,
   formatDate,
@@ -98,6 +100,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
   onStartChat,
   emptyState,
 }) => {
+  const { t, locale, plural } = useI18n();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
 
@@ -112,7 +115,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
   const columns: ColumnDef<Order>[] = [
     {
       key: 'order_number',
-      header: 'Order',
+      header: t('orders.colOrder', 'Order'),
       render: (order) => {
         const hasPrebooking = order.items.some((item) => item.is_prebooking);
         return (
@@ -127,12 +130,13 @@ export const OrderTable: React.FC<OrderTableProps> = ({
               </Link>
               {hasPrebooking && (
                 <Badge variant="submitted" size="sm" autoIcon={false}>
-                  Pre-Book
+                  {t('orders.preBookShort', 'Pre-Book')}
                 </Badge>
               )}
             </div>
             <p className="type-caption text-on-surface-variant m-0 tabular-nums">
-              {formatDate(order.created_at)} · {formatRelativeHoursOrDays(order.created_at)}
+              {formatDate(order.created_at, undefined, locale)} ·{' '}
+              {formatRelativeHoursOrDays(order.created_at, undefined, t, locale)}
             </p>
           </div>
         );
@@ -140,19 +144,23 @@ export const OrderTable: React.FC<OrderTableProps> = ({
     },
     {
       key: 'summary',
-      header: isFarmer ? 'Buyer & Destination' : 'Produce Items',
+      header: isFarmer
+        ? t('orders.colBuyerDest', 'Buyer & Destination')
+        : t('orders.colProduceItems', 'Produce Items'),
       render: (order) => {
         if (isFarmer) {
           const buyer = order.buyer_details;
           const buyerName =
-            buyer?.full_name || buyer?.username || `Buyer #${order.buyer}`;
+            buyer?.full_name ||
+            buyer?.username ||
+            t('orders.buyerFallbackId', { id: order.buyer });
           return (
             <div className="flex items-start gap-[var(--space-3)] max-w-[260px] min-w-0">
               <BuyerMiniAvatar src={buyer?.profile_picture} name={buyerName} />
               <div className="min-w-0">
                 <p className="type-label text-on-surface m-0 truncate">{buyerName}</p>
                 <p className="type-caption text-on-surface-variant m-0 line-clamp-1">
-                  {order.delivery_address || 'Standard address'}
+                  {order.delivery_address || t('orders.standardAddress', 'Standard address')}
                 </p>
               </div>
             </div>
@@ -168,22 +176,23 @@ export const OrderTable: React.FC<OrderTableProps> = ({
           <div className="flex items-center gap-[var(--space-3)] max-w-[300px] min-w-0">
             <OrderItemThumb
               src={primaryThumb}
-              alt={primaryItem?.product_name || 'Produce'}
+              alt={primaryItem?.product_name || t('orders.produceFallback', 'Produce')}
             />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="type-label text-on-surface truncate max-w-[190px]">
-                  {primaryItem?.product_name || `Order #${order.id}`}
+                  {primaryItem?.product_name ||
+                    t('orders.orderNumberFallback', { id: order.id })}
                 </span>
                 {extraCount > 0 && (
                   <Badge variant="neutral" size="sm" autoIcon={false}>
-                    +{extraCount} more
+                    {t('orders.extraMoreCount', { count: extraCount })}
                   </Badge>
                 )}
               </div>
               <div className="flex items-center gap-[var(--space-2)] mt-0.5">
                 <span className="type-caption text-on-surface-variant tabular-nums">
-                  {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
+                  {plural('common.itemCount', order.items.length)}
                 </span>
                 <QualityBadge isOrganic={hasOrganic} />
               </div>
@@ -196,7 +205,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
       ? [
           {
             key: 'items',
-            header: 'Harvest Items',
+            header: t('orders.colHarvestItems', 'Harvest Items'),
             render: (order: Order) => (
               <div className="space-y-1 max-w-[260px]">
                 {order.items.slice(0, 2).map((item) => (
@@ -207,14 +216,14 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                     <span className="text-on-surface truncate">
                       {item.product_name} ×{item.quantity}
                     </span>
-                    <span className="text-on-surface-variant capitalize shrink-0">
-                      {item.status}
+                    <span className="text-on-surface-variant shrink-0">
+                      {getOrderStatusLabel(t, item.status)}
                     </span>
                   </div>
                 ))}
                 {order.items.length > 2 && (
                   <span className="type-caption text-primary">
-                    +{order.items.length - 2} additional item(s)
+                    {plural('orders.additionalItems', order.items.length - 2)}
                   </span>
                 )}
               </div>
@@ -224,15 +233,17 @@ export const OrderTable: React.FC<OrderTableProps> = ({
       : []),
     {
       key: 'total_amount',
-      header: isFarmer ? 'Earnings' : 'Total',
+      header: isFarmer
+        ? t('orders.colEarnings', 'Earnings')
+        : t('orders.colTotal', 'Total'),
       align: 'right',
       render: (order) => {
-        const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method);
+        const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method, t);
         const hasFailedRefund = Boolean(order.refunds?.some((r) => r.status === 'failed'));
         return (
           <div className="text-right space-y-1">
             <p className="type-label text-on-surface tabular-nums m-0">
-              {formatCurrencyINR(order.total_amount)}
+              {formatCurrencyINR(order.total_amount, { locale })}
             </p>
             <div className="flex items-center justify-end gap-1.5 flex-wrap">
               <span className="type-caption text-on-surface-variant uppercase">
@@ -243,7 +254,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
               </Badge>
               {hasFailedRefund && (
                 <Badge variant="danger" size="sm" autoIcon={false}>
-                  Refund Failed
+                  {t('refunds.badgeFailed', 'Refund Failed')}
                 </Badge>
               )}
             </div>
@@ -253,12 +264,12 @@ export const OrderTable: React.FC<OrderTableProps> = ({
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('orders.colStatus', 'Status'),
       render: (order) => <OrderStatusBadge status={order.status} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('orders.colActions', 'Actions'),
       align: 'right',
       render: (order) => {
         const pendingItem = isFarmer
@@ -288,14 +299,17 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 disabled={acceptBlocked}
                 title={
                   acceptBlocked
-                    ? 'Awaiting verified buyer digital payment before acceptance'
+                    ? t(
+                        'payments.farmerAcceptBlockedTooltip',
+                        'Awaiting verified buyer digital payment before acceptance'
+                      )
                     : undefined
                 }
                 isLoading={updatingItemId === pendingItem.id}
                 onClick={(e) => onItemTransition(pendingItem.id, 'processing', e)}
                 leftIcon={<AppIcon name="check" size="sm" />}
               >
-                Accept
+                {t('orders.acceptBtn', 'Accept')}
               </Button>
             )}
 
@@ -308,7 +322,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 onClick={(e) => onItemTransition(processingItem.id, 'shipped', e)}
                 leftIcon={<AppIcon name="truck" size="sm" />}
               >
-                Ship
+                {t('orders.shipBtn', 'Ship')}
               </Button>
             )}
 
@@ -321,7 +335,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 onClick={(e) => onItemTransition(shippedItem.id, 'delivered', e)}
                 leftIcon={<AppIcon name="check-circle" size="sm" />}
               >
-                Confirm
+                {t('common.confirm', 'Confirm')}
               </Button>
             )}
 
@@ -331,8 +345,16 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 size="sm"
                 variant="ghost"
                 onClick={(e) => onStartChat(chatTargetId, e)}
-                aria-label={isFarmer ? 'Message buyer' : 'Message farmer'}
-                title={isFarmer ? 'Message buyer' : 'Message farmer'}
+                aria-label={
+                  isFarmer
+                    ? t('orders.messageBuyer', 'Message buyer')
+                    : t('orders.messageFarmer', 'Message farmer')
+                }
+                title={
+                  isFarmer
+                    ? t('orders.messageBuyer', 'Message buyer')
+                    : t('orders.messageFarmer', 'Message farmer')
+                }
               >
                 <AppIcon name="chat" size="sm" />
               </Button>
@@ -342,7 +364,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
               to={`${detailUrlPrefix}/${order.id}`}
               className="inline-flex items-center justify-center gap-1 h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] border border-outline text-primary type-label hover:border-primary state focus-ring whitespace-nowrap"
             >
-              <span>Details</span>
+              <span>{t('orders.detailsBtn', 'Details')}</span>
               <AppIcon name="arrow-right" size="sm" />
             </Link>
           </div>
@@ -353,10 +375,14 @@ export const OrderTable: React.FC<OrderTableProps> = ({
 
   const renderMobileCard = (order: Order) => {
     const buyer = order.buyer_details;
-    const buyerName = buyer?.full_name || buyer?.username || `Buyer #${order.buyer}`;
+    const buyerName =
+      buyer?.full_name ||
+      buyer?.username ||
+      t('orders.buyerFallbackId', { id: order.buyer });
     const chatTargetId = isFarmer
       ? buyer?.id || order.buyer
       : getPrimaryFarmerUserId(order);
+    const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method, t);
 
     return (
       <Card
@@ -370,11 +396,11 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 {getOrderDisplayNumber(order)}
               </span>
               <span className="type-caption text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-[var(--radius-chip)] border border-outline-variant">
-                {formatRelativeHoursOrDays(order.created_at)}
+                {formatRelativeHoursOrDays(order.created_at, undefined, t, locale)}
               </span>
             </div>
             <p className="type-caption text-on-surface-variant m-0 mt-0.5 tabular-nums">
-              Placed on {formatDate(order.created_at)}
+              {t('orders.placedOnDate', { date: formatDate(order.created_at, undefined, locale) })}
             </p>
           </div>
           <OrderStatusBadge status={order.status} />
@@ -402,7 +428,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 leftIcon={<AppIcon name="chat" size="sm" />}
                 className="shrink-0"
               >
-                Chat
+                {t('orders.chatBtn', 'Chat')}
               </Button>
             )}
           </div>
@@ -425,11 +451,12 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="type-label text-on-surface truncate">
-                        {item.product_name || `Product #${item.product}`}
+                        {item.product_name ||
+                          t('orders.productFallbackId', { id: item.product })}
                       </span>
                       {item.is_prebooking && (
                         <Badge variant="submitted" size="sm" autoIcon={false}>
-                          Pre-Book
+                          {t('orders.preBookShort', 'Pre-Book')}
                         </Badge>
                       )}
                       <QualityBadge
@@ -437,9 +464,13 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                       />
                     </div>
                     <p className="type-caption text-on-surface-variant m-0 mt-0.5 tabular-nums">
-                      Qty: {item.quantity} × {formatCurrencyINR(unitPrice)} ·{' '}
-                      <span className="capitalize text-on-surface font-medium">
-                        {item.status}
+                      {t('orders.qtyShort', {
+                        qty: item.quantity,
+                        price: formatCurrencyINR(unitPrice, { locale }),
+                      })}{' '}
+                      ·{' '}
+                      <span className="text-on-surface font-medium">
+                        {getOrderStatusLabel(t, item.status)}
                       </span>
                     </p>
                   </div>
@@ -450,7 +481,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                   onClick={(e) => e.stopPropagation()}
                 >
                   <span className="type-label text-on-surface tabular-nums">
-                    {formatCurrencyINR(itemTotal)}
+                    {formatCurrencyINR(itemTotal, { locale })}
                   </span>
 
                   {isFarmer && item.status === 'pending' && (
@@ -461,13 +492,16 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                       disabled={isFarmerAcceptBlocked(order)}
                       title={
                         isFarmerAcceptBlocked(order)
-                          ? 'Awaiting verified buyer digital payment before acceptance'
+                          ? t(
+                              'payments.farmerAcceptBlockedTooltip',
+                              'Awaiting verified buyer digital payment before acceptance'
+                            )
                           : undefined
                       }
                       isLoading={updatingItemId === item.id}
                       onClick={(e) => onItemTransition(item.id, 'processing', e)}
                     >
-                      Accept
+                      {t('orders.acceptBtn', 'Accept')}
                     </Button>
                   )}
 
@@ -479,7 +513,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                       isLoading={updatingItemId === item.id}
                       onClick={(e) => onItemTransition(item.id, 'shipped', e)}
                     >
-                      Ship
+                      {t('orders.shipBtn', 'Ship')}
                     </Button>
                   )}
 
@@ -491,7 +525,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                       isLoading={updatingItemId === item.id}
                       onClick={(e) => onItemTransition(item.id, 'delivered', e)}
                     >
-                      Received
+                      {t('orders.receivedBtn', 'Received')}
                     </Button>
                   )}
                 </div>
@@ -506,21 +540,19 @@ export const OrderTable: React.FC<OrderTableProps> = ({
         >
           <div>
             <p className="type-caption text-on-surface-variant uppercase tracking-wider m-0">
-              {isFarmer ? 'Total Earnings' : 'Order Total'}
+              {isFarmer
+                ? t('orders.totalEarnings', 'Total Earnings')
+                : t('orders.orderTotal', 'Order Total')}
             </p>
             <p className="type-title text-on-surface tabular-nums m-0">
-              {formatCurrencyINR(order.total_amount)}
+              {formatCurrencyINR(order.total_amount, { locale })}
             </p>
             <p className="type-caption text-on-surface-variant m-0">
-              {getPaymentMethodLabel(order.payment_method)}
+              {getPaymentMethodLabel(order.payment_method, t)}
             </p>
             <div className="mt-1">
-              <Badge
-                variant={getPaymentStatusMeta(order.payment_status, order.payment_method).variant}
-                size="sm"
-                autoIcon={false}
-              >
-                {getPaymentStatusMeta(order.payment_status, order.payment_method).label}
+              <Badge variant={paymentMeta.variant} size="sm" autoIcon={false}>
+                {paymentMeta.label}
               </Badge>
             </div>
           </div>
@@ -534,14 +566,14 @@ export const OrderTable: React.FC<OrderTableProps> = ({
                 onClick={(e) => onStartChat(chatTargetId, e)}
                 leftIcon={<AppIcon name="chat" size="sm" />}
               >
-                Message
+                {t('orders.messageBtn', 'Message')}
               </Button>
             )}
             <Link
               to={`${detailUrlPrefix}/${order.id}`}
               className="inline-flex items-center justify-center gap-1.5 min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] border border-outline text-primary type-label hover:border-primary state focus-ring whitespace-nowrap"
             >
-              <span>View Details</span>
+              <span>{t('common.viewDetails', 'View Details')}</span>
               <AppIcon name="arrow-right" size="sm" />
             </Link>
           </div>

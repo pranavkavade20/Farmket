@@ -17,6 +17,7 @@ import {
   AppHeader,
 } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { useAuth } from '../../context/AuthContext';
 import { resendVerificationApi, verifyEmailApi } from '../../api/auth';
 import { normalizeApiError } from '../../api/client';
@@ -26,6 +27,7 @@ export default function VerifyEmailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
   const { user, refreshProfile } = useAuth();
   const params = useLocalSearchParams<{ token?: string }>();
 
@@ -39,7 +41,7 @@ export default function VerifyEmailScreen() {
   const handleVerify = useCallback(
     async (rawToken: string) => {
       if (!rawToken.trim()) {
-        setError('Enter the verification token sent to your email.');
+        setError(t('auth.mobileVerifyTokenRequired'));
         return;
       }
       setVerifying(true);
@@ -51,17 +53,12 @@ export default function VerifyEmailScreen() {
           await refreshProfile().catch(() => {});
         }
       } catch (err: unknown) {
-        setError(
-          normalizeApiError(
-            err,
-            'Verification token is invalid or has expired.'
-          )
-        );
+        setError(normalizeApiError(err, t('auth.mobileVerifyInvalidToken')));
       } finally {
         setVerifying(false);
       }
     },
-    [refreshProfile, user]
+    [refreshProfile, t, user]
   );
 
   useEffect(() => {
@@ -78,12 +75,7 @@ export default function VerifyEmailScreen() {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        setError(
-          normalizeApiError(
-            err,
-            'Verification token is invalid or has expired.'
-          )
-        );
+        setError(normalizeApiError(err, t('auth.mobileVerifyInvalidToken')));
       })
       .finally(() => {
         if (active) setVerifying(false);
@@ -91,24 +83,24 @@ export default function VerifyEmailScreen() {
     return () => {
       active = false;
     };
-  }, [params.token, refreshProfile, user]);
+  }, [params.token, refreshProfile, t, user]);
 
   const handleResend = async () => {
     if (!email.trim()) {
-      Alert.alert('Required', 'Please enter your email address.');
+      Alert.alert(t('auth.requiredTitle'), t('validation.emailRequired'));
       return;
     }
     setResending(true);
     try {
       const res = await resendVerificationApi(email.trim());
       Alert.alert(
-        'Email Sent',
-        res.detail || 'Check your inbox for a fresh verification link.'
+        t('auth.mobileVerifyResentTitle'),
+        res.detail || t('auth.mobileVerifyResentDefault')
       );
     } catch (err: unknown) {
       Alert.alert(
-        'Error',
-        normalizeApiError(err, 'Could not resend verification email.')
+        t('auth.errorTitle'),
+        normalizeApiError(err, t('auth.mobileVerifyResendFailed'))
       );
     } finally {
       setResending(false);
@@ -120,7 +112,7 @@ export default function VerifyEmailScreen() {
       style={[styles.container, { backgroundColor: colors.background.main }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <AppHeader title="Email Verification" showBack />
+      <AppHeader title={t('auth.mobileVerifyHeader')} showBack />
 
       <ScrollView
         contentContainerStyle={[
@@ -132,12 +124,10 @@ export default function VerifyEmailScreen() {
       >
         <View style={styles.header}>
           <AppText variant="h1" weight="bold" style={styles.title}>
-            {verified ? 'Email Verified' : 'Verify Your Email'}
+            {verified ? t('auth.mobileVerifyVerifiedTitle') : t('auth.verifyIdleTitle')}
           </AppText>
           <AppText variant="body" color={colors.text.secondary}>
-            {verified
-              ? 'Your email address is verified and your Farmket account is ready.'
-              : 'Paste the verification code from your email or request a new link.'}
+            {verified ? t('auth.mobileVerifyVerifiedDesc') : t('auth.mobileVerifyIdleDesc')}
           </AppText>
         </View>
 
@@ -153,7 +143,7 @@ export default function VerifyEmailScreen() {
                 <CheckCircle2 size={34} color={colors.status.successText} />
               </View>
               <AppText variant="h2" weight="bold" style={{ marginBottom: 8 }}>
-                Verification Complete
+                {t('auth.mobileVerifyComplete')}
               </AppText>
               <AppText
                 variant="bodySmall"
@@ -161,10 +151,14 @@ export default function VerifyEmailScreen() {
                 align="center"
                 style={{ marginBottom: 20, lineHeight: 20 }}
               >
-                You can now receive critical order updates and recover account access anytime.
+                {t('auth.mobileVerifyCompleteDesc')}
               </AppText>
               <AppButton
-                title={user ? 'Continue to Farmket' : 'Sign In'}
+                title={
+                  user
+                    ? t('auth.verifyContinueTo', { target: 'Farmket' })
+                    : t('auth.signInBtn')
+                }
                 onPress={() => router.replace(user ? '/(tabs)' : '/(auth)/login')}
                 fullWidth
                 size="lg"
@@ -195,8 +189,8 @@ export default function VerifyEmailScreen() {
               )}
 
               <AppInput
-                label="VERIFICATION CODE / TOKEN"
-                placeholder="Paste token from email"
+                label={t('auth.mobileVerifyHeader')}
+                placeholder={t('auth.mobileVerifyIdleDesc')}
                 value={token}
                 onChangeText={setToken}
                 autoCapitalize="none"
@@ -204,7 +198,7 @@ export default function VerifyEmailScreen() {
               />
 
               <AppButton
-                title="Verify Email"
+                title={t('auth.mobileVerifyHeader')}
                 onPress={() => handleVerify(token)}
                 loading={verifying}
                 fullWidth
@@ -220,8 +214,8 @@ export default function VerifyEmailScreen() {
               />
 
               <AppInput
-                label="RESEND VERIFICATION LINK"
-                placeholder="name@example.com"
+                label={t('auth.verifyAccountEmailLabel')}
+                placeholder={t('auth.emailPlaceholder')}
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -230,7 +224,7 @@ export default function VerifyEmailScreen() {
               />
 
               <AppButton
-                title="Resend Verification Email"
+                title={t('auth.verifySendNewLinkBtn')}
                 variant="outline"
                 onPress={handleResend}
                 loading={resending}

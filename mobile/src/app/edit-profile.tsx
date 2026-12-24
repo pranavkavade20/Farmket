@@ -40,13 +40,14 @@ import {
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useI18n } from '../i18n/I18nContext';
 
 type ProfileTab = 'personal' | 'workspace' | 'email';
 
-const GENDERS: { id: 'male' | 'female' | 'others'; label: string }[] = [
-  { id: 'male', label: 'Male' },
-  { id: 'female', label: 'Female' },
-  { id: 'others', label: 'Other' },
+const GENDERS: { id: 'male' | 'female' | 'others'; labelKey: string }[] = [
+  { id: 'male', labelKey: 'gender.male' },
+  { id: 'female', labelKey: 'gender.female' },
+  { id: 'others', labelKey: 'gender.other' },
 ];
 
 export default function EditProfileScreen() {
@@ -55,6 +56,7 @@ export default function EditProfileScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
   const { user, refreshProfile } = useAuth();
 
   const isFarmer = user?.user_type === 'farmer';
@@ -103,7 +105,7 @@ export default function EditProfileScreen() {
   const handlePickAvatar = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      setErrorMsg('Photo permission is required to upload a profile picture.');
+      setErrorMsg(t('profile.photoPermissionError'));
       return;
     }
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -125,9 +127,9 @@ export default function EditProfileScreen() {
         type: asset.mimeType || 'image/jpeg',
       });
       await refreshProfile();
-      setSuccessMsg('Profile picture updated!');
+      setSuccessMsg(t('profile.photoUpdatedToast'));
     } catch {
-      setErrorMsg('Could not upload profile photo. Please try again.');
+      setErrorMsg(t('profile.photoUploadError'));
     } finally {
       setUploadingAvatar(false);
     }
@@ -135,7 +137,7 @@ export default function EditProfileScreen() {
 
   const handleSavePersonal = async () => {
     if (!firstName.trim()) {
-      setErrorMsg('First name is required.');
+      setErrorMsg(t('validation.firstNameRequired'));
       return;
     }
     setSaving(true);
@@ -150,9 +152,9 @@ export default function EditProfileScreen() {
         gender,
       });
       await refreshProfile();
-      setSuccessMsg('Personal profile updated.');
+      setSuccessMsg(t('profile.personalUpdatedToast'));
     } catch {
-      setErrorMsg('Unable to save personal details.');
+      setErrorMsg(t('profile.personalUpdateError'));
     } finally {
       setSaving(false);
     }
@@ -175,9 +177,9 @@ export default function EditProfileScreen() {
       await updateFarmerProfile(farmerProfile?.id || user.id, payload);
       await queryClient.invalidateQueries({ queryKey: ['edit-farmer-profile'] });
       await queryClient.invalidateQueries({ queryKey: ['farmer-profile'] });
-      setSuccessMsg('Farm details updated successfully.');
+      setSuccessMsg(t('profile.farmUpdatedToast'));
     } catch {
-      setErrorMsg('Unable to update farm details right now.');
+      setErrorMsg(t('profile.farmUpdateError'));
     } finally {
       setSaving(false);
     }
@@ -199,9 +201,9 @@ export default function EditProfileScreen() {
         await createBuyerProfileApi(payload);
       }
       await queryClient.invalidateQueries({ queryKey: ['edit-buyer-profile'] });
-      setSuccessMsg('Delivery & buyer preferences saved.');
+      setSuccessMsg(t('profile.buyerUpdatedToast'));
     } catch {
-      setErrorMsg('Unable to update buyer settings right now.');
+      setErrorMsg(t('profile.buyerUpdateError'));
     } finally {
       setSaving(false);
     }
@@ -209,11 +211,11 @@ export default function EditProfileScreen() {
 
   const handleChangeEmail = async () => {
     if (!newEmail.trim() || !newEmail.includes('@')) {
-      setErrorMsg('Enter a valid email address.');
+      setErrorMsg(t('validation.emailInvalid'));
       return;
     }
     if (!emailPassword) {
-      setErrorMsg('Enter your current password to confirm the email change.');
+      setErrorMsg(t('profile.emailConfirmPasswordRequired'));
       return;
     }
     setSaving(true);
@@ -226,13 +228,13 @@ export default function EditProfileScreen() {
       });
       setEmailPassword('');
       await refreshProfile();
-      setSuccessMsg(res.detail || 'Verification link sent to your new email address.');
+      setSuccessMsg(res.detail || t('profile.changeEmailSuccess'));
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
       setErrorMsg(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Could not update email address.'
+          t('profile.emailUpdateFailed')
       );
     } finally {
       setSaving(false);
@@ -242,12 +244,12 @@ export default function EditProfileScreen() {
   if (!user) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Edit Profile" showBack />
+        <AppHeader title={t('profile.editProfileTitle')} showBack />
         <EmptyState
           icon={<UserIcon size={36} color={colors.brand.text} />}
-          title="Sign in required"
-          description="Sign in to customize your profile details."
-          actionTitle="Sign In"
+          title={t('common.signInRequired')}
+          description={t('profile.editProfileSignInDesc')}
+          actionTitle={t('nav.signIn')}
           onAction={() => router.replace('/(auth)/login')}
         />
       </View>
@@ -263,8 +265,8 @@ export default function EditProfileScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <AppHeader
-        title="Edit Profile"
-        subtitle={isFarmer ? 'Account & Farm Details' : 'Account & Delivery Address'}
+        title={t('profile.editProfileTitle')}
+        subtitle={isFarmer ? t('profile.editProfileFarmerSub') : t('profile.editProfileBuyerSub')}
         showBack
       />
 
@@ -283,7 +285,7 @@ export default function EditProfileScreen() {
             disabled={uploadingAvatar}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="Change profile picture"
+            accessibilityLabel={t('profile.changeAvatarAria')}
             style={styles.avatarTapTarget}
           >
             <View
@@ -320,7 +322,7 @@ export default function EditProfileScreen() {
             hitSlop={{ top: 6, bottom: 6, left: 12, right: 12 }}
           >
             <AppText variant="bodySmall" weight="bold" color={colors.brand.text}>
-              {uploadingAvatar ? 'Uploading photo...' : 'Edit picture or avatar'}
+              {uploadingAvatar ? t('profile.uploadingPhoto') : t('profile.editPictureOrAvatar')}
             </AppText>
           </TouchableOpacity>
 
@@ -331,9 +333,9 @@ export default function EditProfileScreen() {
 
         <SegmentedControl
           tabs={[
-            { key: 'personal', label: 'Personal' },
-            { key: 'workspace', label: isFarmer ? 'Farm Setup' : 'Delivery Info' },
-            { key: 'email', label: 'Email' },
+            { key: 'personal', label: t('profile.tabPersonal') },
+            { key: 'workspace', label: isFarmer ? t('profile.tabFarmSetup') : t('profile.tabDeliveryInfo') },
+            { key: 'email', label: t('profile.tabEmail') },
           ]}
           activeTab={tab}
           onTabChange={(k) => {
@@ -382,42 +384,42 @@ export default function EditProfileScreen() {
             <View style={styles.rowTwo}>
               <View style={styles.flexOne}>
                 <AppInput
-                  label="First Name"
+                  label={t('auth.firstNameLabel')}
                   value={firstName}
                   onChangeText={setFirstName}
-                  placeholder="First name"
+                  placeholder={t('auth.firstNameLabel')}
                 />
               </View>
               <View style={styles.flexOne}>
                 <AppInput
-                  label="Last Name"
+                  label={t('auth.lastNameLabel')}
                   value={lastName}
                   onChangeText={setLastName}
-                  placeholder="Last name"
+                  placeholder={t('auth.lastNameLabel')}
                 />
               </View>
             </View>
 
             <AppInput
-              label="Phone Number"
+              label={t('auth.phoneLabel')}
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
-              placeholder="+91 9876543210"
+              placeholder={t('auth.phonePlaceholder')}
             />
 
             <AppInput
-              label="Address"
+              label={t('profile.addressLabel')}
               value={address}
               onChangeText={setAddress}
               multiline
               numberOfLines={2}
-              placeholder="City, State"
+              placeholder={t('profile.addressShortPlaceholder')}
             />
 
             <View style={styles.genderSection}>
               <AppText variant="label" weight="semibold" color={colors.text.secondary}>
-                Gender
+                {t('gender.label')}
               </AppText>
               <View style={styles.genderRow}>
                 {GENDERS.map((g) => {
@@ -444,7 +446,7 @@ export default function EditProfileScreen() {
                         weight="semibold"
                         color={active ? colors.text.onPrimary : colors.text.secondary}
                       >
-                        {g.label}
+                        {t(g.labelKey)}
                       </AppText>
                     </TouchableOpacity>
                   );
@@ -453,7 +455,7 @@ export default function EditProfileScreen() {
             </View>
 
             <PrimaryButton
-              title="Save Personal Info"
+              title={t('profile.savePersonalInfoBtn')}
               loading={saving}
               onPress={handleSavePersonal}
               fullWidth
@@ -478,33 +480,33 @@ export default function EditProfileScreen() {
         ) : (
           <AppCard variant="elevated" padding="lg" style={styles.formCard}>
             <AppInput
-              label="Current Email"
+              label={t('profile.currentEmailLabel')}
               value={user.email}
               editable={false}
             />
             <AppInput
-              label="New Email Address"
+              label={t('profile.newEmailLabel')}
               value={newEmail}
               onChangeText={setNewEmail}
               keyboardType="email-address"
               autoCapitalize="none"
-              placeholder="you@example.com"
+              placeholder={t('profile.newEmailPlaceholder')}
             />
             <AppInput
-              label="Confirm Password"
+              label={t('auth.confirmPasswordLabel')}
               value={emailPassword}
               onChangeText={setEmailPassword}
               secureTextEntry
-              placeholder="Enter current password"
+              placeholder={t('profile.currentPasswordPlaceholder')}
             />
             <PrimaryButton
-              title="Update Email"
+              title={t('profile.updateEmailBtn')}
               loading={saving}
               onPress={handleChangeEmail}
               fullWidth
             />
             <SecondaryButton
-              title="Verify with Confirmation Token"
+              title={t('profile.verifyEmailWithTokenBtn')}
               onPress={() => router.push('/(auth)/verify-email-change' as Href)}
               fullWidth
             />
@@ -533,6 +535,7 @@ function FarmerWorkspaceCard({
   }) => void;
 }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   const [farmName, setFarmName] = useState(initial?.farm_name || '');
   const [farmSize, setFarmSize] = useState(initial?.farm_size || '');
   const [farmLocation, setFarmLocation] = useState(initial?.location || '');
@@ -556,7 +559,7 @@ function FarmerWorkspaceCard({
     const latStr = latitudeInput.trim();
     const lngStr = longitudeInput.trim();
     if (Boolean(latStr) !== Boolean(lngStr)) {
-      setCoordError('Enter both latitude and longitude together, or clear both.');
+      setCoordError(t('validation.coordsPairClear'));
       return;
     }
     let latVal: number | null = null;
@@ -572,7 +575,7 @@ function FarmerWorkspaceCard({
         lngVal < -180 ||
         lngVal > 180
       ) {
-        setCoordError('Latitude must be -90..90 and longitude -180..180.');
+        setCoordError(t('validation.coordsRangeShort'));
         return;
       }
     }
@@ -622,62 +625,61 @@ function FarmerWorkspaceCard({
           }
         >
           {initial?.verification_status === 'verified'
-            ? 'Verified Farmket Producer'
+            ? t('profile.farmerVerifiedTitle')
             : initial?.verification_status === 'rejected'
-            ? 'Producer Verification Rejected'
-            : 'Producer Verification Pending'}
+            ? t('profile.farmerRejectedTitle')
+            : t('profile.farmerPendingTitle')}
         </AppText>
         <AppText variant="caption" color={colors.text.secondary} style={{ marginTop: 4 }}>
           {initial?.verification_status === 'verified'
-            ? 'Your farm profile displays the Verified Producer badge.'
+            ? t('profile.farmerVerifiedDesc')
             : initial?.verification_status === 'rejected'
-            ? initial?.verification_notes ||
-              'Your farm profile verification requires updates before approval.'
-            : 'Awaiting Farmket admin review. Email verification is tracked separately.'}
+            ? initial?.verification_notes || t('profile.farmerRejectedFallback')
+            : t('profile.farmerPendingDesc')}
         </AppText>
       </View>
 
       <AppInput
-        label="Farm Name"
+        label={t('profile.farmNameLabel')}
         value={farmName}
         onChangeText={setFarmName}
-        placeholder="e.g., Green Valley Organics"
+        placeholder={t('profile.farmNamePlaceholder')}
       />
       <AppInput
-        label="Farm Size"
+        label={t('profile.farmSizeLabel')}
         value={farmSize}
         onChangeText={setFarmSize}
-        placeholder="e.g., 8.5 Acres"
+        placeholder={t('profile.farmSizePlaceholderMobile')}
       />
       <AppInput
-        label="Farm Location"
+        label={t('profile.farmLocationLabel')}
         value={farmLocation}
         onChangeText={setFarmLocation}
-        placeholder="District, State"
+        placeholder={t('profile.farmLocationShortPlaceholder')}
       />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={styles.flexOne}>
           <AppInput
-            label="Latitude (Optional)"
+            label={t('profile.latitudeOptionalLabel')}
             value={latitudeInput}
             onChangeText={(text) => {
               setLatitudeInput(text);
               if (coordError) setCoordError(null);
             }}
             keyboardType="numeric"
-            placeholder="e.g., 19.9975"
+            placeholder={t('profile.latitudeShortPlaceholder')}
           />
         </View>
         <View style={styles.flexOne}>
           <AppInput
-            label="Longitude (Optional)"
+            label={t('profile.longitudeOptionalLabel')}
             value={longitudeInput}
             onChangeText={(text) => {
               setLongitudeInput(text);
               if (coordError) setCoordError(null);
             }}
             keyboardType="numeric"
-            placeholder="e.g., 73.7898"
+            placeholder={t('profile.longitudeShortPlaceholder')}
           />
         </View>
       </View>
@@ -689,10 +691,10 @@ function FarmerWorkspaceCard({
       <View style={styles.switchRow}>
         <View style={styles.flexOne}>
           <AppText variant="body" weight="semibold">
-            Organic Claim (Self-Declared)
+            {t('profile.organicClaimMobileLabel')}
           </AppText>
           <AppText variant="caption" color={colors.text.secondary}>
-            Display self-declared organic tag across your farm storefront
+            {t('profile.organicClaimMobileDesc')}
           </AppText>
         </View>
         <Switch
@@ -703,16 +705,16 @@ function FarmerWorkspaceCard({
         />
       </View>
       <AppInput
-        label="Farm Story & Bio"
+        label={t('profile.farmStoryShortLabel')}
         value={farmDescription}
         onChangeText={setFarmDescription}
         multiline
         numberOfLines={3}
-        placeholder="Share your soil practices, seasonal specialties, and quality commitment..."
+        placeholder={t('profile.farmStoryMobilePlaceholder')}
         style={styles.multiline}
       />
       <PrimaryButton
-        title="Save Farm Details"
+        title={t('profile.saveFarmDetailsBtn')}
         loading={saving}
         onPress={handlePressSave}
         fullWidth
@@ -734,6 +736,7 @@ function BuyerWorkspaceCard({
     preferences: string;
   }) => void;
 }) {
+  const { t } = useI18n();
   const [companyName, setCompanyName] = useState(initial?.company_name || '');
   const [deliveryAddress, setDeliveryAddress] = useState(initial?.delivery_address || '');
   const [preferences, setPreferences] = useState(initial?.preferences || '');
@@ -741,28 +744,28 @@ function BuyerWorkspaceCard({
   return (
     <AppCard variant="elevated" padding="lg" style={styles.formCard}>
       <AppInput
-        label="Default Delivery Address"
+        label={t('profile.defaultDeliveryAddressLabel')}
         value={deliveryAddress}
         onChangeText={setDeliveryAddress}
         multiline
         numberOfLines={3}
-        placeholder="Used to auto-fill faster farm checkouts"
+        placeholder={t('profile.defaultDeliveryMobilePlaceholder')}
         style={styles.multiline}
       />
       <AppInput
-        label="Business / Kitchen Name (Optional)"
+        label={t('profile.businessKitchenLabel')}
         value={companyName}
         onChangeText={setCompanyName}
-        placeholder="Personal kitchen or restaurant / grocery name"
+        placeholder={t('profile.businessKitchenPlaceholder')}
       />
       <AppInput
-        label="Crop & Produce Preferences"
+        label={t('profile.cropPrefsMobileLabel')}
         value={preferences}
         onChangeText={setPreferences}
-        placeholder="Organic veggies, seasonal mangoes, bulk grains..."
+        placeholder={t('profile.cropPrefsMobilePlaceholder')}
       />
       <PrimaryButton
-        title="Save Buyer Settings"
+        title={t('profile.saveBuyerSettingsBtn')}
         loading={saving}
         onPress={() =>
           onSave({

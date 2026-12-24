@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppIcon, Badge, Button } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import type { FarmerProfileData } from '../services/farmerService';
 import { formatNumber, parseNumericValue } from '@/lib/utils/format';
 import { resolveMediaUrl } from '@/lib/utils/media';
@@ -32,6 +33,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
   onShare,
   onMessageFarmer,
 }) => {
+  const { t } = useI18n();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const avatarUrl = resolveMediaUrl(profile.user.profile_picture);
   const showAvatarImage = Boolean(avatarUrl && failedAvatarUrl !== avatarUrl);
@@ -73,8 +75,8 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
         {Boolean(profile.is_farmer_verified || profile.user.is_farmer_verified) && (
           <div
             className="absolute -bottom-2 -right-2 bg-primary text-on-primary p-1.5 rounded-[var(--radius-card)] shadow-e1 border-2 border-surface flex items-center justify-center"
-            title="Verified Farmket Producer"
-            aria-label="Verified Farmket Producer"
+            title={t('farmerProfile.verifiedProducer')}
+            aria-label={t('farmerProfile.verifiedProducer')}
           >
             <AppIcon name="shield-check" size="sm" />
           </div>
@@ -87,7 +89,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-[var(--space-2)] mb-[var(--space-1)]">
               <h1 className="type-headline min-[600px]:type-display text-on-surface m-0 break-words">
-                {profile.farm_name || 'Farmer Storefront'}
+                {profile.farm_name || t('farmerProfile.seoTitleDefault')}
               </h1>
               {profile.organic_certified && (
                 <Badge
@@ -96,12 +98,12 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                   autoIcon={false}
                   icon={<AppIcon name="leaf" size="xs" />}
                 >
-                  Organic (Self-Declared)
+                  {t('saved.organicSelfDeclared')}
                 </Badge>
               )}
             </div>
             <p className="type-body text-on-surface-variant flex items-center gap-1.5 flex-wrap m-0">
-              <span>Operated by</span>
+              <span>{t('farmerProfile.operatedBy')}</span>
               <span className="text-on-surface font-medium">
                 {profile.user.full_name || profile.user.username}
               </span>
@@ -117,14 +119,14 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                   className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-transparent text-primary shadow-[inset_0_0_0_1px_var(--color-outline)] type-label whitespace-nowrap state focus-ring touch-target"
                 >
                   <AppIcon name="layers" size="sm" />
-                  <span>Manage Produce</span>
+                  <span>{t('farmerProfile.manageProduce')}</span>
                 </Link>
                 <Link
                   to="/dashboard/analytics"
                   className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label whitespace-nowrap state focus-ring touch-target"
                 >
                   <AppIcon name="trending-up" size="sm" />
-                  <span>Sales Analytics</span>
+                  <span>{t('farmerProfile.salesAnalytics')}</span>
                 </Link>
               </>
             ) : (
@@ -134,10 +136,10 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                   variant="outline"
                   size="sm"
                   onClick={onShare}
-                  aria-label="Share storefront link"
+                  aria-label={t('farmerProfile.shareLinkAria')}
                   leftIcon={<AppIcon name="share" size="sm" />}
                 >
-                  <span className="hidden min-[600px]:inline">Share</span>
+                  <span className="hidden min-[600px]:inline">{t('farmerProfile.share')}</span>
                 </Button>
                 {canSaveFarm && onToggleSaveFarm && (
                   <Button
@@ -156,7 +158,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                       />
                     }
                   >
-                    {isSavedFarm ? 'Saved Farm' : 'Save Farm'}
+                    {isSavedFarm ? t('farmerProfile.savedFarmBtn') : t('farmerProfile.saveFarmBtn')}
                   </Button>
                 )}
                 {canSaveFarm && isSavedFarm && onToggleUpdates && (
@@ -168,7 +170,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                     onClick={onToggleUpdates}
                     aria-pressed={receiveUpdates}
                   >
-                    {receiveUpdates ? 'Farm Alerts On' : 'Alerts Muted'}
+                    {receiveUpdates ? t('farmerProfile.alertsOn') : t('farmerProfile.alertsMuted')}
                   </Button>
                 )}
                 <Button
@@ -178,7 +180,7 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
                   onClick={onMessageFarmer}
                   leftIcon={<AppIcon name="chat" size="sm" />}
                 >
-                  Message Farmer
+                  {t('product.messageFarmer')}
                 </Button>
               </>
             )}
@@ -196,25 +198,25 @@ export const FarmerProfileHeader: React.FC<FarmerProfileHeaderProps> = ({
           {hasRating && (
             <div className="inline-flex items-center gap-1.5 bg-warning-container text-on-warning-container px-[var(--space-3)] py-[var(--space-1)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] border border-warning/20 tabular-nums">
               <AppIcon name="star" filled size="sm" className="text-warning" />
-              <span>{parsedRating.toFixed(1)} Storefront Rating</span>
+              <span>{t('farmerProfile.storefrontRating', { rating: parsedRating.toFixed(1) })}</span>
             </div>
           )}
           {hasFarmSize && (
             <div className="inline-flex items-center gap-1.5 bg-surface-container px-[var(--space-3)] py-[var(--space-1)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] border border-outline-variant text-on-surface-variant tabular-nums">
               <AppIcon name="leaf" size="sm" />
-              <span>{formatNumber(parsedFarmSize, 1)} Acres Cultivated</span>
+              <span>{t('farmerProfile.acresCultivated', { size: formatNumber(parsedFarmSize, 1) })}</span>
             </div>
           )}
           {parsedSales > 0 && (
             <div className="inline-flex items-center gap-1.5 bg-surface-container px-[var(--space-3)] py-[var(--space-1)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] border border-outline-variant text-on-surface-variant tabular-nums">
               <AppIcon name="bag" size="sm" />
-              <span>{formatNumber(parsedSales, 0)} Orders Fulfilled</span>
+              <span>{t('farmerProfile.ordersFulfilled', { count: formatNumber(parsedSales, 0) })}</span>
             </div>
           )}
           {memberSinceYear && (
             <div className="inline-flex items-center gap-1.5 bg-surface-container px-[var(--space-3)] py-[var(--space-1)] min-h-[var(--size-chip-h)] rounded-[var(--radius-chip)] border border-outline-variant text-on-surface-variant tabular-nums">
               <AppIcon name="verified" size="sm" filled />
-              <span>Member since {memberSinceYear}</span>
+              <span>{t('farmerProfile.memberSince', { year: memberSinceYear })}</span>
             </div>
           )}
         </div>

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { typography } from '../../theme';
 import { AppText } from './AppText';
 
@@ -27,7 +28,7 @@ export interface SearchBarProps {
 export function SearchBar({
   value,
   onChangeText,
-  placeholder = 'Search fresh produce...',
+  placeholder,
   onSubmit,
   onPress,
   onFilterPress,
@@ -36,6 +37,8 @@ export function SearchBar({
   style,
 }: SearchBarProps) {
   const { colors, radius, shadows } = useTheme();
+  const { t } = useI18n();
+  const resolvedPlaceholder = placeholder ?? t('marketplace.searchPlaceholderSimple');
 
   const inner = (
     <View
@@ -56,11 +59,11 @@ export function SearchBar({
         <TextInput
           value={value}
           onChangeText={onChangeText}
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           placeholderTextColor={colors.text.muted}
           returnKeyType="search"
           onSubmitEditing={onSubmit}
-          accessibilityLabel={placeholder}
+          accessibilityLabel={resolvedPlaceholder}
           style={[
             styles.input,
             {
@@ -76,7 +79,7 @@ export function SearchBar({
           numberOfLines={1}
           style={styles.readOnlyText}
         >
-          {value || placeholder}
+          {value || resolvedPlaceholder}
         </AppText>
       )}
 
@@ -84,7 +87,7 @@ export function SearchBar({
         <TouchableOpacity
           onPress={() => onChangeText('')}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityLabel="Clear search"
+          accessibilityLabel={t('common.clearSearchAria')}
           style={styles.clearBtn}
         >
           <X size={16} color={colors.text.muted} />
@@ -96,7 +99,7 @@ export function SearchBar({
           onPress={onFilterPress}
           activeOpacity={0.75}
           hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-          accessibilityLabel="Filter results"
+          accessibilityLabel={t('marketplace.filterResultsAria')}
           style={[
             styles.filterBtn,
             {

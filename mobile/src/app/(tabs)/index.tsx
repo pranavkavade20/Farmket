@@ -38,6 +38,8 @@ import { fetchUpcomingHarvests } from '../../api/crops';
 import { normalizeApiError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getCropStageLabel } from '../../i18n/labels';
 import { useRequireAuth } from '../../components/auth/AuthGateModal';
 import { FarmketLogo } from '../../components/illustrations/FarmketLogo';
 import { FarmBannerSvg } from '../../components/illustrations/FarmBannerSvg';
@@ -56,9 +58,10 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export default function RoleHomeScreen() {
   const { user, authStatus } = useAuth();
+  const { t } = useI18n();
 
   if (authStatus === 'initializing') {
-    return <LoadingState message="Loading Farmket..." />;
+    return <LoadingState message={t('marketplace.loadingFarmket')} />;
   }
 
   if (user?.user_type === 'farmer') {
@@ -73,6 +76,7 @@ function BuyerHomeContent() {
   const { user } = useAuth();
   const { addToCart } = useCart();
   const { colors, radius, shadows } = useTheme();
+  const { t, locale } = useI18n();
   const { requireAuth, AuthGateModalComponent } = useRequireAuth();
   const [refreshing, setRefreshing] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
@@ -122,27 +126,30 @@ function BuyerHomeContent() {
   const displayName = user?.first_name || user?.username || '';
   const getGreeting = () => {
     const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (hour < 12) return t('marketplace.greetingMorning');
+    if (hour < 17) return t('marketplace.greetingAfternoon');
+    return t('marketplace.greetingEvening');
   };
 
   const handleAddToCart = async (product: Product) => {
     if (
       !requireAuth(
-        'Add to Cart',
-        'Sign in to add fresh produce to your cart and place direct farm orders.'
+        t('marketplace.addToCart'),
+        t('marketplace.addToCartGateDesc')
       )
     ) {
       return;
     }
     try {
       await addToCart(product.id, Math.max(1, product.minimum_order || 1));
-      Alert.alert('Added to Basket', `${product.name} added to your cart.`);
+      Alert.alert(
+        t('marketplace.addedToBasketTitle'),
+        t('marketplace.addedToBasketShort', { name: product.name })
+      );
     } catch (err: unknown) {
       Alert.alert(
-        'Cart Notice',
-        normalizeApiError(err, 'Could not add item to cart.')
+        t('marketplace.cartNoticeTitle'),
+        normalizeApiError(err, t('marketplace.addToCartFail'))
       );
     }
   };
@@ -156,9 +163,8 @@ function BuyerHomeContent() {
   };
 
   const formatCropStage = (stage: string): string => {
-    if (stage === 'NEAR_HARVEST' || stage === 'HARVESTED') return 'Harvest Ready';
-    if (stage === 'PLANTED') return 'Planted';
-    return 'Growing';
+    if (stage === 'NEAR_HARVEST' || stage === 'HARVESTED') return t('marketplace.stageHarvestReady');
+    return getCropStageLabel(t, stage || 'GROWING');
   };
 
   const popularProducts = featuredProducts.slice(0, 4);
@@ -171,7 +177,7 @@ function BuyerHomeContent() {
             activeOpacity={0.8}
             onPress={() => router.push('/(tabs)')}
             accessibilityRole="button"
-            accessibilityLabel="Farmket Home"
+            accessibilityLabel={t('marketplace.farmketHomeAria')}
           >
             <FarmketLogo size={28} wordmarkSize="md" />
           </TouchableOpacity>
@@ -186,7 +192,7 @@ function BuyerHomeContent() {
                 onPress={() => router.push('/(tabs)/profile')}
                 activeOpacity={0.8}
                 accessibilityRole="button"
-                accessibilityLabel="View Profile"
+                accessibilityLabel={t('marketplace.viewProfileAria')}
                 style={[
                   styles.avatarRing,
                   {
@@ -198,7 +204,7 @@ function BuyerHomeContent() {
               >
                 <Avatar
                   src={user?.profile_picture}
-                  name={displayName || 'Guest'}
+                  name={displayName || t('common.guest')}
                   size={32}
                 />
               </TouchableOpacity>
@@ -226,7 +232,7 @@ function BuyerHomeContent() {
             onChangeText={setSearchDraft}
             onSubmit={handleSearchSubmit}
             onFilterPress={() => router.push('/(tabs)/search')}
-            placeholder="Search fresh produce..."
+            placeholder={t('marketplace.searchPlaceholderSimple')}
           />
         </View>
 
@@ -266,7 +272,7 @@ function BuyerHomeContent() {
                   color={colors.text.onPrimary}
                   style={{ fontSize: 10 }}
                 >
-                  Direct from Farmers
+                  {t('marketplace.directFromFarmers')}
                 </AppText>
               </View>
 
@@ -286,7 +292,7 @@ function BuyerHomeContent() {
                 color="#FFFFFF"
                 style={styles.heroHeadline}
               >
-                Fresh Harvests{'\n'}Straight from Farm
+                {t('marketplace.homeHeroHeadline')}
               </AppText>
 
               <TouchableOpacity
@@ -302,7 +308,7 @@ function BuyerHomeContent() {
                   weight="bold"
                   color={colors.brand.deep}
                 >
-                  Shop Now
+                  {t('common.shopNow')}
                 </AppText>
                 <ArrowRight
                   size={14}
@@ -339,7 +345,7 @@ function BuyerHomeContent() {
               align="center"
               style={styles.quickActionLabel}
             >
-              Explore
+              {t('common.explore')}
             </AppText>
           </TouchableOpacity>
 
@@ -369,7 +375,7 @@ function BuyerHomeContent() {
               align="center"
               style={styles.quickActionLabel}
             >
-              Pre-Books
+              {t('marketplace.preBooksShort')}
             </AppText>
           </TouchableOpacity>
 
@@ -399,7 +405,7 @@ function BuyerHomeContent() {
               align="center"
               style={styles.quickActionLabel}
             >
-              Farm Feed
+              {t('marketplace.farmFeed')}
             </AppText>
           </TouchableOpacity>
 
@@ -425,7 +431,7 @@ function BuyerHomeContent() {
               align="center"
               style={styles.quickActionLabel}
             >
-              Orders
+              {t('nav.orders')}
             </AppText>
           </TouchableOpacity>
         </View>
@@ -433,8 +439,8 @@ function BuyerHomeContent() {
         {/* Popular Products 2-Column Grid */}
         <View style={styles.sectionBlock}>
           <SectionHeader
-            title="Popular Products"
-            actionTitle="See all"
+            title={t('marketplace.popularProducts')}
+            actionTitle={t('common.seeAll')}
             onAction={() => router.push('/(tabs)/search')}
             style={{ marginTop: 8 }}
           />
@@ -449,15 +455,15 @@ function BuyerHomeContent() {
             </View>
           ) : errorFeatured ? (
             <ErrorState
-              title="Could not load produce"
-              description="Pull down or tap below to retry fetching fresh harvests."
+              title={t('marketplace.couldNotLoadProduce')}
+              description={t('marketplace.retryLoadProduceDesc')}
               onRetry={refetchFeatured}
               style={{ paddingVertical: 16 }}
             />
           ) : popularProducts.length === 0 ? (
             <AppCard variant="flat" padding="lg">
               <AppText variant="bodySmall" color={colors.text.secondary} align="center">
-                No featured produce is listed right now. Pull down to refresh.
+                {t('marketplace.noFeaturedProduce')}
               </AppText>
             </AppCard>
           ) : (
@@ -480,8 +486,8 @@ function BuyerHomeContent() {
         {categories.length > 0 || loadingCategories ? (
           <View style={styles.sectionBlock}>
             <SectionHeader
-              title="Popular Categories"
-              actionTitle="See all"
+              title={t('marketplace.popularCategories')}
+              actionTitle={t('common.seeAll')}
               onAction={() => router.push('/(tabs)/search')}
             />
 
@@ -512,8 +518,8 @@ function BuyerHomeContent() {
         {upcomingHarvests.length > 0 && (
           <View style={styles.sectionBlock}>
             <SectionHeader
-              title="Crop Growth Tracking"
-              actionTitle="View Details"
+              title={t('marketplace.cropGrowthTracking')}
+              actionTitle={t('common.viewDetails')}
               onAction={() =>
                 router.push({
                   pathname: '/(tabs)/search',
@@ -527,10 +533,10 @@ function BuyerHomeContent() {
                 key={crop.id}
                 id={crop.id}
                 name={
-                  crop.crop_name || crop.product_details?.name || 'Growing Crop'
+                  crop.crop_name || crop.product_details?.name || t('marketplace.growingCropDefault')
                 }
                 stage={formatCropStage(crop.stage)}
-                expectedDate={formatDate(crop.expected_harvest_date)}
+                expectedDate={formatDate(crop.expected_harvest_date, locale)}
                 progress={crop.progress}
                 onPress={() => {
                   if (crop.product) {
@@ -556,14 +562,14 @@ function BuyerHomeContent() {
               </View>
               <View style={{ flex: 1, marginLeft: 12, marginRight: 10 }}>
                 <AppText variant="body" weight="bold">
-                  Your Farm Community
+                  {t('marketplace.yourFarmCommunity')}
                 </AppText>
                 <AppText variant="caption" color={colors.text.secondary}>
-                  Follow field updates, harvest stories & grower tips
+                  {t('marketplace.communityDesc')}
                 </AppText>
               </View>
               <AppButton
-                title="Join Feed"
+                title={t('marketplace.joinFeed')}
                 size="sm"
                 variant="primary"
                 onPress={() => router.push('/feed' as any)}
@@ -587,7 +593,7 @@ function BuyerHomeContent() {
                 weight="semibold"
                 style={{ flex: 1, marginLeft: 10 }}
               >
-                Have harvest questions? Message farmers directly
+                {t('marketplace.messageFarmersBanner')}
               </AppText>
               <ArrowRight size={16} color={colors.brand.text} />
             </View>

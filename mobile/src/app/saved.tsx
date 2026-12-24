@@ -38,6 +38,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useTheme } from '../context/ThemeContext';
+import { useI18n } from '../i18n/I18nContext';
 import { normalizeApiError } from '../api/client';
 
 type SavedTab = 'produce' | 'farms';
@@ -49,6 +50,7 @@ export default function SavedItemsScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const { addToCart } = useCart();
+  const { t } = useI18n();
 
   const [activeTab, setActiveTab] = useState<SavedTab>('produce');
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
@@ -104,12 +106,12 @@ export default function SavedItemsScreen() {
   if (!user) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Saved Items" showBack includeSafeTop />
+        <AppHeader title={t('saved.mobileTitle')} showBack includeSafeTop />
         <EmptyState
           icon={<Bookmark size={36} color={colors.brand.text} />}
-          title="Sign in to view saved items"
-          description="Save fresh harvests and trusted farms across Farmket to reorder faster."
-          actionTitle="Sign In"
+          title={t('saved.signInTitle')}
+          description={t('saved.signInDesc')}
+          actionTitle={t('product.signInAction')}
           onAction={() => router.push('/(auth)/login')}
         />
       </View>
@@ -119,12 +121,12 @@ export default function SavedItemsScreen() {
   if (!isBuyer) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Saved Items" showBack includeSafeTop />
+        <AppHeader title={t('saved.mobileTitle')} showBack includeSafeTop />
         <EmptyState
           icon={<Store size={36} color={colors.brand.text} />}
-          title="Buyer Feature"
-          description="Saved produce and farm bookmarks are available on buyer accounts."
-          actionTitle="Browse Marketplace"
+          title={t('saved.buyerFeatureTitle')}
+          description={t('saved.buyerFeatureDesc')}
+          actionTitle={t('saved.browseMarketplace')}
           onAction={() => router.push('/marketplace')}
         />
       </View>
@@ -138,9 +140,9 @@ export default function SavedItemsScreen() {
       await queryClient.invalidateQueries({ queryKey: ['saved-products'] });
       await queryClient.invalidateQueries({ queryKey: ['products'] });
       await queryClient.invalidateQueries({ queryKey: ['product'] });
-      setBannerMsg(`Removed ${product.name} from saved produce.`);
+      setBannerMsg(t('saved.removeProductToast', { name: product.name }));
     } catch (err) {
-      setBannerMsg(normalizeApiError(err, 'Could not remove saved product.'));
+      setBannerMsg(normalizeApiError(err, t('saved.removeProductError')));
     }
   };
 
@@ -152,9 +154,9 @@ export default function SavedItemsScreen() {
           (product.is_prebookable || product.market_state === 'READY_FOR_PREBOOKING')
       );
       await addToCart(product.id, Math.max(1, product.minimum_order || 1), isPrebook);
-      setBannerMsg(`Added ${product.name} to your basket.`);
+      setBannerMsg(t('saved.addedBasketToast', { name: product.name }));
     } catch (err) {
-      setBannerMsg(normalizeApiError(err, 'Could not add item to basket.'));
+      setBannerMsg(normalizeApiError(err, t('saved.addBasketError')));
     }
   };
 
@@ -164,9 +166,9 @@ export default function SavedItemsScreen() {
     try {
       await unsaveFarmer(farm.id);
       await queryClient.invalidateQueries({ queryKey: ['saved-farmers'] });
-      setBannerMsg(`Removed ${farm.farm_name} from saved farms.`);
+      setBannerMsg(t('saved.removeFarmToast', { name: farm.farm_name }));
     } catch (err) {
-      setBannerMsg(normalizeApiError(err, 'Could not remove saved farm.'));
+      setBannerMsg(normalizeApiError(err, t('saved.removeFarmError')));
     } finally {
       setRemovingFarmId(null);
     }
@@ -179,8 +181,8 @@ export default function SavedItemsScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <AppHeader
-        title="Saved Items"
-        subtitle="Bookmarked harvests & farms"
+        title={t('saved.mobileTitle')}
+        subtitle={t('saved.mobileSubtitle')}
         showBack
         includeSafeTop
         rightActions={<TopBarActions showCart showNotifications />}
@@ -189,8 +191,8 @@ export default function SavedItemsScreen() {
       <View style={styles.tabWrap}>
         <SegmentedControl
           tabs={[
-            { key: 'produce', label: 'Produce', count: productCount },
-            { key: 'farms', label: 'Farms', count: farmCount },
+            { key: 'produce', label: t('saved.tabProduceShort'), count: productCount },
+            { key: 'farms', label: t('saved.tabFarmsShort'), count: farmCount },
           ]}
           activeTab={activeTab}
           onTabChange={(k) => setActiveTab(k as SavedTab)}
@@ -214,11 +216,11 @@ export default function SavedItemsScreen() {
       ) : null}
 
       {isLoading ? (
-        <LoadingState message="Loading saved items..." />
+        <LoadingState message={t('saved.loadingMobile')} />
       ) : isError ? (
         <ErrorState
-          title="Unable to load saved items"
-          description="Please check your connection and try again."
+          title={t('saved.loadErrorMobileTitle')}
+          description={t('saved.loadErrorMobileDesc')}
           onRetry={() => (activeTab === 'produce' ? refetchProducts() : refetchFarmers())}
           retrying={isRefetching}
         />
@@ -226,9 +228,9 @@ export default function SavedItemsScreen() {
         products.length === 0 ? (
           <EmptyState
             icon={<Bookmark size={38} color={colors.brand.primary} />}
-            title="No saved produce yet"
-            description="Tap the bookmark icon on any harvest listing to keep track of favorites."
-            actionTitle="Explore Marketplace"
+            title={t('saved.emptyProduceTitle')}
+            description={t('saved.emptyProduceMobileDesc')}
+            actionTitle={t('cart.exploreMarketplace')}
             onAction={() => router.push('/marketplace')}
           />
         ) : (
@@ -258,7 +260,7 @@ export default function SavedItemsScreen() {
             ListFooterComponent={
               hasNextProducts ? (
                 <SecondaryButton
-                  title={fetchingNextProducts ? 'Loading...' : 'Load More Produce'}
+                  title={fetchingNextProducts ? t('common.loading') : t('saved.loadMoreProduce')}
                   onPress={() => fetchNextProducts()}
                   loading={fetchingNextProducts}
                 />
@@ -269,9 +271,9 @@ export default function SavedItemsScreen() {
       ) : farms.length === 0 ? (
         <EmptyState
           icon={<Store size={38} color={colors.brand.primary} />}
-          title="No saved farms yet"
-          description="Save trusted farmer storefronts to visit their seasonal produce anytime."
-          actionTitle="Discover Farms"
+          title={t('saved.emptyFarmsTitle')}
+          description={t('saved.emptyFarmsMobileDesc')}
+          actionTitle={t('saved.discoverFarms')}
           onAction={() => router.push('/marketplace')}
         />
       ) : (
@@ -293,7 +295,7 @@ export default function SavedItemsScreen() {
             const ratingNum = Number(item.rating || 0);
             const farmTitle =
               item.farm_name ||
-              `${item.user?.first_name || item.user?.username || 'Farm'}'s Farm`;
+              t('farmerProfile.farmersFarm', { name: item.user?.first_name || item.user?.username || t('marketplace.localFarm') });
             return (
               <AppCard variant="elevated" padding="md" style={styles.farmCard}>
                 <TouchableOpacity
@@ -325,7 +327,7 @@ export default function SavedItemsScreen() {
                     ) : null}
                     <View style={styles.metaBadges}>
                       {item.organic_certified ? (
-                        <AppBadge label="Organic" variant="organic" size="xs" />
+                        <AppBadge label={t('marketplace.organic')} variant="organic" size="xs" />
                       ) : null}
                       {ratingNum > 0 ? (
                         <View style={styles.metaLine}>
@@ -341,13 +343,13 @@ export default function SavedItemsScreen() {
 
                 <View style={styles.farmActions}>
                   <PrimaryButton
-                    title="View Storefront"
+                    title={t('saved.viewStorefront')}
                     size="sm"
                     onPress={() => router.push(`/farmer/${item.user?.id || item.id}`)}
                     style={{ flex: 1 }}
                   />
                   <SecondaryButton
-                    title="Remove"
+                    title={t('common.remove')}
                     size="sm"
                     loading={removingFarmId === item.id}
                     leftIcon={<Trash2 size={14} color={colors.brand.text} />}
@@ -360,7 +362,7 @@ export default function SavedItemsScreen() {
           ListFooterComponent={
             hasNextFarmers ? (
               <SecondaryButton
-                title={fetchingNextFarmers ? 'Loading...' : 'Load More Farms'}
+                title={fetchingNextFarmers ? t('common.loading') : t('saved.loadMoreFarms')}
                 onPress={() => fetchNextFarmers()}
                 loading={fetchingNextFarmers}
               />

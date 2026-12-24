@@ -7,6 +7,7 @@ import { AppIcon } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import { useI18n } from '@/i18n/I18nContext';
 import { FarmketLogo } from './FarmketLogo';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import NotificationCenter from './NotificationCenter';
 import NavUserDropdown from './NavUserDropdown';
 
@@ -54,7 +55,7 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
         <div className="flex items-center gap-4 min-[840px]:gap-7 shrink-0">
           <FarmketLogo size="md" className="p-1" />
 
-          <nav className="hidden min-[840px]:flex items-center gap-1.5" aria-label="Main Navigation">
+          <nav className="hidden min-[840px]:flex items-center gap-1.5" aria-label={t('nav.mainNavigation')}>
             {navLinks.map(({ to, label }) => {
               const active = isActive(to);
               return (
@@ -91,7 +92,7 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
               {user.user_type === 'buyer' && (
                 <Link
                   to="/cart"
-                  aria-label={`Shopping cart with ${itemCount} items`}
+                  aria-label={t('nav.cartAria', { count: itemCount })}
                   className="relative h-[var(--size-control-h)] w-[var(--size-control-h)] rounded-full inline-grid place-items-center text-on-surface-variant hover:text-on-surface transition-standard state focus-ring touch-target"
                 >
                   <AppIcon name="cart" size="nav" />
@@ -108,7 +109,9 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
               </div>
             </>
           ) : (
-            <div className="flex items-center gap-1.5 min-[600px]:gap-2 pl-1.5 min-[600px]:pl-2 ml-0.5 min-[600px]:ml-1 border-l border-outline-variant">
+            <>
+              <LanguageSwitcher compact className="shrink-0 max-w-[116px] px-2" />
+              <div className="flex items-center gap-1.5 min-[600px]:gap-2 pl-1.5 min-[600px]:pl-2 ml-0.5 min-[600px]:ml-1 border-l border-outline-variant">
                 <Link
                   to="/login"
                   className="inline-flex items-center justify-center h-[var(--size-control-h)] px-2.5 min-[600px]:px-3 rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target whitespace-nowrap"
@@ -122,7 +125,8 @@ export const PublicNavbar = ({ className }: PublicNavbarProps) => {
                   <span className="min-[600px]:hidden">{t('nav.join')}</span>
                   <span className="hidden min-[600px]:inline">{t('nav.joinFarmket')}</span>
                 </Link>
-            </div>
+              </div>
+            </>
           )}
         </div>
       </Container>

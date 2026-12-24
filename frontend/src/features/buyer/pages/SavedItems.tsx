@@ -22,13 +22,15 @@ import { useCart } from '@/features/buyer';
 import { farmerService, type FarmerProfileData } from '@/features/farmer/services/farmerService';
 import { ProductCard, productService } from '@/features/products';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import { extractApiErrorMessage, formatNumber, parseNumericValue, resolveMediaUrl } from '@/lib/utils';
 import type { Product } from '@/types';
 
 const SavedItems: React.FC = () => {
+  const { t } = useI18n();
   useSEO({
-    title: 'Saved Farms & Produce | Farmket',
-    description: 'Manage your bookmarked local farms and favorite produce listings.',
+    title: t('saved.seoTitle'),
+    description: t('saved.seoDesc'),
   });
 
   const navigate = useNavigate();
@@ -78,7 +80,7 @@ const SavedItems: React.FC = () => {
         if (cancelled) return;
         setErrorState({
           key: requestKey,
-          message: extractApiErrorMessage(err, 'Could not load your saved farms and produce.'),
+          message: extractApiErrorMessage(err, t('saved.loadErrorFallback')),
         });
       })
       .finally(() => {
@@ -88,7 +90,7 @@ const SavedItems: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [user, productsPage, farmsPage, requestKey]);
+  }, [user, productsPage, farmsPage, requestKey, t]);
 
   const handleUnsaveProduct = (product: Product, nextSaved: boolean) => {
     if (!nextSaved) {
@@ -111,9 +113,9 @@ const SavedItems: React.FC = () => {
       if (remaining.length === 0 && farmsPage > 1) {
         setFarmsPage((p) => Math.max(1, p - 1));
       }
-      toast.success(`Removed ${farm.farm_name} from saved farms`);
+      toast.success(t('saved.removeFarmToast', { name: farm.farm_name }));
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Could not remove saved farm right now.'));
+      toast.error(extractApiErrorMessage(err, t('saved.removeFarmError')));
     } finally {
       setRemovingFarmId(null);
     }
@@ -126,15 +128,15 @@ const SavedItems: React.FC = () => {
   return (
     <WorkspacePage>
       <PageHeader
-        title="Saved Farms & Produce"
-        description="Quickly revisit your bookmarked harvests and trusted local growers."
+        title={t('saved.title')}
+        description={t('saved.subtitle')}
         actions={
           <Link
             to="/marketplace"
             className="inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label state focus-ring whitespace-nowrap"
           >
             <AppIcon name="store" size="sm" />
-            <span>Explore Marketplace</span>
+            <span>{t('cart.exploreMarketplace')}</span>
           </Link>
         }
       />
@@ -142,9 +144,9 @@ const SavedItems: React.FC = () => {
       {error ? (
         <ErrorState
           tone="error"
-          title="Unable to Load Saved Items"
+          title={t('saved.loadErrorTitle')}
           description={error}
-          retryLabel="Try Again"
+          retryLabel={t('common.tryAgain')}
           onRetry={() => setRetryNonce((n) => n + 1)}
         />
       ) : (
@@ -152,12 +154,12 @@ const SavedItems: React.FC = () => {
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as 'produce' | 'farms')}
         >
-          <TabsList aria-label="Saved categories">
+          <TabsList aria-label={t('saved.tabsAria')}>
             <TabsTrigger value="produce">
-              Saved Produce ({formatNumber(productsTotal, 0)})
+              {t('saved.tabProduce', { count: formatNumber(productsTotal, 0) })}
             </TabsTrigger>
             <TabsTrigger value="farms">
-              Saved Farms ({formatNumber(farmsTotal, 0)})
+              {t('saved.tabFarms', { count: formatNumber(farmsTotal, 0) })}
             </TabsTrigger>
           </TabsList>
 
@@ -172,10 +174,10 @@ const SavedItems: React.FC = () => {
               <EmptyState
                 icon={<AppIcon name="bookmark" size="2xl" />}
                 iconVariant="brand"
-                title="No saved produce yet"
-                description="Bookmark seasonal vegetables, fruits, or grains while browsing to track stock and reorder quickly."
+                title={t('saved.emptyProduceTitle')}
+                description={t('saved.emptyProduceDesc')}
                 action={{
-                  label: 'Browse Marketplace',
+                  label: t('saved.browseMarketplace'),
                   onClick: () => navigate('/marketplace'),
                 }}
               />
@@ -201,10 +203,10 @@ const SavedItems: React.FC = () => {
                       disabled={productsPage <= 1}
                       onClick={() => setProductsPage((p) => Math.max(1, p - 1))}
                     >
-                      Previous
+                      {t('common.previous')}
                     </Button>
                     <span className="type-caption text-on-surface-variant">
-                      Page {productsPage}
+                      {t('saved.pageIndicator', { page: productsPage })}
                     </span>
                     <Button
                       type="button"
@@ -213,7 +215,7 @@ const SavedItems: React.FC = () => {
                       disabled={!productsHasNext}
                       onClick={() => setProductsPage((p) => p + 1)}
                     >
-                      Next
+                      {t('common.next')}
                     </Button>
                   </div>
                 )}
@@ -232,10 +234,10 @@ const SavedItems: React.FC = () => {
               <EmptyState
                 icon={<AppIcon name="store" size="2xl" />}
                 iconVariant="brand"
-                title="No saved farms yet"
-                description="Visit a farmer storefront to save trusted local growers for easy browsing."
+                title={t('saved.emptyFarmsTitle')}
+                description={t('saved.emptyFarmsDesc')}
                 action={{
-                  label: 'Discover Farmers',
+                  label: t('saved.discoverFarmers'),
                   onClick: () => navigate('/marketplace'),
                 }}
               />
@@ -270,7 +272,7 @@ const SavedItems: React.FC = () => {
                                   name="shield-check"
                                   size="sm"
                                   className="text-primary shrink-0"
-                                  aria-label="Verified Farmket Producer"
+                                  aria-label={t('saved.verifiedProducerAria')}
                                 />
                               )}
                             </div>
@@ -285,7 +287,7 @@ const SavedItems: React.FC = () => {
                             <div className="flex flex-wrap items-center gap-[var(--space-2)] mt-[var(--space-2)]">
                               {farm.organic_certified && (
                                 <Badge variant="success" size="sm" autoIcon={false}>
-                                  Organic (Self-Declared)
+                                  {t('saved.organicSelfDeclared')}
                                 </Badge>
                               )}
                               {ratingNum > 0 && (
@@ -296,7 +298,7 @@ const SavedItems: React.FC = () => {
                               )}
                               {farm.total_sales > 0 && (
                                 <span className="type-caption text-on-surface-variant tabular-nums">
-                                  {formatNumber(farm.total_sales, 0)} sales
+                                  {t('saved.salesCount', { count: formatNumber(farm.total_sales, 0) })}
                                 </span>
                               )}
                             </div>
@@ -308,7 +310,7 @@ const SavedItems: React.FC = () => {
                             to={`/farmers/${farm.user.id}`}
                             className="flex-1 inline-flex items-center justify-center gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label state focus-ring whitespace-nowrap"
                           >
-                            <span>View Storefront</span>
+                            <span>{t('saved.viewStorefront')}</span>
                             <AppIcon name="arrow-up-right" size="xs" />
                           </Link>
                           <Button
@@ -319,7 +321,7 @@ const SavedItems: React.FC = () => {
                             onClick={() => void handleUnsaveFarm(farm)}
                             leftIcon={<AppIcon name="trash" size="xs" />}
                           >
-                            Remove
+                            {t('common.remove')}
                           </Button>
                         </div>
                       </Card>
@@ -336,10 +338,10 @@ const SavedItems: React.FC = () => {
                       disabled={farmsPage <= 1}
                       onClick={() => setFarmsPage((p) => Math.max(1, p - 1))}
                     >
-                      Previous
+                      {t('common.previous')}
                     </Button>
                     <span className="type-caption text-on-surface-variant">
-                      Page {farmsPage}
+                      {t('saved.pageIndicator', { page: farmsPage })}
                     </span>
                     <Button
                       type="button"
@@ -348,7 +350,7 @@ const SavedItems: React.FC = () => {
                       disabled={!farmsHasNext}
                       onClick={() => setFarmsPage((p) => p + 1)}
                     >
-                      Next
+                      {t('common.next')}
                     </Button>
                   </div>
                 )}

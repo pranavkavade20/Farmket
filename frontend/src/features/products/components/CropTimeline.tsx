@@ -1,5 +1,7 @@
 import { AppIcon } from '@/components/ui';
 import type { CropStageHistory } from '@/types/crops';
+import { useI18n } from '@/i18n/I18nContext';
+import { getCropStageLabel } from '@/i18n/labels';
 import { cn } from '@/lib/utils/cn';
 import { formatDate } from '@/lib/utils/format';
 
@@ -17,13 +19,14 @@ interface Props {
 }
 
 export default function CropTimeline({ currentStage, history = [], className = '' }: Props) {
+  const { t, locale } = useI18n();
   if (!currentStage) return null;
 
   const currentIndex = STAGES.indexOf(currentStage);
 
   return (
     <div className={cn('space-y-[var(--space-4)]', className)}>
-      <h3 className="type-title text-on-surface m-0">Crop Journey</h3>
+      <h3 className="type-title text-on-surface m-0">{t('product.cropJourney')}</h3>
       <div className="relative border-l border-outline-variant ml-[var(--space-3)] space-y-[var(--space-6)]">
         {STAGES.map((stage, index) => {
           const isCompleted = index < currentIndex;
@@ -55,11 +58,11 @@ export default function CropTimeline({ currentStage, history = [], className = '
                         : 'text-on-surface-variant'
                   )}
                 >
-                  {stage.replace(/_/g, ' ')}
+                  {getCropStageLabel(t, stage)}
                 </span>
                 {historyEntry && (
                   <span className="type-caption text-on-surface-variant mt-[var(--space-1)] tabular-nums">
-                    {formatDate(historyEntry.timestamp)}
+                    {formatDate(historyEntry.timestamp, undefined, locale)}
                   </span>
                 )}
               </div>

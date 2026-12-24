@@ -61,6 +61,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getCropStageLabel, getUnitLabel } from '../../i18n/labels';
 import { formatCurrency, formatDate } from '../../utils/format';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -74,6 +76,7 @@ export default function ProductDetailScreen() {
   const { colors, radius, shadows } = useTheme();
   const { user } = useAuth();
   const { addToCart } = useCart();
+  const { t, locale } = useI18n();
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState<number | null>(null);
@@ -178,9 +181,9 @@ export default function ProductDetailScreen() {
 
   const handleToggleSave = () => {
     if (!product || savingBookmark) return;
-    requireAuth('Sign in as a buyer to save produce items for later.', async () => {
+    requireAuth(t('product.signInSaveMobile'), async () => {
       if (user?.user_type !== 'buyer') {
-        setActionError('Saving produce is available on buyer accounts.');
+        setActionError(t('product.buyerSaveOnly'));
         return;
       }
       setSavingBookmark(true);
@@ -188,16 +191,16 @@ export default function ProductDetailScreen() {
       try {
         if (product.is_saved) {
           await unsaveProduct(product.slug);
-          setAddedBanner(`Removed ${product.name} from saved items.`);
+          setAddedBanner(t('product.removedSavedToast', { name: product.name }));
         } else {
           await saveProduct(product.slug);
-          setAddedBanner(`Saved ${product.name} to your saved items.`);
+          setAddedBanner(t('product.savedMobileBanner', { name: product.name }));
         }
         await queryClient.invalidateQueries({ queryKey: ['product', id] });
         await queryClient.invalidateQueries({ queryKey: ['saved-products'] });
         await queryClient.invalidateQueries({ queryKey: ['products'] });
       } catch {
-        setActionError('Unable to update saved state right now.');
+        setActionError(t('product.saveErrorMobile'));
       } finally {
         setSavingBookmark(false);
       }
@@ -206,7 +209,7 @@ export default function ProductDetailScreen() {
 
   const handleToggleFollow = () => {
     if (!product) return;
-    requireAuth('Sign in to follow crop harvest updates and restocks.', async () => {
+    requireAuth(t('product.signInFollowMobile'), async () => {
       try {
         if (product.is_following) {
           await unfollowProduct(product.slug);
@@ -215,7 +218,7 @@ export default function ProductDetailScreen() {
         }
         await queryClient.invalidateQueries({ queryKey: ['product', id] });
       } catch {
-        setActionError('Unable to update follow status right now.');
+        setActionError(t('product.followErrorMobile'));
       }
     });
   };
@@ -224,9 +227,12 @@ export default function ProductDetailScreen() {
     if (!product) return;
     try {
       await Share.share({
-        message: `${product.name} (${formatCurrency(product.price)}/${product.unit}) direct from ${
-          product.farmer_name
-        } on Farmket!`,
+        message: t('product.shareMessage', {
+          name: product.name,
+          price: formatCurrency(product.price),
+          unit: getUnitLabel(t, product.unit),
+          farmer: product.farmer_name,
+        }),
       });
     } catch {
       // User dismissed share sheet
@@ -235,13 +241,13 @@ export default function ProductDetailScreen() {
 
   const handleMessageFarmer = () => {
     if (!farmerUserId) return;
-    requireAuth('Sign in to chat directly with this farmer.', async () => {
+    requireAuth(t('product.signInChatMobile'), async () => {
       setMessagingFarmer(true);
       try {
         const conv = await getOrCreateConversation(farmerUserId);
         router.push(`/chat/${conv.id}`);
       } catch {
-        setActionError('Unable to start chat conversation.');
+        setActionError(t('product.chatStartError'));
       } finally {
         setMessagingFarmer(false);
       }
@@ -250,17 +256,21 @@ export default function ProductDetailScreen() {
 
   const handleAddToCart = () => {
     if (!product) return;
-    requireAuth('Sign in as a buyer to add fresh farm produce to your basket.', async () => {
+    requireAuth(t('product.signInCartMobile'), async () => {
       setActionError(null);
       setAddedBanner(null);
       setAddingToCart(true);
       try {
         await addToCart(product.id, selectedQty, isPrebookable);
         setAddedBanner(
-          `Added ${selectedQty} ${product.unit} of ${product.name} to your basket.`
+          t('product.addedBasketBanner', {
+            qty: selectedQty,
+            unit: getUnitLabel(t, product.unit),
+            name: product.name,
+          })
         );
       } catch {
-        setActionError('Could not add item to basket. Please verify stock quantity.');
+        setActionError(t('product.addCartErrorMobile'));
       } finally {
         setAddingToCart(false);
       }
@@ -269,14 +279,14 @@ export default function ProductDetailScreen() {
 
   const handleJoinWaitlist = () => {
     if (!product) return;
-    requireAuth('Sign in to receive harvest & restock alerts.', async () => {
+    requireAuth(t('product.signInWaitlistMobile'), async () => {
       setActionError(null);
       setWaitlistSubmitting(true);
       try {
         await waitlistProduct(product.slug, selectedQty);
         setWaitlistDone(true);
       } catch {
-        setActionError('Unable to join restock waitlist right now.');
+        setActionError(t('product.waitlistErrorMobile'));
       } finally {
         setWaitlistSubmitting(false);
       }
@@ -286,7 +296,7 @@ export default function ProductDetailScreen() {
   const handleSubmitReview = async () => {
     if (!product) return;
     if (!reviewComment.trim()) {
-      setReviewError('Please add a brief note about your experience with this produce.');
+      setReviewError(t('product.reviewCommentRequiredMobile'));
       return;
     }
     setReviewError(null);
@@ -305,7 +315,7 @@ export default function ProductDetailScreen() {
       setReviewError(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Unable to submit your review right now.'
+          t('product.reviewSubmitErrorMobile')
       );
     } finally {
       setSubmittingReview(false);
@@ -315,8 +325,8 @@ export default function ProductDetailScreen() {
   if (isLoading) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Produce Details" showBack />
-        <LoadingState message="Loading farm produce details..." />
+        <AppHeader title={t('product.detailsTitle')} showBack />
+        <LoadingState message={t('product.loadingDetails')} />
       </View>
     );
   }
@@ -324,10 +334,10 @@ export default function ProductDetailScreen() {
   if (isError || !product) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Produce Details" showBack />
+        <AppHeader title={t('product.detailsTitle')} showBack />
         <ErrorState
-          title="Produce not found"
-          description="This listing may have ended or is temporarily unavailable."
+          title={t('product.notFoundMobileTitle')}
+          description={t('product.notFoundMobileDesc')}
           onRetry={() => refetch()}
           retrying={isRefetching}
         />
@@ -336,23 +346,24 @@ export default function ProductDetailScreen() {
   }
 
   const images = product.images ?? [];
+  const displayUnit = getUnitLabel(t, product.unit);
   const marketLabel =
     product.market_state === 'AVAILABLE_NOW'
-      ? 'Ready Now'
+      ? t('marketplace.stateAvailableNow')
       : product.market_state === 'READY_FOR_PREBOOKING'
-      ? 'Pre-Book Open'
+      ? t('marketplace.statePrebookOpen')
       : product.market_state === 'READY_TO_HARVEST'
-      ? 'Harvest Ready'
+      ? t('marketplace.stateHarvestSoon')
       : product.market_state === 'LOW_STOCK'
-      ? 'Low Stock'
+      ? t('marketplace.stateLowStock')
       : product.market_state === 'SOLD_OUT'
-      ? 'Sold Out'
-      : product.market_state || (product.in_stock ? 'In Stock' : 'Seasonal');
+      ? t('marketplace.stateSoldOut')
+      : product.market_state || (product.in_stock ? t('marketplace.inStock') : t('marketplace.stateUpcoming'));
 
   const farmerDisplayName = farmerProfile?.user?.first_name
     ? `${farmerProfile.user.first_name} ${farmerProfile.user.last_name || ''}`.trim()
     : product.farmer_name;
-  const farmTitle = farmerProfile?.farm_name || `${farmerDisplayName}'s Farm`;
+  const farmTitle = farmerProfile?.farm_name || t('product.farmersFarm', { name: farmerDisplayName });
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
@@ -397,7 +408,7 @@ export default function ProductDetailScreen() {
             <View style={[styles.emptyHero, { backgroundColor: colors.brand.soft }]}>
               <Leaf size={64} color={colors.brand.text} />
               <AppText variant="bodySmall" color={colors.brand.text} weight="semibold">
-                {product.category_name || 'Fresh Farm Produce'}
+                {product.category_name || t('product.freshFarmProduce')}
               </AppText>
             </View>
           )}
@@ -412,7 +423,7 @@ export default function ProductDetailScreen() {
             <TouchableOpacity
               onPress={() => router.back()}
               accessibilityRole="button"
-              accessibilityLabel="Go back"
+              accessibilityLabel={t('common.goBack')}
               style={[
                 styles.circleBtn,
                 shadows.floating,
@@ -429,7 +440,7 @@ export default function ProductDetailScreen() {
                   disabled={savingBookmark}
                   accessibilityRole="button"
                   accessibilityLabel={
-                    product.is_saved ? 'Unsave product' : 'Save product'
+                    product.is_saved ? t('product.unsaveProductAria') : t('product.saveProductAria')
                   }
                   style={[
                     styles.circleBtn,
@@ -449,7 +460,7 @@ export default function ProductDetailScreen() {
                 onPress={handleToggleFollow}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  product.is_following ? 'Unfollow product' : 'Follow product'
+                  product.is_following ? t('product.unfollowProductAria') : t('product.followProductAria')
                 }
                 style={[
                   styles.circleBtn,
@@ -467,7 +478,7 @@ export default function ProductDetailScreen() {
               <TouchableOpacity
                 onPress={handleShare}
                 accessibilityRole="button"
-                accessibilityLabel="Share produce"
+                accessibilityLabel={t('product.shareProduceAria')}
                 style={[
                   styles.circleBtn,
                   shadows.floating,
@@ -540,7 +551,7 @@ export default function ProductDetailScreen() {
               </AppText>
               <TouchableOpacity onPress={() => router.push('/cart')}>
                 <AppText variant="label" color={colors.brand.text} weight="bold">
-                  View Basket
+                  {t('product.viewBasket')}
                 </AppText>
               </TouchableOpacity>
             </View>
@@ -553,7 +564,7 @@ export default function ProductDetailScreen() {
             ) : null}
             {product.is_organic ? (
               <AppBadge
-                label="Organic Certified"
+                label={t('product.organicCertified')}
                 variant="organic"
                 size="xs"
                 icon={<Leaf size={11} color={colors.brand.text} />}
@@ -582,7 +593,7 @@ export default function ProductDetailScreen() {
                 {formatCurrency(product.price)}
               </AppText>
               <AppText variant="body" color={colors.text.secondary}>
-                / {product.unit}
+                / {displayUnit}
               </AppText>
             </View>
 
@@ -604,7 +615,7 @@ export default function ProductDetailScreen() {
               <AppText variant="label" weight="bold" tabularNums>
                 {ratingSummary.rating !== null
                   ? `${ratingSummary.rating} (${ratingSummary.count})`
-                  : 'New Harvest'}
+                  : t('product.newHarvest')}
               </AppText>
             </View>
           </View>
@@ -612,12 +623,12 @@ export default function ProductDetailScreen() {
           <View style={styles.stockMetaRow}>
             <AppText variant="caption" color={colors.text.secondary}>
               {isPrebookable
-                ? `Pre-bookable yield: ${Number(product.available_quantity || 0)} ${product.unit}`
-                : `Available stock: ${Number(product.stock_quantity || 0)} ${product.unit}`}
+                ? t('product.prebookableYield', { qty: Number(product.available_quantity || 0), unit: displayUnit })
+                : t('product.availableStock', { qty: Number(product.stock_quantity || 0), unit: displayUnit })}
             </AppText>
             {minOrder > 1 ? (
               <AppText variant="caption" color={colors.text.muted}>
-                • Min order: {minOrder} {product.unit}
+                • {t('product.minOrderShort', { qty: minOrder, unit: displayUnit })}
               </AppText>
             ) : null}
           </View>
@@ -632,11 +643,11 @@ export default function ProductDetailScreen() {
                   <AppBadge
                     label={
                       product.harvest_grade === 'grade_a'
-                        ? 'Grade A'
+                        ? t('grades.gradeA')
                         : product.harvest_grade === 'grade_b'
-                          ? 'Grade B'
+                          ? t('grades.gradeB')
                           : product.harvest_grade === 'heirloom'
-                            ? 'Heirloom'
+                            ? t('grades.heirloom')
                             : product.harvest_grade
                     }
                     variant="neutral"
@@ -645,18 +656,21 @@ export default function ProductDetailScreen() {
                 ) : null}
                 {product.shelf_life_days ? (
                   <AppBadge
-                    label={`Best within ${product.shelf_life_days} day${product.shelf_life_days === 1 ? '' : 's'}`}
+                    label={t(
+                      product.shelf_life_days === 1 ? 'product.bestWithin_one' : 'product.bestWithin_other',
+                      { count: product.shelf_life_days }
+                    )}
                     variant="success"
                     size="xs"
                   />
                 ) : null}
                 {product.harvest_lot_code ? (
-                  <AppBadge label={`Lot ${product.harvest_lot_code}`} variant="neutral" size="xs" />
+                  <AppBadge label={t('product.lotShort', { code: product.harvest_lot_code })} variant="neutral" size="xs" />
                 ) : null}
               </View>
               {product.storage_tip ? (
                 <AppText variant="caption" color={colors.text.secondary}>
-                  Storage: {product.storage_tip}
+                  {t('product.storageShort', { tip: product.storage_tip })}
                 </AppText>
               ) : null}
             </View>
@@ -690,7 +704,7 @@ export default function ProductDetailScreen() {
                 <View style={styles.locationRow}>
                   <MapPin size={13} color={colors.text.muted} />
                   <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                    {farmerProfile?.location || `By ${farmerDisplayName}`}
+                    {farmerProfile?.location || t('product.byFarmer', { name: farmerDisplayName })}
                   </AppText>
                 </View>
               </View>
@@ -700,7 +714,7 @@ export default function ProductDetailScreen() {
                   onPress={handleMessageFarmer}
                   disabled={messagingFarmer}
                   accessibilityRole="button"
-                  accessibilityLabel="Message farmer"
+                  accessibilityLabel={t('product.messageFarmer')}
                   style={[
                     styles.chatIconBtn,
                     {
@@ -725,12 +739,12 @@ export default function ProductDetailScreen() {
                 <View style={styles.cropTitleLeft}>
                   <Sprout size={18} color={colors.brand.text} />
                   <AppText variant="body" weight="bold">
-                    Live Crop Growth Status
+                    {t('product.liveCropGrowthStatus')}
                   </AppText>
                 </View>
                 {product.crop_stage ? (
                   <AppBadge
-                    label={product.crop_stage.replace('_', ' ')}
+                    label={getCropStageLabel(t, product.crop_stage)}
                     variant="cropStage"
                     stage={product.crop_stage}
                     size="xs"
@@ -742,7 +756,7 @@ export default function ProductDetailScreen() {
                 <View style={styles.progressSection}>
                   <View style={styles.progressLabels}>
                     <AppText variant="caption" color={colors.text.secondary}>
-                      Maturity Progress
+                      {t('product.maturityProgress')}
                     </AppText>
                     <AppText variant="caption" weight="bold" color={colors.brand.text} tabularNums>
                       {Math.round(product.progress_percentage)}%
@@ -776,7 +790,7 @@ export default function ProductDetailScreen() {
                   <View style={styles.metaChip}>
                     <CalendarClock size={14} color={colors.brand.text} />
                     <AppText variant="caption" color={colors.text.secondary}>
-                      Expected: {formatDate(product.expected_harvest_date || product.harvest_date!)}
+                      {t('product.expectedShort', { date: formatDate(product.expected_harvest_date || product.harvest_date!, locale) })}
                     </AppText>
                   </View>
                 ) : null}
@@ -785,8 +799,8 @@ export default function ProductDetailScreen() {
                   <AppBadge
                     label={
                       product.harvest_countdown > 0
-                        ? `${product.harvest_countdown} days to harvest`
-                        : 'Harvest window open'
+                        ? t('product.daysToHarvest', { days: product.harvest_countdown })
+                        : t('product.harvestWindowOpen')
                     }
                     variant="info"
                     size="xs"
@@ -797,8 +811,8 @@ export default function ProductDetailScreen() {
                   <AppBadge
                     label={
                       product.is_prebook_cutoff_reached
-                        ? `Pre-booking closed (${formatDate(product.prebook_closes_on)})`
-                        : `Pre-book closes ${formatDate(product.prebook_closes_on)}`
+                        ? t('product.prebookClosedShort', { date: formatDate(product.prebook_closes_on, locale) })
+                        : t('product.prebookClosesShort', { date: formatDate(product.prebook_closes_on, locale) })
                     }
                     variant={product.is_prebook_cutoff_reached ? 'warning' : 'neutral'}
                     size="xs"
@@ -811,11 +825,10 @@ export default function ProductDetailScreen() {
           {/* Description */}
           <AppCard variant="default" padding="lg" style={styles.descCard}>
             <AppText variant="h3" weight="bold">
-              About This Harvest
+              {t('product.aboutHarvest')}
             </AppText>
             <AppText variant="body" color={colors.text.secondary}>
-              {product.description ||
-                'Freshly cultivated farm produce directly listed by the grower on Farmket.'}
+              {product.description || t('product.defaultDescMobile')}
             </AppText>
 
             <FarmketTrustBadges isOrganic={product.is_organic} style={styles.trustBadges} />
@@ -826,15 +839,15 @@ export default function ProductDetailScreen() {
             <AppCard variant="tinted" padding="md" style={styles.cropCard}>
               <View style={styles.cropHeaderRow}>
                 <AppText variant="body" weight="bold">
-                  vs. Local Mandi Reference
+                  {t('product.vsLocalMandi')}
                 </AppText>
                 <AppBadge
                   label={
                     mandiComparison.price_position === 'below_mandi'
-                      ? `${Math.abs(mandiComparison.delta_percent ?? 0)}% below mandi`
+                      ? t('product.belowMandiShort', { pct: Math.abs(mandiComparison.delta_percent ?? 0) })
                       : mandiComparison.price_position === 'above_mandi'
-                        ? `${Math.abs(mandiComparison.delta_percent ?? 0)}% above mandi`
-                        : 'At mandi modal'
+                        ? t('product.aboveMandiShort', { pct: Math.abs(mandiComparison.delta_percent ?? 0) })
+                        : t('product.atMandiShort')
                   }
                   variant={
                     mandiComparison.price_position === 'below_mandi'
@@ -847,12 +860,12 @@ export default function ProductDetailScreen() {
                 />
               </View>
               <AppText variant="bodySmall" weight="semibold" tabularNums>
-                {mandiComparison.primary_benchmark.market_name} modal:{' '}
+                {t('product.mandiModalLine', { market: mandiComparison.primary_benchmark.market_name })}{' '}
                 {formatCurrency(mandiComparison.primary_benchmark.modal_price)} /{' '}
-                {mandiComparison.primary_benchmark.unit}
+                {getUnitLabel(t, mandiComparison.primary_benchmark.unit)}
               </AppText>
               <AppText variant="caption" color={colors.text.muted}>
-                {mandiComparison.source_label} • {formatDate(mandiComparison.reference_date || mandiComparison.primary_benchmark.reference_date)}
+                {mandiComparison.source_label} • {formatDate(mandiComparison.reference_date || mandiComparison.primary_benchmark.reference_date, locale)}
               </AppText>
             </AppCard>
           ) : null}
@@ -862,16 +875,16 @@ export default function ProductDetailScreen() {
             <View style={styles.reviewsHeader}>
               <View>
                 <AppText variant="h3" weight="bold">
-                  Buyer Reviews ({ratingSummary.count})
+                  {t('product.reviewsTitleMobile', { count: ratingSummary.count })}
                 </AppText>
                 <AppText variant="caption" color={colors.text.secondary}>
-                  Verified buyer feedback on freshness and quality
+                  {t('product.reviewsSubtitleMobile')}
                 </AppText>
               </View>
 
               {isBuyer ? (
                 <SecondaryButton
-                  title={showReviewForm ? 'Close' : 'Write Review'}
+                  title={showReviewForm ? t('common.close') : t('product.writeReviewShort')}
                   size="sm"
                   onPress={() => setShowReviewForm((prev) => !prev)}
                 />
@@ -890,7 +903,7 @@ export default function ProductDetailScreen() {
                 ]}
               >
                 <AppText variant="label" weight="bold">
-                  Your Rating
+                  {t('product.yourRating')}
                 </AppText>
                 <View style={styles.starsInputRow}>
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -898,7 +911,7 @@ export default function ProductDetailScreen() {
                       key={star}
                       onPress={() => setReviewRating(star)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Rate ${star} stars`}
+                      accessibilityLabel={t('product.rateStarsAria', { count: star })}
                       style={styles.starBtn}
                     >
                       <Star
@@ -911,8 +924,8 @@ export default function ProductDetailScreen() {
                 </View>
 
                 <AppInput
-                  label="Review Comment"
-                  placeholder="Share produce quality, packaging, and delivery freshness..."
+                  label={t('product.reviewCommentLabel')}
+                  placeholder={t('product.reviewPlaceholder')}
                   value={reviewComment}
                   onChangeText={(txt) => {
                     setReviewComment(txt);
@@ -924,7 +937,7 @@ export default function ProductDetailScreen() {
                 />
 
                 <PrimaryButton
-                  title="Submit Review"
+                  title={t('product.submitReview')}
                   loading={submittingReview}
                   onPress={handleSubmitReview}
                 />
@@ -933,7 +946,7 @@ export default function ProductDetailScreen() {
 
             {(product.reviews ?? []).length === 0 ? (
               <AppText variant="bodySmall" color={colors.text.muted}>
-                No buyer reviews yet. Be the first buyer to review this harvest.
+                {t('product.noReviewsMobile')}
               </AppText>
             ) : (
               <View style={styles.reviewsList}>
@@ -947,7 +960,7 @@ export default function ProductDetailScreen() {
                   >
                     <View style={styles.reviewTop}>
                       <AppText variant="bodySmall" weight="bold">
-                        {rev.buyer_name || 'Verified Buyer'}
+                        {rev.buyer_name || t('product.verifiedBuyer')}
                       </AppText>
                       <View style={styles.reviewStars}>
                         <Star
@@ -959,7 +972,7 @@ export default function ProductDetailScreen() {
                           {rev.rating}.0
                         </AppText>
                         <AppText variant="caption" color={colors.text.muted}>
-                          • {formatDate(rev.created_at)}
+                          • {formatDate(rev.created_at, locale)}
                         </AppText>
                       </View>
                     </View>
@@ -989,13 +1002,13 @@ export default function ProductDetailScreen() {
         {isFarmerOwner ? (
           <View style={styles.bottomRow}>
             <SecondaryButton
-              title="Manage Crops"
+              title={t('product.manageCrops')}
               size="lg"
               style={styles.flexOne}
               onPress={() => router.push('/farmer/crops')}
             />
             <PrimaryButton
-              title="Edit Listing"
+              title={t('product.editListing')}
               size="lg"
               style={styles.flexOne}
               onPress={() => router.push(`/farmer/product-form?slug=${product.slug}`)}
@@ -1003,20 +1016,20 @@ export default function ProductDetailScreen() {
           </View>
         ) : user?.user_type === 'farmer' ? (
           <AppText variant="bodySmall" color={colors.text.secondary} align="center">
-            Signed in as a Farmer. Switch to a Buyer account to order or reserve produce.
+            {t('product.farmerSignedInNote')}
           </AppText>
         ) : !product.in_stock && product.is_prebook_cutoff_reached ? (
           <View style={styles.bottomRow}>
             <View style={styles.flexOne}>
               <AppText variant="bodySmall" weight="bold">
-                Pre-booking Window Closed
+                {t('product.prebookingWindowClosed')}
               </AppText>
               <AppText variant="caption" color={colors.text.secondary}>
-                Pre-booking closed ahead of harvest. Follow this crop for ready-stock updates.
+                {t('product.prebookingClosedNote')}
               </AppText>
             </View>
             <PrimaryButton
-              title="Pre-booking Closed"
+              title={t('product.prebookingClosed')}
               size="lg"
               disabled
               onPress={() => {}}
@@ -1026,16 +1039,16 @@ export default function ProductDetailScreen() {
           <View style={styles.bottomRow}>
             <View style={styles.flexOne}>
               <AppText variant="bodySmall" weight="bold">
-                Currently Sold Out
+                {t('product.soldOutHeading')}
               </AppText>
               <AppText variant="caption" color={colors.text.secondary}>
                 {waitlistDone
-                  ? 'You are on the restock alert list!'
-                  : 'Get notified as soon as the farmer harvests more'}
+                  ? t('product.onWaitlistNote')
+                  : t('product.notifyRestockNote')}
               </AppText>
             </View>
             <PrimaryButton
-              title={waitlistDone ? 'On Waitlist' : 'Notify Me'}
+              title={waitlistDone ? t('product.onWaitlistBtn') : t('product.notifyMeBtn')}
               size="lg"
               disabled={waitlistDone}
               loading={waitlistSubmitting}
@@ -1049,11 +1062,11 @@ export default function ProductDetailScreen() {
               quantity={selectedQty}
               min={minOrder}
               max={maxBuyQty}
-              unit={product.unit}
+              unit={displayUnit}
               onChange={(next) => setQuantity(next)}
             />
             <PrimaryButton
-              title="Pre-Book to Basket"
+              title={t('product.prebookToBasket')}
               size="lg"
               loading={addingToCart}
               leftIcon={<CalendarClock size={18} color={colors.text.onPrimary} />}
@@ -1067,11 +1080,11 @@ export default function ProductDetailScreen() {
               quantity={selectedQty}
               min={minOrder}
               max={maxBuyQty}
-              unit={product.unit}
+              unit={displayUnit}
               onChange={(next) => setQuantity(next)}
             />
             <PrimaryButton
-              title="Add to Basket"
+              title={t('product.addToBasket')}
               size="lg"
               loading={addingToCart}
               leftIcon={<ShoppingBag size={18} color={colors.text.onPrimary} />}

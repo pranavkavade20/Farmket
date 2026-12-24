@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
+import { useI18n } from '@/i18n/I18nContext';
 import { Alert, AppIcon, Button, Input, type AppIconName } from '@/components/ui';
 import { useSEO } from '@/hooks';
 import { getFadeUpMotion, MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
@@ -49,7 +50,7 @@ function clearSavedRegisterDraft(): void {
   }
 }
 
-function extractRegisterError(err: unknown): {
+function extractRegisterError(err: unknown, fallback: string): {
   message: string;
   field?: keyof RegisterFormValues;
 } {
@@ -80,7 +81,7 @@ function extractRegisterError(err: unknown): {
       }
     }
   }
-  return { message: 'Registration failed. Please try again.' };
+  return { message: fallback };
 }
 
 interface RoleOption {
@@ -90,26 +91,27 @@ interface RoleOption {
   icon: AppIconName;
 }
 
-const roles: RoleOption[] = [
-  {
-    id: 'buyer',
-    title: 'Buyer',
-    tagline: 'Shop fresh harvests directly',
-    icon: 'bag',
-  },
-  {
-    id: 'farmer',
-    title: 'Farmer',
-    tagline: 'Sell produce & post updates',
-    icon: 'leaf',
-  },
-];
-
 const Register = () => {
+  const { t } = useI18n();
   useSEO({
-    title: 'Create Account | Farmket',
-    description: 'Join Farmket to buy fresh produce directly from farmers or sell your harvest.',
+    title: t('auth.seoRegisterTitle'),
+    description: t('auth.seoRegisterDesc'),
   });
+
+  const roles: RoleOption[] = [
+    {
+      id: 'buyer',
+      title: t('roles.buyer'),
+      tagline: t('auth.buyerTagline'),
+      icon: 'bag',
+    },
+    {
+      id: 'farmer',
+      title: t('roles.farmer'),
+      tagline: t('auth.farmerTagline'),
+      icon: 'leaf',
+    },
+  ];
 
   const shouldReduceMotion = useReducedMotion();
   const { register: registerAuth } = useAuth();
@@ -206,10 +208,10 @@ const Register = () => {
 
       await registerAuth(payload);
       clearSavedRegisterDraft();
-      toast.success('Account created! Welcome to Farmket.');
+      toast.success(t('auth.accountCreatedToast'));
       navigate('/dashboard');
     } catch (err: unknown) {
-      const { message, field } = extractRegisterError(err);
+      const { message, field } = extractRegisterError(err, t('auth.registrationFailed'));
       if (field) {
         setError(field, { type: 'server', message });
         if ((STEP_ONE_FIELDS as readonly string[]).includes(field as StepOneField)) {
@@ -251,16 +253,16 @@ const Register = () => {
           <div className="mb-5">
             <div className="flex items-center justify-between gap-2 mb-2">
               <span className="type-label-small font-semibold uppercase tracking-[0.06em] text-brand-text">
-                Step {step} of 2
+                {t('auth.stepProgress', { step })}
               </span>
               <span className="type-caption text-on-surface-variant">
-                {step === 1 ? 'Profile & Role' : 'Password & Security'}
+                {step === 1 ? t('auth.step1Label') : t('auth.step2Label')}
               </span>
             </div>
             <div
               className="grid grid-cols-2 gap-1.5"
               role="progressbar"
-              aria-label="Registration progress"
+              aria-label={t('auth.registrationProgressAria')}
               aria-valuemin={1}
               aria-valuemax={2}
               aria-valuenow={step}
@@ -277,12 +279,10 @@ const Register = () => {
 
           <div className="text-center mb-5">
             <h1 className="text-[22px] min-[600px]:text-[24px] leading-[1.25] font-semibold tracking-[-0.02em] text-on-surface mb-1 m-0">
-              {step === 1 ? 'Create your account' : 'Secure your account'}
+              {step === 1 ? t('auth.createAccountTitle') : t('auth.secureAccountTitle')}
             </h1>
             <p className="type-body text-on-surface-variant m-0">
-              {step === 1
-                ? 'Choose your role and tell us how to reach you.'
-                : 'Set a strong password to protect your Farmket account.'}
+              {step === 1 ? t('auth.createAccountDesc') : t('auth.secureAccountDesc')}
             </p>
           </div>
 
@@ -301,14 +301,14 @@ const Register = () => {
               {step === 1 ? (
                 <motion.div key="register-step-1" {...stepMotion} className="space-y-4">
                   {/* Role Selector — Meta Accounts Center interactive cards */}
-                  <section aria-label="Account role">
+                  <section aria-label={t('auth.accountRoleAria')}>
                     <p className="type-label-medium font-semibold text-on-surface-variant mb-2 px-0.5 m-0">
-                      I&apos;m joining as a
+                      {t('auth.joiningAs')}
                     </p>
                     <div
                       className="grid grid-cols-2 gap-2.5"
                       role="radiogroup"
-                      aria-label="Select account type"
+                      aria-label={t('auth.selectAccountTypeAria')}
                     >
                       {roles.map((role) => {
                         const isSelected = selectedUserType === role.id;
@@ -371,53 +371,51 @@ const Register = () => {
                   <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
                     <Input
                       id="first_name"
-                      label="First name"
+                      label={t('auth.firstNameLabel')}
                       type="text"
                       autoComplete="given-name"
-                      placeholder="Aarav"
+                      placeholder={t('auth.firstNamePlaceholder')}
                       className="h-12 text-[15px] rounded-[14px] bg-surface-container-low"
                       {...register('first_name')}
-                      error={errors.first_name?.message}
+                      error={errors.first_name?.message ? t(errors.first_name.message, errors.first_name.message) : undefined}
                       leftElement={<AppIcon name="user" size="sm" />}
                     />
                     <Input
                       id="last_name"
-                      label="Last name"
+                      label={t('auth.lastNameLabel')}
                       type="text"
                       autoComplete="family-name"
-                      placeholder="Patel"
+                      placeholder={t('auth.lastNamePlaceholder')}
                       className="h-12 text-[15px] rounded-[14px] bg-surface-container-low"
                       {...register('last_name')}
-                      error={errors.last_name?.message}
+                      error={errors.last_name?.message ? t(errors.last_name.message, errors.last_name.message) : undefined}
                       leftElement={<AppIcon name="user" size="sm" />}
                     />
                   </div>
 
                   <Input
                     id="email"
-                    label="Email address"
+                    label={t('auth.emailLabel')}
                     type="email"
                     autoComplete="email"
-                    placeholder="you@example.com"
+                    placeholder={t('auth.emailPlaceholder')}
                     className="h-12 text-[15px] rounded-[14px] bg-surface-container-low"
                     {...register('email')}
-                    error={errors.email?.message}
+                    error={errors.email?.message ? t(errors.email.message, errors.email.message) : undefined}
                     leftElement={<AppIcon name="mail" size="sm" />}
                   />
 
                   <Input
                     id="phone_number"
-                    label="Phone number (optional)"
+                    label={t('auth.phoneOptionalLabel')}
                     type="tel"
                     autoComplete="tel"
-                    placeholder="+91 98765 43210"
+                    placeholder={t('auth.phonePlaceholder')}
                     className="h-12 text-[15px] rounded-[14px] bg-surface-container-low"
                     {...register('phone_number')}
-                    error={errors.phone_number?.message}
+                    error={errors.phone_number?.message ? t(errors.phone_number.message, errors.phone_number.message) : undefined}
                     helperText={
-                      !errors.phone_number
-                        ? 'Used only for order & harvest pickup alerts'
-                        : undefined
+                      !errors.phone_number ? t('auth.phoneHelper') : undefined
                     }
                     leftElement={<AppIcon name="phone" size="sm" />}
                   />
@@ -431,7 +429,9 @@ const Register = () => {
                       className="rounded-[14px] font-semibold"
                       rightIcon={<AppIcon name="arrow-right" size="sm" />}
                     >
-                      Continue as {selectedUserType === 'farmer' ? 'Farmer' : 'Buyer'}
+                      {t('auth.continueAsRole', {
+                        role: selectedUserType === 'farmer' ? t('roles.farmer') : t('roles.buyer'),
+                      })}
                     </Button>
                   </div>
                 </motion.div>
@@ -446,10 +446,10 @@ const Register = () => {
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           <p className="type-label font-semibold text-on-surface truncate m-0">
-                            {fullName || 'New Member'}
+                            {fullName || t('auth.newMember')}
                           </p>
                           <span className="px-1.5 py-0.5 rounded-full bg-surface border border-outline-variant type-label-small text-brand-text font-semibold shrink-0">
-                            {selectedUserType === 'farmer' ? 'Farmer' : 'Buyer'}
+                            {selectedUserType === 'farmer' ? t('roles.farmer') : t('roles.buyer')}
                           </span>
                         </div>
                         <p className="type-caption text-on-surface-variant truncate m-0">
@@ -466,7 +466,7 @@ const Register = () => {
                       }}
                       className="shrink-0 h-8 px-2.5 rounded-full type-label-medium font-semibold text-brand-text hover:bg-surface state focus-ring cursor-pointer transition-standard"
                     >
-                      Edit
+                      {t('common.edit')}
                     </button>
                   </div>
 
@@ -474,13 +474,13 @@ const Register = () => {
                   <div>
                     <Input
                       id="password"
-                      label="Password"
+                      label={t('auth.passwordLabel')}
                       type="password"
                       autoComplete="new-password"
-                      placeholder="At least 8 characters"
+                      placeholder={t('auth.newPasswordPlaceholder')}
                       className="h-12 text-[15px] rounded-[14px] bg-surface-container-low"
                       {...register('password')}
-                      error={errors.password?.message}
+                      error={errors.password?.message ? t(errors.password.message, errors.password.message) : undefined}
                       leftElement={<AppIcon name="lock" size="sm" />}
                       showPasswordToggle
                     />
@@ -491,21 +491,21 @@ const Register = () => {
                   <div>
                     <Input
                       id="confirm_password"
-                      label="Confirm password"
+                      label={t('auth.confirmPasswordLabel')}
                       type="password"
                       autoComplete="new-password"
-                      placeholder="Re-enter your password"
+                      placeholder={t('auth.reenterPasswordPlaceholder')}
                       isSuccess={passwordsMatch}
                       className="h-12 text-[15px] rounded-[14px] bg-surface-container-low"
                       {...register('confirm_password')}
-                      error={errors.confirm_password?.message}
+                      error={errors.confirm_password?.message ? t(errors.confirm_password.message, errors.confirm_password.message) : undefined}
                       leftElement={<AppIcon name="lock" size="sm" />}
                       showPasswordToggle
                     />
                     {!errors.confirm_password && passwordsMatch && (
                       <p className="mt-1.5 px-0.5 flex items-center gap-1 type-caption font-medium text-success-text m-0">
                         <AppIcon name="check-circle" size="xs" />
-                        <span>Passwords match</span>
+                        <span>{t('auth.passwordsMatch')}</span>
                       </p>
                     )}
                   </div>
@@ -522,9 +522,9 @@ const Register = () => {
                       }}
                       className="rounded-[14px] px-4 shrink-0"
                       leftIcon={<AppIcon name="arrow-left" size="sm" />}
-                      aria-label="Back to profile details"
+                      aria-label={t('auth.backToProfileAria')}
                     >
-                      Back
+                      {t('auth.backBtn')}
                     </Button>
 
                     <Button
@@ -538,30 +538,32 @@ const Register = () => {
                         !isSubmitting ? <AppIcon name="arrow-right" size="sm" /> : undefined
                       }
                     >
-                      Create {selectedUserType === 'farmer' ? 'Farmer' : 'Buyer'} Account
+                      {t('auth.createRoleAccount', {
+                        role: selectedUserType === 'farmer' ? t('roles.farmer') : t('roles.buyer'),
+                      })}
                     </Button>
                   </div>
 
                   <p className="type-caption text-center text-on-surface-variant pt-0.5 m-0 leading-relaxed">
-                    By creating an account, you agree to Farmket&apos;s{' '}
+                    {t('auth.termsAgreementPrefix')}{' '}
                     <Link
                       to="/terms"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-brand-text font-medium hover:underline underline-offset-4 rounded-[var(--radius-xs)] focus-ring"
                     >
-                      Terms
-                      <span className="sr-only"> (opens in a new tab)</span>
+                      {t('auth.termsLinkLabel')}
+                      <span className="sr-only"> {t('auth.opensNewTab')}</span>
                     </Link>{' '}
-                    and{' '}
+                    {t('auth.termsAgreementAnd')}{' '}
                     <Link
                       to="/privacy"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-brand-text font-medium hover:underline underline-offset-4 rounded-[var(--radius-xs)] focus-ring"
                     >
-                      Privacy Policy
-                      <span className="sr-only"> (opens in a new tab)</span>
+                      {t('footer.privacyPolicy')}
+                      <span className="sr-only"> {t('auth.opensNewTab')}</span>
                     </Link>
                     .
                   </p>
@@ -570,12 +572,12 @@ const Register = () => {
             </AnimatePresence>
           </form>
 
-          <AuthTrustFooter text="Protected Farmket account setup" />
+          <AuthTrustFooter text={t('auth.protectedSetup')} />
         </AuthCard>
 
         <AuthCompanionCard
-          prompt="Already have an account?"
-          actionLabel="Sign in"
+          prompt={t('auth.haveAccountPrompt')}
+          actionLabel={t('auth.signInBtn')}
           to="/login"
         />
       </motion.div>

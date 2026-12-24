@@ -28,6 +28,7 @@ import { useRequireAuth } from '../auth/AuthGateModal';
 import { useTheme } from '../../context/ThemeContext';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { useDebounce } from '../../hooks/useDebounce';
 import { fetchProducts, fetchCategories, Product } from '../../api/products';
 import { normalizeApiError } from '../../api/client';
@@ -47,6 +48,7 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
   const { colors, radius } = useTheme();
   const { user } = useAuth();
   const { addToCart } = useCart();
+  const { t, plural } = useI18n();
   const { requireAuth, AuthGateModalComponent } = useRequireAuth();
   const isFarmer = user?.user_type === 'farmer';
 
@@ -222,8 +224,8 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
     if (isFarmer) return;
     if (
       !requireAuth(
-        'Add to Cart',
-        'Sign in to add fresh produce to your cart and place direct farm orders.'
+        t('marketplace.addToCart'),
+        t('marketplace.addToCartGateDesc')
       )
     ) {
       return;
@@ -235,11 +237,14 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
       );
       await addToCart(product.id, Math.max(1, product.minimum_order || 1), isPrebook);
       Alert.alert(
-        'Added to Basket',
-        `${product.name} has been added to your cart.`
+        t('marketplace.addedToBasketTitle'),
+        t('marketplace.addedToBasketMsg', { name: product.name })
       );
     } catch (err: unknown) {
-      Alert.alert('Cart Notice', normalizeApiError(err, 'Could not add item to cart.'));
+      Alert.alert(
+        t('marketplace.cartNoticeTitle'),
+        normalizeApiError(err, t('marketplace.addToCartFail'))
+      );
     }
   };
 
@@ -268,8 +273,8 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
       ]}
     >
       <AppHeader
-        title="Marketplace"
-        subtitle="Direct harvest from verified farms"
+        title={t('nav.marketplace')}
+        subtitle={t('marketplace.subtitle')}
         showBack={showBack}
         showDivider={false}
         includeSafeTop
@@ -291,7 +296,7 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
             <SearchBar
               value={query}
               onChangeText={setQuery}
-              placeholder="Search produce, crops, farmers..."
+              placeholder={t('marketplace.searchPlaceholderMobile')}
               onFilterPress={() => setIsFilterModalOpen(true)}
               activeFilterCount={activeFilterCount}
             />
@@ -311,7 +316,9 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
               setViewMode((prev) => (prev === 'grid' ? 'list' : 'grid'))
             }
             accessibilityLabel={
-              viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'
+              viewMode === 'grid'
+                ? t('marketplace.switchToListAria')
+                : t('marketplace.switchToGridAria')
             }
           />
           {!isFarmer ? (
@@ -322,15 +329,15 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
               onPress={() => {
                 if (
                   !requireAuth(
-                    'Saved Farms & Produce',
-                    'Sign in as a buyer to view your saved produce and farms.'
+                    t('marketplace.savedGateTitle'),
+                    t('marketplace.savedGateDesc')
                   )
                 ) {
                   return;
                 }
                 router.push('/saved' as Href);
               }}
-              accessibilityLabel="Saved farms and produce"
+              accessibilityLabel={t('marketplace.savedShortcutAria')}
             />
           ) : null}
         </View>
@@ -367,7 +374,7 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
                   : colors.text.secondary
               }
             >
-              All Produce
+              {t('marketplace.allProduce')}
             </AppText>
           </TouchableOpacity>
 
@@ -405,7 +412,7 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
                   : colors.text.secondary
               }
             >
-              Organic
+              {t('marketplace.organic')}
             </AppText>
           </TouchableOpacity>
 
@@ -443,7 +450,7 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
                   : colors.text.secondary
               }
             >
-              Verified
+              {t('marketplace.verified')}
             </AppText>
           </TouchableOpacity>
 
@@ -477,7 +484,7 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
                 prebookableOnly ? colors.status.infoText : colors.text.secondary
               }
             >
-              Pre-Book
+              {t('marketplace.preBook')}
             </AppText>
           </TouchableOpacity>
 
@@ -535,7 +542,7 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
                   weight="bold"
                   color={colors.semantic.onPrimaryContainer}
                 >
-                  Organic Only
+                  {t('marketplace.organicOnly')}
                 </AppText>
                 <X
                   size={12}
@@ -560,7 +567,7 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
                   weight="bold"
                   color={colors.status.infoText}
                 >
-                  Pre-Bookable
+                  {t('marketplace.prebookable')}
                 </AppText>
                 <X
                   size={12}
@@ -602,10 +609,10 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
       {/* Main Results */}
       {hasInvalidPriceRange ? (
         <ErrorState
-          title="Invalid Price Range"
-          description="Minimum price cannot exceed maximum price."
+          title={t('marketplace.invalidPriceTitle')}
+          description={t('marketplace.invalidPriceShort')}
           onRetry={clearAllFilters}
-          retryLabel="Reset Filters"
+          retryLabel={t('marketplace.resetFilters')}
         />
       ) : isLoading ? (
         <View style={styles.listContainer}>
@@ -615,20 +622,20 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
         </View>
       ) : isError ? (
         <ErrorState
-          title="Could Not Load Marketplace"
-          description="We couldn't connect to Farmket marketplace right now."
+          title={t('marketplace.loadErrorMobileTitle')}
+          description={t('marketplace.loadErrorMobileDesc')}
           onRetry={refetch}
         />
       ) : products.length === 0 ? (
         <AppEmptyState
-          title="No Produce Found"
+          title={t('marketplace.emptyMobileTitle')}
           description={
             query || activeFilterCount > 0
-              ? "We couldn't find items matching your search or filter tags."
-              : 'No marketplace products are available right now.'
+              ? t('marketplace.emptyFilteredMobile')
+              : t('marketplace.emptyNoneMobile')
           }
           icon={<PackageOpen size={42} color={colors.brand.primary} />}
-          actionTitle={activeFilterCount > 0 || query ? 'Clear Filters' : 'Refresh'}
+          actionTitle={activeFilterCount > 0 || query ? t('marketplace.clearFilters') : t('common.refresh')}
           onAction={activeFilterCount > 0 || query ? clearAllFilters : onRefresh}
         />
       ) : (
@@ -643,10 +650,10 @@ export function MarketplaceView({ showBack = false }: MarketplaceViewProps) {
           ListHeaderComponent={
             <View style={styles.resultsHeader}>
               <AppText variant="bodySmall" weight="bold">
-                {query ? `Results for "${query}"` : 'Direct Farm Produce'}
+                {query ? t('marketplace.resultsForQuery', { query }) : t('marketplace.directFarmProduce')}
               </AppText>
               <AppText variant="caption" color={colors.text.muted} tabularNums>
-                {totalCount} {totalCount === 1 ? 'listing' : 'listings'}
+                {plural('marketplace.listingCount', totalCount)}
               </AppText>
             </View>
           }

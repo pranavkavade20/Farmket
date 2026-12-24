@@ -13,6 +13,7 @@ import { useRouter, Link } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppInput, AppButton, AppCard, AppHeader } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import {
   Mail,
   Lock,
@@ -36,7 +37,13 @@ export default function RegisterScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
   const { login } = useAuth();
+
+  const genderOptions = GENDER_OPTIONS.map((opt) => ({
+    ...opt,
+    label: t(`gender.${opt.value}`, opt.label),
+  }));
 
   const [userType, setUserType] = useState<'buyer' | 'farmer'>('buyer');
   const [gender, setGender] = useState<'female' | 'male' | 'others'>('male');
@@ -53,18 +60,18 @@ export default function RegisterScreen() {
       confirmPassword: '',
     },
     validationSchema: Yup.object({
-      firstName: Yup.string().required('First name is required'),
-      lastName: Yup.string().required('Last name is required'),
+      firstName: Yup.string().required('validation.firstNameRequired'),
+      lastName: Yup.string().required('validation.lastNameRequired'),
       email: Yup.string()
-        .email('Invalid email address')
-        .required('Email is required'),
-      phoneNumber: Yup.string().required('Phone number is required'),
+        .email('validation.emailInvalid')
+        .required('validation.emailRequired'),
+      phoneNumber: Yup.string().required('auth.mobileRegPhoneRequired'),
       password: Yup.string()
-        .min(8, 'Password must be at least 8 characters')
-        .required('Password is required'),
+        .min(8, 'auth.mobileRegPasswordShort')
+        .required('validation.passwordRequired'),
       confirmPassword: Yup.string()
-        .oneOf([Yup.ref('password')], 'Passwords must match')
-        .required('Confirm password is required'),
+        .oneOf([Yup.ref('password')], 'auth.mobileRegPasswordsMatch')
+        .required('auth.mobileRegConfirmRequired'),
     }),
     onSubmit: async (values) => {
       setLoading(true);
@@ -88,9 +95,7 @@ export default function RegisterScreen() {
         await login(data.token, data.refresh_token, data.user);
         router.replace('/(tabs)');
       } catch (err: unknown) {
-        setError(
-          normalizeApiError(err, 'Registration failed. Please check your details.')
-        );
+        setError(normalizeApiError(err, t('auth.mobileRegFailed')));
       } finally {
         setLoading(false);
       }
@@ -106,12 +111,12 @@ export default function RegisterScreen() {
 
   const strengthLabel =
     strengthScore <= 1
-      ? 'Weak'
+      ? t('auth.pwWeak')
       : strengthScore === 2
-      ? 'Fair'
+      ? t('auth.pwFair')
       : strengthScore === 3
-      ? 'Good'
-      : 'Strong';
+      ? t('auth.pwGood')
+      : t('auth.mobileRegPwStrong');
   const strengthColor =
     strengthScore <= 1
       ? colors.status.danger
@@ -124,7 +129,7 @@ export default function RegisterScreen() {
       style={[styles.container, { backgroundColor: colors.background.main }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <AppHeader title="Create Account" showBack />
+      <AppHeader title={t('auth.createAccountSubmit')} showBack />
 
       <ScrollView
         contentContainerStyle={[
@@ -136,14 +141,14 @@ export default function RegisterScreen() {
       >
         <View style={styles.header}>
           <AppText variant="h1" weight="bold" style={styles.title}>
-            Join Farmket
+            {t('auth.mobileRegJoin')}
           </AppText>
           <AppText
             variant="body"
             color={colors.text.secondary}
             style={styles.subtitle}
           >
-            Connect directly with verified farmers and community buyers.
+            {t('auth.mobileRegSubtitle')}
           </AppText>
         </View>
 
@@ -177,7 +182,7 @@ export default function RegisterScreen() {
               color={colors.text.secondary}
               style={styles.roleLabel}
             >
-              CHOOSE YOUR ACCOUNT TYPE
+              {t('auth.mobileRegChooseType')}
             </AppText>
             <View style={styles.roleRow}>
               <TouchableOpacity
@@ -227,7 +232,7 @@ export default function RegisterScreen() {
                       : colors.text.primary
                   }
                 >
-                  Produce Buyer
+                  {t('auth.mobileRegBuyerTitle')}
                 </AppText>
                 <AppText
                   variant="label"
@@ -235,7 +240,7 @@ export default function RegisterScreen() {
                   align="center"
                   style={{ marginTop: 2 }}
                 >
-                  Pre-book & shop fresh
+                  {t('auth.mobileRegBuyerSub')}
                 </AppText>
                 {userType === 'buyer' && (
                   <View
@@ -300,7 +305,7 @@ export default function RegisterScreen() {
                       : colors.text.primary
                   }
                 >
-                  Grower / Farmer
+                  {t('auth.mobileRegFarmerTitle')}
                 </AppText>
                 <AppText
                   variant="label"
@@ -308,7 +313,7 @@ export default function RegisterScreen() {
                   align="center"
                   style={{ marginTop: 2 }}
                 >
-                  List crops & sell direct
+                  {t('auth.mobileRegFarmerSub')}
                 </AppText>
                 {userType === 'farmer' && (
                   <View
@@ -331,51 +336,61 @@ export default function RegisterScreen() {
           <View style={styles.row}>
             <View style={styles.flexHalf}>
               <AppInput
-                label="FIRST NAME"
-                placeholder="Ananya"
+                label={t('auth.firstNameLabel')}
+                placeholder={t('auth.firstNamePlaceholder')}
                 value={formik.values.firstName}
                 onChangeText={formik.handleChange('firstName')}
                 onBlur={formik.handleBlur('firstName')}
                 error={
-                  formik.touched.firstName ? formik.errors.firstName : undefined
+                  formik.touched.firstName && formik.errors.firstName
+                    ? t(formik.errors.firstName, formik.errors.firstName)
+                    : undefined
                 }
                 leftIcon={<User size={16} color={colors.text.muted} />}
               />
             </View>
             <View style={styles.flexHalf}>
               <AppInput
-                label="LAST NAME"
-                placeholder="Rao"
+                label={t('auth.lastNameLabel')}
+                placeholder={t('auth.lastNamePlaceholder')}
                 value={formik.values.lastName}
                 onChangeText={formik.handleChange('lastName')}
                 onBlur={formik.handleBlur('lastName')}
                 error={
-                  formik.touched.lastName ? formik.errors.lastName : undefined
+                  formik.touched.lastName && formik.errors.lastName
+                    ? t(formik.errors.lastName, formik.errors.lastName)
+                    : undefined
                 }
               />
             </View>
           </View>
 
           <AppInput
-            label="EMAIL ADDRESS"
-            placeholder="ananya@example.com"
+            label={t('auth.emailLabel')}
+            placeholder={t('auth.emailPlaceholder')}
             value={formik.values.email}
             onChangeText={formik.handleChange('email')}
             onBlur={formik.handleBlur('email')}
-            error={formik.touched.email ? formik.errors.email : undefined}
+            error={
+              formik.touched.email && formik.errors.email
+                ? t(formik.errors.email, formik.errors.email)
+                : undefined
+            }
             keyboardType="email-address"
             autoCapitalize="none"
             leftIcon={<Mail size={16} color={colors.text.muted} />}
           />
 
           <AppInput
-            label="PHONE NUMBER"
-            placeholder="+91 9876543210"
+            label={t('auth.phoneLabel')}
+            placeholder={t('auth.phonePlaceholder')}
             value={formik.values.phoneNumber}
             onChangeText={formik.handleChange('phoneNumber')}
             onBlur={formik.handleBlur('phoneNumber')}
             error={
-              formik.touched.phoneNumber ? formik.errors.phoneNumber : undefined
+              formik.touched.phoneNumber && formik.errors.phoneNumber
+                ? t(formik.errors.phoneNumber, formik.errors.phoneNumber)
+                : undefined
             }
             keyboardType="phone-pad"
             leftIcon={<Phone size={16} color={colors.text.muted} />}
@@ -389,10 +404,10 @@ export default function RegisterScreen() {
               color={colors.text.secondary}
               style={{ marginBottom: 6 }}
             >
-              GENDER
+              {t('gender.label')}
             </AppText>
             <View style={styles.genderRow}>
-              {GENDER_OPTIONS.map((opt) => {
+              {genderOptions.map((opt) => {
                 const selected = gender === opt.value;
                 return (
                   <TouchableOpacity
@@ -429,12 +444,16 @@ export default function RegisterScreen() {
           </View>
 
           <AppInput
-            label="PASSWORD"
-            placeholder="Min. 8 characters"
+            label={t('auth.passwordLabel')}
+            placeholder={t('auth.newPasswordPlaceholder')}
             value={formik.values.password}
             onChangeText={formik.handleChange('password')}
             onBlur={formik.handleBlur('password')}
-            error={formik.touched.password ? formik.errors.password : undefined}
+            error={
+              formik.touched.password && formik.errors.password
+                ? t(formik.errors.password, formik.errors.password)
+                : undefined
+            }
             secureTextEntry
             leftIcon={<Lock size={16} color={colors.text.muted} />}
           />
@@ -464,14 +483,14 @@ export default function RegisterScreen() {
           )}
 
           <AppInput
-            label="CONFIRM PASSWORD"
-            placeholder="Repeat password"
+            label={t('auth.confirmPasswordLabel')}
+            placeholder={t('auth.mobileRegRepeatPw')}
             value={formik.values.confirmPassword}
             onChangeText={formik.handleChange('confirmPassword')}
             onBlur={formik.handleBlur('confirmPassword')}
             error={
-              formik.touched.confirmPassword
-                ? formik.errors.confirmPassword
+              formik.touched.confirmPassword && formik.errors.confirmPassword
+                ? t(formik.errors.confirmPassword, formik.errors.confirmPassword)
                 : undefined
             }
             secureTextEntry
@@ -479,7 +498,9 @@ export default function RegisterScreen() {
           />
 
           <AppButton
-            title={`Sign Up as ${userType === 'farmer' ? 'Farmer' : 'Buyer'}`}
+            title={t('auth.mobileRegSubmit', {
+              role: userType === 'farmer' ? t('roles.farmer') : t('roles.buyer'),
+            })}
             onPress={() => formik.handleSubmit()}
             loading={loading}
             fullWidth
@@ -490,12 +511,12 @@ export default function RegisterScreen() {
 
           <View style={styles.footer}>
             <AppText variant="bodySmall" color={colors.text.secondary}>
-              Already have an account?{' '}
+              {t('auth.haveAccountPrompt')}{' '}
             </AppText>
             <Link href="/(auth)/login" asChild>
               <TouchableOpacity activeOpacity={0.7}>
                 <AppText variant="bodySmall" weight="bold" color={colors.brand.text}>
-                  Sign in
+                  {t('auth.signInBtn')}
                 </AppText>
               </TouchableOpacity>
             </Link>

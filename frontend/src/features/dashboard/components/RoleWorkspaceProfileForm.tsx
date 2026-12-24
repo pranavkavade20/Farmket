@@ -18,6 +18,7 @@ import {
   farmerService,
   type FarmerProfileData,
 } from '@/features/farmer/services/farmerService';
+import { useI18n } from '@/i18n/I18nContext';
 import type { User } from '@/types';
 import {
   buyerProfileSchema,
@@ -54,6 +55,7 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
   profile,
   onProfileSaved,
 }) => {
+  const { t } = useI18n();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [detectingGps, setDetectingGps] = useState(false);
 
@@ -133,12 +135,9 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
         organic_certified: Boolean(updated.organic_certified),
         description: updated.description ?? values.description,
       });
-      toast.success('Farm profile updated.');
+      toast.success(t('profile.farmUpdatedToast'));
     } catch (err) {
-      const message = extractApiErrorMessage(
-        err,
-        'Could not update farm details. Please try again.'
-      );
+      const message = extractApiErrorMessage(err, t('profile.farmUpdateError'));
       setSubmitError(message);
       toast.error(message);
     }
@@ -151,25 +150,22 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
     >
       <ProfileSectionHeader
         icon="leaf"
-        title="Farm &amp; Grower Profile"
-        description="Showcase your farm location, acreage, and self-declared organic practices to buyers on Farmket."
+        title={t('profile.farmProfileTitle')}
+        description={t('profile.farmProfileDesc')}
       />
 
       <div className="mt-[var(--space-4)]">
         {profile.verification_status === 'verified' ? (
-          <Alert variant="success" title="Verified Farmket Producer">
-            Your farm profile has been verified by Farmket administrators. Buyers see your
-            Verified Producer badge across storefronts and posts.
+          <Alert variant="success" title={t('profile.farmerVerifiedTitle')}>
+            {t('profile.farmerVerifiedDesc')}
           </Alert>
         ) : profile.verification_status === 'rejected' ? (
-          <Alert variant="danger" title="Farmket Producer Verification Rejected">
-            {profile.verification_notes ||
-              'Your farmer verification requires updates before approval.'}
+          <Alert variant="danger" title={t('profile.farmerRejectedTitle')}>
+            {profile.verification_notes || t('profile.farmerRejectedFallback')}
           </Alert>
         ) : (
-          <Alert variant="info" title="Farmket Producer Verification Pending">
-            Your farm profile is awaiting administrator review. Email verification does not grant
-            a producer verification badge.
+          <Alert variant="info" title={t('profile.farmerPendingTitle')}>
+            {t('profile.farmerPendingDesc')}
           </Alert>
         )}
       </div>
@@ -188,37 +184,37 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
         <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:p-[var(--space-5)] flex flex-col gap-[var(--space-4)]">
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)]">
             <Input
-              label="Farm Name"
-              placeholder="e.g., Sahyadri Organic Farms"
+              label={t('profile.farmNameLabel')}
+              placeholder={t('profile.farmNamePlaceholder')}
               leftElement={<AppIcon name="leaf" size="sm" />}
-              error={errors.farm_name?.message}
+              error={errors.farm_name?.message ? t(errors.farm_name.message, errors.farm_name.message) : undefined}
               {...register('farm_name')}
             />
 
             <Input
-              label="Farm Size (Acres)"
+              label={t('profile.farmSizeLabel')}
               type="number"
               step="0.1"
               min="0"
               placeholder="0.0"
-              helperText="Total cultivated or harvestable land in acres."
-              error={errors.farm_size?.message}
+              helperText={t('profile.farmSizeHelper')}
+              error={errors.farm_size?.message ? t(errors.farm_size.message, errors.farm_size.message) : undefined}
               {...register('farm_size')}
             />
           </div>
 
           <Input
-            label="Farm Location"
-            placeholder="District, region, or town"
+            label={t('profile.farmLocationLabel')}
+            placeholder={t('profile.farmLocationPlaceholder')}
             leftElement={<AppIcon name="map-pin" size="sm" />}
-            error={errors.location?.message}
+            error={errors.location?.message ? t(errors.location.message, errors.location.message) : undefined}
             {...register('location')}
           />
 
           <div className="space-y-[var(--space-2)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="type-caption text-on-surface-variant">
-                Optional GPS coordinates for buyer distance discovery (never shown publicly as exact coords)
+                {t('profile.farmGpsHelper')}
               </span>
               <Button
                 type="button"
@@ -228,7 +224,7 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
                 leftIcon={<AppIcon name="map-pin" size="xs" />}
                 onClick={() => {
                   if (!navigator.geolocation) {
-                    toast.error('Browser geolocation is unavailable. Enter latitude & longitude manually.');
+                    toast.error(t('profile.gpsUnavailableError'));
                     return;
                   }
                   setDetectingGps(true);
@@ -237,34 +233,34 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
                       setDetectingGps(false);
                       setValue('latitude', pos.coords.latitude.toFixed(6), { shouldDirty: true, shouldValidate: true });
                       setValue('longitude', pos.coords.longitude.toFixed(6), { shouldDirty: true, shouldValidate: true });
-                      toast.success('Farm coordinates populated.');
+                      toast.success(t('profile.gpsPopulatedSuccess'));
                     },
                     () => {
                       setDetectingGps(false);
-                      toast.error('Could not read GPS position. Enter coordinates manually if needed.');
+                      toast.error(t('profile.gpsReadError'));
                     },
                     { enableHighAccuracy: false, timeout: 10000 }
                   );
                 }}
               >
-                Use Current GPS
+                {t('profile.useCurrentGpsBtn')}
               </Button>
             </div>
             <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)]">
               <Input
-                label="Latitude (Optional)"
+                label={t('profile.latitudeOptionalLabel')}
                 type="number"
                 step="0.000001"
-                placeholder="e.g., 19.997500"
-                error={errors.latitude?.message}
+                placeholder={t('profile.latitudePlaceholder')}
+                error={errors.latitude?.message ? t(errors.latitude.message, errors.latitude.message) : undefined}
                 {...register('latitude')}
               />
               <Input
-                label="Longitude (Optional)"
+                label={t('profile.longitudeOptionalLabel')}
                 type="number"
                 step="0.000001"
-                placeholder="e.g., 73.789800"
-                error={errors.longitude?.message}
+                placeholder={t('profile.longitudePlaceholder')}
+                error={errors.longitude?.message ? t(errors.longitude.message, errors.longitude.message) : undefined}
                 {...register('longitude')}
               />
             </div>
@@ -273,10 +269,10 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
 
         <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:p-[var(--space-5)]">
           <Textarea
-            label="Farm Story & Crop Specialties"
-            placeholder="Describe your growing practices, seasonal crops, and harvest quality."
+            label={t('profile.farmStoryLabel')}
+            placeholder={t('profile.farmStoryPlaceholder')}
             rows={4}
-            error={errors.description?.message}
+            error={errors.description?.message ? t(errors.description.message, errors.description.message) : undefined}
             {...register('description')}
           />
         </div>
@@ -289,8 +285,8 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
               <Switch
                 checked={field.value}
                 onChange={field.onChange}
-                label="Organic Certification (Self-Declared Claim)"
-                description="Self-declared organic farming claim displayed for buyers filtering organic produce (distinct from Farmket Admin verification)."
+                label={t('profile.organicCertLabel')}
+                description={t('profile.organicCertDesc')}
               />
             )}
           />
@@ -301,10 +297,10 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
             {isDirty ? (
               <span className="inline-flex items-center gap-1.5 text-primary font-medium">
                 <span className="w-2 h-2 rounded-full bg-primary" />
-                You have unsaved changes
+                {t('common.unsavedChanges')}
               </span>
             ) : (
-              <span>All changes saved</span>
+              <span>{t('common.allChangesSaved')}</span>
             )}
           </div>
 
@@ -319,7 +315,7 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
                   reset(syncedValues);
                 }}
               >
-                Discard
+                {t('common.discard')}
               </Button>
             )}
             <Button
@@ -329,7 +325,7 @@ const FarmerWorkspaceForm: React.FC<FarmerWorkspaceFormProps> = ({
               disabled={isSubmitting || !isDirty}
               leftIcon={<AppIcon name="check" size="sm" />}
             >
-              Save Farm Profile
+              {t('profile.saveFarmProfileBtn')}
             </Button>
           </div>
         </div>
@@ -347,6 +343,7 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
   profile,
   onProfileSaved,
 }) => {
+  const { t } = useI18n();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const syncedValues = useMemo<BuyerProfileFormValues>(
@@ -381,12 +378,9 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
         delivery_address: updated.delivery_address ?? values.delivery_address,
         preferences: updated.preferences ?? values.preferences,
       });
-      toast.success('Buyer profile updated.');
+      toast.success(t('profile.buyerUpdatedToast'));
     } catch (err) {
-      const message = extractApiErrorMessage(
-        err,
-        'Could not update buyer preferences. Please try again.'
-      );
+      const message = extractApiErrorMessage(err, t('profile.buyerUpdateError'));
       setSubmitError(message);
       toast.error(message);
     }
@@ -399,8 +393,8 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
     >
       <ProfileSectionHeader
         icon="truck"
-        title="Buyer &amp; Delivery Preferences"
-        description="Configure your default delivery destination, business name, and produce sourcing preferences."
+        title={t('profile.buyerPrefsTitle')}
+        description={t('profile.buyerPrefsDesc')}
       />
 
       <form
@@ -416,29 +410,29 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
 
         <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:p-[var(--space-5)]">
           <Input
-            label="Company or Household Name"
-            placeholder="Optional for personal buyers"
+            label={t('profile.companyOrHouseholdLabel')}
+            placeholder={t('profile.companyOrHouseholdPlaceholder')}
             leftElement={<AppIcon name="building" size="sm" />}
-            error={errors.company_name?.message}
+            error={errors.company_name?.message ? t(errors.company_name.message, errors.company_name.message) : undefined}
             {...register('company_name')}
           />
         </div>
 
         <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:p-[var(--space-5)] flex flex-col gap-[var(--space-4)]">
           <Textarea
-            label="Default Delivery Address"
-            placeholder="Receiving dock, apartment, landmarks, and contact instructions"
+            label={t('profile.defaultDeliveryAddressLabel')}
+            placeholder={t('profile.defaultDeliveryAddressPlaceholder')}
             rows={3}
-            error={errors.delivery_address?.message}
+            error={errors.delivery_address?.message ? t(errors.delivery_address.message, errors.delivery_address.message) : undefined}
             {...register('delivery_address')}
           />
 
           <Textarea
-            label="Sourcing & Produce Preferences"
-            placeholder="Preferred organic crops, ripeness windows, or recurring volume notes"
-            helperText="Helps farmers understand your quality and scheduling preferences."
+            label={t('profile.sourcingPrefsLabel')}
+            placeholder={t('profile.sourcingPrefsPlaceholder')}
+            helperText={t('profile.sourcingPrefsHelper')}
             rows={3}
-            error={errors.preferences?.message}
+            error={errors.preferences?.message ? t(errors.preferences.message, errors.preferences.message) : undefined}
             {...register('preferences')}
           />
         </div>
@@ -448,10 +442,10 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
             {isDirty ? (
               <span className="inline-flex items-center gap-1.5 text-primary font-medium">
                 <span className="w-2 h-2 rounded-full bg-primary" />
-                You have unsaved changes
+                {t('common.unsavedChanges')}
               </span>
             ) : (
-              <span>All changes saved</span>
+              <span>{t('common.allChangesSaved')}</span>
             )}
           </div>
 
@@ -466,7 +460,7 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
                   reset(syncedValues);
                 }}
               >
-                Discard
+                {t('common.discard')}
               </Button>
             )}
             <Button
@@ -476,7 +470,7 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
               disabled={isSubmitting || !isDirty}
               leftIcon={<AppIcon name="check" size="sm" />}
             >
-              Save Buyer Profile
+              {t('profile.saveBuyerProfileBtn')}
             </Button>
           </div>
         </div>
@@ -491,6 +485,7 @@ const BuyerWorkspaceForm: React.FC<BuyerWorkspaceFormProps> = ({
 export const RoleWorkspaceProfileForm: React.FC<RoleWorkspaceProfileFormProps> = ({
   user,
 }) => {
+  const { t } = useI18n();
   const [reloadCount, setReloadCount] = useState(0);
   const [loadState, setLoadState] = useState<RoleLoadState | null>(null);
 
@@ -522,8 +517,7 @@ export const RoleWorkspaceProfileForm: React.FC<RoleWorkspaceProfileFormProps> =
               setLoadState({
                 key: requestKey,
                 status: 'error',
-                errorMessage:
-                  'We could not retrieve your buyer workspace record. Please try again.',
+                errorMessage: t('profile.buyerWorkspaceLoadError'),
               });
             } else {
               setLoadState({
@@ -550,10 +544,7 @@ export const RoleWorkspaceProfileForm: React.FC<RoleWorkspaceProfileFormProps> =
           setLoadState({
             key: requestKey,
             status: 'error',
-            errorMessage: extractApiErrorMessage(
-              err,
-              'Could not load role profile details. Please try again.'
-            ),
+            errorMessage: extractApiErrorMessage(err, t('profile.roleProfileLoadError')),
           });
         }
       }
@@ -563,7 +554,7 @@ export const RoleWorkspaceProfileForm: React.FC<RoleWorkspaceProfileFormProps> =
     return () => {
       cancelled = true;
     };
-  }, [requestKey, user.id, user.user_type]);
+  }, [requestKey, t, user.id, user.user_type]);
 
   if (isLoading) {
     return (
@@ -590,8 +581,8 @@ export const RoleWorkspaceProfileForm: React.FC<RoleWorkspaceProfileFormProps> =
         tone="error"
         title={
           user.user_type === 'farmer'
-            ? 'Could not load farm profile'
-            : 'Buyer profile unavailable'
+            ? t('profile.farmProfileLoadErrorTitle')
+            : t('profile.buyerProfileUnavailableTitle')
         }
         description={loadState.errorMessage}
         onRetry={() => setReloadCount((prev) => prev + 1)}
@@ -638,8 +629,8 @@ export const RoleWorkspaceProfileForm: React.FC<RoleWorkspaceProfileFormProps> =
     >
       <ProfileSectionHeader
         icon="shield-check"
-        title="Administrator Workspace"
-        description="Administrative permissions and moderation scopes are managed centrally."
+        title={t('profile.adminWorkspaceTitle')}
+        description={t('profile.adminWorkspaceDesc')}
       />
     </Card>
   );

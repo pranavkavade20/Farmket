@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { AppIcon } from '@/components/icons';
 import { FarmketLogo } from '@/components/common';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 
 export interface AuthCardProps {
@@ -81,21 +82,24 @@ export interface AuthDividerProps {
  * Crisp Meta-style horizontal divider with centered uppercase micro-label ("OR").
  */
 export const AuthDivider: React.FC<AuthDividerProps> = ({
-  label = 'OR',
+  label,
   className,
-}) => (
-  <div
-    className={cn('relative flex items-center gap-4 my-5 select-none', className)}
-    role="separator"
-    aria-orientation="horizontal"
-  >
-    <span className="h-px flex-1 bg-outline-variant" />
-    <span className="type-label-small font-semibold tracking-[0.08em] text-on-surface-variant uppercase">
-      {label}
-    </span>
-    <span className="h-px flex-1 bg-outline-variant" />
-  </div>
-);
+}) => {
+  const { t } = useI18n();
+  return (
+    <div
+      className={cn('relative flex items-center gap-4 my-5 select-none', className)}
+      role="separator"
+      aria-orientation="horizontal"
+    >
+      <span className="h-px flex-1 bg-outline-variant" />
+      <span className="type-label-small font-semibold tracking-[0.08em] text-on-surface-variant uppercase">
+        {label ?? t('common.or')}
+      </span>
+      <span className="h-px flex-1 bg-outline-variant" />
+    </div>
+  );
+};
 
 export interface AuthTrustFooterProps {
   text?: string;
@@ -106,16 +110,19 @@ export interface AuthTrustFooterProps {
  * Subtle WhatsApp Web inspired security cue anchored inside or below an auth card.
  */
 export const AuthTrustFooter: React.FC<AuthTrustFooterProps> = ({
-  text = 'End-to-end verified Farmket access',
+  text,
   className,
-}) => (
-  <div
-    className={cn(
-      'mt-5 pt-4 border-t border-outline-variant/70 flex items-center justify-center gap-1.5 type-caption text-on-surface-variant',
-      className
-    )}
-  >
-    <AppIcon name="lock" size="xs" className="text-brand-text shrink-0" />
-    <span>{text}</span>
-  </div>
-);
+}) => {
+  const { t } = useI18n();
+  return (
+    <div
+      className={cn(
+        'mt-5 pt-4 border-t border-outline-variant/70 flex items-center justify-center gap-1.5 type-caption text-on-surface-variant',
+        className
+      )}
+    >
+      <AppIcon name="lock" size="xs" className="text-brand-text shrink-0" />
+      <span>{text ?? t('auth.defaultTrustFooter')}</span>
+    </div>
+  );
+};

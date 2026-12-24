@@ -7,6 +7,7 @@ import { AppIcon, type AppIconName } from '@/components/icons';
 import { cn } from '@/lib/utils/cn';
 import { resolveMediaUrl } from '@/lib/utils/media';
 import { useGetReservationsQuery } from '@/features/crops/cropsApi';
+import { useI18n } from '@/i18n/I18nContext';
 import { FarmketLogo } from './FarmketLogo';
 
 export interface SidebarProps {
@@ -29,6 +30,7 @@ interface NavGroup {
 export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   const { user, logout } = useAuth();
   const { itemCount } = useCart();
+  const { t } = useI18n();
   const navigate = useNavigate();
 
   const isFarmer = user?.user_type === 'farmer';
@@ -52,28 +54,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
     : '';
 
   const roleLabel = isFarmer
-    ? 'Farmer'
+    ? t('roles.farmer')
     : isAdmin
-    ? 'Admin'
+    ? t('roles.admin')
     : isBuyer
-    ? 'Buyer'
-    : 'Member';
+    ? t('roles.buyer')
+    : t('common.member');
 
   const avatarSrc = resolveMediaUrl(user?.profile_picture) || undefined;
 
   const navigationGroups: NavGroup[] = [
     {
-      title: 'Workspace',
+      title: t('nav.workspace'),
       items: [
         {
           to: isAdmin ? '/dashboard/admin/executive' : '/dashboard',
-          label: isAdmin ? 'Executive Overview' : 'Dashboard Overview',
+          label: isAdmin ? t('nav.executiveOverview') : t('nav.dashboardOverview'),
           icon: 'dashboard',
           exact: true,
         },
         {
           to: '/messages',
-          label: 'Messages',
+          label: t('nav.messages'),
           icon: 'chat',
         },
       ],
@@ -82,53 +84,53 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
     ...(isFarmer
       ? [
           {
-            title: 'Farm Operations',
+            title: t('nav.farmOperations'),
             items: [
               {
                 to: '/dashboard/products',
-                label: 'My Products',
+                label: t('nav.myProducts'),
                 icon: 'package' as AppIconName,
                 exact: true,
               },
               {
                 to: '/dashboard/products/new',
-                label: 'Add Product',
+                label: t('nav.addProduct'),
                 icon: 'plus' as AppIconName,
               },
               {
                 to: '/farmer/crops',
-                label: 'Crop Lifecycle',
+                label: t('nav.cropLifecycles'),
                 icon: 'leaf' as AppIconName,
               },
               {
                 to: '/farmer/prebookings',
-                label: 'Pre-Bookings',
+                label: t('nav.preBookings'),
                 icon: 'calendar' as AppIconName,
                 badge: pendingReservationCount > 0 ? String(pendingReservationCount) : undefined,
               },
               {
                 to: '/farmer/orders',
-                label: 'Received Orders',
+                label: t('nav.receivedOrders'),
                 icon: 'cart' as AppIconName,
               },
             ],
           },
           {
-            title: 'Growth & Reach',
+            title: t('nav.growthAndReach'),
             items: [
               {
                 to: '/dashboard/analytics',
-                label: 'Sales Analytics',
+                label: t('nav.salesAnalytics'),
                 icon: 'chart-bar' as AppIconName,
               },
               {
                 to: '/farmer/posts',
-                label: 'Community Posts',
+                label: t('nav.communityPosts'),
                 icon: 'feed' as AppIconName,
               },
               {
                 to: '/dashboard/profile',
-                label: 'Farm Profile',
+                label: t('nav.farmProfile'),
                 icon: 'user' as AppIconName,
               },
             ],
@@ -139,47 +141,47 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
     ...(isBuyer
       ? [
           {
-            title: 'Marketplace',
+            title: t('nav.marketplace'),
             items: [
               {
                 to: '/marketplace',
-                label: 'Explore Marketplace',
+                label: t('nav.exploreMarketplace'),
                 icon: 'store' as AppIconName,
               },
               {
                 to: '/cart',
-                label: 'Harvest Basket',
+                label: t('nav.harvestBasket'),
                 icon: 'bag' as AppIconName,
                 badge: itemCount > 0 ? String(itemCount) : undefined,
               },
               {
                 to: '/dashboard/orders',
-                label: 'My Orders',
+                label: t('nav.myOrders'),
                 icon: 'cart' as AppIconName,
               },
               {
                 to: '/dashboard/saved',
-                label: 'Saved Farms & Produce',
+                label: t('nav.savedFarmsProduce'),
                 icon: 'bookmark' as AppIconName,
               },
               {
                 to: '/dashboard/prebookings',
-                label: 'My Pre-Bookings',
+                label: t('nav.myPreBookings'),
                 icon: 'calendar' as AppIconName,
               },
               {
                 to: '/buyer/analytics',
-                label: 'Spend Analytics',
+                label: t('nav.spendAnalytics'),
                 icon: 'chart-bar' as AppIconName,
               },
               {
                 to: '/feed',
-                label: 'Farmer Community',
+                label: t('nav.farmerCommunity'),
                 icon: 'feed' as AppIconName,
               },
               {
                 to: '/dashboard/profile',
-                label: 'Buyer Profile',
+                label: t('nav.buyerProfile'),
                 icon: 'user' as AppIconName,
               },
             ],
@@ -190,41 +192,41 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
     ...(isAdmin
       ? [
           {
-            title: 'Management & Analytics',
+            title: t('nav.managementAndAnalytics'),
             items: [
               {
                 to: '/dashboard/admin/users',
-                label: 'User Management',
+                label: t('nav.userManagement'),
                 icon: 'users' as AppIconName,
               },
               {
                 to: '/dashboard/admin/marketplace',
-                label: 'Marketplace Analytics',
+                label: t('nav.marketplaceAnalytics'),
                 icon: 'store' as AppIconName,
               },
               {
                 to: '/dashboard/admin/crops',
-                label: 'Crop Intelligence',
+                label: t('nav.cropIntelligence'),
                 icon: 'leaf' as AppIconName,
               },
               {
                 to: '/dashboard/admin/revenue',
-                label: 'Revenue Analytics',
+                label: t('nav.revenueAnalytics'),
                 icon: 'chart-bar' as AppIconName,
               },
               {
                 to: '/dashboard/admin/orders',
-                label: 'Orders & Refunds',
+                label: t('nav.ordersRefunds'),
                 icon: 'bag' as AppIconName,
               },
               {
                 to: '/dashboard/admin/governance',
-                label: 'Governance & Verification',
+                label: t('nav.governanceVerification'),
                 icon: 'shield-check' as AppIconName,
               },
               {
                 to: '/dashboard/admin/moderation',
-                label: 'Catalog & Moderation',
+                label: t('nav.catalogModeration'),
                 icon: 'layers' as AppIconName,
               },
             ],
@@ -283,7 +285,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
       {/* Grouped Navigation Links */}
       <nav
         className="flex-1 overflow-y-auto scrollbar-none px-3 py-2 flex flex-col gap-4"
-        aria-label="Sidebar Navigation"
+        aria-label={t('nav.sidebarNavigation')}
       >
         {navigationGroups.map((group) => (
           <div key={group.title} className="flex flex-col gap-1">
@@ -302,7 +304,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
             <Link
               to="/dashboard/profile"
               className="flex items-center gap-2.5 min-w-0 flex-1 p-1 rounded-[var(--radius-full)] state focus-ring"
-              title="View profile"
+              title={t('common.viewProfile')}
             >
               <Avatar
                 src={avatarSrc}
@@ -315,7 +317,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                   {displayName}
                 </p>
                 <p className="type-caption text-on-surface-variant truncate">
-                  {roleLabel} Workspace
+                  {t('nav.roleWorkspace', { role: roleLabel })}
                 </p>
               </div>
             </Link>
@@ -324,8 +326,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
               type="button"
               onClick={handleLogout}
               className="h-[var(--size-control-h)] w-[var(--size-control-h)] inline-grid place-items-center rounded-full text-on-surface-variant hover:text-error state focus-ring touch-target cursor-pointer shrink-0"
-              aria-label="Log Out"
-              title="Log Out"
+              aria-label={t('common.logOut')}
+              title={t('common.logOut')}
             >
               <AppIcon name="logout" size="nav" />
             </button>

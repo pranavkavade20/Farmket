@@ -11,6 +11,7 @@ import {
   type AppIconName,
 } from '@/components/ui';
 import type { Order } from '@/types';
+import { useI18n } from '@/i18n/I18nContext';
 import { formatCurrencyINR, formatDate, parseNumericValue } from '@/lib/utils/format';
 import { getFadeUpMotion } from '@/styles/motion';
 import { cn } from '@/lib/utils/cn';
@@ -46,6 +47,7 @@ export const DashboardRecentOrders: React.FC<DashboardRecentOrdersProps> = ({
   delay = 0.1,
   className,
 }) => {
+  const { t, locale } = useI18n();
   const shouldReduceMotion = Boolean(useReducedMotion());
 
   return (
@@ -54,12 +56,12 @@ export const DashboardRecentOrders: React.FC<DashboardRecentOrdersProps> = ({
       className={cn('flex flex-col gap-[var(--space-3)] min-w-0', className)}
     >
       <div className="flex items-center justify-between gap-[var(--space-2)]">
-        <h2 className="type-subtitle text-on-surface m-0">Recent Orders</h2>
+        <h2 className="type-subtitle text-on-surface m-0">{t('dashboard.recentOrders')}</h2>
         <Link
           to={viewAllTo}
           className="relative inline-flex items-center min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target whitespace-nowrap"
         >
-          View all
+          {t('dashboard.viewAll')}
         </Link>
       </div>
 
@@ -68,7 +70,7 @@ export const DashboardRecentOrders: React.FC<DashboardRecentOrdersProps> = ({
           <div
             className="divide-y divide-outline-variant"
             aria-busy="true"
-            aria-label="Loading recent orders"
+            aria-label={t('dashboard.loadingRecentOrdersAria')}
           >
             {[1, 2, 3].map((i) => (
               <div
@@ -94,9 +96,9 @@ export const DashboardRecentOrders: React.FC<DashboardRecentOrdersProps> = ({
             size="sm"
             tone="error"
             className="border-0 rounded-none"
-            title="Could Not Load Recent Orders"
+            title={t('dashboard.recentOrdersErrorTitle')}
             description={error}
-            retryLabel="Try Again"
+            retryLabel={t('common.tryAgain')}
             onRetry={onRetry}
           />
         ) : orders.length === 0 ? (
@@ -136,7 +138,7 @@ export const DashboardRecentOrders: React.FC<DashboardRecentOrdersProps> = ({
                       {order.order_number ?? `ORD-${String(order.id).padStart(4, '0')}`}
                     </p>
                     <p className="type-caption text-on-surface-variant mt-0.5 m-0 tabular-nums">
-                      {formatDate(order.created_at)}
+                      {formatDate(order.created_at, undefined, locale)}
                     </p>
                   </div>
                 </div>
@@ -145,7 +147,7 @@ export const DashboardRecentOrders: React.FC<DashboardRecentOrdersProps> = ({
                     <OrderStatusBadge status={order.status} />
                   </div>
                   <span className="type-label tabular-nums text-on-surface text-right">
-                    {formatCurrencyINR(parseNumericValue(order.total_amount))}
+                    {formatCurrencyINR(parseNumericValue(order.total_amount), { locale })}
                   </span>
                   <AppIcon
                     name="chevron-right"

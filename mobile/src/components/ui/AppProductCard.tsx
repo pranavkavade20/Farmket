@@ -3,6 +3,8 @@ import { View, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getUnitLabel } from '../../i18n/labels';
 import { AppText } from './AppText';
 import { AppCard } from './AppCard';
 import { AppBadge } from './AppBadge';
@@ -43,6 +45,7 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
 }) => {
   const { user } = useAuth();
   const { colors, radius, shadows } = useTheme();
+  const { t } = useI18n();
   const isFarmer = user?.user_type === 'farmer';
 
   const [syncedSaved, setSyncedSaved] = useState(Boolean(product.is_saved));
@@ -73,7 +76,8 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
     farmerObj?.farm_name ||
     (farmerObj
       ? `${farmerObj.first_name || ''} ${farmerObj.last_name || ''}`.trim()
-      : 'Farmket Grower');
+      : t('marketplace.farmketGrower'));
+  const displayUnit = getUnitLabel(t, product.unit || 'kg');
 
   const normalizedName = (product.name || '').toLowerCase();
   const ratingSummary = getProductRatingSummary(product);
@@ -171,7 +175,7 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
         {/* Priority Badge */}
         {product.is_organic && (
           <View style={styles.topLeftBadge}>
-            <AppBadge label="Organic" variant="organic" size="xs" />
+            <AppBadge label={t('marketplace.organic')} variant="organic" size="xs" />
           </View>
         )}
 
@@ -190,7 +194,9 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             activeOpacity={0.75}
             accessibilityLabel={
-              isFavorited ? `Unsave ${product.name}` : `Save ${product.name}`
+              isFavorited
+                ? t('marketplace.unsaveAria', { name: product.name })
+                : t('marketplace.saveAria', { name: product.name })
             }
           >
             <Bookmark
@@ -211,7 +217,7 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
             numberOfLines={1}
             style={styles.categoryLabel}
           >
-            {product.category_name || 'Fresh Harvest'}
+            {product.category_name || t('marketplace.freshHarvest')}
           </AppText>
 
           {ratingSummary.rating !== null ? (
@@ -233,7 +239,7 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
             </View>
           ) : isPrebookable ? (
             <AppText variant="label" weight="bold" color={colors.status.infoText}>
-              Pre-book
+              {t('marketplace.preBook')}
             </AppText>
           ) : null}
         </View>
@@ -256,7 +262,7 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
             style={[styles.farmer, { flexShrink: 1 }]}
           >
             {typeof product.distance_km === 'number'
-              ? `${farmerName} • ${product.distance_km.toFixed(1)} km`
+              ? `${farmerName} • ${product.distance_km.toFixed(1)} ${t('common.kmUnit')}`
               : product.farm_location
                 ? `${farmerName} • ${product.farm_location}`
                 : farmerName}
@@ -282,7 +288,7 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
                 color={colors.text.muted}
                 style={{ marginLeft: 2 }}
               >
-                / {product.unit || 'kg'}
+                / {displayUnit}
               </AppText>
             </View>
           </View>
@@ -300,14 +306,14 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
                 onPress={() => onQuickAdd(product)}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 activeOpacity={0.82}
-                accessibilityLabel={`Add ${product.name} to cart`}
+                accessibilityLabel={t('marketplace.addToCartAria', { name: product.name })}
                 accessibilityRole="button"
               >
                 <Plus size={18} color={colors.text.onPrimary} strokeWidth={2.5} />
               </TouchableOpacity>
             ) : !isAvailable && !isPrebookable ? (
               <AppBadge
-                label={product.is_prebook_cutoff_reached ? 'Pre-book Closed' : 'Sold Out'}
+                label={product.is_prebook_cutoff_reached ? t('marketplace.prebookClosed') : t('common.soldOut')}
                 variant={product.is_prebook_cutoff_reached ? 'warning' : 'danger'}
                 size="xs"
               />
@@ -323,7 +329,11 @@ export const AppProductCard: React.FC<AppProductCardProps> = ({
         onPress={() => onPress(product)}
         activeOpacity={0.86}
         accessibilityRole="button"
-        accessibilityLabel={`${product.name}, ${formatCurrency(product.price)} per ${product.unit || 'kg'}`}
+        accessibilityLabel={t('marketplace.cardPriceAria', {
+          name: product.name,
+          price: formatCurrency(product.price),
+          unit: displayUnit,
+        })}
         style={isGrid ? styles.gridTouchable : undefined}
       >
         {cardInner}

@@ -19,6 +19,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import type { Order, DashboardStats } from '@/types';
 import { orderService } from '@/features/orders';
 import { useGetReservationsQuery } from '@/features/crops/cropsApi';
+import { useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { formatNumber } from '@/lib/utils/format';
 import { getFadeUpMotion } from '@/styles/motion';
 import { DashboardHeroCard } from '../components/DashboardHeroCard';
@@ -28,41 +30,42 @@ import {
 } from '../components/DashboardQuickActions';
 import { DashboardRecentOrders } from '../components/DashboardRecentOrders';
 
-const BUYER_QUICK_ACTIONS: DashboardQuickAction[] = [
-  {
-    to: '/dashboard/orders',
-    label: 'Track Orders',
-    icon: 'clock',
-    toneClass: 'bg-primary-container text-on-primary-container',
-  },
-  {
-    to: '/dashboard/prebookings',
-    label: 'Pre-Bookings',
-    icon: 'calendar-check',
-    toneClass: 'bg-secondary-container text-on-secondary-container',
-  },
-  {
-    to: '/marketplace',
-    label: 'Discover Farmers',
-    icon: 'search',
-    toneClass: 'bg-warning-container text-warning',
-  },
-  {
-    to: '/dashboard/profile',
-    label: 'Profile Settings',
-    icon: 'user',
-    toneClass: 'bg-surface-variant text-on-surface-variant',
-  },
-];
-
 const BuyerDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, plural } = useI18n();
   const shouldReduceMotion = Boolean(useReducedMotion());
   useSEO({
-    title: 'Buyer Dashboard | Farmket',
-    description: 'Track orders, harvest pre-bookings, and direct farm produce sourcing.',
+    title: t('dashboard.buyerSeoTitle'),
+    description: t('dashboard.buyerSeoDesc'),
   });
+
+  const buyerQuickActions: DashboardQuickAction[] = [
+    {
+      to: '/dashboard/orders',
+      label: t('dashboard.actionTrackOrders'),
+      icon: 'clock',
+      toneClass: 'bg-primary-container text-on-primary-container',
+    },
+    {
+      to: '/dashboard/prebookings',
+      label: t('dashboard.actionPrebookings'),
+      icon: 'calendar-check',
+      toneClass: 'bg-secondary-container text-on-secondary-container',
+    },
+    {
+      to: '/marketplace',
+      label: t('dashboard.actionDiscoverFarmers'),
+      icon: 'search',
+      toneClass: 'bg-warning-container text-warning',
+    },
+    {
+      to: '/dashboard/profile',
+      label: t('dashboard.actionProfileSettings'),
+      icon: 'user',
+      toneClass: 'bg-surface-variant text-on-surface-variant',
+    },
+  ];
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
@@ -115,7 +118,7 @@ const BuyerDashboard = () => {
         if (!active) return;
         setStatsErrorState({
           key: statsKey,
-          message: 'Could not load order metrics right now.',
+          message: t('dashboard.metricsErrorMsg'),
         });
       })
       .finally(() => {
@@ -125,7 +128,7 @@ const BuyerDashboard = () => {
     return () => {
       active = false;
     };
-  }, [statsKey]);
+  }, [statsKey, t]);
 
   useEffect(() => {
     let active = true;
@@ -140,7 +143,7 @@ const BuyerDashboard = () => {
         if (!active) return;
         setOrdersErrorState({
           key: ordersKey,
-          message: 'Could not fetch recent orders. Please try again.',
+          message: t('dashboard.recentOrdersErrorMsg'),
         });
       })
       .finally(() => {
@@ -150,9 +153,9 @@ const BuyerDashboard = () => {
     return () => {
       active = false;
     };
-  }, [ordersKey]);
+  }, [ordersKey, t]);
 
-  const displayName = user?.first_name || user?.username || 'Buyer';
+  const displayName = user?.first_name || user?.username || t('roles.buyer');
 
   return (
     <WorkspacePage>
@@ -161,10 +164,10 @@ const BuyerDashboard = () => {
         <PageHeader
           title={
             <>
-              Welcome back, <span className="text-primary">{displayName}</span>
+              {t('dashboard.welcomeBack', { name: displayName })}
             </>
           }
-          description="Source farm-fresh produce, monitor orders, and manage harvest reservations."
+          description={t('dashboard.buyerDesc')}
           badge={<RoleBadge role={user?.user_type || 'buyer'} size="sm" />}
           actions={
             <div className="flex flex-wrap items-center gap-[var(--space-2)]">
@@ -174,8 +177,7 @@ const BuyerDashboard = () => {
                   className="inline-flex items-center focus-ring rounded-[var(--radius-chip)]"
                 >
                   <Badge variant="pending" size="md">
-                    {formatNumber(stats?.pending_orders ?? 0, 0)} active order
-                    {stats?.pending_orders === 1 ? '' : 's'}
+                    {plural('dashboard.activeOrdersBadge', stats?.pending_orders ?? 0)}
                   </Badge>
                 </Link>
               )}
@@ -184,7 +186,7 @@ const BuyerDashboard = () => {
                 className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-4)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label state focus-ring touch-target whitespace-nowrap"
               >
                 <AppIcon name="store" size="sm" />
-                <span>Browse Marketplace</span>
+                <span>{t('dashboard.browseMarketplace')}</span>
               </Link>
             </div>
           }
@@ -195,16 +197,16 @@ const BuyerDashboard = () => {
       <div className="grid grid-cols-1 min-[840px]:grid-cols-3 gap-[var(--space-4)] min-[600px]:gap-[var(--space-6)]">
         <DashboardHeroCard
           icon="bag"
-          title="Explore Fresh Produce"
-          description="Browse current farm listings and reserve upcoming harvests directly from growers."
-          ctaLabel="Go to Marketplace"
+          title={t('dashboard.heroExploreTitle')}
+          description={t('dashboard.heroExploreDesc')}
+          ctaLabel={t('dashboard.goToMarketplace')}
           ctaTo="/marketplace"
           ctaIcon="arrow-right"
         />
 
         <DashboardQuickActions
-          title="Quick Actions"
-          items={BUYER_QUICK_ACTIONS}
+          title={t('dashboard.quickActions')}
+          items={buyerQuickActions}
         />
       </div>
 
@@ -217,10 +219,10 @@ const BuyerDashboard = () => {
           onRetry={() => setOrdersRetry((n) => n + 1)}
           viewAllTo="/dashboard/orders"
           getOrderHref={(id) => `/dashboard/orders/${id}`}
-          emptyTitle="No orders placed yet"
-          emptyDescription="Explore available produce in the marketplace to place your first farm-direct order."
+          emptyTitle={t('dashboard.noOrdersYetTitle')}
+          emptyDescription={t('dashboard.noOrdersYetDesc')}
           emptyAction={{
-            label: 'Browse Marketplace',
+            label: t('dashboard.browseMarketplace'),
             to: '/marketplace',
           }}
           className="min-[840px]:col-span-2"
@@ -232,12 +234,12 @@ const BuyerDashboard = () => {
           className="flex flex-col gap-[var(--space-3)] min-w-0"
         >
           <div className="flex items-center justify-between gap-[var(--space-2)]">
-            <h2 className="type-subtitle text-on-surface m-0">Order Statistics</h2>
+            <h2 className="type-subtitle text-on-surface m-0">{t('dashboard.orderStatistics')}</h2>
             <Link
               to="/buyer/analytics"
               className="relative inline-flex items-center gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-2)] rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target whitespace-nowrap"
             >
-              <span>Spend Analytics</span>
+              <span>{t('dashboard.spendAnalytics')}</span>
               <AppIcon name="arrow-right" size="sm" />
             </Link>
           </div>
@@ -251,31 +253,31 @@ const BuyerDashboard = () => {
             <ErrorState
               size="sm"
               tone="error"
-              title="Order Metrics Unavailable"
+              title={t('dashboard.metricsUnavailable')}
               description={statsError}
-              retryLabel="Try Again"
+              retryLabel={t('common.tryAgain')}
               onRetry={() => setStatsRetry((n) => n + 1)}
             />
           ) : (
             <div className="flex flex-col gap-[var(--space-3)]">
               <KPICard
-                title="Total Orders"
+                title={t('dashboard.totalOrders')}
                 value={formatNumber(stats?.total_orders ?? 0, 0)}
                 icon={<AppIcon name="bag" size="md" />}
                 variant="brand"
-                description="View order history"
+                description={t('dashboard.viewOrderHistory')}
                 delay={0.04}
                 onClick={() => navigate('/dashboard/orders')}
               />
               <KPICard
-                title="Pending Orders"
+                title={t('dashboard.pendingOrders')}
                 value={formatNumber(stats?.pending_orders ?? 0, 0)}
                 icon={<AppIcon name="clock" size="md" />}
                 variant="warning"
                 description={
                   stats?.pending_orders
-                    ? 'Awaiting grower fulfillment'
-                    : 'All orders fulfilled'
+                    ? t('dashboard.awaitingFulfillment')
+                    : t('dashboard.allOrdersFulfilled')
                 }
                 delay={0.08}
                 onClick={() => navigate('/dashboard/orders')}
@@ -294,14 +296,14 @@ const BuyerDashboard = () => {
                   <AppIcon name="calendar-check" size="sm" />
                 </div>
                 <h3 className="type-label text-on-surface truncate m-0">
-                  Active Pre-Bookings
+                  {t('dashboard.activePrebookings')}
                 </h3>
               </div>
               <Link
                 to="/dashboard/prebookings"
                 className="relative inline-flex items-center min-h-[var(--size-control-h)] px-[var(--space-2)] rounded-[var(--radius-button)] type-label text-primary state focus-ring touch-target whitespace-nowrap"
               >
-                View all
+                {t('dashboard.viewAll')}
               </Link>
             </div>
 
@@ -312,8 +314,8 @@ const BuyerDashboard = () => {
                 size="sm"
                 tone="error"
                 className="border-0 p-[var(--space-3)]"
-                title="Could not load pre-bookings"
-                retryLabel="Retry"
+                title={t('dashboard.prebookingsLoadError')}
+                retryLabel={t('common.retry')}
                 onRetry={() => refetchReservations()}
               />
             ) : activePrebookings.length === 0 ? (
@@ -321,14 +323,14 @@ const BuyerDashboard = () => {
                 size="sm"
                 className="border-0 py-[var(--space-4)] px-[var(--space-2)]"
                 icon={null}
-                title="No active pre-bookings"
-                description="Reserve upcoming seasonal harvests directly with farmers before harvest day."
+                title={t('dashboard.noActivePrebookings')}
+                description={t('dashboard.noActivePrebookingsDesc')}
                 action={
                   <Link
                     to="/marketplace?prebookable=true"
                     className="relative inline-flex items-center gap-[var(--space-1)] min-h-[var(--size-control-h)] px-[var(--space-3)] rounded-[var(--radius-button)] bg-secondary-container text-on-secondary-container type-label state focus-ring touch-target"
                   >
-                    <span>Explore Pre-Books</span>
+                    <span>{t('dashboard.explorePrebooks')}</span>
                     <AppIcon name="arrow-right" size="sm" />
                   </Link>
                 }
@@ -346,8 +348,11 @@ const BuyerDashboard = () => {
                         {res.crop_name}
                       </p>
                       <p className="type-caption text-on-surface-variant truncate m-0 tabular-nums">
-                        {res.quantity_reserved} {res.unit || 'units'} &bull;{' '}
-                        {res.farmer_name || 'Grower'}
+                        {t('dashboard.unitsBullet', {
+                          qty: res.quantity_reserved,
+                          unit: getUnitLabel(t, res.unit || 'unit'),
+                          farmer: res.farmer_name || t('dashboard.growerFallback'),
+                        })}
                       </p>
                     </div>
                     <Badge
@@ -359,8 +364,8 @@ const BuyerDashboard = () => {
                       size="sm"
                     >
                       {res.reservation_status === 'CONFIRMED'
-                        ? 'Confirmed'
-                        : 'Pending'}
+                        ? t('reservations.confirmed')
+                        : t('reservations.pending')}
                     </Badge>
                   </Link>
                 ))}

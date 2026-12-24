@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, AppIcon, Button, Input } from '@/components/ui';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import { authService } from '@/features/auth/api/authService';
 import { getFadeUpMotion } from '@/styles/motion';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -22,9 +23,10 @@ import {
 } from '../schemas/authSchemas';
 
 const ResetPassword = () => {
+  const { t } = useI18n();
   useSEO({
-    title: 'Reset Password | Farmket',
-    description: 'Set a new secure password for your Farmket account.',
+    title: t('auth.seoResetTitle'),
+    description: t('auth.seoResetDesc'),
   });
 
   const shouldReduceMotion = useReducedMotion();
@@ -63,9 +65,9 @@ const ResetPassword = () => {
         confirm_password: data.confirm_password,
       });
       setSuccess(true);
-      toast.success('Password successfully reset! You can now sign in.');
+      toast.success(t('auth.resetSuccessToast'));
     } catch (err: unknown) {
-      let message = 'Something went wrong. Please try again.';
+      let message = t('auth.genericError');
       if (axios.isAxiosError(err)) {
         const resData = err.response?.data as
           | { detail?: string; new_password?: string[] }
@@ -75,7 +77,7 @@ const ResetPassword = () => {
         } else if (resData?.new_password?.[0]) {
           message = resData.new_password[0];
         } else {
-          message = 'Failed to reset password. The link may have expired or been used.';
+          message = t('auth.resetFailed');
         }
       }
       setFormError(message);
@@ -92,23 +94,16 @@ const ResetPassword = () => {
         <AuthCardHeader
           heroIcon={success ? 'check-circle' : 'lock'}
           heroTone={success ? 'success' : 'primary'}
-          badgeLabel={success ? 'Updated' : undefined}
+          badgeLabel={success ? t('auth.resetUpdatedBadge') : undefined}
           badgeIcon={success ? 'shield-check' : undefined}
           badgeVariant={success ? 'success' : 'brand'}
-          title={success ? 'Password updated' : 'Create a strong password'}
-          description={
-            success
-              ? 'Your password has been securely updated. You can now sign in with your new credentials.'
-              : "Choose a new password you haven't recently used on Farmket."
-          }
+          title={success ? t('auth.resetUpdatedTitle') : t('auth.resetTitle')}
+          description={success ? t('auth.resetUpdatedDesc') : t('auth.resetDesc')}
         />
 
         {success ? (
           <div className="space-y-4 text-left">
-            <Alert variant="success">
-              You are all set! For your protection, any other active sessions have been safely
-              signed out.
-            </Alert>
+            <Alert variant="success">{t('auth.resetUpdatedAlert')}</Alert>
 
             <Button
               type="button"
@@ -119,7 +114,7 @@ const ResetPassword = () => {
               onClick={() => navigate('/login')}
               rightIcon={<AppIcon name="arrow-right" size="sm" />}
             >
-              Sign in now
+              {t('auth.resetSignInNow')}
             </Button>
           </div>
         ) : (
@@ -134,11 +129,11 @@ const ResetPassword = () => {
               {!urlToken && (
                 <Input
                   id="token"
-                  label="Reset token"
+                  label={t('auth.resetTokenLabel')}
                   type="text"
-                  placeholder="Paste token from email link"
+                  placeholder={t('auth.resetTokenPlaceholder')}
                   {...register('token')}
-                  error={errors.token?.message}
+                  error={errors.token?.message ? t(errors.token.message, errors.token.message) : undefined}
                   leftElement={<AppIcon name="key" size="sm" />}
                   className="h-12 text-[15px] rounded-[14px] bg-surface-container-low font-mono"
                 />
@@ -147,13 +142,13 @@ const ResetPassword = () => {
               <div>
                 <Input
                   id="new_password"
-                  label="New password"
+                  label={t('auth.newPasswordLabel')}
                   type="password"
                   autoComplete="new-password"
-                  placeholder="At least 8 characters"
+                  placeholder={t('auth.newPasswordPlaceholder')}
                   className="h-12 text-[15px] rounded-[14px] bg-surface-container-low"
                   {...register('new_password')}
-                  error={errors.new_password?.message}
+                  error={errors.new_password?.message ? t(errors.new_password.message, errors.new_password.message) : undefined}
                   leftElement={<AppIcon name="lock" size="sm" />}
                   showPasswordToggle
                 />
@@ -162,13 +157,13 @@ const ResetPassword = () => {
 
               <Input
                 id="confirm_password"
-                label="Confirm new password"
+                label={t('auth.confirmNewPasswordLabel')}
                 type="password"
                 autoComplete="new-password"
-                placeholder="Re-enter your new password"
+                placeholder={t('auth.reenterNewPasswordPlaceholder')}
                 className="h-12 text-[15px] rounded-[14px] bg-surface-container-low"
                 {...register('confirm_password')}
-                error={errors.confirm_password?.message}
+                error={errors.confirm_password?.message ? t(errors.confirm_password.message, errors.confirm_password.message) : undefined}
                 leftElement={<AppIcon name="lock" size="sm" />}
                 showPasswordToggle
               />
@@ -183,20 +178,20 @@ const ResetPassword = () => {
                   isLoading={isSubmitting}
                   rightIcon={!isSubmitting ? <AppIcon name="arrow-right" size="sm" /> : undefined}
                 >
-                  Update password
+                  {t('auth.resetUpdateBtn')}
                 </Button>
               </div>
             </form>
 
-            <AuthTrustFooter text="Other active sessions will be signed out" />
+            <AuthTrustFooter text={t('auth.resetTrustFooter')} />
           </>
         )}
       </AuthCard>
 
       {!success && (
         <AuthCompanionCard
-          prompt="Need to sign in?"
-          actionLabel="Back to sign in"
+          prompt={t('auth.needToSignInPrompt')}
+          actionLabel={t('auth.backToSignIn')}
           to="/login"
         />
       )}

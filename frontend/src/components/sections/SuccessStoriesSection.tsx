@@ -10,79 +10,37 @@ import {
   TabsContent,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
+import { useI18n } from '@/i18n/I18nContext';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
 
 type RoleView = 'buyer' | 'farmer';
 
 interface JourneyStep {
   step: string;
-  title: string;
-  description: string;
-  highlight: string;
+  titleKey: string;
+  descKey: string;
+  highlightKey: string;
 }
 
 const BUYER_STEPS: JourneyStep[] = [
-  {
-    step: '01',
-    title: 'Discover Produce by Category',
-    description:
-      'Browse fresh vegetables, fruits, grains, and staples or filter directly by crop category to inspect current farm listings.',
-    highlight: 'Category & keyword filtering',
-  },
-  {
-    step: '02',
-    title: 'Evaluate Price, Unit & Stock',
-    description:
-      'Review clear per-unit pricing, available harvest quantities, and product details published directly by the seller.',
-    highlight: 'Transparent unit rates',
-  },
-  {
-    step: '03',
-    title: 'Add to Cart & Place Order',
-    description:
-      'Select the quantities you need, add produce items to your buyer cart, and complete your order through your account.',
-    highlight: 'Direct digital checkout flow',
-  },
+  { step: '01', titleKey: 'home.buyerStep1Title', descKey: 'home.buyerStep1Desc', highlightKey: 'home.buyerStep1Highlight' },
+  { step: '02', titleKey: 'home.buyerStep2Title', descKey: 'home.buyerStep2Desc', highlightKey: 'home.buyerStep2Highlight' },
+  { step: '03', titleKey: 'home.buyerStep3Title', descKey: 'home.buyerStep3Desc', highlightKey: 'home.buyerStep3Highlight' },
 ];
 
 const FARMER_STEPS: JourneyStep[] = [
-  {
-    step: '01',
-    title: 'Create Your Producer Account',
-    description:
-      'Register on Farmket and access your dedicated farmer dashboard designed for straightforward inventory management.',
-    highlight: 'Simple onboarding',
-  },
-  {
-    step: '02',
-    title: 'List Harvest Lots & Units',
-    description:
-      'Add product photos, select the appropriate crop category, and specify your selling unit and available stock quantity.',
-    highlight: 'Full catalog control',
-  },
-  {
-    step: '03',
-    title: 'Set Your Own Selling Price',
-    description:
-      'Publish listings at your chosen price per unit so buyers across the marketplace can discover and purchase your produce.',
-    highlight: 'No middleman price cuts',
-  },
+  { step: '01', titleKey: 'home.farmerStep1Title', descKey: 'home.farmerStep1Desc', highlightKey: 'home.farmerStep1Highlight' },
+  { step: '02', titleKey: 'home.farmerStep2Title', descKey: 'home.farmerStep2Desc', highlightKey: 'home.farmerStep2Highlight' },
+  { step: '03', titleKey: 'home.farmerStep3Title', descKey: 'home.farmerStep3Desc', highlightKey: 'home.farmerStep3Highlight' },
 ];
 
 const ROLE_BENEFITS: Record<RoleView, string[]> = {
-  buyer: [
-    'Compare unit prices and available quantities before adding items to cart',
-    'Browse structured agricultural categories without intermediary markups',
-    'Manage selected produce items cleanly from a single buyer cart',
-  ],
-  farmer: [
-    'List produce with clear units, photos, and descriptions from any device',
-    'Update prices and available stock as new harvests become ready',
-    'Reach retail and wholesale buyers directly through a central catalog',
-  ],
+  buyer: ['home.buyerBenefit1', 'home.buyerBenefit2', 'home.buyerBenefit3'],
+  farmer: ['home.farmerBenefit1', 'home.farmerBenefit2', 'home.farmerBenefit3'],
 };
 
 export const SuccessStoriesSection = () => {
+  const { t } = useI18n();
   const shouldReduceMotion = useReducedMotion();
   const { user } = useAuth();
   const [selectedRole, setSelectedRole] = useState<RoleView>('buyer');
@@ -99,10 +57,10 @@ export const SuccessStoriesSection = () => {
         : '/dashboard';
 
   const farmerLabel = !user
-    ? 'Create Farmer Account'
+    ? t('home.createFarmerAccountBtn')
     : user.user_type === 'farmer'
-      ? 'Add New Product Listing'
-      : 'Go to Dashboard';
+      ? t('home.addNewProductBtn')
+      : t('home.goToDashboardBtn');
 
   return (
     <section
@@ -119,22 +77,21 @@ export const SuccessStoriesSection = () => {
             {/* Left Column: Context, Role Toggle, Benefits & Primary Action */}
             <div className="min-[840px]:col-span-5 flex flex-col items-start min-w-0">
               <span className="type-overline text-primary block mb-[var(--space-2)]">
-                How Farmket Works
+                {t('home.howEyebrow')}
               </span>
               <h2
                 id="how-it-works-heading"
                 className="type-headline min-[600px]:type-display text-on-surface m-0 max-w-[16ch]"
               >
-                Built for both farmers and buyers.
+                {t('home.howHeading')}
               </h2>
               <p className="type-body-large text-on-surface-variant mt-[var(--space-3)] mb-[var(--space-6)] max-w-[42ch]">
-                A predictable workflow whether you are listing a fresh harvest
-                or sourcing agricultural produce directly.
+                {t('home.howDesc')}
               </p>
 
               {/* Segmented Role Switcher */}
               <TabsList
-                aria-label="Choose workflow view"
+                aria-label={t('home.chooseWorkflowAria')}
                 className="w-auto min-h-0 border-b-0 inline-flex flex-wrap p-[var(--space-1)] rounded-[var(--radius-button)] bg-surface-container border border-outline-variant mb-[var(--space-6)] overflow-visible"
               >
                 <TabsTrigger
@@ -142,22 +99,22 @@ export const SuccessStoriesSection = () => {
                   className="min-h-[var(--size-control-h)] rounded-[var(--radius-button)] type-label text-on-surface-variant hover:text-on-surface data-[state=active]:bg-primary data-[state=active]:text-on-primary"
                 >
                   <AppIcon name="store" size="sm" />
-                  <span>Buyer Journey</span>
+                  <span>{t('home.buyerJourneyTab')}</span>
                 </TabsTrigger>
                 <TabsTrigger
                   value="farmer"
                   className="min-h-[var(--size-control-h)] rounded-[var(--radius-button)] type-label text-on-surface-variant hover:text-on-surface data-[state=active]:bg-primary data-[state=active]:text-on-primary"
                 >
                   <AppIcon name="leaf" size="sm" />
-                  <span>Farmer Journey</span>
+                  <span>{t('home.farmerJourneyTab')}</span>
                 </TabsTrigger>
               </TabsList>
 
               {/* Role Benefits List */}
               <ul className="space-y-[var(--space-3)] m-0 p-0 list-none mb-[var(--space-8)] w-full">
-                {activeBenefits.map((benefit) => (
+                {activeBenefits.map((benefitKey) => (
                   <li
-                    key={benefit}
+                    key={benefitKey}
                     className="flex items-start gap-[var(--space-2)] type-body text-on-surface-variant min-w-0"
                   >
                     <AppIcon
@@ -165,7 +122,7 @@ export const SuccessStoriesSection = () => {
                       size="sm"
                       className="text-primary shrink-0 mt-0.5"
                     />
-                    <span>{benefit}</span>
+                    <span>{t(benefitKey)}</span>
                   </li>
                 ))}
               </ul>
@@ -175,7 +132,7 @@ export const SuccessStoriesSection = () => {
                   to="/marketplace"
                   className="relative inline-flex items-center justify-center gap-[var(--space-2)] min-h-[var(--size-control-h)] px-[var(--space-6)] rounded-[var(--radius-button)] bg-primary text-on-primary type-label transition-standard state focus-ring touch-target whitespace-nowrap"
                 >
-                  <span>Explore Available Produce</span>
+                  <span>{t('home.exploreAvailableProduceBtn')}</span>
                   <AppIcon name="arrow-right" size="sm" />
                 </Link>
               ) : (
@@ -218,14 +175,14 @@ export const SuccessStoriesSection = () => {
                       <div className="min-[600px]:col-span-10 min-w-0">
                         <div className="flex flex-col min-[600px]:flex-row min-[600px]:items-baseline justify-between gap-[var(--space-2)] mb-[var(--space-2)]">
                           <h3 className="type-title text-on-surface m-0">
-                            {item.title}
+                            {t(item.titleKey)}
                           </h3>
                           <span className="type-caption font-medium text-on-surface-variant shrink-0">
-                            {item.highlight}
+                            {t(item.highlightKey)}
                           </span>
                         </div>
                         <p className="type-body-large text-on-surface-variant m-0 max-w-[54ch]">
-                          {item.description}
+                          {t(item.descKey)}
                         </p>
                       </div>
                     </motion.div>

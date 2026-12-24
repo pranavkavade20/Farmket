@@ -24,6 +24,8 @@ import {
   type ReservationStatusFilter,
 } from '@/features/orders/utils/orderHelpers';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
+import { getReservationStatusLabel, getUnitLabel } from '@/i18n/labels';
 import { extractApiErrorMessage } from '@/lib/utils';
 import type { CropReservation } from '@/types/crops';
 import { ReservationCard } from '../components/ReservationCard';
@@ -37,16 +39,17 @@ import {
 export default function PreBookings() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const isFarmer = user?.user_type === 'farmer';
 
   useSEO({
     title: isFarmer
-      ? 'Pre-Bookings & Harvest Allocations | Farmket'
-      : 'My Pre-Bookings | Farmket',
+      ? t('reservations.seoTitleFarmer')
+      : t('reservations.seoTitleBuyer'),
     description: isFarmer
-      ? 'Manage buyer pre-booking requests and harvest allocations across your crop cycles.'
-      : 'Track your pre-booked crop reservations directly with verified farmers.',
+      ? t('reservations.seoDescFarmer')
+      : t('reservations.seoDescBuyer'),
   });
 
   const {
@@ -95,10 +98,10 @@ export default function PreBookings() {
     try {
       setActionInProgressId(res.id);
       await approveReservation(res.id).unwrap();
-      toast.success(`Pre-booking for ${res.buyer_name} approved.`);
+      toast.success(t('reservations.approvedToast', { name: res.buyer_name }));
     } catch (err) {
       toast.error(
-        extractApiErrorMessage(err, 'Failed to approve reservation. Please try again.')
+        extractApiErrorMessage(err, t('reservations.approveError'))
       );
     } finally {
       setActionInProgressId(null);
@@ -110,10 +113,10 @@ export default function PreBookings() {
     try {
       setActionInProgressId(confirmRejectModal.id);
       await rejectReservation(confirmRejectModal.id).unwrap();
-      toast.success(`Pre-booking for ${confirmRejectModal.buyer_name} rejected.`);
+      toast.success(t('reservations.rejectedToast', { name: confirmRejectModal.buyer_name }));
       setConfirmRejectModal(null);
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Failed to reject reservation.'));
+      toast.error(extractApiErrorMessage(err, t('reservations.rejectError')));
     } finally {
       setActionInProgressId(null);
     }
@@ -124,10 +127,10 @@ export default function PreBookings() {
     try {
       setActionInProgressId(confirmCancelModal.id);
       await cancelReservation(confirmCancelModal.id).unwrap();
-      toast.success('Your pre-booking reservation has been cancelled.');
+      toast.success(t('reservations.cancelledToast'));
       setConfirmCancelModal(null);
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Failed to cancel reservation.'));
+      toast.error(extractApiErrorMessage(err, t('reservations.cancelError')));
     } finally {
       setActionInProgressId(null);
     }
@@ -136,41 +139,41 @@ export default function PreBookings() {
   const metricItems = useMemo<OrderStatItem[]>(
     () => [
       {
-        title: isFarmer ? 'Pending Approvals' : 'Awaiting Approval',
+        title: isFarmer ? t('reservations.pendingApprovals') : t('reservations.awaitingApproval'),
         value: stats.pending,
         icon: 'clock',
         variant: 'warning',
         onClick: () => setStatusFilter('PENDING'),
       },
       {
-        title: 'Confirmed Harvests',
+        title: t('reservations.confirmedHarvests'),
         value: stats.confirmed,
         icon: 'check-circle',
         variant: 'emerald',
         onClick: () => setStatusFilter('CONFIRMED'),
       },
       {
-        title: isFarmer ? 'Reserved Allocation' : 'Reserved Quantity',
-        value: `${stats.totalQuantity} units`,
+        title: isFarmer ? t('reservations.reservedAllocation') : t('reservations.reservedQuantity'),
+        value: t('reservations.unitsSuffix', { qty: stats.totalQuantity }),
         icon: 'package',
         variant: 'brand',
         onClick: () => setStatusFilter('ALL'),
       },
       {
-        title: isFarmer ? 'Connected Buyers' : 'Connected Farmers',
+        title: isFarmer ? t('reservations.connectedBuyers') : t('reservations.connectedFarmers'),
         value: stats.uniqueContacts,
         icon: 'layers',
         variant: 'info',
       },
     ],
-    [isFarmer, stats]
+    [isFarmer, stats, t]
   );
 
   const filterTabs = useMemo(
     () =>
       RESERVATION_FILTER_TABS.map((tab) => ({
         key: tab.key,
-        label: tab.label,
+        label: tab.key === 'ALL' ? t('common.all') : getReservationStatusLabel(t, tab.key),
         count:
           tab.key === 'ALL'
             ? stats.total
@@ -180,7 +183,7 @@ export default function PreBookings() {
             ? stats.confirmed
             : stats.cancelled,
       })),
-    [stats]
+    [stats, t]
   );
 
   const isAnyMutationBusy = isApproving || isRejecting || isCancelling;
@@ -188,18 +191,18 @@ export default function PreBookings() {
   return (
     <WorkspacePage>
       <PageHeader
-        title={isFarmer ? 'Harvest Pre-Bookings' : 'My Pre-Bookings'}
+        title={isFarmer ? t('reservations.titleFarmer') : t('reservations.titleBuyer')}
         description={
           isFarmer
-            ? 'Review and manage buyer reservations for your active growing crops before harvest.'
-            : 'Track crops reserved directly from farmers before harvest to secure the freshest produce.'
+            ? t('reservations.subtitleFarmer')
+            : t('reservations.subtitleBuyer')
         }
         badge={
           <Badge
             variant={isFarmer ? 'brand' : 'submitted'}
             icon={<AppIcon name="calendar-check" size="sm" />}
           >
-            {isFarmer ? 'Farmer Allocations' : 'Buyer Reservations'}
+            {isFarmer ? t('reservations.badgeFarmer') : t('reservations.badgeBuyer')}
           </Badge>
         }
         actions={
@@ -209,7 +212,7 @@ export default function PreBookings() {
               className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] border border-outline bg-transparent text-primary hover:bg-primary/5 type-label transition-standard state focus-ring touch-target"
             >
               <AppIcon name="leaf" size="sm" />
-              <span>Crop Lifecycle</span>
+              <span>{t('reservations.cropLifecycle')}</span>
             </Link>
           ) : (
             <Link
@@ -217,7 +220,7 @@ export default function PreBookings() {
               className="inline-flex items-center justify-center gap-2 min-h-[var(--size-control-h)] px-4 rounded-[var(--radius-button)] bg-primary text-on-primary hover:bg-primary/90 type-label transition-standard state focus-ring touch-target"
             >
               <AppIcon name="store" size="sm" />
-              <span>Browse Pre-Bookable Crops</span>
+              <span>{t('reservations.browsePrebookable')}</span>
             </Link>
           )
         }
@@ -229,16 +232,16 @@ export default function PreBookings() {
         tabs={filterTabs}
         activeTab={statusFilter}
         onTabChange={setStatusFilter}
-        tabListLabel="Filter by reservation status"
+        tabListLabel={t('reservations.filterAria')}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder={
           isFarmer
-            ? 'Search by buyer or crop name...'
-            : 'Search by farmer or crop name...'
+            ? t('reservations.searchFarmerPlaceholder')
+            : t('reservations.searchBuyerPlaceholder')
         }
         searchAriaLabel={
-          isFarmer ? 'Search by buyer or crop name' : 'Search by farmer or crop name'
+          isFarmer ? t('reservations.searchFarmerPlaceholder') : t('reservations.searchBuyerPlaceholder')
         }
       />
 
@@ -246,7 +249,7 @@ export default function PreBookings() {
         <div
           role="status"
           aria-busy="true"
-          aria-label="Loading pre-booking reservations"
+          aria-label={t('reservations.loadingAria')}
           className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3 gap-5"
         >
           {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -264,10 +267,10 @@ export default function PreBookings() {
       ) : isError ? (
         <ErrorState
           tone="error"
-          title="Could not load pre-booking reservations"
+          title={t('reservations.loadErrorTitle')}
           description={extractApiErrorMessage(
             error,
-            'Something interrupted loading your harvest reservations. Please try again.'
+            t('reservations.loadErrorFallback')
           )}
           onRetry={() => void refetch()}
         />
@@ -276,21 +279,21 @@ export default function PreBookings() {
           <EmptyState
             icon={<AppIcon name="calendar-check" size="xl" className="text-primary" />}
             iconVariant="brand"
-            title={isFarmer ? 'No pre-booking requests yet' : 'No pre-booked crops yet'}
+            title={isFarmer ? t('reservations.emptyFarmerTitle') : t('reservations.emptyBuyerTitle')}
             description={
               isFarmer
-                ? 'When buyers reserve your upcoming crops before harvest day, requests will appear here for your approval.'
-                : 'Pre-booking lets you reserve upcoming harvests directly from local growers.'
+                ? t('reservations.emptyFarmerDesc')
+                : t('reservations.emptyBuyerDesc')
             }
             action={
               isFarmer
                 ? {
-                    label: 'View Crop Lifecycle',
+                    label: t('reservations.cropLifecycle'),
                     icon: <AppIcon name="leaf" size="sm" />,
                     onClick: () => navigate('/farmer/crops'),
                   }
                 : {
-                    label: 'Explore Pre-Bookable Harvests',
+                    label: t('reservations.explorePrebookings'),
                     icon: <AppIcon name="store" size="sm" />,
                     onClick: () => navigate('/marketplace?prebookable=true'),
                   }
@@ -307,10 +310,10 @@ export default function PreBookings() {
               />
             }
             iconVariant="neutral"
-            title="No pre-bookings match your search or filter"
-            description="Try adjusting your status filter or search term to view matching reservations."
+            title={t('reservations.emptyFilteredTitle')}
+            description={t('reservations.emptyFilteredDesc')}
             action={{
-              label: 'Reset Filters',
+              label: t('marketplace.resetFilters'),
               variant: 'outline',
               onClick: () => {
                 setStatusFilter('ALL');
@@ -344,18 +347,19 @@ export default function PreBookings() {
         }}
         onConfirm={handleConfirmCancel}
         variant="danger"
-        title="Cancel Pre-Booking Reservation?"
+        title={t('reservations.cancelModalTitle')}
         description={
           confirmCancelModal
-            ? `Cancelling releases your reserved ${confirmCancelModal.quantity_reserved} ${
-                confirmCancelModal.unit || 'units'
-              } of ${confirmCancelModal.crop_name} back to ${
-                confirmCancelModal.farmer_name || 'the farmer'
-              }.`
+            ? t('reservations.cancelModalDesc', {
+                qty: confirmCancelModal.quantity_reserved,
+                unit: getUnitLabel(t, confirmCancelModal.unit || 'unit'),
+                crop: confirmCancelModal.crop_name,
+                farmer: confirmCancelModal.farmer_name || t('reservations.verifiedGrower'),
+              })
             : ''
         }
-        confirmLabel="Yes, Cancel Reservation"
-        cancelLabel="Keep Reservation"
+        confirmLabel={t('reservations.cancelConfirmBtn')}
+        cancelLabel={t('reservations.keepReservationBtn')}
         isLoading={isCancelling}
       />
 
@@ -366,18 +370,19 @@ export default function PreBookings() {
         }}
         onConfirm={handleConfirmReject}
         variant="danger"
-        title="Reject Pre-Booking Request?"
+        title={t('reservations.rejectModalTitle')}
         description={
           confirmRejectModal
-            ? `Rejecting declines ${confirmRejectModal.buyer_name}'s request and returns ${
-                confirmRejectModal.quantity_reserved
-              } ${confirmRejectModal.unit || 'units'} of ${
-                confirmRejectModal.crop_name
-              } to your available allocation.`
+            ? t('reservations.rejectModalDesc', {
+                buyer: confirmRejectModal.buyer_name,
+                qty: confirmRejectModal.quantity_reserved,
+                unit: getUnitLabel(t, confirmRejectModal.unit || 'unit'),
+                crop: confirmRejectModal.crop_name,
+              })
             : ''
         }
-        confirmLabel="Yes, Reject Request"
-        cancelLabel="Dismiss"
+        confirmLabel={t('reservations.rejectConfirmBtn')}
+        cancelLabel={t('reservations.dismissBtn')}
         isLoading={isRejecting}
       />
     </WorkspacePage>

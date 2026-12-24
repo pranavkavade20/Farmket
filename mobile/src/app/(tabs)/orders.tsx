@@ -25,23 +25,26 @@ import {
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getOrderStatusLabel } from '../../i18n/labels';
 
-const STATUS_TABS = [
-  { key: 'all', label: 'All' },
-  { key: 'pending', label: 'Pending' },
-  { key: 'processing', label: 'Processing' },
-  { key: 'shipped', label: 'Shipped' },
-  { key: 'delivered', label: 'Delivered' },
-  { key: 'cancelled', label: 'Cancelled' },
+const STATUS_KEYS = [
+  'all',
+  'pending',
+  'processing',
+  'shipped',
+  'delivered',
+  'cancelled',
 ] as const;
 
-type StatusFilter = (typeof STATUS_TABS)[number]['key'];
+type StatusFilter = (typeof STATUS_KEYS)[number];
 
 export default function OrdersScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, radius } = useTheme();
   const { user } = useAuth();
+  const { t } = useI18n();
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -92,12 +95,19 @@ export default function OrdersScreen() {
   if (!user) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Orders" includeSafeTop rightActions={<TopBarActions showCart={false} />} />
+        <AppHeader
+          title={t('orders.mobileTitleOrders', 'Orders')}
+          includeSafeTop
+          rightActions={<TopBarActions showCart={false} />}
+        />
         <EmptyState
           icon={<ClipboardList size={36} color={colors.brand.text} />}
-          title="Sign in to track your orders"
-          description="Follow fresh harvest dispatches, order receipts, and direct farmer fulfillment updates."
-          actionTitle="Sign In"
+          title={t('orders.guestTitle', 'Sign in to track your orders')}
+          description={t(
+            'orders.guestDesc',
+            'Follow fresh harvest dispatches, order receipts, and direct farmer fulfillment updates.'
+          )}
+          actionTitle={t('auth.signIn', 'Sign In')}
           onAction={() => router.push('/(auth)/login')}
         />
       </View>
@@ -107,11 +117,15 @@ export default function OrdersScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <AppHeader
-        title={isFarmer ? 'Farm Orders' : 'My Orders'}
+        title={
+          isFarmer
+            ? t('orders.mobileTitleFarmer', 'Farm Orders')
+            : t('orders.titleBuyer', 'My Orders')
+        }
         subtitle={
           isFarmer
-            ? 'Manage incoming produce & dispatches'
-            : 'Track fresh harvests on the way'
+            ? t('orders.mobileSubtitleFarmer', 'Manage incoming produce & dispatches')
+            : t('orders.mobileSubtitleBuyer', 'Track fresh harvests on the way')
         }
         includeSafeTop
         rightActions={
@@ -143,7 +157,7 @@ export default function OrdersScreen() {
                     {statusCounts.pending || 0}
                   </AppText>
                   <AppText variant="caption" color={colors.text.secondary}>
-                    Pending
+                    {getOrderStatusLabel(t, 'pending')}
                   </AppText>
                 </AppCard>
                 <AppCard variant="elevated" padding="sm" style={styles.statTile}>
@@ -151,7 +165,7 @@ export default function OrdersScreen() {
                     {(statusCounts.processing || 0) + (statusCounts.shipped || 0)}
                   </AppText>
                   <AppText variant="caption" color={colors.text.secondary}>
-                    In Transit
+                    {t('orders.kpiInTransit', 'In Transit')}
                   </AppText>
                 </AppCard>
                 <AppCard variant="elevated" padding="sm" style={styles.statTile}>
@@ -159,7 +173,7 @@ export default function OrdersScreen() {
                     {statusCounts.delivered || 0}
                   </AppText>
                   <AppText variant="caption" color={colors.text.secondary}>
-                    Delivered
+                    {getOrderStatusLabel(t, 'delivered')}
                   </AppText>
                 </AppCard>
               </View>
@@ -179,19 +193,27 @@ export default function OrdersScreen() {
             >
               <View style={styles.prebookLeft}>
                 <CalendarClock size={18} color={colors.brand.text} />
-                <View>
+                <View style={styles.prebookTextWrap}>
                   <AppText variant="bodySmall" weight="bold" color={colors.brand.text}>
-                    {isFarmer ? 'Harvest Pre-Booking Requests' : 'My Crop Pre-Bookings'}
+                    {isFarmer
+                      ? t('orders.prebookBannerTitleFarmer', 'Harvest Pre-Booking Requests')
+                      : t('orders.prebookBannerTitleBuyer', 'My Crop Pre-Bookings')}
                   </AppText>
                   <AppText variant="caption" color={colors.text.secondary}>
                     {isFarmer
-                      ? 'Review and approve reserved future harvest quantities'
-                      : 'View upcoming crop reservations tied to live growth stages'}
+                      ? t(
+                          'orders.prebookBannerDescFarmer',
+                          'Review and approve reserved future harvest quantities'
+                        )
+                      : t(
+                          'orders.prebookBannerDescBuyer',
+                          'View upcoming crop reservations tied to live growth stages'
+                        )}
                   </AppText>
                 </View>
               </View>
               <AppText variant="label" weight="bold" color={colors.brand.text}>
-                Open →
+                {t('orders.openArrow', 'Open →')}
               </AppText>
             </TouchableOpacity>
 
@@ -200,8 +222,14 @@ export default function OrdersScreen() {
               onChangeText={setSearch}
               placeholder={
                 isFarmer
-                  ? 'Search order #, buyer, crop name...'
-                  : 'Search order #, produce, delivery address...'
+                  ? t(
+                      'orders.mobileSearchFarmerPlaceholder',
+                      'Search order #, buyer, crop name...'
+                    )
+                  : t(
+                      'orders.mobileSearchBuyerPlaceholder',
+                      'Search order #, produce, delivery address...'
+                    )
               }
             />
 
@@ -210,13 +238,15 @@ export default function OrdersScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.chipsRow}
             >
-              {STATUS_TABS.map((tab) => {
-                const active = statusFilter === tab.key;
-                const count = statusCounts[tab.key] || 0;
+              {STATUS_KEYS.map((key) => {
+                const active = statusFilter === key;
+                const count = statusCounts[key] || 0;
+                const label =
+                  key === 'all' ? t('common.all', 'All') : getOrderStatusLabel(t, key);
                 return (
                   <TouchableOpacity
-                    key={tab.key}
-                    onPress={() => setStatusFilter(tab.key)}
+                    key={key}
+                    onPress={() => setStatusFilter(key)}
                     style={[
                       styles.chip,
                       {
@@ -235,7 +265,7 @@ export default function OrdersScreen() {
                       weight="semibold"
                       color={active ? colors.text.onPrimary : colors.text.secondary}
                     >
-                      {tab.label} ({count})
+                      {label} ({count})
                     </AppText>
                   </TouchableOpacity>
                 );
@@ -262,8 +292,11 @@ export default function OrdersScreen() {
         ListEmptyComponent={
           isLoading ? null : isError ? (
             <ErrorState
-              title="Could not load orders"
-              description="Please check your connection and try refreshing your orders."
+              title={t('orders.loadErrorTitle', 'Could not load orders')}
+              description={t(
+                'orders.mobileLoadErrorDesc',
+                'Please check your connection and try refreshing your orders.'
+              )}
               onRetry={() => refetch()}
               retrying={isRefetching}
             />
@@ -272,24 +305,33 @@ export default function OrdersScreen() {
               icon={<ClipboardList size={34} color={colors.brand.text} />}
               title={
                 search || statusFilter !== 'all'
-                  ? 'No matching orders'
+                  ? t('orders.emptyFilteredTitle', 'No matching orders')
                   : isFarmer
-                  ? 'No incoming farm orders yet'
-                  : 'No orders placed yet'
+                  ? t('orders.emptyMobileFarmerTitle', 'No incoming farm orders yet')
+                  : t('orders.emptyMobileBuyerTitle', 'No orders placed yet')
               }
               description={
                 search || statusFilter !== 'all'
-                  ? 'Try clearing your search text or status filter.'
+                  ? t(
+                      'orders.emptyFilteredDesc',
+                      'Try clearing your search or switching order status filters.'
+                    )
                   : isFarmer
-                  ? 'Incoming buyer orders will appear here in real time.'
-                  : 'Explore fresh produce harvested by trusted local farmers.'
+                  ? t(
+                      'orders.emptyMobileFarmerDesc',
+                      'Incoming buyer orders will appear here in real time.'
+                    )
+                  : t(
+                      'orders.emptyMobileBuyerDesc',
+                      'Explore fresh produce harvested by trusted local farmers.'
+                    )
               }
               actionTitle={
                 search || statusFilter !== 'all'
-                  ? 'Clear Filters'
+                  ? t('orders.clearFilters', 'Clear Filters')
                   : isFarmer
-                  ? 'View My Products'
-                  : 'Explore Marketplace'
+                  ? t('orders.viewMyProducts', 'View My Products')
+                  : t('orders.exploreMarketplace', 'Explore Marketplace')
               }
               onAction={() => {
                 if (search || statusFilter !== 'all') {
@@ -342,6 +384,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flex: 1,
+  },
+  prebookTextWrap: {
     flex: 1,
   },
   chipsRow: {

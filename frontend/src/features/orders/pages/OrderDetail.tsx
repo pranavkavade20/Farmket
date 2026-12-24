@@ -24,6 +24,14 @@ import { chatService } from '@/features/chat/services/chatService';
 import { orderService, PaymentGatewayModal } from '@/features/orders';
 import type { ReorderResult } from '@/features/orders/services/orderService';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
+import {
+  getCropStageLabel,
+  getOrderStatusLabel,
+  getPaymentStatusLabel,
+  getRefundStatusLabel,
+  getUnitLabel,
+} from '@/i18n/labels';
 import {
   extractApiErrorMessage,
   formatCurrencyINR,
@@ -94,13 +102,14 @@ const DetailBuyerAvatar: React.FC<{ src?: string | null; name: string }> = ({
 const OrderDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t, locale, plural } = useI18n();
   const shouldReduceMotion = Boolean(useReducedMotion());
   const { user } = useAuth();
   const { refreshCart } = useCart();
   const isFarmer = user?.user_type === 'farmer';
   const isAdmin = user?.user_type === 'admin';
 
-  useSEO({ title: `Order Details #${id} | Farmket` });
+  useSEO({ title: t('orders.seoDetailTitle', { id: id ?? '' }) });
 
   const [order, setOrder] = useState<Order | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -139,7 +148,7 @@ const OrderDetail: React.FC = () => {
         }
       } catch (err) {
         if (!cancelled) {
-          const message = extractApiErrorMessage(err, 'Order not found.');
+          const message = extractApiErrorMessage(err, t('orders.notFoundFallback', 'Order not found.'));
           setFetchErrorState({ key: requestKey, message });
           toast.error(message);
         }
@@ -154,6 +163,7 @@ const OrderDetail: React.FC = () => {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, numericId, requestKey]);
 
   const handleCancelConfirm = async () => {
@@ -162,13 +172,16 @@ const OrderDetail: React.FC = () => {
     try {
       const updated = await orderService.cancelOrder(order.id);
       setOrder(updated);
-      toast.success('Order cancelled successfully.');
+      toast.success(t('orders.cancelledSuccess', 'Order cancelled successfully.'));
       setIsCancelDialogOpen(false);
     } catch (err) {
       toast.error(
         extractApiErrorMessage(
           err,
-          'Cannot cancel this order at its current fulfillment stage.'
+          t(
+            'orders.cancelError',
+            'Cannot cancel this order at its current fulfillment stage.'
+          )
         )
       );
     } finally {
@@ -182,16 +195,16 @@ const OrderDetail: React.FC = () => {
       await orderService.updateItemStatus(itemId, newStatus);
       toast.success(
         newStatus === 'processing'
-          ? 'Item accepted for processing.'
+          ? t('orders.itemAcceptedDetailToast', 'Item accepted for processing.')
           : newStatus === 'shipped'
-          ? 'Item marked as dispatched.'
+          ? t('orders.itemDispatchedToast', 'Item marked as dispatched.')
           : newStatus === 'delivered'
-          ? 'Delivery confirmed.'
-          : `Item updated to ${newStatus}.`
+          ? t('orders.itemDeliveredToast', 'Delivery confirmed.')
+          : t('orders.itemUpdatedDetailToast', { status: getOrderStatusLabel(t, newStatus) })
       );
       setRetryCount((prev) => prev + 1);
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Failed to update item status.'));
+      toast.error(extractApiErrorMessage(err, t('orders.itemUpdateError', 'Failed to update item status.')));
     } finally {
       setUpdatingItem(null);
     }
@@ -220,7 +233,12 @@ const OrderDetail: React.FC = () => {
         setActivePaymentSession(updated.payment_session);
       }
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Unable to initiate payment session.'));
+      toast.error(
+        extractApiErrorMessage(
+          err,
+          t('payments.retryPaymentError', 'Unable to initiate payment session.')
+        )
+      );
     } finally {
       setRetryingPayment(false);
     }
@@ -231,9 +249,14 @@ const OrderDetail: React.FC = () => {
     setDownloadingInvoice(true);
     try {
       await orderService.downloadInvoicePdf(order.id, order.invoice_number);
-      toast.success('Invoice PDF downloaded.');
+      toast.success(t('payments.invoiceDownloadedToast', 'Invoice PDF downloaded.'));
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Unable to download invoice PDF.'));
+      toast.error(
+        extractApiErrorMessage(
+          err,
+          t('payments.invoiceDownloadError', 'Unable to download invoice PDF.')
+        )
+      );
     } finally {
       setDownloadingInvoice(false);
     }
@@ -243,10 +266,12 @@ const OrderDetail: React.FC = () => {
     setRetryingRefundId(refundId);
     try {
       await orderService.retryFailedRefund(refundId);
-      toast.success('Refund retried and updated.');
+      toast.success(t('refunds.retriedToast', 'Refund retried and updated.'));
       setRetryCount((prev) => prev + 1);
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Unable to retry refund.'));
+      toast.error(
+        extractApiErrorMessage(err, t('refunds.retryError', 'Unable to retry refund.'))
+      );
     } finally {
       setRetryingRefundId(null);
     }
@@ -260,12 +285,23 @@ const OrderDetail: React.FC = () => {
       setOrder(updated);
       toast.success(
         updated.payment_status === 'paid'
-          ? 'Cash collection confirmed. Final invoice issued.'
-          : 'Cash collection confirmed for delivered items.'
+          ? t(
+              'payments.codConfirmedPaidToast',
+              'Cash collection confirmed. Final invoice issued.'
+            )
+          : t(
+              'payments.codConfirmedPartialToast',
+              'Cash collection confirmed for delivered items.'
+            )
       );
       setRetryCount((prev) => prev + 1);
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Unable to confirm COD collection.'));
+      toast.error(
+        extractApiErrorMessage(
+          err,
+          t('payments.codConfirmError', 'Unable to confirm COD collection.')
+        )
+      );
     } finally {
       setConfirmingCod(false);
     }
@@ -288,7 +324,12 @@ const OrderDetail: React.FC = () => {
         toast.warning(result.message);
       }
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, 'Unable to reorder items from this order right now.'));
+      toast.error(
+        extractApiErrorMessage(
+          err,
+          t('orders.reorderError', 'Unable to reorder items from this order right now.')
+        )
+      );
     } finally {
       setReordering(false);
     }
@@ -310,7 +351,7 @@ const OrderDetail: React.FC = () => {
       <WorkspacePage
         role="status"
         aria-busy="true"
-        aria-label="Loading order details"
+        aria-label={t('orders.loadingDetailAria', 'Loading order details')}
         gap="sm"
       >
         <Skeleton rounded="sm" className="h-10 w-56 max-w-full" />
@@ -329,15 +370,18 @@ const OrderDetail: React.FC = () => {
         <WorkspaceState maxWidth="sm">
           <ErrorState
             tone="error"
-            title="Order Not Found"
+            title={t('orders.notFoundTitle', 'Order Not Found')}
             description={
               fetchError ||
-              'The requested order does not exist or you do not have permission to view it.'
+              t(
+                'orders.notFoundDesc',
+                'The requested order does not exist or you do not have permission to view it.'
+              )
             }
             onRetry={() => setRetryCount((prev) => prev + 1)}
             action={
               <Button variant="outline" onClick={() => navigate(backLink)}>
-                Back to Orders
+                {t('orders.backToOrders', 'Back to Orders')}
               </Button>
             }
           />
@@ -348,8 +392,10 @@ const OrderDetail: React.FC = () => {
 
   const hasPrebooking = order.items.some((item) => item.is_prebooking);
   const buyerName =
-    buyer?.full_name || buyer?.username || `Customer #${order.buyer}`;
-  const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method);
+    buyer?.full_name ||
+    buyer?.username ||
+    t('orders.customerFallbackId', { id: order.buyer });
+  const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method, t);
   const paymentMethodNormalized = (order.payment_method || 'cod').toLowerCase();
   const paymentStatusNormalized = (order.payment_status || 'unpaid').toLowerCase();
   const canPayOnline =
@@ -381,19 +427,25 @@ const OrderDetail: React.FC = () => {
         backLink={{
           to: backLink,
           label: isAdmin
-            ? 'Back to Platform Orders'
+            ? t('orders.backToPlatformOrders', 'Back to Platform Orders')
             : isFarmer
-            ? 'Back to Received Orders'
-            : 'Back to My Orders',
+            ? t('orders.backToReceivedOrders', 'Back to Received Orders')
+            : t('orders.backToMyOrders', 'Back to My Orders'),
         }}
         title={getOrderDisplayNumber(order)}
-        description={`Placed on ${formatDate(order.created_at, {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        })} · Farm-direct fulfillment`}
+        description={t('orders.placedOnFulfillment', {
+          date: formatDate(
+            order.created_at,
+            {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            },
+            locale
+          ),
+        })}
         badge={
           <div className="flex flex-wrap items-center gap-[var(--space-2)]">
             <OrderStatusBadge status={order.status} />
@@ -402,7 +454,7 @@ const OrderDetail: React.FC = () => {
             </Badge>
             {hasPrebooking && (
               <Badge variant="submitted" size="sm" autoIcon={false}>
-                Pre-booking
+                {t('orders.preBookingBadge', 'Pre-booking')}
               </Badge>
             )}
           </div>
@@ -418,7 +470,9 @@ const OrderDetail: React.FC = () => {
                 leftIcon={<AppIcon name="credit-card" size="sm" />}
                 className="print:hidden"
               >
-                {paymentStatusNormalized === 'failed' ? 'Retry Payment' : 'Pay Now'}
+                {paymentStatusNormalized === 'failed'
+                  ? t('payments.retryPaymentBtn', 'Retry Payment')
+                  : t('payments.payNowBtn', 'Pay Now')}
               </Button>
             )}
 
@@ -431,7 +485,7 @@ const OrderDetail: React.FC = () => {
                 leftIcon={<AppIcon name="wallet" size="sm" />}
                 className="print:hidden"
               >
-                Confirm Cash Collected
+                {t('payments.confirmCashCollectedBtn', 'Confirm Cash Collected')}
               </Button>
             )}
 
@@ -444,7 +498,7 @@ const OrderDetail: React.FC = () => {
                 leftIcon={<AppIcon name="download" size="sm" />}
                 className="print:hidden"
               >
-                Download Invoice (PDF)
+                {t('payments.downloadInvoiceBtn', 'Download Invoice (PDF)')}
               </Button>
             )}
 
@@ -457,7 +511,7 @@ const OrderDetail: React.FC = () => {
                 leftIcon={<AppIcon name="refresh" size="sm" />}
                 className="print:hidden"
               >
-                Reorder Items
+                {t('orders.reorderItemsBtn', 'Reorder Items')}
               </Button>
             )}
 
@@ -468,7 +522,7 @@ const OrderDetail: React.FC = () => {
               leftIcon={<AppIcon name="printer" size="sm" />}
               className="print:hidden"
             >
-              Print Receipt
+              {t('orders.printReceiptBtn', 'Print Receipt')}
             </Button>
 
             {isFarmer && buyer && (
@@ -479,7 +533,7 @@ const OrderDetail: React.FC = () => {
                 leftIcon={<AppIcon name="chat" size="sm" />}
                 className="print:hidden"
               >
-                Message Buyer
+                {t('orders.messageBuyerBtn', 'Message Buyer')}
               </Button>
             )}
 
@@ -491,7 +545,7 @@ const OrderDetail: React.FC = () => {
                 leftIcon={<AppIcon name="chat" size="sm" />}
                 className="print:hidden"
               >
-                Message Grower
+                {t('orders.messageGrowerBtn', 'Message Grower')}
               </Button>
             )}
 
@@ -502,7 +556,7 @@ const OrderDetail: React.FC = () => {
                 onClick={() => setIsCancelDialogOpen(true)}
                 className="print:hidden"
               >
-                Cancel Order
+                {t('orders.cancelOrderBtn', 'Cancel Order')}
               </Button>
             )}
           </div>
@@ -512,10 +566,16 @@ const OrderDetail: React.FC = () => {
       <OrderTimeline order={order} />
 
       {(!isFarmer || isAdmin) && hasFailedRefund && (
-        <Alert variant="danger" title="Gateway Refund Failed">
+        <Alert variant="danger" title={t('refunds.failedAlertTitle', 'Gateway Refund Failed')}>
           {isAdmin
-            ? 'One or more gateway refunds failed after cancellation. Review the Refunds ledger below and click "Retry Refund" to re-process using the original idempotency key.'
-            : 'Cancelled items were restored to inventory, but the automatic payment refund failed transiently. Our team has queued this refund for manual retry; please check the Refunds ledger below.'}
+            ? t(
+                'refunds.failedAlertAdmin',
+                'One or more gateway refunds failed after cancellation. Review the Refunds ledger below and click "Retry Refund" to re-process using the original idempotency key.'
+              )
+            : t(
+                'refunds.failedAlertBuyer',
+                'Cancelled items were restored to inventory, but the automatic payment refund failed transiently. Our team has queued this refund for manual retry; please check the Refunds ledger below.'
+              )}
         </Alert>
       )}
 
@@ -534,13 +594,13 @@ const OrderDetail: React.FC = () => {
                   <AppIcon name="user" size="sm" className="text-primary" />
                   <h3 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
                     {isFarmer
-                      ? 'Buyer Customer Profile'
-                      : 'Recipient & Delivery Information'}
+                      ? t('orders.buyerProfileSection', 'Buyer Customer Profile')
+                      : t('orders.recipientSection', 'Recipient & Delivery Information')}
                   </h3>
                 </div>
                 {buyer && (
                   <Badge variant="default" size="sm" autoIcon={false}>
-                    Registered Buyer
+                    {t('orders.registeredBuyer', 'Registered Buyer')}
                   </Badge>
                 )}
               </div>
@@ -561,7 +621,7 @@ const OrderDetail: React.FC = () => {
                         leftIcon={<AppIcon name="chat" size="xs" />}
                         className="min-h-8 h-8 px-[var(--space-3)] print:hidden"
                       >
-                        Direct Chat
+                        {t('orders.directChatBtn', 'Direct Chat')}
                       </Button>
                     )}
                   </div>
@@ -606,10 +666,11 @@ const OrderDetail: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <p className="type-label text-on-surface m-0">
-                      Delivery Destination Address
+                      {t('orders.deliveryDestinationLabel', 'Delivery Destination Address')}
                     </p>
                     <p className="type-body text-on-surface-variant mt-0.5 mb-0 break-words">
-                      {order.delivery_address || 'Standard Registered Address'}
+                      {order.delivery_address ||
+                        t('orders.standardRegisteredAddress', 'Standard Registered Address')}
                     </p>
                   </div>
                 </div>
@@ -620,7 +681,7 @@ const OrderDetail: React.FC = () => {
               <div className="p-[var(--space-4)] rounded-[var(--radius-panel)] bg-surface-container border border-outline-variant type-caption">
                 <div className="flex items-center gap-1.5 font-medium text-on-surface mb-[var(--space-1)]">
                   <AppIcon name="clipboard" size="xs" className="text-primary shrink-0" />
-                  <span>Buyer Notes &amp; Instructions:</span>
+                  <span>{t('orders.buyerNotesHeader', 'Buyer Notes & Instructions:')}</span>
                 </div>
                 <p className="text-on-surface-variant m-0 break-words">{order.notes}</p>
               </div>
@@ -640,7 +701,7 @@ const OrderDetail: React.FC = () => {
               <div className="flex items-center gap-[var(--space-2)] pb-[var(--space-4)] border-b border-outline-variant mb-[var(--space-5)]">
                 <AppIcon name="credit-card" size="sm" className="text-primary" />
                 <h3 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
-                  Settlement &amp; Order Summary
+                  {t('orders.settlementSummary', 'Settlement & Order Summary')}
                 </h3>
               </div>
 
@@ -661,10 +722,10 @@ const OrderDetail: React.FC = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
-                        Payment Method
+                        {t('payments.methodLabel', 'Payment Method')}
                       </p>
                       <p className="type-label text-on-surface m-0 truncate">
-                        {getPaymentMethodLabel(order.payment_method)}
+                        {getPaymentMethodLabel(order.payment_method, t)}
                       </p>
                     </div>
                   </div>
@@ -675,14 +736,14 @@ const OrderDetail: React.FC = () => {
 
                 <div className="space-y-[var(--space-2)] pt-[var(--space-1)] type-caption">
                   <div className="flex justify-between gap-[var(--space-2)] text-on-surface-variant">
-                    <span>Produce Items Subtotal</span>
+                    <span>{t('orders.produceItemsSubtotal', 'Produce Items Subtotal')}</span>
                     <span className="font-medium text-on-surface tabular-nums">
-                      {formatCurrencyINR(order.total_amount)}
+                      {formatCurrencyINR(order.total_amount, { locale })}
                     </span>
                   </div>
                   {(!isFarmer || isAdmin) && order.invoice_number && (
                     <div className="flex justify-between gap-[var(--space-2)] text-on-surface-variant">
-                      <span>Invoice Number</span>
+                      <span>{t('payments.invoiceNumberLabel', 'Invoice Number')}</span>
                       <span className="font-medium text-on-surface tabular-nums">
                         {order.invoice_number}
                       </span>
@@ -690,32 +751,34 @@ const OrderDetail: React.FC = () => {
                   )}
                   {order.paid_at && (
                     <div className="flex justify-between gap-[var(--space-2)] text-on-surface-variant">
-                      <span>Payment Confirmed</span>
+                      <span>{t('payments.paymentConfirmedLabel', 'Payment Confirmed')}</span>
                       <span className="font-medium text-on-surface tabular-nums">
-                        {formatDate(order.paid_at)}
+                        {formatDate(order.paid_at, undefined, locale)}
                       </span>
                     </div>
                   )}
                   {refundedNumeric > 0 && (!isFarmer || isAdmin) && (
                     <div className="flex justify-between gap-[var(--space-2)] text-on-surface-variant">
-                      <span>Refunded Amount</span>
+                      <span>{t('refunds.refundedAmountLabel', 'Refunded Amount')}</span>
                       <span className="font-medium text-primary tabular-nums">
-                        {formatCurrencyINR(refundedNumeric)}
+                        {formatCurrencyINR(refundedNumeric, { locale })}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between gap-[var(--space-2)] text-on-surface-variant">
-                    <span>Logistics &amp; Delivery</span>
+                    <span>{t('orders.logisticsLabel', 'Logistics & Delivery')}</span>
                     <span className="font-medium text-on-surface">
-                      Direct with Producer
+                      {t('orders.directWithProducer', 'Direct with Producer')}
                     </span>
                   </div>
                   <div className="border-t border-outline-variant pt-[var(--space-3)] flex justify-between items-baseline gap-[var(--space-2)]">
                     <span className="type-caption font-medium text-on-surface-variant uppercase tracking-wider">
-                      {isFarmer ? 'Total Earnings' : 'Order Total'}
+                      {isFarmer
+                        ? t('orders.totalEarnings', 'Total Earnings')
+                        : t('orders.orderTotal', 'Order Total')}
                     </span>
                     <span className="type-display text-primary tabular-nums">
-                      {formatCurrencyINR(order.total_amount)}
+                      {formatCurrencyINR(order.total_amount, { locale })}
                     </span>
                   </div>
                 </div>
@@ -733,9 +796,15 @@ const OrderDetail: React.FC = () => {
                 }
               >
                 {farmerAcceptBlocked
-                  ? 'Buyer digital payment is still pending. Acceptance and shipping are locked until verified.'
+                  ? t(
+                      'payments.farmerAcceptBlockedAlert',
+                      'Buyer digital payment is still pending. Acceptance and shipping are locked until verified.'
+                    )
                   : paymentStatusNormalized === 'paid'
-                  ? 'Payment verified. You can proceed with processing and dispatch.'
+                  ? t(
+                      'payments.farmerVerifiedAlert',
+                      'Payment verified. You can proceed with processing and dispatch.'
+                    )
                   : paymentMeta.description}
               </Alert>
             ) : (
@@ -756,10 +825,12 @@ const OrderDetail: React.FC = () => {
           <div className="flex items-center justify-between mb-[var(--space-4)] pb-[var(--space-4)] border-b border-outline-variant">
             <div>
               <h2 className="type-title text-on-surface m-0">
-                {isFarmer ? 'Harvested Items to Fulfill' : 'Purchased Farm Items'}
+                {isFarmer
+                  ? t('orders.itemsToFulfillTitle', 'Harvested Items to Fulfill')
+                  : t('orders.purchasedItemsTitle', 'Purchased Farm Items')}
               </h2>
               <p className="type-caption text-on-surface-variant mt-0.5 mb-0">
-                {order.items.length} {order.items.length === 1 ? 'item' : 'items'} in this order
+                {plural('orders.itemsInOrder', order.items.length)}
               </p>
             </div>
           </div>
@@ -782,17 +853,18 @@ const OrderDetail: React.FC = () => {
                   <div className="flex items-start gap-[var(--space-4)] min-w-0">
                     <DetailProductThumb
                       src={productImg}
-                      alt={item.product_name || 'Produce'}
+                      alt={item.product_name || t('orders.produceFallback', 'Produce')}
                     />
 
                     <div className="min-w-0 space-y-[var(--space-1)]">
                       <div className="flex items-center gap-[var(--space-2)] flex-wrap">
                         <h4 className="type-subtitle text-on-surface m-0">
-                          {item.product_name || `Product #${item.product}`}
+                          {item.product_name ||
+                            t('orders.productFallbackId', { id: item.product })}
                         </h4>
                         {isPrebooking && (
                           <Badge variant="submitted" size="sm" autoIcon={false}>
-                            Pre-booking
+                            {t('orders.preBookingBadge', 'Pre-booking')}
                           </Badge>
                         )}
                         <QualityBadge
@@ -801,29 +873,31 @@ const OrderDetail: React.FC = () => {
                       </div>
 
                       <p className="type-caption text-on-surface-variant m-0 tabular-nums">
-                        Quantity:{' '}
+                        {t('orders.quantityLabel', 'Quantity:')}{' '}
                         <strong className="font-medium text-on-surface">
                           {item.quantity}
                         </strong>{' '}
-                        {item.product_details?.unit || 'units'} ×{' '}
-                        {formatCurrencyINR(unitPrice)}
+                        {item.product_details?.unit
+                          ? getUnitLabel(t, item.product_details.unit)
+                          : t('orders.unitsDefault', 'units')}{' '}
+                        × {formatCurrencyINR(unitPrice, { locale })}
                       </p>
 
                       {isPrebooking && growth && (
                         <div className="mt-[var(--space-2)] p-[var(--space-3)] rounded-[var(--radius-input)] bg-surface-container border border-outline-variant type-caption text-on-surface-variant flex items-center gap-[var(--space-4)] flex-wrap">
                           <span>
-                            Current Growth Stage:{' '}
-                            <strong className="capitalize font-medium text-primary">
-                              {growth.current_stage || 'Growing'}
+                            {t('orders.currentGrowthStage', 'Current Growth Stage:')}{' '}
+                            <strong className="font-medium text-primary">
+                              {getCropStageLabel(t, growth.current_stage || 'GROWING')}
                             </strong>
                           </span>
                           {growth.expected_harvest_date && (
                             <span className="flex items-center gap-1.5">
                               <AppIcon name="calendar" size="xs" className="shrink-0" />
                               <span>
-                                Expected Harvest:{' '}
+                                {t('orders.expectedHarvestLabel', 'Expected Harvest:')}{' '}
                                 <strong className="font-medium text-on-surface tabular-nums">
-                                  {formatDate(growth.expected_harvest_date)}
+                                  {formatDate(growth.expected_harvest_date, undefined, locale)}
                                 </strong>
                               </span>
                             </span>
@@ -836,17 +910,19 @@ const OrderDetail: React.FC = () => {
                   <div className="flex flex-row min-[600px]:flex-col items-center min-[600px]:items-end justify-between min-[600px]:justify-center gap-[var(--space-3)] shrink-0 border-t min-[600px]:border-t-0 border-outline-variant pt-[var(--space-3)] min-[600px]:pt-0">
                     <div className="text-left min-[600px]:text-right">
                       <p className="type-caption text-on-surface-variant uppercase tracking-wider font-medium m-0">
-                        Subtotal
+                        {t('orders.subtotalLabel', 'Subtotal')}
                       </p>
                       <p className="type-title text-on-surface tabular-nums m-0">
-                        {formatCurrencyINR(itemSubtotal)}
+                        {formatCurrencyINR(itemSubtotal, { locale })}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-[var(--space-2)] flex-wrap print:hidden">
-                      <span className="inline-flex items-center gap-1 min-h-7 px-[var(--space-3)] rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant type-caption capitalize text-on-surface-variant">
-                        Status:{' '}
-                        <strong className="font-medium text-on-surface">{item.status}</strong>
+                      <span className="inline-flex items-center gap-1 min-h-7 px-[var(--space-3)] rounded-[var(--radius-chip)] bg-surface-container border border-outline-variant type-caption text-on-surface-variant">
+                        {t('orders.statusInlineLabel', 'Status:')}{' '}
+                        <strong className="font-medium text-on-surface">
+                          {getOrderStatusLabel(t, item.status)}
+                        </strong>
                       </span>
 
                       {!isFarmer && !isAdmin && item.farmer && (
@@ -856,14 +932,14 @@ const OrderDetail: React.FC = () => {
                           onClick={() => handleStartChat(item.farmer)}
                           leftIcon={<AppIcon name="chat" size="sm" />}
                         >
-                          Message Grower
+                          {t('orders.messageGrowerBtn', 'Message Grower')}
                         </Button>
                       )}
 
                       {paymentMethodNormalized === 'cod' && item.status === 'delivered' && (
                         item.cod_collected ? (
                           <Badge variant="success" size="sm" autoIcon={false}>
-                            Cash Collected
+                            {t('payments.cashCollectedBadge', 'Cash Collected')}
                           </Badge>
                         ) : (isFarmer || isAdmin) ? (
                           <Button
@@ -873,11 +949,11 @@ const OrderDetail: React.FC = () => {
                             onClick={() => handleConfirmCodCollection([item.id])}
                             leftIcon={<AppIcon name="wallet" size="sm" />}
                           >
-                            Confirm Cash
+                            {t('payments.confirmCashBtn', 'Confirm Cash')}
                           </Button>
                         ) : (
                           <Badge variant="info" size="sm" autoIcon={false}>
-                            Cash Collection Pending
+                            {t('payments.cashCollectionPendingBadge', 'Cash Collection Pending')}
                           </Badge>
                         )
                       )}
@@ -889,14 +965,17 @@ const OrderDetail: React.FC = () => {
                           disabled={farmerAcceptBlocked}
                           title={
                             farmerAcceptBlocked
-                              ? 'Awaiting verified buyer payment before acceptance'
+                              ? t(
+                                  'payments.farmerAcceptBlockedDetailTooltip',
+                                  'Awaiting verified buyer payment before acceptance'
+                                )
                               : undefined
                           }
                           isLoading={isUpdating}
                           onClick={() => handleItemTransition(item.id, 'processing')}
                           leftIcon={<AppIcon name="check" size="sm" />}
                         >
-                          Accept Order
+                          {t('orders.acceptOrderBtn', 'Accept Order')}
                         </Button>
                       )}
 
@@ -908,7 +987,7 @@ const OrderDetail: React.FC = () => {
                           onClick={() => handleItemTransition(item.id, 'shipped')}
                           leftIcon={<AppIcon name="truck" size="sm" />}
                         >
-                          Mark as Shipped
+                          {t('orders.markShippedBtn', 'Mark as Shipped')}
                         </Button>
                       )}
 
@@ -920,7 +999,7 @@ const OrderDetail: React.FC = () => {
                           onClick={() => handleItemTransition(item.id, 'delivered')}
                           leftIcon={<AppIcon name="check-circle" size="sm" />}
                         >
-                          Confirm Received
+                          {t('orders.confirmReceivedBtn', 'Confirm Received')}
                         </Button>
                       )}
                     </div>
@@ -935,11 +1014,16 @@ const OrderDetail: React.FC = () => {
       {(!isFarmer || isAdmin) && (transactions.length > 0 || refunds.length > 0) && (
         <motion.div {...getFadeUpMotion(shouldReduceMotion, 0.18)}>
           <Card variant="default" className="p-[var(--space-5)] min-[600px]:p-[var(--space-6)] space-y-[var(--space-5)]">
-            <div className="flex items-center justify-between gap-2 pb-[var(--space-3)] border-b border-outline-variant">
+            <div className="flex items-center justify-between gap-2 pb-[var(--space-3)] border-b border-outline-variant flex-wrap">
               <div>
-                <h2 className="type-title text-on-surface m-0">Payment Transactions &amp; Refunds</h2>
+                <h2 className="type-title text-on-surface m-0">
+                  {t('payments.ledger.title', 'Payment Transactions & Refunds')}
+                </h2>
                 <p className="type-caption text-on-surface-variant m-0 mt-0.5">
-                  Gateway attempts, verified payment references, and refund activity.
+                  {t(
+                    'payments.ledger.subtitle',
+                    'Gateway attempts, verified payment references, and refund activity.'
+                  )}
                 </p>
               </div>
               <Badge variant={paymentMeta.variant} size="sm" autoIcon={false}>
@@ -950,7 +1034,7 @@ const OrderDetail: React.FC = () => {
             {transactions.length > 0 && (
               <div className="space-y-[var(--space-2)]">
                 <h3 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
-                  Payment Attempts
+                  {t('payments.ledger.attemptsHeading', 'Payment Attempts')}
                 </h3>
                 <div className="divide-y divide-outline-variant rounded-[var(--radius-panel)] border border-outline-variant">
                   {transactions.map((tx) => (
@@ -974,12 +1058,14 @@ const OrderDetail: React.FC = () => {
                             size="sm"
                             autoIcon={false}
                           >
-                            {tx.status}
+                            {getPaymentStatusLabel(t, tx.status)}
                           </Badge>
                         </div>
                         <p className="type-caption text-on-surface-variant m-0 break-all">
-                          Order Ref: {tx.provider_order_id}
-                          {tx.provider_payment_id ? ` · Pay ID: ${tx.provider_payment_id}` : ''}
+                          {t('payments.ledger.orderRefPrefix', { ref: tx.provider_order_id })}
+                          {tx.provider_payment_id
+                            ? t('payments.ledger.payIdSuffix', { id: tx.provider_payment_id })
+                            : ''}
                         </p>
                         {tx.failure_reason && (
                           <p className="type-caption text-error m-0">{tx.failure_reason}</p>
@@ -987,10 +1073,10 @@ const OrderDetail: React.FC = () => {
                       </div>
                       <div className="text-left min-[600px]:text-right shrink-0">
                         <p className="type-label text-on-surface tabular-nums m-0">
-                          {formatCurrencyINR(tx.amount)}
+                          {formatCurrencyINR(tx.amount, { locale })}
                         </p>
                         <p className="type-caption text-on-surface-variant m-0 tabular-nums">
-                          {formatDate(tx.created_at)}
+                          {formatDate(tx.created_at, undefined, locale)}
                         </p>
                       </div>
                     </div>
@@ -1002,7 +1088,7 @@ const OrderDetail: React.FC = () => {
             {refunds.length > 0 && (
               <div className="space-y-[var(--space-2)]">
                 <h3 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
-                  Refunds
+                  {t('refunds.title', 'Refunds')}
                 </h3>
                 <div className="divide-y divide-outline-variant rounded-[var(--radius-panel)] border border-outline-variant">
                   {refunds.map((rf) => (
@@ -1013,7 +1099,9 @@ const OrderDetail: React.FC = () => {
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="type-label text-on-surface tabular-nums">
-                            {formatCurrencyINR(rf.amount)} Refund
+                            {t('refunds.amountEntry', {
+                              amount: formatCurrencyINR(rf.amount, { locale }),
+                            })}
                           </span>
                           <Badge
                             variant={
@@ -1026,12 +1114,15 @@ const OrderDetail: React.FC = () => {
                             size="sm"
                             autoIcon={false}
                           >
-                            {rf.status}
+                            {getRefundStatusLabel(t, rf.status)}
                           </Badge>
                         </div>
-                        <p className="type-caption text-on-surface-variant m-0">
-                          {rf.reason || 'Order cancellation refund'}
-                          {rf.provider_refund_id ? ` · Ref: ${rf.provider_refund_id}` : ''}
+                        <p className="type-caption text-on-surface-variant m-0 break-words">
+                          {rf.reason ||
+                            t('refunds.cancellationFallback', 'Order cancellation refund')}
+                          {rf.provider_refund_id
+                            ? t('refunds.refSuffix', { ref: rf.provider_refund_id })
+                            : ''}
                         </p>
                         {rf.failure_reason && (
                           <p className="type-caption text-error m-0">{rf.failure_reason}</p>
@@ -1039,7 +1130,7 @@ const OrderDetail: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="type-caption text-on-surface-variant tabular-nums">
-                          {formatDate(rf.created_at)}
+                          {formatDate(rf.created_at, undefined, locale)}
                         </span>
                         {isAdmin && rf.status === 'failed' && (
                           <Button
@@ -1048,7 +1139,7 @@ const OrderDetail: React.FC = () => {
                             isLoading={retryingRefundId === rf.id}
                             onClick={() => handleRetryRefund(rf.id)}
                           >
-                            Retry Refund
+                            {t('refunds.retryBtn', 'Retry Refund')}
                           </Button>
                         )}
                       </div>
@@ -1084,10 +1175,13 @@ const OrderDetail: React.FC = () => {
           if (!cancelling) setIsCancelDialogOpen(false);
         }}
         onConfirm={handleCancelConfirm}
-        title="Cancel This Order?"
-        description="Are you sure you want to cancel this order? Unshipped items will be returned to grower inventory, and already-paid items will trigger an automatic gateway refund."
-        confirmLabel="Yes, Cancel Order"
-        cancelLabel="Keep Order"
+        title={t('orders.cancelDialogTitle', 'Cancel This Order?')}
+        description={t(
+          'orders.cancelDialogDesc',
+          'Are you sure you want to cancel this order? Unshipped items will be returned to grower inventory, and already-paid items will trigger an automatic gateway refund.'
+        )}
+        confirmLabel={t('orders.cancelConfirmBtn', 'Yes, Cancel Order')}
+        cancelLabel={t('orders.keepOrderBtn', 'Keep Order')}
         variant="danger"
         isLoading={cancelling}
       />
@@ -1095,16 +1189,16 @@ const OrderDetail: React.FC = () => {
       <Modal
         isOpen={Boolean(reorderResult)}
         onClose={() => setReorderResult(null)}
-        title="Reorder Summary"
+        title={t('orders.reorderSummaryTitle', 'Reorder Summary')}
         footer={
-          <div className="flex items-center justify-end gap-[var(--space-2)] w-full">
+          <div className="flex items-center justify-end gap-[var(--space-2)] w-full flex-wrap">
             <Button
               type="button"
               variant="outline"
               size="md"
               onClick={() => setReorderResult(null)}
             >
-              Close
+              {t('common.close', 'Close')}
             </Button>
             {reorderResult &&
               (reorderResult.added_count > 0 ||
@@ -1119,7 +1213,7 @@ const OrderDetail: React.FC = () => {
                   navigate('/cart');
                 }}
               >
-                Review Cart &amp; Checkout
+                {t('orders.reviewCartCheckoutBtn', 'Review Cart & Checkout')}
               </Button>
             )}
           </div>
@@ -1137,10 +1231,13 @@ const OrderDetail: React.FC = () => {
               }
               title={
                 reorderResult.status === 'reordered'
-                  ? 'Items Added to Your Basket'
+                  ? t('orders.reorderSuccessTitle', 'Items Added to Your Basket')
                   : reorderResult.status === 'partial_reorder'
-                  ? 'Added with Availability or Price Updates'
-                  : 'No Items Could Be Reordered'
+                  ? t(
+                      'orders.reorderPartialTitle',
+                      'Added with Availability or Price Updates'
+                    )
+                  : t('orders.reorderUnavailableTitle', 'No Items Could Be Reordered')
               }
             >
               {reorderResult.message}
@@ -1149,7 +1246,9 @@ const OrderDetail: React.FC = () => {
             {reorderResult.added_items.length > 0 && (
               <div className="space-y-[var(--space-2)]">
                 <h4 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
-                  Added to Basket ({reorderResult.added_items.length})
+                  {t('orders.addedToBasketHeader', {
+                    count: reorderResult.added_items.length,
+                  })}
                 </h4>
                 <div className="space-y-2">
                   {reorderResult.added_items.map((item) => (
@@ -1162,20 +1261,29 @@ const OrderDetail: React.FC = () => {
                           {item.product_name}
                         </p>
                         <p className="type-caption text-on-surface-variant m-0 mt-0.5">
-                          Added {item.added_quantity} {item.unit || ''} (Cart total:{' '}
-                          {item.final_cart_quantity})
-                          {item.quantity_adjusted ? ` · Requested ${item.requested_quantity}` : ''}
+                          {t('orders.addedQtyLine', {
+                            added: item.added_quantity ?? 0,
+                            unit: item.unit ? getUnitLabel(t, item.unit) : '',
+                            total: item.final_cart_quantity ?? 0,
+                          })}
+                          {item.quantity_adjusted
+                            ? t('orders.requestedQtySuffix', {
+                                qty: item.requested_quantity,
+                              })
+                            : ''}
                         </p>
                         {item.price_changed && item.previous_price && item.current_price && (
-                          <p className="type-caption text-warning m-0 mt-0.5">
-                            Price updated: {formatCurrencyINR(item.previous_price)} →{' '}
-                            {formatCurrencyINR(item.current_price)}
+                          <p className="type-caption text-warning m-0 mt-0.5 tabular-nums">
+                            {t('orders.priceUpdatedLine', {
+                              prev: formatCurrencyINR(item.previous_price, { locale }),
+                              curr: formatCurrencyINR(item.current_price, { locale }),
+                            })}
                           </p>
                         )}
                       </div>
                       {item.is_prebooking && (
                         <Badge variant="submitted" size="sm" autoIcon={false}>
-                          Pre-book
+                          {t('orders.preBookMini', 'Pre-book')}
                         </Badge>
                       )}
                     </div>
@@ -1187,7 +1295,9 @@ const OrderDetail: React.FC = () => {
             {reorderResult.skipped_items.length > 0 && (
               <div className="space-y-[var(--space-2)]">
                 <h4 className="type-caption font-medium uppercase tracking-wider text-on-surface-variant m-0">
-                  Unavailable / Skipped ({reorderResult.skipped_items.length})
+                  {t('orders.skippedHeader', {
+                    count: reorderResult.skipped_items.length,
+                  })}
                 </h4>
                 <div className="space-y-2">
                   {reorderResult.skipped_items.map((item) => (
@@ -1196,10 +1306,14 @@ const OrderDetail: React.FC = () => {
                       className="p-[var(--space-3)] rounded-[var(--radius-panel)] bg-error-container/25 border border-error/30"
                     >
                       <p className="type-label text-on-surface m-0">
-                        {item.product_name} (qty {item.requested_quantity})
+                        {t('orders.skippedQtyLabel', {
+                          name: item.product_name,
+                          qty: item.requested_quantity,
+                        })}
                       </p>
                       <p className="type-caption text-error m-0 mt-0.5">
-                        {item.reason || 'Currently unavailable.'}
+                        {item.reason ||
+                          t('orders.currentlyUnavailable', 'Currently unavailable.')}
                       </p>
                     </div>
                   ))}

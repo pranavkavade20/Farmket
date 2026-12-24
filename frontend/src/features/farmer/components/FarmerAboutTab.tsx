@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppIcon, Button, type AppIconName } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import type { FarmerProfileData } from '../services/farmerService';
 import { formatNumber, parseNumericValue } from '@/lib/utils/format';
 
@@ -12,6 +13,7 @@ export const FarmerAboutTab: React.FC<FarmerAboutTabProps> = ({
   profile,
   onMessageFarmer,
 }) => {
+  const { t } = useI18n();
   const parsedFarmSize = parseNumericValue(profile.farm_size);
   const hasFarmSize = parsedFarmSize > 0;
 
@@ -24,30 +26,30 @@ export const FarmerAboutTab: React.FC<FarmerAboutTabProps> = ({
     {
       icon: 'leaf',
       toneClass: 'bg-primary-container text-on-primary-container',
-      title: 'Farming Practices',
+      title: t('farmerProfile.practiceTitle'),
       description: profile.organic_certified
-        ? 'Certified Organic listing status'
-        : 'Direct farm-managed produce listings',
+        ? t('farmerProfile.practiceOrganic')
+        : t('farmerProfile.practiceDirect'),
     },
     {
       icon: 'layers',
       toneClass: 'bg-secondary-container text-on-secondary-container',
-      title: 'Cultivation Scale',
+      title: t('farmerProfile.scaleTitle'),
       description: hasFarmSize
-        ? `${formatNumber(parsedFarmSize, 1)} Acres registered`
-        : 'Farm acreage not specified',
+        ? t('farmerProfile.scaleRegistered', { size: formatNumber(parsedFarmSize, 1) })
+        : t('farmerProfile.scaleNotSpecified'),
     },
     {
       icon: 'calendar',
       toneClass: 'bg-warning-container text-warning',
-      title: 'Seasonal Availability',
-      description: 'Forward crop pre-bookings when harvests are scheduled',
+      title: t('farmerProfile.seasonalTitle'),
+      description: t('farmerProfile.seasonalDesc'),
     },
     {
       icon: 'shield-check',
       toneClass: 'bg-success-container text-success',
-      title: 'Direct Producer Listings',
-      description: 'Order fulfillment coordinated directly with this producer',
+      title: t('farmerProfile.directProducerTitle'),
+      description: t('farmerProfile.directProducerDesc'),
     },
   ];
 
@@ -57,11 +59,10 @@ export const FarmerAboutTab: React.FC<FarmerAboutTabProps> = ({
       <div className="min-[840px]:col-span-2 space-y-[var(--space-6)]">
         <div className="bg-surface rounded-[var(--radius-lg)] p-[var(--space-6)] min-[600px]:p-[var(--space-8)] border border-outline-variant space-y-[var(--space-5)]">
           <h2 className="type-title text-on-surface m-0">
-            About {profile.farm_name}
+            {t('farmerProfile.aboutHeading', { name: profile.farm_name })}
           </h2>
           <p className="type-body text-on-surface-variant leading-relaxed whitespace-pre-line max-w-[75ch] m-0">
-            {profile.description ||
-              'Growing seasonal agricultural produce with transparent unit pricing and direct buyer fulfillment.'}
+            {profile.description || t('farmerProfile.defaultStory')}
           </p>
 
           {/* 4 Cultivation Highlight Cards */}
@@ -93,17 +94,17 @@ export const FarmerAboutTab: React.FC<FarmerAboutTabProps> = ({
       <div className="space-y-[var(--space-6)]">
         <div className="bg-surface rounded-[var(--radius-lg)] p-[var(--space-6)] border border-outline-variant space-y-[var(--space-4)]">
           <h2 className="type-subtitle text-on-surface m-0">
-            Contact &amp; Direct Inquiries
+            {t('farmerProfile.contactTitle')}
           </h2>
           <p className="type-caption text-on-surface-variant m-0">
-            Buyers and wholesale institutions can reach out directly to coordinate custom lots or pickup timelines.
+            {t('farmerProfile.contactDesc')}
           </p>
 
           <div className="space-y-[var(--space-3)] pt-[var(--space-1)] type-body">
             <div className="flex items-center gap-[var(--space-3)] text-on-surface">
               <AppIcon name="map-pin" size="sm" className="text-primary shrink-0" />
               <span className="truncate">
-                {profile.location || 'Location not specified'}
+                {profile.location || t('farmerProfile.locationNotSpecified')}
               </span>
             </div>
             {profile.user.phone_number && (
@@ -137,7 +138,7 @@ export const FarmerAboutTab: React.FC<FarmerAboutTabProps> = ({
               onClick={onMessageFarmer}
               leftIcon={<AppIcon name="chat" size="sm" />}
             >
-              Start Direct Chat
+              {t('farmerProfile.startDirectChat')}
             </Button>
           </div>
         </div>
@@ -146,7 +147,7 @@ export const FarmerAboutTab: React.FC<FarmerAboutTabProps> = ({
         <div className="p-[var(--space-4)] rounded-[var(--radius-card)] bg-surface-container border border-outline-variant flex items-start gap-[var(--space-3)] text-on-surface-variant">
           <AppIcon name="info" size="sm" className="text-primary shrink-0 mt-0.5" />
           <p className="type-caption m-0">
-            Direct produce listings published by {profile.farm_name}. Use direct chat above to confirm harvest schedules or bulk requests.
+            {t('farmerProfile.storefrontNote', { name: profile.farm_name })}
           </p>
         </div>
       </div>

@@ -5,6 +5,8 @@ import { AppText } from './AppText';
 import { AppCard } from './AppCard';
 import { AppBadge } from './AppBadge';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getCropStageLabel } from '../../i18n/labels';
 import { formatDate } from '../../utils/format';
 import type { CropGrowth } from '../../api/crops';
 import { Sprout, Calendar, Package, CheckCircle2 } from 'lucide-react-native';
@@ -32,6 +34,7 @@ export const AppCropCard: React.FC<AppCropCardProps> = ({
   style,
 }) => {
   const { colors, radius, shadows } = useTheme();
+  const { t, locale } = useI18n();
   const primaryImage =
     crop.product_details?.images?.find((i) => i.is_primary)?.image ||
     crop.product_details?.images?.[0]?.image;
@@ -87,7 +90,7 @@ export const AppCropCard: React.FC<AppCropCardProps> = ({
             <AppBadge stage={crop.stage} size="xs" label="" />
             {crop.organic && (
               <AppBadge
-                label="Organic"
+                label={t('marketplace.organic')}
                 variant="organic"
                 size="xs"
                 style={{ marginLeft: 6 }}
@@ -101,11 +104,11 @@ export const AppCropCard: React.FC<AppCropCardProps> = ({
             numberOfLines={1}
             style={styles.cropTitle}
           >
-            {crop.crop_name || crop.product_details?.name || 'Farm Crop'}
+            {crop.crop_name || crop.product_details?.name || t('crops.farmCropDefault')}
           </AppText>
 
           <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-            Cultivated by {crop.farmer_name || 'Partner Farm'}
+            {t('crops.cultivatedBy', { farmer: crop.farmer_name || t('crops.partnerFarm') })}
           </AppText>
         </View>
       </View>
@@ -171,7 +174,7 @@ export const AppCropCard: React.FC<AppCropCardProps> = ({
                       weight={isCurrent ? 'bold' : 'normal'}
                       style={styles.stageLabel}
                     >
-                      {s.label}
+                      {getCropStageLabel(t, s.key)}
                     </AppText>
                   </View>
                 </React.Fragment>
@@ -184,7 +187,7 @@ export const AppCropCard: React.FC<AppCropCardProps> = ({
       <View style={styles.progressSection}>
         <View style={styles.progressHeader}>
           <AppText variant="caption" weight="medium" color={colors.text.secondary}>
-            Growth Cycle
+            {t('crops.growthCycle')}
           </AppText>
           <AppText
             variant="caption"
@@ -192,7 +195,7 @@ export const AppCropCard: React.FC<AppCropCardProps> = ({
             color={colors.brand.text}
             tabularNums
           >
-            {crop.progress || 0}% Complete
+            {t('crops.pctComplete', { pct: crop.progress || 0 })}
           </AppText>
         </View>
         <View
@@ -220,10 +223,10 @@ export const AppCropCard: React.FC<AppCropCardProps> = ({
           <Calendar size={14} color={colors.brand.primary} />
           <View style={{ marginLeft: 6 }}>
             <AppText variant="label" color={colors.text.muted}>
-              TARGET HARVEST
+              {t('crops.targetHarvestCaps')}
             </AppText>
             <AppText variant="caption" weight="semibold" color={colors.text.primary}>
-              {formatDate(crop.expected_harvest_date)}
+              {formatDate(crop.expected_harvest_date, locale)}
             </AppText>
           </View>
         </View>
@@ -232,7 +235,7 @@ export const AppCropCard: React.FC<AppCropCardProps> = ({
           <Package size={14} color={colors.brand.yellow} />
           <View style={{ marginLeft: 6 }}>
             <AppText variant="label" color={colors.text.muted}>
-              AVAILABLE YIELD
+              {t('crops.availableYieldCaps')}
             </AppText>
             <AppText
               variant="caption"
@@ -240,7 +243,7 @@ export const AppCropCard: React.FC<AppCropCardProps> = ({
               color={colors.text.primary}
               tabularNums
             >
-              {availableQty} kg
+              {availableQty} {t('units.kg')}
             </AppText>
           </View>
         </View>

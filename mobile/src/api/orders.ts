@@ -1,6 +1,7 @@
 import { apiClient } from './client';
 import { Product } from './products';
 import { resolveMediaUrl } from './config';
+import type { TranslateFn } from '../i18n/I18nContext';
 
 export interface CartItem {
   id: number;
@@ -298,72 +299,94 @@ export const getInvoiceDownloadLink = async (
 
 export const getPaymentStatusMeta = (
   paymentStatus?: string | null,
-  paymentMethod?: string | null
+  paymentMethod?: string | null,
+  t?: TranslateFn
 ): {
   label: string;
   badgeVariant: 'success' | 'warning' | 'danger' | 'info' | 'neutral';
   description: string;
 } => {
+  const tr = (key: string, fallback: string) => (t ? t(key, fallback) : fallback);
   const st = (paymentStatus || '').toLowerCase();
   const method = (paymentMethod || 'cod').toLowerCase();
   switch (st) {
     case 'paid':
       return {
-        label: 'Paid',
+        label: tr('payments.meta.paidLabel', 'Paid'),
         badgeVariant: 'success',
         description:
           method === 'cod'
-            ? 'Collected on delivery and invoice issued.'
-            : 'Verified payment received and invoice issued.',
+            ? tr('payments.meta.paidCodMobileDesc', 'Collected on delivery and invoice issued.')
+            : tr('payments.meta.paidOnlineDesc', 'Verified payment received and invoice issued.'),
       };
     case 'pending_payment':
       return {
-        label: 'Awaiting Payment',
+        label: tr('payments.meta.pendingPaymentLabel', 'Awaiting Payment'),
         badgeVariant: 'warning',
-        description: 'Complete digital payment so the farmer can accept this order.',
+        description: tr(
+          'payments.meta.pendingPaymentMobileDesc',
+          'Complete digital payment so the farmer can accept this order.'
+        ),
       };
     case 'failed':
       return {
-        label: 'Payment Failed',
+        label: tr('payments.meta.failedLabel', 'Payment Failed'),
         badgeVariant: 'danger',
-        description: 'Payment attempt failed. Retry payment to confirm order.',
+        description: tr(
+          'payments.meta.failedMobileDesc',
+          'Payment attempt failed. Retry payment to confirm order.'
+        ),
       };
     case 'cod_pending':
       return {
-        label: 'COD Pending Collection',
+        label: tr('payments.meta.codPendingLabel', 'COD Pending Collection'),
         badgeVariant: 'info',
-        description:
-          'Cash collected upon delivery. Final paid status and PDF invoice issue once cash collection is confirmed by the farmer.',
+        description: tr(
+          'payments.meta.codPendingMobileDesc',
+          'Cash collected upon delivery. Final paid status and PDF invoice issue once cash collection is confirmed by the farmer.'
+        ),
       };
     case 'partially_refunded':
       return {
-        label: 'Partially Refunded',
+        label: tr('payments.meta.partiallyRefundedLabel', 'Partially Refunded'),
         badgeVariant: 'info',
-        description: 'Cancelled line-item total has been refunded.',
+        description: tr(
+          'payments.meta.partiallyRefundedMobileDesc',
+          'Cancelled line-item total has been refunded.'
+        ),
       };
     case 'refunded':
       return {
-        label: 'Refunded',
+        label: tr('payments.meta.refundedLabel', 'Refunded'),
         badgeVariant: 'neutral',
-        description: 'Order amount refunded.',
+        description: tr('payments.meta.refundedMobileDesc', 'Order amount refunded.'),
       };
     case 'legacy_unverified':
       return {
-        label: 'Legacy Order',
+        label: tr('payments.meta.legacyLabel', 'Legacy Order'),
         badgeVariant: 'neutral',
-        description: 'Historical order prior to automated payment verification.',
+        description: tr(
+          'payments.meta.legacyMobileDesc',
+          'Historical order prior to automated payment verification.'
+        ),
       };
     case 'cancelled':
       return {
-        label: 'Cancelled',
+        label: tr('payments.meta.cancelledLabel', 'Cancelled'),
         badgeVariant: 'danger',
-        description: 'Order cancelled prior to payment settlement.',
+        description: tr(
+          'payments.meta.cancelledMobileDesc',
+          'Order cancelled prior to payment settlement.'
+        ),
       };
     default:
       return {
-        label: method === 'cod' ? 'COD Pending' : 'Unpaid',
+        label:
+          method === 'cod'
+            ? tr('payments.codPending', 'COD Pending')
+            : tr('payments.unpaid', 'Unpaid'),
         badgeVariant: 'warning',
-        description: 'Payment verification pending.',
+        description: tr('payments.meta.unpaidFallbackDesc', 'Payment verification pending.'),
       };
   }
 };

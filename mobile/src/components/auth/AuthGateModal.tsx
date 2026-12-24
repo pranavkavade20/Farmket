@@ -9,6 +9,7 @@ import {
 import { useRouter } from 'expo-router';
 import { AppText, AppButton } from '../ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { Lock, LogIn, UserPlus, X } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';
 
@@ -22,11 +23,14 @@ interface AuthGateModalProps {
 export const AuthGateModal: React.FC<AuthGateModalProps> = ({
   visible,
   onClose,
-  title = 'Sign In to Continue',
-  description = 'You need a Farmket account to perform this action and connect directly with farmers.',
+  title,
+  description,
 }) => {
   const router = useRouter();
   const { colors, radius, shadows } = useTheme();
+  const { t } = useI18n();
+  const resolvedTitle = title ?? t('auth.gateDefaultTitle');
+  const resolvedDescription = description ?? t('auth.gateDefaultDesc');
 
   const handleLogin = () => {
     onClose();
@@ -66,7 +70,7 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
                 ]}
                 onPress={onClose}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityLabel="Close dialog"
+                accessibilityLabel={t('common.closeDialog')}
               >
                 <X size={18} color={colors.text.muted} />
               </TouchableOpacity>
@@ -81,7 +85,7 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
               </View>
 
               <AppText variant="h2" weight="bold" align="center" style={styles.title}>
-                {title}
+                {resolvedTitle}
               </AppText>
 
               <AppText
@@ -90,12 +94,12 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
                 align="center"
                 style={styles.description}
               >
-                {description}
+                {resolvedDescription}
               </AppText>
 
               <View style={styles.actionsContainer}>
                 <AppButton
-                  title="Sign In"
+                  title={t('auth.signInBtn')}
                   fullWidth
                   leftIcon={<LogIn size={18} color={colors.text.onPrimary} />}
                   onPress={handleLogin}
@@ -103,7 +107,7 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
                 />
 
                 <AppButton
-                  title="Create an Account"
+                  title={t('auth.createAccountBtn')}
                   variant="outline"
                   fullWidth
                   leftIcon={<UserPlus size={18} color={colors.brand.text} />}
@@ -117,7 +121,7 @@ export const AuthGateModal: React.FC<AuthGateModalProps> = ({
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
                   <AppText variant="bodySmall" weight="semibold" color={colors.text.muted}>
-                    Not Now
+                    {t('common.notNow')}
                   </AppText>
                 </TouchableOpacity>
               </View>

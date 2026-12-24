@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
+import { useI18n } from '@/i18n/I18nContext';
 import { Modal } from './Modal';
 import { Button } from './Button';
 import { AppIcon } from '@/components/icons';
@@ -23,12 +24,15 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   title,
   description,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   variant = 'danger',
   isLoading = false,
   icon,
 }) => {
+  const { t } = useI18n();
+  const resolvedConfirmLabel = confirmLabel ?? t('common.confirm');
+  const resolvedCancelLabel = cancelLabel ?? t('common.cancel');
   const variantConfig = {
     danger: {
       defaultIcon: <AppIcon name="alert-circle" size="nav" />,
@@ -77,14 +81,14 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             onClick={onClose}
             disabled={isLoading}
           >
-            {cancelLabel}
+            {resolvedCancelLabel}
           </Button>
           <Button
             variant={currentVariant.confirmButtonVariant}
             onClick={onConfirm}
             isLoading={isLoading}
           >
-            {confirmLabel}
+            {resolvedConfirmLabel}
           </Button>
         </div>
       }

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AppIcon, Badge } from '@/components/ui';
 import type { Product } from '@/types';
 import { ProductStatusBadge } from '@/features/products/components/ProductStatusBadge';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import { resolveMediaUrl } from '@/lib/utils/media';
 
@@ -10,6 +11,7 @@ export interface ProductGalleryProps {
 }
 
 export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
+  const { t } = useI18n();
   const [activeImage, setActiveImage] = useState(0);
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
 
@@ -40,7 +42,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
         ) : (
           <div className="flex flex-col items-center justify-center text-on-surface-variant p-[var(--space-8)]">
             <AppIcon name="leaf" size="2xl" />
-            <span className="type-caption mt-[var(--space-2)]">Farm Harvest</span>
+            <span className="type-caption mt-[var(--space-2)]">{t('product.farmHarvest')}</span>
           </div>
         )}
 
@@ -49,7 +51,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
           <ProductStatusBadge product={product} />
           {product.is_organic && (
             <Badge variant="brand" size="sm" icon={<AppIcon name="leaf" size="xs" />}>
-              Organic Produce
+              {t('product.organicProduce')}
             </Badge>
           )}
         </div>
@@ -66,7 +68,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
                 type="button"
                 onClick={() => setActiveImage(idx)}
                 aria-pressed={isSelected}
-                aria-label={`View image ${idx + 1} of ${images.length}`}
+                aria-label={t('product.viewImageAria', { index: idx + 1, total: images.length })}
                 className={cn(
                   'relative h-[var(--size-list-row-tall)] w-[var(--size-list-row-tall)] shrink-0 rounded-[var(--radius-media)] overflow-hidden border-2 transition-colors p-[var(--space-1)] bg-surface focus-ring cursor-pointer',
                   isSelected
@@ -76,7 +78,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
               >
                 <img
                   src={img}
-                  alt={`${product.name} thumbnail ${idx + 1}`}
+                  alt={t('product.thumbnailAlt', { name: product.name, index: idx + 1 })}
                   onError={() =>
                     setFailedUrls((prev) => ({ ...prev, [img]: true }))
                   }

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { AppInput, AppText, AppButton, BottomSheet } from '../ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import type { Category } from '../../api/products';
 import { Check, ArrowDownUp, Filter as FilterIcon, MapPin, Sparkles } from 'lucide-react-native';
 
@@ -46,12 +47,12 @@ interface FilterModalProps {
   activeFilterCount: number;
 }
 
-const RADIUS_CHOICES: { label: string; value: number | null }[] = [
-  { label: 'Any', value: null },
-  { label: '25 km', value: 25 },
-  { label: '50 km', value: 50 },
-  { label: '100 km', value: 100 },
-  { label: '250 km', value: 250 },
+const RADIUS_CHOICES: { labelKey: string; value: number | null }[] = [
+  { labelKey: 'common.any', value: null },
+  { labelKey: 'marketplace.radiusKm', value: 25 },
+  { labelKey: 'marketplace.radiusKm', value: 50 },
+  { labelKey: 'marketplace.radiusKm', value: 100 },
+  { labelKey: 'marketplace.radiusKm', value: 250 },
 ];
 
 export const FilterModal: React.FC<FilterModalProps> = ({
@@ -89,32 +90,33 @@ export const FilterModal: React.FC<FilterModalProps> = ({
   activeFilterCount,
 }) => {
   const { colors, radius } = useTheme();
+  const { t, plural } = useI18n();
 
   const sortOptions = [
-    { label: 'Newest First', value: '-created_at', disabled: false },
-    { label: 'Top Rated', value: '-rating', disabled: false },
-    { label: 'Nearest First (requires coordinates)', value: 'distance', disabled: !hasValidCoords },
-    { label: 'Most Popular', value: '-views', disabled: false },
-    { label: 'Price: Low to High', value: 'price', disabled: false },
-    { label: 'Price: High to Low', value: '-price', disabled: false },
+    { label: t('marketplace.sortNewestFirst'), value: '-created_at', disabled: false },
+    { label: t('marketplace.sortTopRated'), value: '-rating', disabled: false },
+    { label: t('marketplace.sortNearestCoords'), value: 'distance', disabled: !hasValidCoords },
+    { label: t('marketplace.sortMostPopular'), value: '-views', disabled: false },
+    { label: t('marketplace.sortPriceLow'), value: 'price', disabled: false },
+    { label: t('marketplace.sortPriceHigh'), value: '-price', disabled: false },
   ];
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Filter & Sort"
+      title={t('marketplace.filterAndSortTitle')}
       subtitle={
         activeFilterCount > 0
-          ? `${activeFilterCount} active filter${activeFilterCount === 1 ? '' : 's'}`
-          : 'Refine marketplace listings'
+          ? plural('marketplace.activeFilterCount', activeFilterCount)
+          : t('marketplace.refineListings')
       }
       headerLeft={<FilterIcon size={19} color={colors.brand.primary} />}
       footer={
         <View style={styles.footer}>
           {activeFilterCount > 0 && (
             <AppButton
-              title="Reset"
+              title={t('common.reset')}
               variant="outline"
               size="md"
               onPress={onClearFilters}
@@ -122,7 +124,7 @@ export const FilterModal: React.FC<FilterModalProps> = ({
             />
           )}
           <AppButton
-            title="Apply Filters"
+            title={t('marketplace.applyFilters')}
             variant="primary"
             size="md"
             onPress={onClose}
@@ -152,7 +154,7 @@ export const FilterModal: React.FC<FilterModalProps> = ({
               color={colors.text.secondary}
               style={styles.sectionTitle}
             >
-              SORT BY
+              {t('marketplace.sortByTitle')}
             </AppText>
           </View>
           <View style={styles.sortList}>
@@ -216,15 +218,15 @@ export const FilterModal: React.FC<FilterModalProps> = ({
               color={colors.text.secondary}
               style={styles.sectionTitle}
             >
-              QUALITY & AVAILABILITY
+              {t('marketplace.qualityAvailability')}
             </AppText>
           </View>
 
           <View style={styles.switchRow}>
             <View style={{ flex: 1, marginRight: 12 }}>
-              <AppText weight="bold">Organic Only</AppText>
+              <AppText weight="bold">{t('marketplace.organicOnly')}</AppText>
               <AppText variant="caption" color={colors.text.secondary}>
-                Show certified chemical-free produce
+                {t('marketplace.organicFilterDescMobile')}
               </AppText>
             </View>
             <Switch
@@ -241,9 +243,9 @@ export const FilterModal: React.FC<FilterModalProps> = ({
           {onTogglePrebookable && (
             <View style={[styles.switchRow, { marginTop: 14 }]}>
               <View style={{ flex: 1, marginRight: 12 }}>
-                <AppText weight="bold">Pre-Bookable Harvests</AppText>
+                <AppText weight="bold">{t('marketplace.prebookableHarvests')}</AppText>
                 <AppText variant="caption" color={colors.text.secondary}>
-                  Reserve upcoming crops before harvest
+                  {t('marketplace.prebookableFilterDescMobile')}
                 </AppText>
               </View>
               <Switch
@@ -261,9 +263,9 @@ export const FilterModal: React.FC<FilterModalProps> = ({
           {onToggleVerifiedFarmer && (
             <View style={[styles.switchRow, { marginTop: 14 }]}>
               <View style={{ flex: 1, marginRight: 12 }}>
-                <AppText weight="bold">Verified Farms Only</AppText>
+                <AppText weight="bold">{t('marketplace.verifiedFarmsOnly')}</AppText>
                 <AppText variant="caption" color={colors.text.secondary}>
-                  Admin-verified Farmket producers
+                  {t('marketplace.verifiedFarmsDesc')}
                 </AppText>
               </View>
               <Switch
@@ -281,18 +283,18 @@ export const FilterModal: React.FC<FilterModalProps> = ({
           {onSelectAvailability && (
             <View style={{ marginTop: 14 }}>
               <AppText variant="caption" color={colors.text.secondary}>
-                Availability
+                {t('marketplace.availability')}
               </AppText>
               <View style={styles.categoryWrap}>
                 {([
-                  { label: 'All', value: '' },
-                  { label: 'In Stock Now', value: 'in_stock' },
-                  { label: 'Pre-Book', value: 'prebook' },
+                  { label: t('common.all'), value: '' },
+                  { label: t('marketplace.inStockNow'), value: 'in_stock' },
+                  { label: t('marketplace.preBook'), value: 'prebook' },
                 ] as { label: string; value: '' | 'in_stock' | 'prebook' }[]).map((opt) => {
                   const selected = availability === opt.value;
                   return (
                     <TouchableOpacity
-                      key={opt.label}
+                      key={opt.value || 'all'}
                       style={[
                         styles.catChip,
                         {
@@ -324,7 +326,7 @@ export const FilterModal: React.FC<FilterModalProps> = ({
             <View style={styles.coordRow}>
               <View style={styles.coordField}>
                 <AppInput
-                  label="Min Price (₹)"
+                  label={t('marketplace.minPriceLabel')}
                   value={minPrice}
                   onChangeText={onChangeMinPrice}
                   keyboardType="numeric"
@@ -333,11 +335,11 @@ export const FilterModal: React.FC<FilterModalProps> = ({
               </View>
               <View style={styles.coordField}>
                 <AppInput
-                  label="Max Price (₹)"
+                  label={t('marketplace.maxPriceLabel')}
                   value={maxPrice}
                   onChangeText={onChangeMaxPrice}
                   keyboardType="numeric"
-                  placeholder="Any"
+                  placeholder={t('common.any')}
                 />
               </View>
             </View>
@@ -346,18 +348,18 @@ export const FilterModal: React.FC<FilterModalProps> = ({
           {onSelectMinRating ? (
             <View style={{ marginTop: 10 }}>
               <AppText variant="caption" color={colors.text.secondary}>
-                Minimum Rating
+                {t('marketplace.minRating')}
               </AppText>
               <View style={styles.categoryWrap}>
                 {([
-                  { label: 'Any', value: null },
-                  { label: '4★ & up', value: 4 },
-                  { label: '3★ & up', value: 3 },
+                  { label: t('common.any'), value: null },
+                  { label: t('marketplace.ratingUp', { rating: 4 }), value: 4 },
+                  { label: t('marketplace.ratingUp', { rating: 3 }), value: 3 },
                 ] as { label: string; value: number | null }[]).map((opt) => {
                   const selected = minRating === opt.value;
                   return (
                     <TouchableOpacity
-                      key={opt.label}
+                      key={opt.value ?? 'any'}
                       style={[
                         styles.catChip,
                         {
@@ -403,22 +405,22 @@ export const FilterModal: React.FC<FilterModalProps> = ({
                 color={colors.text.secondary}
                 style={styles.sectionTitle}
               >
-                LOCATION & DISTANCE
+                {t('marketplace.locationAndDistance').toUpperCase()}
               </AppText>
             </View>
 
             <AppInput
-              label="District or City"
+              label={t('marketplace.locationLabel')}
               value={locationFilter}
               onChangeText={onChangeLocationFilter}
-              placeholder="e.g., Nashik, Pune"
+              placeholder={t('marketplace.locationPlaceholderMobile')}
             />
 
             {onChangeLatInput && onChangeLngInput ? (
               <View style={styles.coordRow}>
                 <View style={styles.coordField}>
                   <AppInput
-                    label="Latitude (Optional)"
+                    label={t('profile.latitudeOptionalLabel')}
                     value={latInput}
                     onChangeText={onChangeLatInput}
                     keyboardType="numeric"
@@ -427,7 +429,7 @@ export const FilterModal: React.FC<FilterModalProps> = ({
                 </View>
                 <View style={styles.coordField}>
                   <AppInput
-                    label="Longitude (Optional)"
+                    label={t('profile.longitudeOptionalLabel')}
                     value={lngInput}
                     onChangeText={onChangeLngInput}
                     keyboardType="numeric"
@@ -440,14 +442,14 @@ export const FilterModal: React.FC<FilterModalProps> = ({
             {hasValidCoords && onSelectRadiusKm ? (
               <View style={{ marginTop: 10 }}>
                 <AppText variant="caption" color={colors.text.secondary}>
-                  Search radius
+                  {t('marketplace.searchRadius')}
                 </AppText>
                 <View style={styles.categoryWrap}>
                   {RADIUS_CHOICES.map((opt) => {
                     const selected = radiusKm === opt.value;
                     return (
                       <TouchableOpacity
-                        key={opt.label}
+                        key={opt.value ?? 'any'}
                         style={[
                           styles.catChip,
                           {
@@ -472,7 +474,7 @@ export const FilterModal: React.FC<FilterModalProps> = ({
                               : colors.text.primary
                           }
                         >
-                          {opt.label}
+                          {opt.value === null ? t(opt.labelKey) : t(opt.labelKey, { km: opt.value })}
                         </AppText>
                       </TouchableOpacity>
                     );
@@ -491,7 +493,7 @@ export const FilterModal: React.FC<FilterModalProps> = ({
             color={colors.text.secondary}
             style={styles.sectionTitle}
           >
-            CATEGORIES
+            {t('marketplace.categories').toUpperCase()}
           </AppText>
           <View style={styles.categoryWrap}>
             <TouchableOpacity
@@ -519,7 +521,7 @@ export const FilterModal: React.FC<FilterModalProps> = ({
                     : colors.text.primary
                 }
               >
-                All Categories
+                {t('marketplace.allCategories')}
               </AppText>
             </TouchableOpacity>
             {categories.map((cat) => {

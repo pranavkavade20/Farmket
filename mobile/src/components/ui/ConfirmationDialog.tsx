@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { AlertTriangle, Info } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { AppText } from './AppText';
 import { AppButton } from './AppButton';
 
@@ -26,14 +27,17 @@ export function ConfirmationDialog({
   visible,
   title,
   description,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   loading = false,
   onConfirm,
   onCancel,
 }: ConfirmationDialogProps) {
   const { colors, radius, shadows } = useTheme();
+  const { t } = useI18n();
+  const resolvedConfirmLabel = confirmLabel ?? t('common.confirm');
+  const resolvedCancelLabel = cancelLabel ?? t('common.cancel');
 
   return (
     <Modal
@@ -88,14 +92,14 @@ export function ConfirmationDialog({
 
               <View style={styles.actions}>
                 <AppButton
-                  title={cancelLabel}
+                  title={resolvedCancelLabel}
                   variant="outline"
                   onPress={onCancel}
                   disabled={loading}
                   style={styles.actionBtn}
                 />
                 <AppButton
-                  title={confirmLabel}
+                  title={resolvedConfirmLabel}
                   variant={destructive ? 'danger' : 'primary'}
                   onPress={onConfirm}
                   loading={loading}

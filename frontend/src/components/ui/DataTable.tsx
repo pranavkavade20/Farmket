@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils/cn';
 import { AppIcon } from '@/components/icons';
+import { useI18n } from '@/i18n/I18nContext';
 import { Skeleton, TableRowSkeleton } from './Skeleton';
 import { EmptyState, type EmptyStateActionConfig } from './EmptyState';
 import { Button } from './Button';
@@ -64,6 +65,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
   emptyState,
   className,
 }: DataTableProps<T>) {
+  const { t } = useI18n();
   const mobileRowRenderer = renderMobileCard ?? renderMobileRow;
   const [internalSortKey, setInternalSortKey] = useState<string | null>(null);
   const [internalSortDir, setInternalSortDir] = useState<'asc' | 'desc'>('asc');
@@ -317,8 +319,8 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
               <EmptyState
                 bordered={false}
                 icon={emptyState?.icon}
-                title={emptyState?.title || 'No data found'}
-                description={emptyState?.description || 'There are no records to display at this time.'}
+                title={emptyState?.title || t('table.emptyTitle', 'No data found')}
+                description={emptyState?.description || t('table.emptyDescription', 'There are no records to display at this time.')}
                 action={emptyState?.action}
                 size="sm"
               />
@@ -338,37 +340,25 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
           >
             <div>
               {pagination.totalCount !== undefined ? (
-                <span>
-                  Showing{' '}
-                  <strong className="font-semibold text-on-surface tabular-nums">
-                    {Math.min(
+                <span className="tabular-nums">
+                  {t('table.showingRange', {
+                    start: Math.min(
                       (pagination.currentPage - 1) * (pagination.pageSize || 10) + 1,
                       pagination.totalCount
-                    )}
-                  </strong>{' '}
-                  to{' '}
-                  <strong className="font-semibold text-on-surface tabular-nums">
-                    {Math.min(
+                    ),
+                    end: Math.min(
                       pagination.currentPage * (pagination.pageSize || 10),
                       pagination.totalCount
-                    )}
-                  </strong>{' '}
-                  of{' '}
-                  <strong className="font-semibold text-on-surface tabular-nums">
-                    {pagination.totalCount}
-                  </strong>{' '}
-                  results
+                    ),
+                    total: pagination.totalCount,
+                  })}
                 </span>
               ) : (
-                <span>
-                  Page{' '}
-                  <strong className="font-semibold text-on-surface tabular-nums">
-                    {pagination.currentPage}
-                  </strong>{' '}
-                  of{' '}
-                  <strong className="font-semibold text-on-surface tabular-nums">
-                    {pagination.totalPages}
-                  </strong>
+                <span className="tabular-nums">
+                  {t('table.pageOf', {
+                    current: pagination.currentPage,
+                    total: pagination.totalPages,
+                  })}
                 </span>
               )}
             </div>
@@ -381,7 +371,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                 onClick={() => pagination.onPageChange(pagination.currentPage - 1)}
                 leftIcon={<AppIcon name="chevron-left" size="sm" />}
               >
-                Previous
+                {t('common.previous', 'Previous')}
               </Button>
               <span className="px-2.5 py-1 rounded-lg bg-surface border border-outline-variant type-caption font-semibold text-on-surface tabular-nums">
                 {pagination.currentPage} / {pagination.totalPages}
@@ -393,7 +383,7 @@ export function DataTable<T extends Record<string, unknown> | { id?: string | nu
                 onClick={() => pagination.onPageChange(pagination.currentPage + 1)}
                 rightIcon={<AppIcon name="chevron-right" size="sm" />}
               >
-                Next
+                {t('common.next', 'Next')}
               </Button>
             </div>
           </div>

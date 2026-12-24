@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppIcon, Button, Checkbox, Input } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import type { Category } from '@/types';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
@@ -68,49 +69,51 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
   onClearGeoLocation,
   activeFilterCount,
   onResetFilters,
-}) => (
-  <div className={cn('flex flex-col gap-[var(--space-5)]', className)}>
-    {/* Categories Filter */}
-    <div>
-      <div className="flex items-center justify-between mb-[var(--space-2)] px-[var(--space-2)]">
-        <h3 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider m-0">
-          Categories
-        </h3>
-        {selectedCategory && (
+}) => {
+  const { t } = useI18n();
+  return (
+    <div className={cn('flex flex-col gap-[var(--space-5)]', className)}>
+      {/* Categories Filter */}
+      <div>
+        <div className="flex items-center justify-between mb-[var(--space-2)] px-[var(--space-2)]">
+          <h3 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider m-0">
+            {t('marketplace.categories')}
+          </h3>
+          {selectedCategory && (
+            <button
+              type="button"
+              onClick={() => onSelectCategory('')}
+              className="type-caption font-medium text-primary hover:underline rounded-[var(--radius-xs)] focus-ring cursor-pointer"
+            >
+              {t('common.reset')}
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-0.5 flex flex-col">
           <button
             type="button"
             onClick={() => onSelectCategory('')}
-            className="type-caption font-medium text-primary hover:underline rounded-[var(--radius-xs)] focus-ring cursor-pointer"
-          >
-            Reset
-          </button>
-        )}
-      </div>
-
-      <div className="space-y-0.5 flex flex-col">
-        <button
-          type="button"
-          onClick={() => onSelectCategory('')}
-          aria-pressed={!selectedCategory}
-          className={cn(
-            'relative flex items-center gap-[var(--space-2)] min-h-9 px-[var(--space-2)] py-1.5 rounded-[var(--radius-button)] type-label transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] text-left state focus-ring cursor-pointer',
-            !selectedCategory
-              ? 'bg-secondary-container text-on-secondary-container'
-              : 'text-on-surface-variant hover:text-on-surface'
-          )}
-        >
-          <div
+            aria-pressed={!selectedCategory}
             className={cn(
-              'w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 transition-colors',
+              'relative flex items-center gap-[var(--space-2)] min-h-9 px-[var(--space-2)] py-1.5 rounded-[var(--radius-button)] type-label transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] text-left state focus-ring cursor-pointer',
               !selectedCategory
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container text-on-surface-variant'
+                ? 'bg-secondary-container text-on-secondary-container'
+                : 'text-on-surface-variant hover:text-on-surface'
             )}
           >
-            <AppIcon name="layers" size="sm" />
-          </div>
-          <span className="truncate flex-1">All Categories</span>
-        </button>
+            <div
+              className={cn(
+                'w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 transition-colors',
+                !selectedCategory
+                  ? 'bg-primary text-on-primary'
+                  : 'bg-surface-container text-on-surface-variant'
+              )}
+            >
+              <AppIcon name="layers" size="sm" />
+            </div>
+            <span className="truncate flex-1">{t('marketplace.allCategories')}</span>
+          </button>
 
         {categories.map((cat) => {
           const isSelected = selectedCategory === cat.slug;
@@ -171,44 +174,44 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
     {/* Quality & Certification */}
     <div className="pt-[var(--space-4)] border-t border-outline-variant px-[var(--space-2)] space-y-[var(--space-3)]">
       <h3 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider m-0">
-        Harvest &amp; Standards
+        {t('marketplace.harvestStandards')}
       </h3>
       <Checkbox
         id={`${idPrefix}-prebook-filter`}
         checked={prebookOnly}
         onChange={onTogglePrebook}
-        label="Pre-Bookable Harvests"
-        description="Reserve produce before harvest"
+        label={t('marketplace.prebookableHarvests')}
+        description={t('marketplace.prebookableFilterDesc')}
       />
       <Checkbox
         id={`${idPrefix}-organic-filter`}
         checked={organicOnly}
         onChange={onToggleOrganic}
-        label="Organic Only"
-        description="Organically grown produce"
+        label={t('marketplace.organicOnly')}
+        description={t('marketplace.organicFilterDesc')}
       />
       <Checkbox
         id={`${idPrefix}-verified-farmer-filter`}
         checked={verifiedFarmerOnly}
         onChange={onToggleVerifiedFarmer}
-        label="Verified Farms Only"
-        description="Admin-verified Farmket producers"
+        label={t('marketplace.verifiedFarmsOnly')}
+        description={t('marketplace.verifiedFarmsDesc')}
       />
 
       <div className="space-y-1.5 pt-1">
         <span className="type-caption text-on-surface-variant block">
-          Availability
+          {t('marketplace.availability')}
         </span>
         <div className="flex flex-wrap gap-1.5">
           {([
-            { label: 'All', value: '' },
-            { label: 'In Stock', value: 'in_stock' },
-            { label: 'Pre-Book', value: 'prebook' },
+            { label: t('common.all'), value: '' },
+            { label: t('marketplace.inStock'), value: 'in_stock' },
+            { label: t('marketplace.preBook'), value: 'prebook' },
           ] as { label: string; value: AvailabilityFilter }[]).map((opt) => {
             const selected = availability === opt.value;
             return (
               <button
-                key={opt.label}
+                key={opt.value || 'all'}
                 type="button"
                 onClick={() => onAvailabilityChange(opt.value)}
                 aria-pressed={selected}
@@ -230,7 +233,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
     {/* Price & Rating */}
     <div className="pt-[var(--space-4)] border-t border-outline-variant px-[var(--space-2)] space-y-[var(--space-3)]">
       <h3 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider m-0">
-        Price &amp; Rating
+        {t('marketplace.priceAndRating')}
       </h3>
       <div className="grid grid-cols-2 gap-2">
         <Input
@@ -238,8 +241,8 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
           type="number"
           min="0"
           inputSize="sm"
-          aria-label="Minimum price"
-          placeholder="Min ₹"
+          aria-label={t('marketplace.minPrice')}
+          placeholder={t('marketplace.minPricePlaceholder')}
           value={minPrice}
           onChange={(e) => onMinPriceChange(e.target.value)}
         />
@@ -248,8 +251,8 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
           type="number"
           min="0"
           inputSize="sm"
-          aria-label="Maximum price"
-          placeholder="Max ₹"
+          aria-label={t('marketplace.maxPrice')}
+          placeholder={t('marketplace.maxPricePlaceholder')}
           value={maxPrice}
           onChange={(e) => onMaxPriceChange(e.target.value)}
         />
@@ -257,18 +260,18 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
 
       <div className="space-y-1.5">
         <span className="type-caption text-on-surface-variant block">
-          Minimum Rating
+          {t('marketplace.minRating')}
         </span>
         <div className="flex flex-wrap gap-1.5">
           {([
-            { label: 'Any', value: null },
-            { label: '4★ & up', value: 4 },
-            { label: '3★ & up', value: 3 },
+            { label: t('common.any'), value: null },
+            { label: t('marketplace.ratingUp', { rating: 4 }), value: 4 },
+            { label: t('marketplace.ratingUp', { rating: 3 }), value: 3 },
           ] as { label: string; value: number | null }[]).map((opt) => {
             const selected = minRating === opt.value;
             return (
               <button
-                key={opt.label}
+                key={opt.value ?? 'any'}
                 type="button"
                 onClick={() => onMinRatingChange(opt.value)}
                 aria-pressed={selected}
@@ -291,7 +294,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
     <div className="pt-[var(--space-4)] border-t border-outline-variant px-[var(--space-2)] space-y-[var(--space-3)]">
       <div className="flex items-center justify-between gap-2">
         <h3 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider m-0">
-          Location &amp; Distance
+          {t('marketplace.locationAndDistance')}
         </h3>
         {(hasGeoCoords || locationFilter.trim()) && (
           <button
@@ -302,7 +305,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
             }}
             className="type-caption font-medium text-primary hover:underline rounded-[var(--radius-xs)] focus-ring cursor-pointer"
           >
-            Clear
+            {t('common.clear')}
           </button>
         )}
       </div>
@@ -311,8 +314,8 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
         id={`${idPrefix}-location-filter`}
         type="text"
         inputSize="sm"
-        aria-label="Filter by farm city or district"
-        placeholder="District or city..."
+        aria-label={t('marketplace.locationAria')}
+        placeholder={t('marketplace.locationPlaceholder')}
         value={locationFilter}
         onChange={(e) => onLocationFilterChange(e.target.value)}
         leftElement={<AppIcon name="map-pin" size="sm" />}
@@ -327,20 +330,20 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
         onClick={hasGeoCoords ? onClearGeoLocation : onUseMyLocation}
         leftIcon={<AppIcon name="map-pin" size="sm" />}
       >
-        {hasGeoCoords ? 'GPS Active (Clear)' : 'Use My Location'}
+        {hasGeoCoords ? t('marketplace.gpsActiveClear') : t('marketplace.useMyLocation')}
       </Button>
 
       {hasGeoCoords && (
         <div className="space-y-1.5">
           <span className="type-caption text-on-surface-variant block">
-            Within radius
+            {t('marketplace.withinRadius')}
           </span>
           <div className="flex flex-wrap gap-1.5">
             {RADIUS_OPTIONS.map((opt) => {
               const selected = radiusKm === opt.value;
               return (
                 <button
-                  key={opt.label}
+                  key={opt.value ?? 'any'}
                   type="button"
                   onClick={() => onRadiusChange(opt.value)}
                   aria-pressed={selected}
@@ -351,7 +354,7 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
                       : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-on-surface'
                   )}
                 >
-                  {opt.label}
+                  {opt.value === null ? t(opt.labelKey) : t(opt.labelKey, { km: opt.value })}
                 </button>
               );
             })}
@@ -371,11 +374,12 @@ export const MarketplaceFilters: React.FC<MarketplaceFiltersProps> = ({
           onClick={onResetFilters}
           leftIcon={<AppIcon name="refresh" size="sm" />}
         >
-          Reset Filters ({formatNumber(activeFilterCount, 0)})
+          {t('marketplace.resetFiltersCount', { count: formatNumber(activeFilterCount, 0) })}
         </Button>
       </div>
     )}
   </div>
-);
+  );
+};
 
 export default MarketplaceFilters;

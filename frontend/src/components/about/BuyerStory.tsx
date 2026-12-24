@@ -3,9 +3,11 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { SearchInterfaceMock } from './ui-mocks/SearchInterfaceMock';
 import { ProductCardMock } from './ui-mocks/ProductCardMock';
 import { AppIcon, Container } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { MOTION_DURATION, MOTION_EASE, VIEWPORT_ONCE } from '@/styles/motion';
 
 export const BuyerStory = () => {
+  const { t } = useI18n();
   const prefersReducedMotion = useReducedMotion();
 
   return (
@@ -29,18 +31,18 @@ export const BuyerStory = () => {
           >
             <div className="mb-[var(--space-4)] inline-flex min-h-[var(--size-chip-h)] items-center gap-[var(--space-2)] rounded-[var(--radius-chip)] bg-secondary-container px-[var(--space-3)] type-label text-on-secondary-container">
               <AppIcon name="search" size="sm" className="text-primary shrink-0" />
-              <span>The Buyer Experience</span>
+              <span>{t('about.buyerExpBadge')}</span>
             </div>
 
             <h2
               id="buyer-story-title"
               className="max-w-xl type-headline min-[600px]:type-display text-on-surface"
             >
-              Find the produce you need.
+              {t('about.buyerTitle')}
             </h2>
 
             <p className="mt-[var(--space-4)] max-w-xl type-body-large text-on-surface-variant">
-              Search Farmket for fresh listings, compare useful details, and connect with farmers directly—without the extra steps.
+              {t('about.buyerDesc')}
             </p>
 
             <div className="mt-[var(--space-8)] flex flex-col gap-[var(--space-5)]">
@@ -50,10 +52,10 @@ export const BuyerStory = () => {
                 </span>
                 <div className="min-w-0">
                   <h3 className="type-subtitle text-on-surface">
-                    Clear product listings
+                    {t('about.buyerFeat1Title')}
                   </h3>
                   <p className="mt-[var(--space-1)] type-body text-on-surface-variant">
-                    Review availability, price, and source details together.
+                    {t('about.buyerFeat1Desc')}
                   </p>
                 </div>
               </div>
@@ -64,10 +66,10 @@ export const BuyerStory = () => {
                 </span>
                 <div className="min-w-0">
                   <h3 className="type-subtitle text-on-surface">
-                    Connect with growers
+                    {t('about.buyerFeat2Title')}
                   </h3>
                   <p className="mt-[var(--space-1)] type-body text-on-surface-variant">
-                    Choose an option that fits and reach the farmer directly.
+                    {t('about.buyerFeat2Desc')}
                   </p>
                 </div>
               </div>
@@ -79,7 +81,7 @@ export const BuyerStory = () => {
                 className="relative inline-flex min-h-[var(--size-control-h)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-button)] border border-outline bg-surface px-[var(--space-5)] type-label text-primary transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] state focus-ring touch-target whitespace-nowrap"
               >
                 <AppIcon name="search" size="sm" />
-                <span>Search Marketplace</span>
+                <span>{t('about.searchMarketplaceBtn')}</span>
               </Link>
             </div>
           </motion.div>

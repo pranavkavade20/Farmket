@@ -6,6 +6,7 @@ import {
   type UseFormRegister,
 } from 'react-hook-form';
 import { Alert, AppIcon, Button, Card, Textarea } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import type { User } from '@/types';
 import { cn } from '@/lib/utils/cn';
 import {
@@ -44,11 +45,19 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
   onApplySavedAddress,
   onSubmitForm,
 }) => {
+  const { t } = useI18n();
   const selectedPaymentOption =
     PAYMENT_OPTIONS.find((option) => option.id === paymentMethod) ?? PAYMENT_OPTIONS[0];
 
   const showApplySavedButton =
     Boolean(savedAddress.trim()) && savedAddress.trim() !== currentAddress.trim();
+
+  const addressError = errors.delivery_address?.message
+    ? t(errors.delivery_address.message, errors.delivery_address.message)
+    : undefined;
+  const notesError = errors.notes?.message
+    ? t(errors.notes.message, errors.notes.message)
+    : undefined;
 
   return (
     <form
@@ -71,7 +80,7 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
                 {user.full_name || user.username}
               </p>
               <p className="type-caption text-on-surface-variant m-0">
-                {user.is_verified ? 'Verified Email Account' : 'Buyer Account'}
+                {user.is_verified ? t('checkout.verifiedEmailAccount') : t('checkout.buyerAccount')}
               </p>
             </div>
           </div>
@@ -94,8 +103,8 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
       )}
 
       {hasPrebookingItems && (
-        <Alert variant="warning" title="Pre-Order Items Included">
-          Your basket contains crops scheduled for upcoming harvests. The farmer will prepare and dispatch these items directly on the scheduled harvest completion date.
+        <Alert variant="warning" title={t('checkout.preOrderAlertTitle')}>
+          {t('checkout.preOrderAlertBody')}
         </Alert>
       )}
 
@@ -111,10 +120,10 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
               </div>
               <div>
                 <span className="type-caption font-medium uppercase tracking-wider text-on-surface block">
-                  1. Delivery Address *
+                  {t('checkout.step1Address')}
                 </span>
                 <p className="type-caption text-on-surface-variant m-0">
-                  Where should our farm partner deliver your produce?
+                  {t('checkout.step1Subtitle')}
                 </p>
               </div>
             </div>
@@ -126,17 +135,17 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
                 size="sm"
                 onClick={onApplySavedAddress}
               >
-                Use Saved Address
+                {t('checkout.useSavedAddress')}
               </Button>
             )}
           </div>
 
           <Textarea
-            aria-label="Delivery Address"
+            aria-label={t('checkout.addressAria')}
             rows={3}
-            placeholder="Enter your complete street address, house/flat number, landmark, locality, and 6-digit postal code..."
-            helperText="Used by the farmer to coordinate delivery or farm pickup."
-            error={errors.delivery_address?.message}
+            placeholder={t('checkout.addressPlaceholder')}
+            helperText={t('checkout.addressHelper')}
+            error={addressError}
             {...register('delivery_address')}
           />
         </div>
@@ -148,10 +157,10 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
             </div>
             <div>
               <span className="type-caption font-medium uppercase tracking-wider text-on-surface block">
-                2. Payment Method *
+                {t('checkout.step2Payment')}
               </span>
               <p className="type-caption text-on-surface-variant m-0">
-                Choose Cash on Delivery or verified digital payment via Sandbox/Razorpay checkout.
+                {t('checkout.step2Subtitle')}
               </p>
             </div>
           </div>
@@ -162,7 +171,7 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
             render={({ field }) => (
               <div
                 role="radiogroup"
-                aria-label="Select Payment Method"
+                aria-label={t('checkout.selectPaymentAria')}
                 className="grid grid-cols-1 min-[600px]:grid-cols-3 gap-[var(--space-3)]"
               >
                 {PAYMENT_OPTIONS.map((option) => {
@@ -208,7 +217,7 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
                             isSelected ? 'text-on-primary-container' : 'text-on-surface'
                           )}
                         >
-                          {option.label}
+                          {t(option.labelKey, option.label)}
                         </span>
                         <span
                           className={cn(
@@ -218,7 +227,7 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
                               : 'text-on-surface-variant'
                           )}
                         >
-                          {option.desc}
+                          {t(option.descKey, option.desc)}
                         </span>
                       </div>
                     </button>
@@ -232,9 +241,9 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
             <AppIcon name="info" size="sm" className="text-primary shrink-0 mt-0.5" />
             <span>
               <strong className="font-medium text-on-surface">
-                {selectedPaymentOption.label}:
+                {t(selectedPaymentOption.labelKey, selectedPaymentOption.label)}:
               </strong>{' '}
-              {selectedPaymentOption.clarification}
+              {t(selectedPaymentOption.clarificationKey, selectedPaymentOption.clarification)}
             </span>
           </div>
         </div>
@@ -246,19 +255,19 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
             </div>
             <div>
               <span className="type-caption font-medium uppercase tracking-wider text-on-surface block">
-                3. Delivery Instructions &amp; Notes (Optional)
+                {t('checkout.step3Notes')}
               </span>
               <p className="type-caption text-on-surface-variant m-0">
-                Special requests for the grower or logistics partner
+                {t('checkout.step3Subtitle')}
               </p>
             </div>
           </div>
 
           <Textarea
-            aria-label="Delivery Instructions and Notes"
+            aria-label={t('checkout.notesAria')}
             rows={2}
-            placeholder="e.g. Please leave at front door, call before arrival, package carefully with dry paper..."
-            error={errors.notes?.message}
+            placeholder={t('checkout.notesPlaceholder')}
+            error={notesError}
             {...register('notes')}
           />
         </div>

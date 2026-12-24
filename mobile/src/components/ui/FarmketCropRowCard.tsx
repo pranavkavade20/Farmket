@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { AppText } from './AppText';
 import { AppBadge } from './AppBadge';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import {
   TomatoesIllustration,
   SpinachIllustration,
@@ -32,6 +33,7 @@ export const FarmketCropRowCard: React.FC<FarmketCropRowCardProps> = ({
   style,
 }) => {
   const { colors, radius, shadows } = useTheme();
+  const { t } = useI18n();
   const normalizedName = name.toLowerCase();
   const stageUpper = stage.toUpperCase();
   const mappedStage = stageUpper.includes('HARVEST READY')
@@ -144,7 +146,7 @@ export const FarmketCropRowCard: React.FC<FarmketCropRowCardProps> = ({
             color={colors.text.muted}
             style={styles.dateText}
           >
-            Expected: {expectedDate}
+            {t('crops.expectedPrefix', { date: expectedDate })}
           </AppText>
         ) : null}
       </View>

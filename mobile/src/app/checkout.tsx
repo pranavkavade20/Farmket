@@ -35,31 +35,33 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useTheme } from '../context/ThemeContext';
+import { useI18n } from '../i18n/I18nContext';
+import { getUnitLabel } from '../i18n/labels';
 import { formatCurrency } from '../utils/format';
 
 type PaymentOptionId = 'cod' | 'upi' | 'online';
 
 const PAYMENT_OPTIONS: {
   id: PaymentOptionId;
-  label: string;
-  subtitle: string;
-  badge?: string;
+  labelKey: string;
+  subtitleKey: string;
+  badgeKey?: string;
 }[] = [
   {
     id: 'cod',
-    label: 'Cash on Delivery',
-    subtitle: 'Pay cash on delivery; PDF invoice issued after confirmation',
-    badge: 'Popular',
+    labelKey: 'payments.methodCod',
+    subtitleKey: 'checkout.codSubtitleMobile',
+    badgeKey: 'payments.popularBadge',
   },
   {
     id: 'upi',
-    label: 'UPI Instant Payment',
-    subtitle: 'Verify via gateway checkout & receive an instant PDF invoice',
+    labelKey: 'payments.methodUpi',
+    subtitleKey: 'checkout.upiSubtitleMobile',
   },
   {
     id: 'online',
-    label: 'Online Payment',
-    subtitle: 'Pay via Farmket secure gateway (Sandbox in dev/test)',
+    labelKey: 'payments.methodOnline',
+    subtitleKey: 'checkout.onlineSubtitleMobile',
   },
 ];
 
@@ -69,6 +71,7 @@ export default function CheckoutScreen() {
   const { colors, radius, shadows } = useTheme();
   const { user } = useAuth();
   const { cart, checkout } = useCart();
+  const { t, plural } = useI18n();
 
   const [deliveryAddress, setDeliveryAddress] = useState(user?.address || '');
   const [addressPrefilled, setAddressPrefilled] = useState(false);
@@ -111,11 +114,11 @@ export default function CheckoutScreen() {
   const handlePlaceOrder = async () => {
     const trimmedAddress = deliveryAddress.trim();
     if (!trimmedAddress) {
-      setAddressError('Please enter your complete delivery address.');
+      setAddressError(t('checkout.addressRequiredMobile'));
       return;
     }
     if (trimmedAddress.length < 10) {
-      setAddressError('Please include street, locality, city, and PIN code.');
+      setAddressError(t('checkout.addressShortMobile'));
       return;
     }
 
@@ -145,7 +148,7 @@ export default function CheckoutScreen() {
       setSubmitError(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Could not place your order. Please verify stock and try again.'
+          t('checkout.orderPlaceErrorMobile')
       );
     } finally {
       setSubmitting(false);
@@ -155,8 +158,8 @@ export default function CheckoutScreen() {
   if (completingOrderId !== null) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Checkout" showBack={false} />
-        <LoadingState message="Completing order checkout..." />
+        <AppHeader title={t('cart.stepCheckout')} showBack={false} />
+        <LoadingState message={t('checkout.completingCheckout')} />
       </View>
     );
   }
@@ -164,12 +167,12 @@ export default function CheckoutScreen() {
   if (items.length === 0) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Checkout" showBack />
+        <AppHeader title={t('cart.stepCheckout')} showBack />
         <EmptyState
           icon={<ShoppingBag size={36} color={colors.brand.text} />}
-          title="No items to checkout"
-          description="Your basket is currently empty. Add fresh produce or harvest pre-bookings first."
-          actionTitle="Browse Marketplace"
+          title={t('checkout.noItemsTitle')}
+          description={t('checkout.noItemsDesc')}
+          actionTitle={t('checkout.browseMarketplace')}
           onAction={() => router.replace('/(tabs)/search')}
         />
       </View>
@@ -182,8 +185,8 @@ export default function CheckoutScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <AppHeader
-        title="Checkout"
-        subtitle={`${items.length} ${items.length === 1 ? 'item' : 'items'} • ${formatCurrency(totalAmount)}`}
+        title={t('cart.stepCheckout')}
+        subtitle={`${plural('common.itemCount', items.length)} • ${formatCurrency(totalAmount)}`}
         showBack
       />
 
@@ -216,16 +219,16 @@ export default function CheckoutScreen() {
           <View style={styles.sectionTitleRow}>
             <MapPin size={18} color={colors.brand.text} />
             <AppText variant="h3" weight="bold" style={styles.flexOne}>
-              Delivery Location
+              {t('checkout.deliveryLocation')}
             </AppText>
             {addressPrefilled ? (
-              <AppBadge label="Saved Address" variant="brand" size="xs" />
+              <AppBadge label={t('checkout.savedAddressBadge')} variant="brand" size="xs" />
             ) : null}
           </View>
 
           <AppInput
-            label="Full Delivery Address"
-            placeholder="House/Flat No., Street, Landmark, City, State & PIN Code"
+            label={t('checkout.fullAddressLabel')}
+            placeholder={t('checkout.addressPlaceholderMobile')}
             value={deliveryAddress}
             onChangeText={(text) => {
               setDeliveryAddress(text);
@@ -238,8 +241,8 @@ export default function CheckoutScreen() {
           />
 
           <AppInput
-            label="Delivery Instructions (Optional)"
-            placeholder="Morning delivery window, gate pass info, or cold storage notes"
+            label={t('checkout.notesLabelMobile')}
+            placeholder={t('checkout.notesPlaceholderMobile')}
             value={notes}
             onChangeText={setNotes}
             leftIcon={<StickyNote size={18} color={colors.text.muted} />}
@@ -250,7 +253,7 @@ export default function CheckoutScreen() {
           <View style={styles.sectionTitleRow}>
             <CreditCard size={18} color={colors.brand.text} />
             <AppText variant="h3" weight="bold">
-              Payment Method
+              {t('checkout.paymentMethod')}
             </AppText>
           </View>
 
@@ -309,14 +312,14 @@ export default function CheckoutScreen() {
                   <View style={styles.paymentInfo}>
                     <View style={styles.paymentHeader}>
                       <AppText variant="body" weight="bold">
-                        {option.label}
+                        {t(option.labelKey)}
                       </AppText>
-                      {option.badge ? (
-                        <AppBadge label={option.badge} variant="success" size="xs" />
+                      {option.badgeKey ? (
+                        <AppBadge label={t(option.badgeKey)} variant="success" size="xs" />
                       ) : null}
                     </View>
                     <AppText variant="caption" color={colors.text.secondary}>
-                      {option.subtitle}
+                      {t(option.subtitleKey)}
                     </AppText>
                   </View>
 
@@ -339,7 +342,7 @@ export default function CheckoutScreen() {
 
         <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
           <AppText variant="h3" weight="bold">
-            Order Summary ({items.length})
+            {t('checkout.orderSummaryCount', { count: items.length })}
           </AppText>
 
           <View style={styles.itemsPreview}>
@@ -347,12 +350,12 @@ export default function CheckoutScreen() {
               <View key={item.id} style={styles.previewRow}>
                 <View style={styles.flexOne}>
                   <AppText variant="bodySmall" weight="semibold" numberOfLines={1}>
-                    {item.quantity} {item.product_details?.unit || ''} ×{' '}
-                    {item.product_details?.name || 'Produce'}
+                    {item.quantity} {item.product_details?.unit ? getUnitLabel(t, item.product_details.unit) : ''} ×{' '}
+                    {item.product_details?.name || t('cart.farmProduceDefault')}
                   </AppText>
                   <AppText variant="caption" color={colors.text.muted}>
-                    {item.product_details?.farmer_name || 'Verified Farmer'}
-                    {item.is_prebooking ? ' • Pre-Booking' : ''}
+                    {item.product_details?.farmer_name || t('cart.verifiedFarmer')}
+                    {item.is_prebooking ? ` • ${t('cart.preBookingBadge')}` : ''}
                   </AppText>
                 </View>
                 <AppText variant="bodySmall" weight="bold" tabularNums>
@@ -369,7 +372,7 @@ export default function CheckoutScreen() {
             ]}
           >
             <AppText variant="bodyLarge" weight="bold">
-              Payable Total
+              {t('checkout.payableTotal')}
             </AppText>
             <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums>
               {formatCurrency(totalAmount)}
@@ -384,7 +387,7 @@ export default function CheckoutScreen() {
           >
             <ShieldCheck size={16} color={colors.brand.text} />
             <AppText variant="caption" color={colors.brand.text} style={styles.flexOne}>
-              Verified farm-direct order. Farmers receive instant notification to prepare your produce.
+              {t('checkout.verifiedDirectNote')}
             </AppText>
           </View>
         </AppCard>
@@ -404,7 +407,7 @@ export default function CheckoutScreen() {
         <View style={styles.bottomRow}>
           <View>
             <AppText variant="caption" color={colors.text.secondary}>
-              Payable Amount
+              {t('checkout.payableAmount')}
             </AppText>
             <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums>
               {formatCurrency(totalAmount)}
@@ -412,7 +415,7 @@ export default function CheckoutScreen() {
           </View>
 
           <PrimaryButton
-            title={submitting ? 'Placing Order...' : 'Place Order'}
+            title={submitting ? t('checkout.placingOrder') : t('cart.placeOrder')}
             size="lg"
             loading={submitting}
             rightIcon={<CheckCircle2 size={18} color={colors.text.onPrimary} />}

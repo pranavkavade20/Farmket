@@ -13,6 +13,7 @@ import {
   Textarea,
 } from '@/components/ui';
 import { authService } from '@/features/auth';
+import { useI18n } from '@/i18n/I18nContext';
 import type { User } from '@/types';
 import {
   changeEmailSchema,
@@ -36,6 +37,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
   user,
   onUserUpdate,
 }) => {
+  const { t } = useI18n();
   const emailFormId = useId();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -91,12 +93,9 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
         address: updatedUser.address ?? values.address,
         gender: updatedUser.gender ?? values.gender,
       });
-      toast.success('Personal information updated.');
+      toast.success(t('profile.personalUpdatedToast'));
     } catch (err) {
-      const message = extractApiErrorMessage(
-        err,
-        'Could not update personal details. Please review your entries and try again.'
-      );
+      const message = extractApiErrorMessage(err, t('profile.personalUpdateError'));
       setSubmitError(message);
       toast.error(message);
     }
@@ -122,16 +121,11 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
         new_email: values.new_email,
         password: values.password,
       });
-      toast.success(
-        response.detail || 'Verification link sent to your new email address.'
-      );
+      toast.success(response.detail || t('profile.changeEmailSuccess'));
       setIsEmailModalOpen(false);
       resetEmailForm({ new_email: '', password: '' });
     } catch (err) {
-      const message = extractApiErrorMessage(
-        err,
-        'Could not request email change. Verify your current password and try again.'
-      );
+      const message = extractApiErrorMessage(err, t('profile.changeEmailError'));
       setEmailSubmitError(message);
     }
   };
@@ -144,8 +138,8 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
       >
         <ProfileSectionHeader
           icon="user"
-          title="Edit Profile"
-          description="Keep your personal identity, phone contact, and primary address up to date."
+          title={t('profile.tabEditProfile')}
+          description={t('profile.editProfileDesc')}
         />
 
         <form
@@ -163,38 +157,38 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
           <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:p-[var(--space-5)] flex flex-col gap-[var(--space-4)]">
             <div className="flex items-center justify-between gap-2">
               <span className="type-label-medium font-semibold text-on-surface">
-                Identity &amp; Contact
+                {t('profile.identityContact')}
               </span>
               <span className="type-caption text-on-surface-variant">
-                Visible on orders &amp; receipts
+                {t('profile.visibleOnOrders')}
               </span>
             </div>
 
             <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)]">
               <Input
-                label="First Name"
+                label={t('auth.firstNameLabel')}
                 autoComplete="given-name"
                 leftElement={<AppIcon name="user" size="sm" />}
-                error={errors.first_name?.message}
+                error={errors.first_name?.message ? t(errors.first_name.message, errors.first_name.message) : undefined}
                 {...register('first_name')}
               />
               <Input
-                label="Last Name"
+                label={t('auth.lastNameLabel')}
                 autoComplete="family-name"
                 leftElement={<AppIcon name="user" size="sm" />}
-                error={errors.last_name?.message}
+                error={errors.last_name?.message ? t(errors.last_name.message, errors.last_name.message) : undefined}
                 {...register('last_name')}
               />
             </div>
 
             <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-[var(--space-4)]">
               <Input
-                label="Phone Number"
+                label={t('auth.phoneLabel')}
                 type="tel"
                 autoComplete="tel"
-                placeholder="+91 98765 43210"
+                placeholder={t('auth.phonePlaceholder')}
                 leftElement={<AppIcon name="phone" size="sm" />}
-                error={errors.phone_number?.message}
+                error={errors.phone_number?.message ? t(errors.phone_number.message, errors.phone_number.message) : undefined}
                 {...register('phone_number')}
               />
 
@@ -203,15 +197,25 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
                 control={control}
                 render={({ field }) => (
                   <Select
-                    label="Gender"
-                    options={[...GENDER_OPTIONS]}
+                    label={t('gender.label')}
+                    options={GENDER_OPTIONS.map((opt) => ({
+                      value: opt.value,
+                      label:
+                        opt.value === ''
+                          ? t('gender.preferNotToSay')
+                          : opt.value === 'male'
+                          ? t('gender.male')
+                          : opt.value === 'female'
+                          ? t('gender.female')
+                          : t('gender.others'),
+                    }))}
                     value={field.value}
                     onChange={(e) =>
                       field.onChange(e.target.value as PersonalProfileFormValues['gender'])
                     }
                     onBlur={field.onBlur}
                     name={field.name}
-                    error={errors.gender?.message}
+                    error={errors.gender?.message ? t(errors.gender.message, errors.gender.message) : undefined}
                   />
                 )}
               />
@@ -229,7 +233,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="type-label text-on-surface">Email Address</span>
+                  <span className="type-label text-on-surface">{t('profile.emailAddressLabel')}</span>
                   <span
                     className={
                       user.is_verified
@@ -244,14 +248,14 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
                           : 'w-1.5 h-1.5 rounded-full bg-warning'
                       }
                     />
-                    {user.is_verified ? 'Verified' : 'Unverified'}
+                    {user.is_verified ? t('profile.verifiedLabel') : t('profile.unverifiedLabel')}
                   </span>
                 </div>
                 <div className="mt-0.5 type-body font-medium text-on-surface break-all">
                   {user.email}
                 </div>
                 <p className="type-caption text-on-surface-variant m-0 mt-1">
-                  Used for sign-in, security alerts, and receipts. Switching sends a confirmation link.
+                  {t('profile.emailUsageHint')}
                 </p>
               </div>
             </div>
@@ -263,17 +267,17 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
               onClick={handleOpenEmailModal}
               className="shrink-0 self-start min-[600px]:self-center"
             >
-              Change
+              {t('profile.changeBtn')}
             </Button>
           </div>
 
           {/* Group 3: Primary Address */}
           <div className="rounded-2xl border border-outline-variant bg-surface-container-low/40 p-[var(--space-4)] min-[600px]:p-[var(--space-5)]">
             <Textarea
-              label="Primary Address"
-              placeholder="Street, village or locality, city, state, PIN code"
+              label={t('profile.primaryAddressLabel')}
+              placeholder={t('profile.primaryAddressPlaceholder')}
               rows={3}
-              error={errors.address?.message}
+              error={errors.address?.message ? t(errors.address.message, errors.address.message) : undefined}
               {...register('address')}
             />
           </div>
@@ -284,10 +288,10 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
               {isDirty ? (
                 <span className="inline-flex items-center gap-1.5 text-primary font-medium">
                   <span className="w-2 h-2 rounded-full bg-primary" />
-                  You have unsaved changes
+                  {t('common.unsavedChanges')}
                 </span>
               ) : (
-                <span>All changes saved</span>
+                <span>{t('common.allChangesSaved')}</span>
               )}
             </div>
 
@@ -302,7 +306,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
                     reset(syncedValues);
                   }}
                 >
-                  Discard
+                  {t('common.discard')}
                 </Button>
               )}
               <Button
@@ -312,7 +316,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
                 disabled={isSubmitting || !isDirty}
                 leftIcon={<AppIcon name="check" size="sm" />}
               >
-                Save Changes
+                {t('common.saveChanges')}
               </Button>
             </div>
           </div>
@@ -322,8 +326,8 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
       <Modal
         isOpen={isEmailModalOpen}
         onClose={handleCloseEmailModal}
-        title="Change Account Email"
-        description="Enter your new email address and confirm with your current password. We will email a verification link before switching your address."
+        title={t('profile.changeEmailModalTitle')}
+        description={t('profile.changeEmailModalDesc')}
         size="sm"
         closeOnBackdropClick={!isSubmittingEmail}
         footer={
@@ -334,7 +338,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
               disabled={isSubmittingEmail}
               onClick={handleCloseEmailModal}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -343,7 +347,7 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
               isLoading={isSubmittingEmail}
               disabled={isSubmittingEmail}
             >
-              Send Verification Link
+              {t('profile.sendVerificationLinkBtn')}
             </Button>
           </>
         }
@@ -361,22 +365,22 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
           )}
 
           <Input
-            label="New Email Address"
+            label={t('profile.newEmailLabel')}
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder={t('profile.newEmailPlaceholder')}
             leftElement={<AppIcon name="mail" size="sm" />}
-            error={emailErrors.new_email?.message}
+            error={emailErrors.new_email?.message ? t(emailErrors.new_email.message, emailErrors.new_email.message) : undefined}
             {...registerEmail('new_email')}
           />
 
           <Input
-            label="Current Password"
+            label={t('profile.currentPasswordLabel')}
             type="password"
             autoComplete="current-password"
-            placeholder="Confirm your current password"
+            placeholder={t('profile.confirmCurrentPasswordPlaceholder')}
             leftElement={<AppIcon name="lock" size="sm" />}
-            error={emailErrors.password?.message}
+            error={emailErrors.password?.message ? t(emailErrors.password.message, emailErrors.password.message) : undefined}
             {...registerEmail('password')}
           />
         </form>

@@ -21,7 +21,7 @@ import {
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
-import { I18nProvider } from '../i18n/I18nContext';
+import { I18nProvider, useI18n } from '../i18n/I18nContext';
 import { AppSplashScreen } from '../components/startup/AppSplashScreen';
 import { markNotificationAsRead, type NotificationDataPayload } from '../api/notifications';
 import { useNotificationWebSocket } from '../hooks/useNotificationWebSocket';
@@ -39,6 +39,7 @@ const queryClient = new QueryClient();
 
 function RootNavigator() {
   const { authStatus, user, clearLocalSession } = useAuth();
+  const { isLocaleReady } = useI18n();
   const { colors, isDark } = useTheme();
   const router = useRouter();
   const segments = useSegments();
@@ -111,7 +112,7 @@ function RootNavigator() {
     }
   }, [isDark]);
 
-  const isStartupReady = authStatus !== 'initializing' && onboardingChecked;
+  const isStartupReady = authStatus !== 'initializing' && onboardingChecked && isLocaleReady;
 
   // Deterministic initial routing:
   // Authenticated -> Main dashboard (tabs)

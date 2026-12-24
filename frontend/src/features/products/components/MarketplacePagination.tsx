@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppIcon, Button } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import { formatNumber } from '@/lib/utils/format';
 
@@ -18,6 +19,7 @@ export const MarketplacePagination: React.FC<MarketplacePaginationProps> = ({
   total,
   onPageChange,
 }) => {
+  const { t } = useI18n();
   if (totalPages <= 1) return null;
 
   const startItem = (page - 1) * pageSize + 1;
@@ -29,12 +31,15 @@ export const MarketplacePagination: React.FC<MarketplacePaginationProps> = ({
 
   return (
     <nav
-      aria-label="Marketplace pagination"
+      aria-label={t('marketplace.paginationAria')}
       className="pt-[var(--space-6)] border-t border-outline-variant flex flex-col min-[600px]:flex-row items-center justify-between gap-[var(--space-4)]"
     >
       <p className="type-body text-on-surface-variant m-0 tabular-nums">
-        Showing {formatNumber(startItem, 0)} to {formatNumber(endItem, 0)} of{' '}
-        {formatNumber(total, 0)} harvests
+        {t('marketplace.showingRange', {
+          start: formatNumber(startItem, 0),
+          end: formatNumber(endItem, 0),
+          total: formatNumber(total, 0),
+        })}
       </p>
 
       <div className="flex items-center gap-[var(--space-2)]">
@@ -46,7 +51,7 @@ export const MarketplacePagination: React.FC<MarketplacePaginationProps> = ({
           leftIcon={<AppIcon name="chevron-left" size="sm" />}
           onClick={() => onPageChange(Math.max(1, page - 1))}
         >
-          Previous
+          {t('common.previous')}
         </Button>
 
         <div className="flex items-center gap-[var(--space-1)] px-[var(--space-1)]">
@@ -67,7 +72,7 @@ export const MarketplacePagination: React.FC<MarketplacePaginationProps> = ({
                   type="button"
                   onClick={() => onPageChange(p)}
                   aria-current={p === page ? 'page' : undefined}
-                  aria-label={`Page ${p}`}
+                  aria-label={t('marketplace.pageAria', { page: p })}
                   className={cn(
                     'relative h-[var(--size-control-h)] min-w-[var(--size-control-h)] px-[var(--space-2)] rounded-full type-label transition-colors state focus-ring touch-target cursor-pointer tabular-nums',
                     p === page
@@ -90,7 +95,7 @@ export const MarketplacePagination: React.FC<MarketplacePaginationProps> = ({
           rightIcon={<AppIcon name="chevron-right" size="sm" />}
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
         >
-          Next
+          {t('common.next')}
         </Button>
       </div>
     </nav>

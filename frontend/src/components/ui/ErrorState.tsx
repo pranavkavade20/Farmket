@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
+import { useI18n } from '@/i18n/I18nContext';
 import { Button } from './Button';
 import { AppIcon } from '@/components/icons';
 
@@ -18,11 +19,11 @@ export interface ErrorStateProps {
 }
 
 export const ErrorState: React.FC<ErrorStateProps> = ({
-  title = "Couldn't load content",
-  description = 'Something interrupted this request. Check your connection and try again.',
+  title,
+  description,
   icon,
   tone = 'neutral',
-  retryLabel = 'Try again',
+  retryLabel,
   onRetry,
   retrying = false,
   action,
@@ -30,6 +31,10 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   className,
   size = 'md',
 }) => {
+  const { t } = useI18n();
+  const resolvedTitle = title ?? t('common.loadErrorTitle');
+  const resolvedDescription = description ?? t('common.loadErrorDesc');
+  const resolvedRetryLabel = retryLabel ?? t('common.tryAgain');
   const padClasses = {
     sm: 'py-[var(--space-8)] px-[var(--space-4)]',
     md: 'py-[var(--space-12)] px-[var(--space-6)]',
@@ -69,11 +74,11 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         </div>
       )}
       <p className="type-title text-on-surface m-0 max-w-md">
-        {title}
+        {resolvedTitle}
       </p>
-      {description && (
+      {resolvedDescription && (
         <p className="type-body text-on-surface-variant max-w-md mt-[var(--space-2)] m-0">
-          {description}
+          {resolvedDescription}
         </p>
       )}
       {(action || onRetry) && (
@@ -85,7 +90,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
               isLoading={retrying}
               leftIcon={<AppIcon name="refresh" size="sm" />}
             >
-              {retryLabel}
+              {resolvedRetryLabel}
             </Button>
           )}
         </div>

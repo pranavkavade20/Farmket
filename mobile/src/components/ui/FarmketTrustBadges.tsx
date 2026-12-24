@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { AppText } from './AppText';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { Leaf, Sprout, ShieldCheck } from 'lucide-react-native';
 
 interface FarmketTrustBadgesProps {
@@ -14,21 +15,22 @@ export const FarmketTrustBadges: React.FC<FarmketTrustBadgesProps> = ({
   isOrganic = true,
 }) => {
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
 
   const badges = [
     {
       id: 'organic',
-      label: isOrganic ? '100% Organic' : 'Pesticide Safe',
+      label: isOrganic ? t('product.badgeOrganic100') : t('product.badgePesticideSafe'),
       icon: <Leaf size={16} color={colors.brand.text} strokeWidth={2.2} />,
     },
     {
       id: 'fresh',
-      label: 'Farm Fresh',
+      label: t('product.badgeFarmFresh'),
       icon: <Sprout size={16} color={colors.brand.text} strokeWidth={2.2} />,
     },
     {
       id: 'traceable',
-      label: 'Traceable',
+      label: t('product.badgeTraceable'),
       icon: <ShieldCheck size={16} color={colors.brand.text} strokeWidth={2.2} />,
     },
   ];

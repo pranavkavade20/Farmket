@@ -136,7 +136,7 @@ export default function ProfileScreen() {
   const [alertPrefsSheetOpen, setAlertPrefsSheetOpen] = useState(false);
   const [alertPrefs, setAlertPrefs] = useState<NotificationPreferenceSettings | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const { locale, setLocale, t } = useI18n();
+  const { locale, setLocale, t, plural } = useI18n();
   const currentLanguageLabel =
     SUPPORTED_LOCALES.find((l) => l.code === locale)?.nativeLabel ?? 'English';
 
@@ -167,7 +167,7 @@ export default function ProfileScreen() {
   const unreadNotificationsCount = notifications.filter((n) => !n.is_read).length;
 
   const modeLabel =
-    mode === 'dark' ? 'Dark' : mode === 'light' ? 'Light' : 'System';
+    mode === 'dark' ? t('nav.themeDark') : mode === 'light' ? t('nav.themeLight') : t('nav.themeSystem');
 
   const ModeIcon =
     mode === 'dark' ? Moon : mode === 'light' ? Sun : Monitor;
@@ -209,15 +209,15 @@ export default function ProfileScreen() {
 
   const handlePasswordSubmit = async () => {
     if (!oldPassword || !newPassword || !confirmPassword) {
-      setPwdError('All password fields are required.');
+      setPwdError(t('profile.allPasswordFieldsRequired'));
       return;
     }
     if (newPassword.length < 8) {
-      setPwdError('New password must be at least 8 characters long.');
+      setPwdError(t('auth.mobileResetShortDesc'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPwdError('New password and confirmation do not match.');
+      setPwdError(t('validation.passwordsMismatch'));
       return;
     }
 
@@ -229,7 +229,7 @@ export default function ProfileScreen() {
       setNewPassword('');
       setConfirmPassword('');
       setPasswordSheetOpen(false);
-      setPwdSuccess('Password updated cleanly.');
+      setPwdSuccess(t('profile.passwordUpdatedToast'));
     } catch (err: unknown) {
       const apiErr = err as {
         response?: { data?: { detail?: string; error?: string } };
@@ -237,7 +237,7 @@ export default function ProfileScreen() {
       setPwdError(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Current password was incorrect or could not be updated.'
+          t('profile.passwordUpdateError')
       );
     } finally {
       setSavingPwd(false);
@@ -246,11 +246,11 @@ export default function ProfileScreen() {
 
   const handleDeleteAccount = async () => {
     if (!deletePassword) {
-      setDeleteError('Enter your current password to confirm account deletion.');
+      setDeleteError(t('profile.deletePasswordRequired'));
       return;
     }
     if (deleteConfirmation.trim() !== 'DELETE') {
-      setDeleteError('Type DELETE in uppercase to confirm permanent account deletion.');
+      setDeleteError(t('profile.deleteConfirmRequired'));
       return;
     }
 
@@ -269,12 +269,7 @@ export default function ProfileScreen() {
       await clearLocalSession();
       router.replace('/(auth)/welcome');
     } catch (err: unknown) {
-      setDeleteError(
-        normalizeApiError(
-          err,
-          'Unable to delete account. Please verify your password and ensure no orders remain active.'
-        )
-      );
+      setDeleteError(normalizeApiError(err, t('profile.deleteFailed')));
     } finally {
       setDeletingAccount(false);
     }
@@ -289,20 +284,20 @@ export default function ProfileScreen() {
     }[] = [
       {
         id: 'system',
-        label: 'System default',
-        description: 'Match your device display settings automatically',
+        label: t('nav.themeSystem'),
+        description: t('profile.themeSystemDesc'),
         icon: <Monitor size={20} color={colors.text.primary} strokeWidth={1.9} />,
       },
       {
         id: 'light',
-        label: 'Light',
-        description: 'Crisp botanical light surface & high-contrast ink',
+        label: t('nav.themeLight'),
+        description: t('profile.themeLightDesc'),
         icon: <Sun size={20} color={colors.text.primary} strokeWidth={1.9} />,
       },
       {
         id: 'dark',
-        label: 'Dark',
-        description: 'Deep slate night mode synced with Farmket web',
+        label: t('nav.themeDark'),
+        description: t('profile.themeDarkDesc'),
         icon: <Moon size={20} color={colors.text.primary} strokeWidth={1.9} />,
       },
     ];
@@ -311,8 +306,8 @@ export default function ProfileScreen() {
       <BottomSheet
         visible={appearanceSheetOpen}
         onClose={() => setAppearanceSheetOpen(false)}
-        title="Appearance"
-        subtitle="Choose how Farmket looks on this device"
+        title={t('nav.appearance')}
+        subtitle={t('profile.appearanceSubtitle')}
       >
         <View style={styles.appearanceList}>
           {themeOptions.map((opt, idx) => {
@@ -464,20 +459,20 @@ export default function ProfileScreen() {
   };
 
   const renderAlertPrefsSheet = () => (
-    <BottomSheet
-      visible={alertPrefsSheetOpen}
-      onClose={() => setAlertPrefsSheetOpen(false)}
-      title="Alert & Retention Preferences"
-      subtitle="Control followed farm alerts, harvest reminders, and cart nudges"
-    >
-      <View style={styles.appearanceList}>
-        {(
-          [
-            { key: 'followed_farm_updates', label: t('profile.followedUpdates') },
-            { key: 'harvest_reminders', label: t('profile.harvestReminders') },
-            { key: 'order_updates', label: t('profile.orderAlerts') },
-            { key: 'cart_reminders', label: 'Abandoned Cart Reminders' },
-          ] as const
+      <BottomSheet
+        visible={alertPrefsSheetOpen}
+        onClose={() => setAlertPrefsSheetOpen(false)}
+        title={t('profile.retentionPrefsTitle')}
+        subtitle={t('profile.retentionPrefsSub')}
+      >
+        <View style={styles.appearanceList}>
+          {(
+            [
+              { key: 'followed_farm_updates', label: t('profile.followedUpdates') },
+              { key: 'harvest_reminders', label: t('profile.harvestReminders') },
+              { key: 'order_updates', label: t('profile.orderAlerts') },
+              { key: 'cart_reminders', label: t('profile.cartReminders') },
+            ] as const
         ).map((item, idx) => {
           const enabled = alertPrefs ? Boolean(alertPrefs[item.key]) : true;
           return (
@@ -499,7 +494,7 @@ export default function ProfileScreen() {
                 </AppText>
               </View>
               <AppBadge
-                label={enabled ? 'On' : 'Off'}
+                label={enabled ? t('common.on') : t('common.off')}
                 variant={enabled ? 'success' : 'neutral'}
                 size="xs"
               />
@@ -533,12 +528,12 @@ export default function ProfileScreen() {
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Search settings, tools..."
+          placeholder={t('profile.searchSettingsPlaceholder')}
           placeholderTextColor={colors.text.muted}
           returnKeyType="search"
           autoCapitalize="none"
           autoCorrect={false}
-          accessibilityLabel="Search settings and tools"
+          accessibilityLabel={t('profile.searchSettingsAria')}
           style={[
             styles.searchInput,
             {
@@ -551,7 +546,7 @@ export default function ProfileScreen() {
           <TouchableOpacity
             onPress={() => setSearchQuery('')}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityLabel="Clear search"
+            accessibilityLabel={t('common.clearSearchAria')}
           >
             <X size={16} color={colors.text.muted} />
           </TouchableOpacity>
@@ -565,20 +560,20 @@ export default function ProfileScreen() {
     const guestGroups: SettingsMenuGroup[] = [
       {
         id: 'explore',
-        title: 'Explore Farmket',
+        title: t('profile.groupExploreFarmket'),
         items: [
           {
             id: 'marketplace',
-            label: 'Browse marketplace',
-            subtitle: 'Seasonal harvests & organic produce',
+            label: t('profile.menuMarketplace'),
+            subtitle: t('profile.menuMarketplaceGuestSub'),
             keywords: 'shop produce crops buy',
             icon: <Compass size={21} color={colors.text.primary} strokeWidth={1.85} />,
             onPress: () => router.push('/marketplace'),
           },
           {
             id: 'feed',
-            label: 'Farm community feed',
-            subtitle: 'Updates & stories from local growers',
+            label: t('profile.menuFeed'),
+            subtitle: t('profile.menuFeedGuestSub'),
             keywords: 'posts stories social growers',
             icon: <Users size={21} color={colors.text.primary} strokeWidth={1.85} />,
             onPress: () => router.push('/feed'),
@@ -587,12 +582,12 @@ export default function ProfileScreen() {
       },
       {
         id: 'app',
-        title: 'App & preferences',
+        title: t('profile.groupAppPrefs'),
         items: [
           {
             id: 'appearance',
-            label: 'Appearance',
-            subtitle: 'Light, dark, or system theme',
+            label: t('profile.menuAppearance'),
+            subtitle: t('profile.menuAppearanceSub'),
             value: modeLabel,
             keywords: 'theme dark light mode display',
             icon: <ModeIcon size={21} color={colors.text.primary} strokeWidth={1.85} />,
@@ -616,7 +611,7 @@ export default function ProfileScreen() {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
         <AppHeader
-          title="Settings and activity"
+          title={t('profile.settingsAndActivity')}
           includeSafeTop
           showDivider={false}
           rightActions={<TopBarActions showCart={false} showNotifications={false} />}
@@ -653,23 +648,23 @@ export default function ProfileScreen() {
                       Farmket
                     </AppText>
                     <AppText variant="bodySmall" weight="medium" color={colors.text.secondary}>
-                      Accounts Center
+                      {t('profile.accountsCenter')}
                     </AppText>
                   </View>
                 </View>
 
                 <View style={styles.guestBody}>
                   <AppText variant="h3" weight="bold">
-                    Join the Farmket Community
+                    {t('profile.guestJoinTitle')}
                   </AppText>
                   <AppText variant="bodySmall" color={colors.text.secondary}>
-                    Sign in as a Buyer or Farmer to manage orders, track live crops, and chat directly.
+                    {t('profile.guestJoinDesc')}
                   </AppText>
 
                   <View style={styles.guestCtaRow}>
                     <View style={styles.flexOne}>
                       <PrimaryButton
-                        title="Sign In"
+                        title={t('nav.signIn')}
                         size="sm"
                         onPress={() => router.push('/(auth)/login')}
                         fullWidth
@@ -677,7 +672,7 @@ export default function ProfileScreen() {
                     </View>
                     <View style={styles.flexOne}>
                       <SecondaryButton
-                        title="Create Account"
+                        title={t('auth.createAccountTitle')}
                         size="sm"
                         onPress={() => router.push('/(auth)/register')}
                         fullWidth
@@ -693,9 +688,9 @@ export default function ProfileScreen() {
             <View style={styles.emptySearchWrap}>
               <EmptyState
                 icon={<Search size={30} color={colors.brand.text} />}
-                title="No matching settings"
-                description={`Nothing found for "${searchQuery.trim()}".`}
-                actionTitle="Clear Search"
+                title={t('profile.noMatchingSettingsTitle')}
+                description={t('profile.noMatchingSettingsGuestDesc', { query: searchQuery.trim() })}
+                actionTitle={t('common.clearSearch')}
                 onAction={() => setSearchQuery('')}
               />
             </View>
@@ -732,36 +727,36 @@ export default function ProfileScreen() {
     user.full_name ||
     `${user.first_name || ''} ${user.last_name || ''}`.trim() ||
     user.username ||
-    'Farmket Member';
+    t('profile.farmketMember');
 
   const menuGroups: SettingsMenuGroup[] = [
     {
       id: 'account',
-      title: 'Your account',
+      title: t('profile.groupYourAccount'),
       items: [
         {
           id: 'edit-personal',
-          label: 'Personal & workspace details',
+          label: t('profile.menuPersonalDetails'),
           subtitle: isFarmer
-            ? 'Name, phone, photo & farm profile'
-            : 'Name, phone, photo & delivery address',
+            ? t('profile.menuPersonalDetailsFarmerSub')
+            : t('profile.menuPersonalDetailsBuyerSub'),
           keywords: 'profile edit bio avatar phone address farm',
           icon: <UserCog size={21} color={colors.text.primary} strokeWidth={1.85} />,
           onPress: () => router.push('/edit-profile?tab=personal'),
         },
         {
           id: 'email-settings',
-          label: 'Email & account address',
+          label: t('profile.menuEmailSettings'),
           subtitle: user.email,
-          value: user.is_verified === true ? 'Verified' : 'Unverified',
+          value: user.is_verified === true ? t('profile.verifiedLabel') : t('profile.unverifiedLabel'),
           keywords: 'email address update change',
           icon: <Mail size={21} color={colors.text.primary} strokeWidth={1.85} />,
           onPress: () => router.push('/edit-profile?tab=email'),
         },
         {
           id: 'password-security',
-          label: 'Password and security',
-          subtitle: 'Update your account password',
+          label: t('profile.menuPasswordSecurity'),
+          subtitle: t('profile.menuPasswordSecuritySub'),
           keywords: 'password security login credentials',
           icon: <KeyRound size={21} color={colors.text.primary} strokeWidth={1.85} />,
           onPress: () => {
@@ -773,8 +768,8 @@ export default function ProfileScreen() {
           ? [
               {
                 id: 'verify-email',
-                label: 'Verify email address',
-                subtitle: 'Unlock full order and harvest alerts',
+                label: t('profile.menuVerifyEmail'),
+                subtitle: t('profile.menuVerifyEmailSub'),
                 keywords: 'verify email confirmation code',
                 icon: (
                   <MailCheck
@@ -783,7 +778,7 @@ export default function ProfileScreen() {
                     strokeWidth={1.9}
                   />
                 ),
-                badge: <AppBadge label="Action needed" variant="warning" size="xs" />,
+                badge: <AppBadge label={t('common.actionNeeded')} variant="warning" size="xs" />,
                 onPress: () =>
                   router.push(
                     `/(auth)/verify-email?email=${encodeURIComponent(user.email)}`
@@ -796,20 +791,20 @@ export default function ProfileScreen() {
     isFarmer
       ? {
           id: 'workspace',
-          title: 'Farmer tools & studio',
+          title: t('profile.groupFarmerTools'),
           items: [
             {
               id: 'crops',
-              label: 'Crop lifecycle tracker',
-              subtitle: 'Update sowing stages & approve reservations',
+              label: t('profile.menuCropTracker'),
+              subtitle: t('profile.menuCropTrackerSub'),
               keywords: 'crops sowing harvest tracker growth',
               icon: <Sprout size={21} color={colors.text.primary} strokeWidth={1.85} />,
               onPress: () => router.push('/farmer/crops'),
             },
             {
               id: 'prebookings',
-              label: 'Harvest pre-bookings',
-              subtitle: 'Manage buyer pre-booking requests',
+              label: t('profile.menuPrebookingsFarmer'),
+              subtitle: t('profile.menuPrebookingsFarmerSub'),
               keywords: 'prebook reservations upcoming harvest',
               icon: (
                 <CalendarClock
@@ -822,8 +817,8 @@ export default function ProfileScreen() {
             },
             {
               id: 'analytics',
-              label: 'Sales & revenue analytics',
-              subtitle: 'Revenue trends & top-viewed produce',
+              label: t('profile.menuFarmerAnalytics'),
+              subtitle: t('profile.menuFarmerAnalyticsSub'),
               keywords: 'analytics charts revenue sales insights',
               icon: (
                 <BarChart3 size={21} color={colors.text.primary} strokeWidth={1.85} />
@@ -832,8 +827,8 @@ export default function ProfileScreen() {
             },
             {
               id: 'posts',
-              label: 'My farm posts studio',
-              subtitle: 'Share field updates, drafts & stories',
+              label: t('profile.menuFarmPostsStudio'),
+              subtitle: t('profile.menuFarmPostsStudioSub'),
               keywords: 'posts studio feed stories publish',
               icon: (
                 <Newspaper size={21} color={colors.text.primary} strokeWidth={1.85} />
@@ -842,8 +837,8 @@ export default function ProfileScreen() {
             },
             {
               id: 'storefront',
-              label: 'Public farm storefront',
-              subtitle: 'Preview how buyers see your farm profile',
+              label: t('profile.menuStorefront'),
+              subtitle: t('profile.menuStorefrontSub'),
               keywords: 'storefront public profile shop',
               icon: <Store size={21} color={colors.text.primary} strokeWidth={1.85} />,
               onPress: () => router.push(`/farmer/${user.id}`),
@@ -852,13 +847,13 @@ export default function ProfileScreen() {
         }
       : {
           id: 'activity',
-          title: 'Your Farmket activity',
+          title: t('profile.groupBuyerActivity'),
           items: [
             {
               id: 'cart',
-              label: 'My farm basket',
-              subtitle: 'Review ready harvests and checkout',
-              value: itemCount > 0 ? `${itemCount} items` : undefined,
+              label: t('profile.menuCart'),
+              subtitle: t('profile.menuCartSub'),
+              value: itemCount > 0 ? plural('common.itemCount', itemCount) : undefined,
               keywords: 'basket cart checkout bag',
               icon: (
                 <ShoppingBag
@@ -871,8 +866,8 @@ export default function ProfileScreen() {
             },
             {
               id: 'saved',
-              label: 'Saved farms & produce',
-              subtitle: 'Bookmarked listings & trusted growers',
+              label: t('profile.menuSaved'),
+              subtitle: t('profile.menuSavedSub'),
               keywords: 'saved bookmarks favorites farms produce',
               icon: (
                 <Bookmark
@@ -885,8 +880,8 @@ export default function ProfileScreen() {
             },
             {
               id: 'orders',
-              label: 'Orders & deliveries',
-              subtitle: 'Track harvests on the way',
+              label: t('profile.menuOrders'),
+              subtitle: t('profile.menuOrdersSub'),
               value:
                 stats?.total_orders !== undefined && stats.total_orders > 0
                   ? String(stats.total_orders)
@@ -903,8 +898,8 @@ export default function ProfileScreen() {
             },
             {
               id: 'prebookings',
-              label: 'Crop pre-bookings',
-              subtitle: 'Track reserved upcoming harvests',
+              label: t('profile.menuPrebookingsBuyer'),
+              subtitle: t('profile.menuPrebookingsBuyerSub'),
               keywords: 'prebook reservations upcoming harvest',
               icon: (
                 <CalendarClock
@@ -917,8 +912,8 @@ export default function ProfileScreen() {
             },
             {
               id: 'buyer-analytics',
-              label: 'Spend & order analytics',
-              subtitle: 'Track delivered spend & monthly trends',
+              label: t('profile.menuBuyerAnalytics'),
+              subtitle: t('profile.menuBuyerAnalyticsSub'),
               keywords: 'analytics charts spend orders insights',
               icon: (
                 <BarChart3
@@ -931,8 +926,8 @@ export default function ProfileScreen() {
             },
             {
               id: 'messages',
-              label: 'Direct messages',
-              subtitle: 'Chat directly with local farmers',
+              label: t('profile.menuMessages'),
+              subtitle: t('profile.menuMessagesSub'),
               keywords: 'chat messages inbox farmers',
               icon: (
                 <MessageSquare
@@ -947,22 +942,22 @@ export default function ProfileScreen() {
         },
     {
       id: 'discover',
-      title: 'Explore & community',
+      title: t('profile.groupExploreCommunity'),
       items: [
         {
           id: 'feed',
-          label: 'Farm community feed',
+          label: t('profile.menuFeed'),
           subtitle: isFarmer
-            ? 'Explore posts across verified growers'
-            : 'Follow harvest updates from local growers',
+            ? t('profile.menuFeedFarmerSub')
+            : t('profile.menuFeedBuyerSub'),
           keywords: 'community feed social updates posts',
           icon: <Users size={21} color={colors.text.primary} strokeWidth={1.85} />,
           onPress: () => router.push('/feed'),
         },
         {
           id: 'marketplace',
-          label: 'Browse marketplace',
-          subtitle: 'Filter organic produce & harvest deals',
+          label: t('profile.menuMarketplace'),
+          subtitle: t('profile.menuMarketplaceSub'),
           keywords: 'marketplace shop produce browse',
           icon: <Compass size={21} color={colors.text.primary} strokeWidth={1.85} />,
           onPress: () => router.push('/marketplace'),
@@ -971,12 +966,12 @@ export default function ProfileScreen() {
     },
     {
       id: 'app',
-      title: 'Your app and preferences',
+      title: t('profile.groupAppAndPrefs'),
       items: [
         {
           id: 'appearance',
-          label: 'Appearance',
-          subtitle: 'Light, dark, or system theme',
+          label: t('profile.menuAppearance'),
+          subtitle: t('profile.menuAppearanceSub'),
           value: modeLabel,
           keywords: 'theme dark light system mode appearance',
           icon: <ModeIcon size={21} color={colors.text.primary} strokeWidth={1.85} />,
@@ -993,11 +988,11 @@ export default function ProfileScreen() {
         },
         {
           id: 'notifications',
-          label: 'Notifications',
-          subtitle: 'Order, harvest & message alerts',
+          label: t('profile.menuNotifications'),
+          subtitle: t('profile.menuNotificationsSub'),
           value:
             unreadNotificationsCount > 0
-              ? `${unreadNotificationsCount} unread`
+              ? t('profile.menuNotificationsUnread', { count: unreadNotificationsCount })
               : undefined,
           keywords: 'notifications alerts updates bell',
           icon: <Bell size={21} color={colors.text.primary} strokeWidth={1.85} />,
@@ -1005,8 +1000,8 @@ export default function ProfileScreen() {
         },
         {
           id: 'alert-preferences',
-          label: 'Alert preferences',
-          subtitle: 'Followed farm updates & reminders',
+          label: t('profile.menuAlertPrefs'),
+          subtitle: t('profile.menuAlertPrefsSub'),
           keywords: 'alerts followed farm preferences reminders opt in',
           icon: <Bell size={21} color={colors.brand.text} strokeWidth={1.85} />,
           onPress: () => void openAlertPrefsSheet(),
@@ -1015,11 +1010,11 @@ export default function ProfileScreen() {
     },
     {
       id: 'login',
-      title: 'Login',
+      title: t('profile.groupLogin'),
       items: [
         {
           id: 'sign-out',
-          label: `Sign out ${user.username ? `@${user.username}` : ''}`.trim(),
+          label: `${t('profile.menuSignOut')} ${user.username ? `@${user.username}` : ''}`.trim(),
           keywords: 'logout sign out account',
           icon: <LogOut size={20} color={colors.brand.text} strokeWidth={2} />,
           tone: 'brand',
@@ -1028,7 +1023,7 @@ export default function ProfileScreen() {
         },
         {
           id: 'sign-out-all',
-          label: 'Sign out from all devices',
+          label: t('profile.menuSignOutAll'),
           keywords: 'logout all sessions devices security',
           icon: (
             <ShieldAlert
@@ -1043,8 +1038,8 @@ export default function ProfileScreen() {
         },
         {
           id: 'delete-account',
-          label: 'Delete account',
-          subtitle: 'Permanently deactivate & anonymize your account',
+          label: t('profile.menuDeleteAccount'),
+          subtitle: t('profile.menuDeleteAccountSub'),
           keywords: 'delete close deactivate account permanently privacy',
           icon: (
             <Trash2
@@ -1078,7 +1073,7 @@ export default function ProfileScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <AppHeader
-        title="Settings and activity"
+        title={t('profile.settingsAndActivity')}
         includeSafeTop
         showDivider={false}
         rightActions={<TopBarActions showCart={!isFarmer} showNotifications />}
@@ -1152,10 +1147,10 @@ export default function ProfileScreen() {
                   weight="bold"
                   color={colors.status.warningText}
                 >
-                  Verify your email address
+                  {t('profile.verifyBannerTitle')}
                 </AppText>
                 <AppText variant="caption" color={colors.status.warningText}>
-                  Tap here to verify {user.email} and unlock full Farmket alerts.
+                  {t('profile.verifyBannerDesc', { email: user.email })}
                 </AppText>
               </View>
               <ChevronRight size={18} color={colors.status.warningText} />
@@ -1190,11 +1185,11 @@ export default function ProfileScreen() {
                     Farmket
                   </AppText>
                   <AppText variant="bodySmall" weight="medium" color={colors.text.secondary}>
-                    Accounts Center
+                    {t('profile.accountsCenter')}
                   </AppText>
                 </View>
 
-                <AppBadge label="Buyer" variant="info" size="xs" />
+                <AppBadge label={t('roles.buyer')} variant="info" size="xs" />
               </View>
 
               {/* Tappable Profile Row */}
@@ -1202,7 +1197,7 @@ export default function ProfileScreen() {
                 onPress={() => router.push('/edit-profile')}
                 activeOpacity={0.75}
                 accessibilityRole="button"
-                accessibilityLabel="Edit Farmket profile"
+                accessibilityLabel={t('profile.editProfileAria')}
                 style={styles.identityRow}
               >
                 <View
@@ -1274,7 +1269,7 @@ export default function ProfileScreen() {
                       {stats.total_orders ?? 0}
                     </AppText>
                     <AppText variant="caption" color={colors.text.muted}>
-                      Orders
+                      {t('profile.statOrders')}
                     </AppText>
                   </View>
                   <View
@@ -1293,7 +1288,7 @@ export default function ProfileScreen() {
                       {stats.pending_orders ?? 0}
                     </AppText>
                     <AppText variant="caption" color={colors.text.muted}>
-                      Pending
+                      {t('profile.statPending')}
                     </AppText>
                   </View>
                   <View
@@ -1307,7 +1302,7 @@ export default function ProfileScreen() {
                       {itemCount}
                     </AppText>
                     <AppText variant="caption" color={colors.text.muted}>
-                      In Basket
+                      {t('profile.statInBasket')}
                     </AppText>
                   </View>
                 </View>
@@ -1328,7 +1323,7 @@ export default function ProfileScreen() {
                 >
                   <Edit3 size={15} color={colors.brand.text} strokeWidth={2.1} />
                   <AppText variant="bodySmall" weight="semibold" color={colors.brand.text}>
-                    Edit profile
+                    {t('profile.editProfileAction')}
                   </AppText>
                 </TouchableOpacity>
 
@@ -1347,7 +1342,7 @@ export default function ProfileScreen() {
                 >
                   <ShoppingBag size={15} color={colors.text.primary} strokeWidth={2} />
                   <AppText variant="bodySmall" weight="semibold" color={colors.text.primary}>
-                    Open basket
+                    {t('profile.openBasketAction')}
                   </AppText>
                 </TouchableOpacity>
               </View>
@@ -1360,9 +1355,9 @@ export default function ProfileScreen() {
           <View style={styles.emptySearchWrap}>
             <EmptyState
               icon={<Search size={30} color={colors.brand.text} />}
-              title="No matching settings"
-              description={`No tools or settings matched "${searchQuery.trim()}".`}
-              actionTitle="Clear Search"
+              title={t('profile.noMatchingSettingsTitle')}
+              description={t('profile.noMatchingSettingsDesc', { query: searchQuery.trim() })}
+              actionTitle={t('common.clearSearch')}
               onAction={() => setSearchQuery('')}
             />
           </View>
@@ -1395,7 +1390,7 @@ export default function ProfileScreen() {
         <View style={styles.footerMeta}>
           <FarmketLogoIcon size={16} />
           <AppText variant="caption" color={colors.text.muted} weight="medium">
-            Farmket Mobile
+            {t('profile.farmketMobileFooter')}
           </AppText>
         </View>
       </ScrollView>
@@ -1413,8 +1408,8 @@ export default function ProfileScreen() {
       <BottomSheet
         visible={passwordSheetOpen}
         onClose={() => setPasswordSheetOpen(false)}
-        title="Change password"
-        subtitle="Use at least 8 characters for account security"
+        title={t('profile.changePasswordSheetTitle')}
+        subtitle={t('profile.changePasswordSheetSub')}
         headerLeft={
           <View
             style={[
@@ -1427,7 +1422,7 @@ export default function ProfileScreen() {
         }
         footer={
           <PrimaryButton
-            title="Update password"
+            title={t('profile.updatePasswordBtn')}
             loading={savingPwd}
             onPress={handlePasswordSubmit}
             fullWidth
@@ -1464,39 +1459,39 @@ export default function ProfileScreen() {
           ) : null}
 
           <AppInput
-            label="Current password"
+            label={t('profile.currentPasswordLowerLabel')}
             value={oldPassword}
             onChangeText={setOldPassword}
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
             leftIcon={<KeyRound size={17} color={colors.text.muted} />}
-            placeholder="Enter current password"
+            placeholder={t('profile.currentPasswordPlaceholder')}
             containerStyle={styles.sheetInputGap}
           />
           <AppInput
-            label="New password"
+            label={t('profile.newPasswordLowerLabel')}
             value={newPassword}
             onChangeText={setNewPassword}
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
             leftIcon={<Lock size={17} color={colors.text.muted} />}
-            placeholder="At least 8 characters"
+            placeholder={t('profile.atLeast8Placeholder')}
             containerStyle={styles.sheetInputGap}
           />
           <AppInput
-            label="Confirm new password"
+            label={t('profile.confirmNewPasswordLowerLabel')}
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
             leftIcon={<ShieldCheck size={17} color={colors.text.muted} />}
-            placeholder="Re-enter new password"
+            placeholder={t('profile.reenterNewPasswordShort')}
             error={
               confirmPassword.length > 0 && confirmPassword !== newPassword
-                ? 'Passwords do not match'
+                ? t('validation.passwordsMismatch')
                 : undefined
             }
             containerStyle={styles.sheetLastInputGap}
@@ -1505,11 +1500,11 @@ export default function ProfileScreen() {
           <View style={styles.pwdRuleRow}>
             {[
               {
-                label: '8+ characters',
+                label: t('profile.rule8Chars'),
                 met: newPassword.length >= 8,
               },
               {
-                label: 'Passwords match',
+                label: t('profile.ruleMatch'),
                 met:
                   newPassword.length > 0 &&
                   confirmPassword.length > 0 &&
@@ -1551,9 +1546,9 @@ export default function ProfileScreen() {
 
       <ConfirmationDialog
         visible={confirmLogout}
-        title="Sign out of Farmket?"
-        description="You can sign back in anytime using your Farmket account."
-        confirmLabel="Sign Out"
+        title={t('profile.signOutDialogTitle')}
+        description={t('profile.signOutDialogDesc')}
+        confirmLabel={t('profile.signOutBtn')}
         loading={loggingOut}
         onConfirm={handleLogout}
         onCancel={() => setConfirmLogout(false)}
@@ -1561,9 +1556,9 @@ export default function ProfileScreen() {
 
       <ConfirmationDialog
         visible={confirmLogoutAll}
-        title="Sign out everywhere?"
-        description="All active Farmket sessions across phones and web browsers will be signed out."
-        confirmLabel="Sign Out All"
+        title={t('profile.signOutAllDialogTitle')}
+        description={t('profile.signOutAllDialogDesc')}
+        confirmLabel={t('profile.signOutAllBtn')}
         destructive
         loading={loggingOut}
         onConfirm={handleLogoutAll}
@@ -1576,8 +1571,8 @@ export default function ProfileScreen() {
         onClose={() => {
           if (!deletingAccount) setDeleteSheetOpen(false);
         }}
-        title="Delete your account?"
-        subtitle="Permanently deactivates your profile and revokes all active devices"
+        title={t('profile.deleteSheetMobileTitle')}
+        subtitle={t('profile.deleteSheetMobileSub')}
         headerLeft={
           <View
             style={[
@@ -1590,7 +1585,7 @@ export default function ProfileScreen() {
         }
         footer={
           <AppButton
-            title="Permanently Delete Account"
+            title={t('profile.permanentlyDeleteAccountBtn')}
             variant="danger"
             loading={deletingAccount}
             disabled={deletingAccount}
@@ -1612,7 +1607,7 @@ export default function ProfileScreen() {
             color={colors.text.secondary}
             style={{ marginBottom: 14, lineHeight: 18 }}
           >
-            Completed order invoices and financial records remain archived for compliance, while your personal details and listings are deactivated. Active or unsettled orders must settle before deletion.
+            {t('profile.deleteSheetMobileNote')}
           </AppText>
 
           {deleteError ? (
@@ -1638,31 +1633,31 @@ export default function ProfileScreen() {
           ) : null}
 
           <AppInput
-            label="Current password"
+            label={t('profile.currentPasswordLowerLabel')}
             value={deletePassword}
             onChangeText={setDeletePassword}
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
             leftIcon={<KeyRound size={17} color={colors.text.muted} />}
-            placeholder="Enter current password"
+            placeholder={t('profile.enterCurrentPasswordPlaceholder')}
             containerStyle={styles.sheetInputGap}
           />
           <AppInput
-            label='Type "DELETE" to confirm'
+            label={t('profile.typeDeleteLabel')}
             value={deleteConfirmation}
             onChangeText={setDeleteConfirmation}
             autoCapitalize="characters"
             autoCorrect={false}
             leftIcon={<ShieldAlert size={17} color={colors.text.muted} />}
-            placeholder="DELETE"
+            placeholder={t('common.deleteKeyword')}
             containerStyle={styles.sheetInputGap}
           />
           <AppInput
-            label="Reason (Optional)"
+            label={t('profile.reasonOptionalLabel')}
             value={deleteReason}
             onChangeText={setDeleteReason}
-            placeholder="Optional feedback..."
+            placeholder={t('profile.reasonMobilePlaceholder')}
             containerStyle={styles.sheetLastInputGap}
           />
         </ScrollView>

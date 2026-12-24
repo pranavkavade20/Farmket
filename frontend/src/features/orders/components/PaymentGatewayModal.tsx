@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { toast } from 'sonner';
 import { Alert, AppIcon, Badge, Button, Modal } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { extractApiErrorMessage, formatCurrencyINR } from '@/lib/utils';
 import type { Order, PaymentSession } from '@/types';
 import { orderService } from '../services/orderService';
@@ -45,6 +46,7 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
   onSuccess,
   onFailureOrCancel,
 }) => {
+  const { t, locale } = useI18n();
   const [busyAction, setBusyAction] = useState<'success' | 'failed' | 'cancelled' | 'razorpay' | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -64,18 +66,29 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
       });
 
       if (outcome === 'success') {
-        toast.success('Payment verified and invoice generated.');
+        toast.success(
+          t('payments.gateway.verifiedInvoiceToast', 'Payment verified and invoice generated.')
+        );
         onSuccess(res.order);
       } else {
         toast.warning(
           outcome === 'cancelled'
-            ? 'Payment cancelled. You can retry from Order Details.'
-            : 'Payment failed. Please retry from Order Details.'
+            ? t(
+                'payments.gateway.cancelledToast',
+                'Payment cancelled. You can retry from Order Details.'
+              )
+            : t(
+                'payments.gateway.failedToast',
+                'Payment failed. Please retry from Order Details.'
+              )
         );
         onFailureOrCancel(res.order);
       }
     } catch (err) {
-      const msg = extractApiErrorMessage(err, 'Unable to process sandbox payment.');
+      const msg = extractApiErrorMessage(
+        err,
+        t('payments.gateway.sandboxError', 'Unable to process sandbox payment.')
+      );
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -89,7 +102,12 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
     const loaded = await loadRazorpayScript();
     if (!loaded || !window.Razorpay) {
       setBusyAction(null);
-      setErrorMsg('Failed to load Razorpay Checkout SDK. Check your connection and try again.');
+      setErrorMsg(
+        t(
+          'payments.gateway.sdkLoadError',
+          'Failed to load Razorpay Checkout SDK. Check your connection and try again.'
+        )
+      );
       return;
     }
 
@@ -111,10 +129,17 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
             provider_payment_id: response.razorpay_payment_id,
             provider_signature: response.razorpay_signature,
           });
-          toast.success('Payment verified and invoice issued.');
+          toast.success(
+            t('payments.gateway.verifiedIssuedToast', 'Payment verified and invoice issued.')
+          );
           onSuccess(verified.order);
         } catch (err) {
-          setErrorMsg(extractApiErrorMessage(err, 'Signature verification failed.'));
+          setErrorMsg(
+            extractApiErrorMessage(
+              err,
+              t('payments.gateway.signatureError', 'Signature verification failed.')
+            )
+          );
         } finally {
           setBusyAction(null);
         }
@@ -146,24 +171,32 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
       onClose={busyAction ? () => undefined : onClose}
       closeOnBackdropClick={false}
       size="sm"
-      title={session.sandbox_mode ? 'Sandbox Payment Gateway' : 'Complete Razorpay Payment'}
-      description={`Order ${session.order_number}`}
+      title={
+        session.sandbox_mode
+          ? t('payments.gateway.sandboxTitle', 'Sandbox Payment Gateway')
+          : t('payments.gateway.razorpayTitle', 'Complete Razorpay Payment')
+      }
+      description={t('payments.gateway.orderDescription', {
+        orderNumber: session.order_number,
+      })}
     >
       <div className="space-y-[var(--space-4)]">
         <div className="p-[var(--space-4)] rounded-[var(--radius-card)] bg-primary-container border border-outline-variant space-y-[var(--space-2)]">
           <div className="flex items-center justify-between gap-2">
             <span className="type-caption uppercase tracking-wider text-on-primary-container font-medium">
-              Amount Payable
+              {t('payments.gateway.amountPayable', 'Amount Payable')}
             </span>
             <Badge variant={session.sandbox_mode ? 'warning' : 'brand'} size="sm" autoIcon={false}>
-              {session.sandbox_mode ? 'SANDBOX MODE' : 'RAZORPAY SECURE'}
+              {session.sandbox_mode
+                ? t('payments.gateway.sandboxBadge', 'SANDBOX MODE')
+                : t('payments.gateway.razorpayBadge', 'RAZORPAY SECURE')}
             </Badge>
           </div>
           <p className="type-display text-on-primary-container tabular-nums m-0">
-            {formatCurrencyINR(session.amount)}
+            {formatCurrencyINR(session.amount, { locale })}
           </p>
           <p className="type-caption text-on-primary-container/80 m-0 break-all">
-            Gateway Order Ref: {session.provider_order_id}
+            {t('payments.gateway.gatewayOrderRef', { ref: session.provider_order_id })}
           </p>
         </div>
 
@@ -172,8 +205,10 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
         {session.sandbox_mode ? (
           <>
             <Alert variant="info">
-              No real money is charged in Sandbox mode. Choose an outcome to test server signature
-              verification, invoice issuance, and retry flows.
+              {t(
+                'payments.gateway.sandboxInfo',
+                'No real money is charged in Sandbox mode. Choose an outcome to test server signature verification, invoice issuance, and retry flows.'
+              )}
             </Alert>
             <div className="flex flex-col gap-[var(--space-2)]">
               <Button
@@ -184,7 +219,7 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
                 onClick={() => handleSandboxOutcome('success')}
                 leftIcon={<AppIcon name="check-circle" size="sm" />}
               >
-                Simulate Payment Success
+                {t('payments.gateway.simulateSuccessBtn', 'Simulate Payment Success')}
               </Button>
               <Button
                 variant="danger"
@@ -194,7 +229,7 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
                 onClick={() => handleSandboxOutcome('failed')}
                 leftIcon={<AppIcon name="alert-circle" size="sm" />}
               >
-                Simulate Payment Failure
+                {t('payments.gateway.simulateFailureBtn', 'Simulate Payment Failure')}
               </Button>
               <Button
                 variant="ghost"
@@ -203,7 +238,7 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
                 disabled={Boolean(busyAction)}
                 onClick={() => handleSandboxOutcome('cancelled')}
               >
-                Cancel &amp; Pay Later
+                {t('payments.gateway.cancelPayLaterBtn', 'Cancel & Pay Later')}
               </Button>
             </div>
           </>
@@ -217,7 +252,7 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
               onClick={handleLaunchRazorpay}
               leftIcon={<AppIcon name="shield-check" size="sm" />}
             >
-              Pay with Razorpay
+              {t('payments.gateway.payWithRazorpayBtn', 'Pay with Razorpay')}
             </Button>
             <Button
               variant="ghost"
@@ -225,7 +260,7 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
               disabled={Boolean(busyAction)}
               onClick={() => onFailureOrCancel()}
             >
-              Pay Later from Order Details
+              {t('payments.gateway.payLaterFromDetailsBtn', 'Pay Later from Order Details')}
             </Button>
           </div>
         )}

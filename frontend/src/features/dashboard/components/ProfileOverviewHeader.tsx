@@ -2,6 +2,7 @@ import React, { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { Alert, AppIcon, Badge, Card, RoleBadge } from '@/components/ui';
 import { authService } from '@/features/auth';
+import { useI18n } from '@/i18n/I18nContext';
 import type { FarmerVerificationStatus, User } from '@/types';
 import { formatDate, resolveMediaUrl } from '@/lib/utils';
 import { cn } from '@/lib/utils/cn';
@@ -22,6 +23,7 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
   onUserUpdate,
   farmerVerificationStatus,
 }) => {
+  const { t } = useI18n();
   const uploadInputId = useId();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
@@ -63,12 +65,9 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
       const updatedUser = await authService.updateProfilePicture(file);
       onUserUpdate(updatedUser);
       setFailedAvatarUrl(null);
-      toast.success('Profile photo updated.');
+      toast.success(t('profile.photoUpdatedToast'));
     } catch (err) {
-      const message = extractApiErrorMessage(
-        err,
-        'Could not upload profile photo. Please try again.'
-      );
+      const message = extractApiErrorMessage(err, t('profile.photoUploadError'));
       setUploadError(message);
       toast.error(message);
     } finally {
@@ -86,7 +85,7 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
         <div className="flex items-center gap-[var(--space-4)] min-w-0 w-full">
           <label
             htmlFor={uploadInputId}
-            title="Change profile photo"
+            title={t('profile.changePhotoTitle')}
             className={cn(
               'group relative w-[76px] h-[76px] shrink-0 rounded-full cursor-pointer select-none focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-surface',
               isUploadingAvatar && 'opacity-[var(--state-disabled)] pointer-events-none'
@@ -114,7 +113,7 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
             >
               <AppIcon name={isUploadingAvatar ? 'loader' : 'camera'} size="sm" />
               <span className="text-[10px] font-medium uppercase tracking-wider">
-                {isUploadingAvatar ? 'Saving' : 'Photo'}
+                {isUploadingAvatar ? t('profile.savingLabel') : t('profile.photoLabel')}
               </span>
             </span>
 
@@ -136,7 +135,7 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
               accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={handleAvatarChange}
               disabled={isUploadingAvatar}
-              aria-label="Upload profile photo"
+              aria-label={t('profile.uploadPhotoAria')}
               className="sr-only"
             />
           </label>
@@ -152,7 +151,7 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
                     size="sm"
                     filled
                     className="text-primary shrink-0"
-                    aria-label="Email verified"
+                    aria-label={t('nav.emailVerified')}
                   />
                 )}
               </div>
@@ -165,7 +164,7 @@ export const ProfileOverviewHeader: React.FC<ProfileOverviewHeaderProps> = ({
                   variant={user.is_verified ? 'info' : 'pending'}
                   size="sm"
                 >
-                  {user.is_verified ? 'Email Verified' : 'Email Unverified'}
+                  {user.is_verified ? t('profile.emailVerifiedBadge') : t('profile.emailUnverifiedBadge')}
                 </Badge>
                 {user.user_type === 'farmer' && farmerVerificationStatus && (
                   <Badge

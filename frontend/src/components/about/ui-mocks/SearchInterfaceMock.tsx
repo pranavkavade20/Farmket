@@ -1,24 +1,10 @@
 import type { CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AppIcon, Badge } from '@/components/ui';
+import { useI18n } from '@/i18n/I18nContext';
 import { cn } from '@/lib/utils/cn';
 import { formatCurrencyINR, formatNumber } from '@/lib/utils/format';
 import { MOTION_DURATION, MOTION_EASE } from '@/styles/motion';
-
-const SAMPLE_LISTINGS = [
-  {
-    farm: 'Green Valley Farms',
-    meta: `${formatCurrencyINR(40)} / kg · ${formatNumber(500, 0)} kg ready`,
-    status: 'Harvesting',
-    highlight: true,
-  },
-  {
-    farm: 'Sahyadri Growers',
-    meta: `${formatCurrencyINR(38)} / kg · Organic produce`,
-    status: 'Available',
-    highlight: false,
-  },
-];
 
 export const SearchInterfaceMock = ({
   className = '',
@@ -27,12 +13,34 @@ export const SearchInterfaceMock = ({
   className?: string;
   style?: CSSProperties;
 }) => {
+  const { t, locale } = useI18n();
   const prefersReducedMotion = useReducedMotion();
+  const queryText = t('about.mockSearchQuery');
+
+  const sampleListings = [
+    {
+      farm: t('about.mockFarmGreenValley'),
+      meta: t('about.mockMetaReady', {
+        price: formatCurrencyINR(40, { locale }),
+        qty: formatNumber(500, 0),
+      }),
+      status: t('about.mockStageHarvesting'),
+      highlight: true,
+    },
+    {
+      farm: t('about.mockFarmSahyadri'),
+      meta: t('about.mockMetaOrganic', {
+        price: formatCurrencyINR(38, { locale }),
+      }),
+      status: t('about.mockStatusAvailable'),
+      highlight: false,
+    },
+  ];
 
   return (
     <motion.div
       style={style}
-      aria-label="Illustrative preview of marketplace search and filters"
+      aria-label={t('about.mockSearchAria')}
       className={cn(
         'w-full max-w-2xl min-w-0 overflow-hidden rounded-[var(--radius-panel)] border border-outline-variant bg-surface text-on-surface shadow-e1',
         className
@@ -43,16 +51,16 @@ export const SearchInterfaceMock = ({
         <AppIcon name="search" size="sm" className="shrink-0 text-on-surface-variant" />
         <div className="min-w-0 flex-1">
           <p className="truncate type-body min-[600px]:type-body-large text-on-surface">
-            organic tomatoes
+            {queryText}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-[var(--space-2)]">
           <div className="hidden min-[600px]:inline-flex h-[var(--size-chip-h)] items-center gap-[var(--space-1)] rounded-[var(--radius-chip)] border border-outline-variant bg-surface px-[var(--space-2)] type-caption font-medium text-on-surface-variant">
             <AppIcon name="sliders" size="xs" />
-            <span>Organic</span>
+            <span>{t('about.mockOrganic')}</span>
           </div>
           <span className="inline-flex h-[var(--size-chip-h)] items-center rounded-[var(--radius-chip)] border border-outline-variant bg-surface px-[var(--space-2)] type-label-small text-on-surface-variant">
-            Preview
+            {t('about.mockPreview')}
           </span>
         </div>
       </div>
@@ -76,17 +84,17 @@ export const SearchInterfaceMock = ({
           <AppIcon name="leaf" size="sm" className="mt-0.5 shrink-0 text-primary" />
           <div className="flex min-w-0 flex-col gap-[var(--space-1)]">
             <span className="type-label text-primary">
-              Direct Catalog Matches
+              {t('about.mockMatchesTitle')}
             </span>
             <span className="type-caption text-on-surface-variant">
-              Filtered active listings matching &quot;organic tomatoes&quot; with verified unit pricing and stock.
+              {t('about.mockMatchesDesc', { query: queryText })}
             </span>
           </div>
         </motion.div>
 
         {/* Preview Result Rows */}
         <div className="flex flex-col gap-[var(--space-2)]">
-          {SAMPLE_LISTINGS.map((item, i) => (
+          {sampleListings.map((item, i) => (
             <motion.div
               key={item.farm}
               initial={prefersReducedMotion ? false : { opacity: 0, x: -10 }}

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { Package, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { getPaymentStatusMeta, type Order } from '../../api/orders';
 import { formatCurrency, formatDate } from '../../utils/format';
 import { AppCard } from './AppCard';
@@ -22,21 +23,23 @@ export function OrderCard({
   style,
 }: OrderCardProps) {
   const { colors, radius } = useTheme();
+  const { t, locale, plural } = useI18n();
   const totalAmount = Number(order.total_amount || order.total_price || 0);
   const itemsCount = order.items?.length || 0;
-  const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method);
+  const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method, t);
   const hasFailedRefund = Boolean(order.refunds?.some((r) => r.status === 'failed'));
+  const orderNum = order.order_number || order.id;
   const buyerLabel =
     order.buyer_details?.full_name ||
     order.buyer_details?.username ||
-    'Customer';
+    t('orders.customerLabel', 'Customer');
 
   return (
     <TouchableOpacity
       activeOpacity={0.82}
       onPress={() => onPress?.(order)}
       accessibilityRole="button"
-      accessibilityLabel={`Order ${order.order_number || order.id}`}
+      accessibilityLabel={t('orders.orderCardAria', { num: orderNum })}
     >
       <AppCard
         variant="default"
@@ -47,14 +50,14 @@ export function OrderCard({
         <View style={styles.header}>
           <View style={{ flex: 1, marginRight: 10 }}>
             <AppText variant="label" color={colors.text.muted} tabularNums>
-              ORDER #{order.order_number || order.id}
+              {t('orders.orderCardLabel', { num: orderNum })}
             </AppText>
             <AppText variant="body" weight="bold" style={{ marginTop: 2 }}>
-              {isFarmerView ? buyerLabel : formatDate(order.created_at)}
+              {isFarmerView ? buyerLabel : formatDate(order.created_at, locale)}
             </AppText>
             {isFarmerView && (
               <AppText variant="caption" color={colors.text.muted}>
-                {formatDate(order.created_at)}
+                {formatDate(order.created_at, locale)}
               </AppText>
             )}
           </View>
@@ -68,7 +71,7 @@ export function OrderCard({
           </AppText>
           <AppBadge label={paymentMeta.label} variant={paymentMeta.badgeVariant} size="xs" />
           {hasFailedRefund ? (
-            <AppBadge label="Refund Failed" variant="danger" size="xs" />
+            <AppBadge label={t('refunds.badgeFailed', 'Refund Failed')} variant="danger" size="xs" />
           ) : null}
         </View>
 
@@ -93,8 +96,8 @@ export function OrderCard({
               numberOfLines={1}
             >
               {itemsCount > 0
-                ? `${itemsCount} produce ${itemsCount === 1 ? 'item' : 'items'}`
-                : 'View order details'}
+                ? plural('orders.produceItemsCount', itemsCount)
+                : t('orders.viewOrderDetails', 'View order details')}
             </AppText>
           </View>
 

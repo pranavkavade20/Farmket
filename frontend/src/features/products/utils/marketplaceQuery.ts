@@ -2,21 +2,21 @@ export type SortOption = 'price' | '-price' | '-created_at' | '-views' | '-ratin
 
 export type AvailabilityFilter = '' | 'in_stock' | 'prebook';
 
-export const SORT_OPTIONS: { label: string; value: SortOption }[] = [
-  { label: 'Newest Harvests', value: '-created_at' },
-  { label: 'Top Rated', value: '-rating' },
-  { label: 'Nearest First', value: 'distance' },
-  { label: 'Price: Low to High', value: 'price' },
-  { label: 'Price: High to Low', value: '-price' },
-  { label: 'Most Popular', value: '-views' },
+export const SORT_OPTIONS: { label: string; labelKey: string; value: SortOption }[] = [
+  { label: 'Newest Harvests', labelKey: 'marketplace.sortNewest', value: '-created_at' },
+  { label: 'Top Rated', labelKey: 'marketplace.sortTopRated', value: '-rating' },
+  { label: 'Nearest First', labelKey: 'marketplace.sortNearest', value: 'distance' },
+  { label: 'Price: Low to High', labelKey: 'marketplace.sortPriceLow', value: 'price' },
+  { label: 'Price: High to Low', labelKey: 'marketplace.sortPriceHigh', value: '-price' },
+  { label: 'Most Popular', labelKey: 'marketplace.sortMostPopular', value: '-views' },
 ];
 
-export const RADIUS_OPTIONS: { label: string; value: number | null }[] = [
-  { label: 'Any distance', value: null },
-  { label: '25 km', value: 25 },
-  { label: '50 km', value: 50 },
-  { label: '100 km', value: 100 },
-  { label: '250 km', value: 250 },
+export const RADIUS_OPTIONS: { label: string; labelKey: string; value: number | null }[] = [
+  { label: 'Any distance', labelKey: 'marketplace.anyDistance', value: null },
+  { label: '25 km', labelKey: 'marketplace.radiusKm', value: 25 },
+  { label: '50 km', labelKey: 'marketplace.radiusKm', value: 50 },
+  { label: '100 km', labelKey: 'marketplace.radiusKm', value: 100 },
+  { label: '250 km', labelKey: 'marketplace.radiusKm', value: 250 },
 ];
 
 const VALID_SORTS = new Set<SortOption>(['price', '-price', '-created_at', '-views', '-rating', 'distance']);

@@ -6,6 +6,7 @@ import hi from './locales/hi.json';
 import mr from './locales/mr.json';
 
 export type SupportedLocale = 'en' | 'hi' | 'mr';
+export type TranslationVars = Record<string, string | number>;
 
 export const SUPPORTED_LOCALES: ReadonlyArray<{
   code: SupportedLocale;
@@ -21,12 +22,48 @@ type TranslationDictionary = typeof en;
 
 const DICTS: Record<SupportedLocale, TranslationDictionary> = { en, hi, mr };
 const STORAGE_KEY = 'farmket.locale';
+let activeLocale: SupportedLocale | null = null;
 
 export function normalizeLocale(value?: string | null): SupportedLocale {
   if (value === 'hi' || value === 'mr' || value === 'en') {
     return value;
   }
   return 'en';
+}
+
+export function getActiveLocale(): SupportedLocale {
+  if (activeLocale) return activeLocale;
+  if (typeof document !== 'undefined' && document.documentElement.lang) {
+    const htmlLang = document.documentElement.lang.trim();
+    if (htmlLang === 'hi' || htmlLang === 'mr' || htmlLang === 'en') {
+      return htmlLang;
+    }
+  }
+  try {
+    const saved = typeof window !== 'undefined' ? window.localStorage.getItem(STORAGE_KEY) : null;
+    return normalizeLocale(saved);
+  } catch {
+    return 'en';
+  }
+}
+
+export function setActiveLocale(next: SupportedLocale | null): void {
+  activeLocale = next ? normalizeLocale(next) : null;
+}
+
+export function translateActive(
+  key: string,
+  varsOrFallback?: TranslationVars | string,
+  fallback?: string
+): string {
+  return translateKey(getActiveLocale(), key, varsOrFallback, fallback);
+}
+
+export function getIntlLocale(locale?: SupportedLocale | string | null): string {
+  const normalized = normalizeLocale(locale);
+  if (normalized === 'hi') return 'hi-IN';
+  if (normalized === 'mr') return 'mr-IN';
+  return 'en-IN';
 }
 
 function resolveKey(dict: Record<string, unknown>, key: string): string | null {
@@ -41,30 +78,80 @@ function resolveKey(dict: Record<string, unknown>, key: string): string | null {
   return typeof current === 'string' && current.length > 0 ? current : null;
 }
 
-export function translateKey(locale: SupportedLocale, key: string, fallback?: string): string {
-  const direct = resolveKey(DICTS[locale] as unknown as Record<string, unknown>, key);
-  if (direct) return direct;
-  const english = resolveKey(DICTS.en as unknown as Record<string, unknown>, key);
-  if (english) return english;
-  return fallback ?? key;
+function interpolateTemplate(template: string, vars?: TranslationVars): string {
+  if (!vars) return template;
+  return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, token: string) => {
+    if (Object.prototype.hasOwnProperty.call(vars, token)) {
+      return String(vars[token]);
+    }
+    return match;
+  });
 }
+
+function resolveWithPlural(
+  dict: Record<string, unknown>,
+  key: string,
+  count?: number
+): string | null {
+  if (typeof count === 'number' && Number.isFinite(count)) {
+    const suffix = Math.abs(count) === 1 ? '_one' : '_other';
+    const pluralMatch = resolveKey(dict, `${key}${suffix}`);
+    if (pluralMatch) return pluralMatch;
+  }
+  return resolveKey(dict, key);
+}
+
+export function translateKey(
+  locale: SupportedLocale,
+  key: string,
+  varsOrFallback?: TranslationVars | string,
+  explicitFallback?: string
+): string {
+  const vars = typeof varsOrFallback === 'object' && varsOrFallback !== null ? varsOrFallback : undefined;
+  const fallback = typeof varsOrFallback === 'string' ? varsOrFallback : explicitFallback;
+  const count = vars && typeof vars.count === 'number' ? vars.count : undefined;
+
+  const direct = resolveWithPlural(DICTS[locale] as unknown as Record<string, unknown>, key, count);
+  if (direct) return interpolateTemplate(direct, vars);
+
+  const english = resolveWithPlural(DICTS.en as unknown as Record<string, unknown>, key, count);
+  if (english) return interpolateTemplate(english, vars);
+
+  return interpolateTemplate(fallback ?? key, vars);
+}
+
+export type TranslateFn = (
+  key: string,
+  varsOrFallback?: TranslationVars | string,
+  fallback?: string
+) => string;
 
 interface I18nContextValue {
   locale: SupportedLocale;
   setLocale: (next: SupportedLocale, options?: { syncServer?: boolean }) => Promise<void>;
-  t: (key: string, fallback?: string) => string;
+  t: TranslateFn;
+  plural: (key: string, count: number, vars?: TranslationVars, fallback?: string) => string;
 }
 
 const I18nContext = createContext<I18nContextValue>({
   locale: 'en',
   setLocale: async () => undefined,
-  t: (key: string, fallback?: string) => translateKey('en', key, fallback),
+  t: (key, varsOrFallback, fallback) => translateKey('en', key, varsOrFallback, fallback),
+  plural: (key, count, vars, fallback) => translateKey('en', key, { ...vars, count }, fallback),
 });
 
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, updateUser } = useAuth();
-  const [localOverride, setLocalOverride] = useState<SupportedLocale | null>(null);
-  const [storedLocale] = useState<SupportedLocale>(() => {
+  const currentUserId = user?.id ?? null;
+
+  // Bind manual override to the active userId so logout / account switches
+  // immediately clear stale overrides and honor the next user's preference.
+  const [overrideState, setOverrideState] = useState<{
+    userId: number | null;
+    locale: SupportedLocale;
+  } | null>(null);
+
+  const [storedLocale, setStoredLocale] = useState<SupportedLocale>(() => {
     try {
       const saved = typeof window !== 'undefined' ? window.localStorage.getItem(STORAGE_KEY) : null;
       return normalizeLocale(saved);
@@ -73,11 +160,15 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
+  const activeOverride =
+    overrideState && overrideState.userId === currentUserId ? overrideState.locale : null;
+
   const locale: SupportedLocale =
-    localOverride ??
+    activeOverride ??
     (user?.preferred_language ? normalizeLocale(user.preferred_language) : storedLocale);
 
   useEffect(() => {
+    setActiveLocale(locale);
     if (typeof document !== 'undefined') {
       document.documentElement.lang = locale;
     }
@@ -86,12 +177,20 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // Ignore storage errors
     }
+    return () => {
+      setActiveLocale(null);
+    };
   }, [locale]);
 
   const setLocale = useCallback(
     async (next: SupportedLocale, options?: { syncServer?: boolean }) => {
       const normalized = normalizeLocale(next);
-      setLocalOverride(normalized);
+      setActiveLocale(normalized);
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = normalized;
+      }
+      setOverrideState({ userId: currentUserId, locale: normalized });
+      setStoredLocale(normalized);
       try {
         window.localStorage.setItem(STORAGE_KEY, normalized);
       } catch {
@@ -106,15 +205,21 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
     },
-    [user, updateUser]
+    [currentUserId, user, updateUser]
   );
 
-  const t = useCallback(
-    (key: string, fallback?: string) => translateKey(locale, key, fallback),
+  const t = useCallback<TranslateFn>(
+    (key, varsOrFallback, fallback) => translateKey(locale, key, varsOrFallback, fallback),
     [locale]
   );
 
-  const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t]);
+  const plural = useCallback(
+    (key: string, count: number, vars?: TranslationVars, fallback?: string) =>
+      translateKey(locale, key, { ...vars, count }, fallback),
+    [locale]
+  );
+
+  const value = useMemo(() => ({ locale, setLocale, t, plural }), [locale, setLocale, t, plural]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 };

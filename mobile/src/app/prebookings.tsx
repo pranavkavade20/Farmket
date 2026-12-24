@@ -41,16 +41,18 @@ import {
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useI18n } from '../i18n/I18nContext';
+import { getCropStageLabel, getReservationStatusLabel, getUnitLabel } from '../i18n/labels';
 import { formatCurrency, formatDate } from '../utils/format';
 
 type StatusTab = 'ALL' | 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
 
-const TABS: { key: StatusTab; label: string }[] = [
-  { key: 'ALL', label: 'All' },
-  { key: 'PENDING', label: 'Pending' },
-  { key: 'CONFIRMED', label: 'Confirmed' },
-  { key: 'COMPLETED', label: 'Completed' },
-  { key: 'CANCELLED', label: 'Cancelled' },
+const TABS: { key: StatusTab; labelKey: string }[] = [
+  { key: 'ALL', labelKey: 'common.all' },
+  { key: 'PENDING', labelKey: 'reservations.pending' },
+  { key: 'CONFIRMED', labelKey: 'reservations.confirmed' },
+  { key: 'COMPLETED', labelKey: 'reservations.completed' },
+  { key: 'CANCELLED', labelKey: 'reservations.cancelled' },
 ];
 
 export default function PreBookingsScreen() {
@@ -59,6 +61,7 @@ export default function PreBookingsScreen() {
   const queryClient = useQueryClient();
   const { colors, radius } = useTheme();
   const { user } = useAuth();
+  const { t, locale } = useI18n();
 
   const [tab, setTab] = useState<StatusTab>('ALL');
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -120,9 +123,9 @@ export default function PreBookingsScreen() {
     try {
       await approveReservation(item.id);
       await invalidate();
-      setActionNotice(`Approved pre-booking for ${item.crop_name}.`);
+      setActionNotice(t('reservations.approvedMobile', { name: item.crop_name }));
     } catch {
-      setActionError('Unable to approve pre-booking right now.');
+      setActionError(t('reservations.approveErrorMobile'));
     } finally {
       setBusyId(null);
     }
@@ -136,15 +139,15 @@ export default function PreBookingsScreen() {
     try {
       if (confirmAction.type === 'reject') {
         await rejectReservation(confirmAction.item.id);
-        setActionNotice('Pre-booking declined.');
+        setActionNotice(t('reservations.declinedMobile'));
       } else {
         await cancelReservation(confirmAction.item.id);
-        setActionNotice('Pre-booking cancelled.');
+        setActionNotice(t('reservations.cancelledMobile'));
       }
       setConfirmAction(null);
       await invalidate();
     } catch {
-      setActionError('Could not update pre-booking status.');
+      setActionError(t('reservations.updateErrorMobile'));
     } finally {
       setBusyId(null);
     }
@@ -158,7 +161,7 @@ export default function PreBookingsScreen() {
       const conv = await getOrCreateConversation(peerId);
       router.push(`/chat/${conv.id}`);
     } catch {
-      setActionError('Could not open chat conversation.');
+      setActionError(t('reservations.chatErrorMobile'));
     } finally {
       setMessagingId(null);
     }
@@ -167,12 +170,12 @@ export default function PreBookingsScreen() {
   if (!user) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Pre-Bookings" showBack />
+        <AppHeader title={t('dashboard.actionPrebookings')} showBack />
         <EmptyState
           icon={<CalendarClock size={36} color={colors.brand.text} />}
-          title="Sign in to view pre-bookings"
-          description="Track upcoming harvest reservations directly linked to farmers' live crop cycles."
-          actionTitle="Sign In"
+          title={t('reservations.signInTitle')}
+          description={t('reservations.signInDesc')}
+          actionTitle={t('product.signInAction')}
           onAction={() => router.push('/(auth)/login')}
         />
       </View>
@@ -182,17 +185,17 @@ export default function PreBookingsScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <AppHeader
-        title={isFarmer ? 'Harvest Pre-Bookings' : 'My Pre-Bookings'}
+        title={isFarmer ? t('reservations.titleFarmer') : t('reservations.titleBuyer')}
         subtitle={
           isFarmer
-            ? 'Approve or review reserved upcoming crop yield'
-            : 'Reserve upcoming harvests directly from growers'
+            ? t('reservations.mobileSubtitleFarmer')
+            : t('reservations.mobileSubtitleBuyer')
         }
         showBack
       />
 
       {isLoading && reservations.length === 0 ? (
-        <LoadingState message="Loading harvest pre-bookings..." />
+        <LoadingState message={t('reservations.loadingMobile')} />
       ) : (
         <FlatList<CropReservation>
           data={filtered}
@@ -251,7 +254,7 @@ export default function PreBookingsScreen() {
                     {counts.PENDING}
                   </AppText>
                   <AppText variant="caption" color={colors.text.muted}>
-                    Pending
+                    {t('reservations.pending')}
                   </AppText>
                 </AppCard>
                 <AppCard variant="elevated" padding="sm" style={styles.kpiTile}>
@@ -259,7 +262,7 @@ export default function PreBookingsScreen() {
                     {counts.CONFIRMED}
                   </AppText>
                   <AppText variant="caption" color={colors.text.muted}>
-                    Confirmed
+                    {t('reservations.confirmed')}
                   </AppText>
                 </AppCard>
                 <AppCard variant="elevated" padding="sm" style={styles.kpiTile}>
@@ -267,7 +270,7 @@ export default function PreBookingsScreen() {
                     {counts.COMPLETED}
                   </AppText>
                   <AppText variant="caption" color={colors.text.muted}>
-                    Fulfilled
+                    {t('reservations.fulfilled')}
                   </AppText>
                 </AppCard>
               </View>
@@ -277,12 +280,12 @@ export default function PreBookingsScreen() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.chipsRow}
               >
-                {TABS.map((t) => {
-                  const active = tab === t.key;
+                {TABS.map((tItem) => {
+                  const active = tab === tItem.key;
                   return (
                     <TouchableOpacity
-                      key={t.key}
-                      onPress={() => setTab(t.key)}
+                      key={tItem.key}
+                      onPress={() => setTab(tItem.key)}
                       style={[
                         styles.chip,
                         {
@@ -301,7 +304,7 @@ export default function PreBookingsScreen() {
                         weight="semibold"
                         color={active ? colors.text.onPrimary : colors.text.secondary}
                       >
-                        {t.label} ({counts[t.key]})
+                        {t(tItem.labelKey)} ({counts[tItem.key]})
                       </AppText>
                     </TouchableOpacity>
                   );
@@ -364,7 +367,7 @@ export default function PreBookingsScreen() {
                         {item.crop_name}
                       </AppText>
                       <AppBadge
-                        label={st}
+                        label={getReservationStatusLabel(t, st)}
                         variant={
                           st === 'CONFIRMED' || st === 'COMPLETED'
                             ? 'success'
@@ -378,14 +381,14 @@ export default function PreBookingsScreen() {
 
                     <AppText variant="caption" color={colors.text.secondary}>
                       {isFarmer
-                        ? `Buyer: ${item.buyer_name}`
-                        : `Farm: ${item.farmer_name || 'Verified Farmer'}`}
+                        ? t('reservations.buyerPrefix', { name: item.buyer_name })
+                        : t('reservations.farmPrefix', { name: item.farmer_name || t('cart.verifiedFarmer') })}
                     </AppText>
 
                     <View style={styles.metaBadges}>
                       {item.crop_stage ? (
                         <AppBadge
-                          label={item.crop_stage.replace('_', ' ')}
+                          label={getCropStageLabel(t, item.crop_stage)}
                           variant="cropStage"
                           stage={item.crop_stage}
                           size="xs"
@@ -393,7 +396,7 @@ export default function PreBookingsScreen() {
                       ) : null}
                       {item.expected_harvest_date ? (
                         <AppText variant="caption" color={colors.text.muted}>
-                          Harvest: {formatDate(item.expected_harvest_date)}
+                          {t('reservations.harvestPrefix', { date: formatDate(item.expected_harvest_date, locale) })}
                         </AppText>
                       ) : null}
                     </View>
@@ -411,17 +414,17 @@ export default function PreBookingsScreen() {
                 >
                   <View>
                     <AppText variant="caption" color={colors.text.muted}>
-                      Reserved Yield
+                      {t('reservations.reservedYieldLabel')}
                     </AppText>
                     <AppText variant="body" weight="bold" color={colors.brand.text} tabularNums>
-                      {item.quantity_reserved} {item.unit || 'kg'}
+                      {item.quantity_reserved} {getUnitLabel(t, item.unit || 'kg')}
                     </AppText>
                   </View>
 
                   {totalEst !== null && Number.isFinite(totalEst) && totalEst > 0 ? (
                     <View style={styles.rightAlign}>
                       <AppText variant="caption" color={colors.text.muted}>
-                        Est. Value
+                        {t('reservations.estValueLabel')}
                       </AppText>
                       <AppText variant="body" weight="bold" tabularNums>
                         {formatCurrency(totalEst)}
@@ -430,10 +433,10 @@ export default function PreBookingsScreen() {
                   ) : (
                     <View style={styles.rightAlign}>
                       <AppText variant="caption" color={colors.text.muted}>
-                        Requested
+                        {t('reservations.requestedShort')}
                       </AppText>
                       <AppText variant="caption" weight="semibold">
-                        {formatDate(item.reserved_at)}
+                        {formatDate(item.reserved_at, locale)}
                       </AppText>
                     </View>
                   )}
@@ -442,7 +445,7 @@ export default function PreBookingsScreen() {
                 <View style={styles.actionsRow}>
                   {canChat ? (
                     <SecondaryButton
-                      title="Chat"
+                      title={t('reservations.chatBtn')}
                       size="sm"
                       loading={messagingId === item.id}
                       leftIcon={<MessageCircle size={15} color={colors.brand.text} />}
@@ -453,14 +456,14 @@ export default function PreBookingsScreen() {
                   {isFarmer && isPending ? (
                     <>
                       <SecondaryButton
-                        title="Decline"
+                        title={t('reservations.declineBtn')}
                         size="sm"
                         disabled={isBusy}
                         leftIcon={<XCircle size={15} color={colors.status.danger} />}
                         onPress={() => setConfirmAction({ type: 'reject', item })}
                       />
                       <PrimaryButton
-                        title="Approve"
+                        title={t('reservations.approveBtn')}
                         size="sm"
                         loading={isBusy}
                         leftIcon={<CheckCircle2 size={15} color={colors.text.onPrimary} />}
@@ -472,7 +475,7 @@ export default function PreBookingsScreen() {
 
                   {!isFarmer && (isPending || st === 'CONFIRMED') ? (
                     <SecondaryButton
-                      title="Cancel Reservation"
+                      title={t('reservations.cancelReservationBtn')}
                       size="sm"
                       disabled={isBusy}
                       onPress={() => setConfirmAction({ type: 'cancel', item })}
@@ -487,8 +490,8 @@ export default function PreBookingsScreen() {
           ListEmptyComponent={
             isError ? (
               <ErrorState
-                title="Could not load pre-bookings"
-                description="Please check your connection and try again."
+                title={t('reservations.loadErrorMobileTitle')}
+                description={t('saved.loadErrorMobileDesc')}
                 onRetry={() => refetch()}
                 retrying={isRefetching}
               />
@@ -497,20 +500,20 @@ export default function PreBookingsScreen() {
                 icon={<Sprout size={36} color={colors.brand.text} />}
                 title={
                   tab !== 'ALL'
-                    ? `No ${tab.toLowerCase()} pre-bookings`
-                    : 'No pre-bookings yet'
+                    ? t('reservations.emptyTabMobile', { status: getReservationStatusLabel(t, tab) })
+                    : t('reservations.emptyMobileTitle')
                 }
                 description={
                   isFarmer
-                    ? 'When buyers reserve future harvests from your crop cycles, their requests appear here.'
-                    : 'Browse upcoming crop harvests in the marketplace to reserve produce before it hits the market.'
+                    ? t('reservations.emptyFarmerDesc')
+                    : t('reservations.emptyBuyerDesc')
                 }
                 actionTitle={
                   tab !== 'ALL'
-                    ? 'Show All'
+                    ? t('reservations.showAll')
                     : isFarmer
-                    ? 'Manage Live Crops'
-                    : 'Explore Pre-Bookings'
+                    ? t('reservations.manageLiveCrops')
+                    : t('reservations.explorePrebookings')
                 }
                 onAction={() => {
                   if (tab !== 'ALL') {
@@ -531,15 +534,25 @@ export default function PreBookingsScreen() {
         visible={Boolean(confirmAction)}
         title={
           confirmAction?.type === 'reject'
-            ? 'Decline pre-booking request?'
-            : 'Cancel your pre-booking?'
+            ? t('reservations.declineModalMobileTitle')
+            : t('reservations.cancelModalMobileTitle')
         }
         description={
           confirmAction?.type === 'reject'
-            ? `Decline ${confirmAction.item.buyer_name}'s request for ${confirmAction.item.quantity_reserved} ${confirmAction.item.unit || 'kg'} of ${confirmAction.item.crop_name}?`
-            : `Cancel your reservation for ${confirmAction?.item.quantity_reserved} ${confirmAction?.item.unit || 'kg'} of ${confirmAction?.item.crop_name}?`
+            ? t('reservations.rejectModalDesc', {
+                buyer: confirmAction.item.buyer_name,
+                qty: confirmAction.item.quantity_reserved,
+                unit: getUnitLabel(t, confirmAction.item.unit || 'kg'),
+                crop: confirmAction.item.crop_name,
+              })
+            : t('reservations.cancelModalDesc', {
+                qty: confirmAction?.item.quantity_reserved ?? 0,
+                unit: getUnitLabel(t, confirmAction?.item.unit || 'kg'),
+                crop: confirmAction?.item.crop_name ?? '',
+                farmer: confirmAction?.item.farmer_name || t('cart.verifiedFarmer'),
+              })
         }
-        confirmLabel={confirmAction?.type === 'reject' ? 'Decline' : 'Cancel Reservation'}
+        confirmLabel={confirmAction?.type === 'reject' ? t('reservations.declineBtn') : t('reservations.cancelReservationBtn')}
         destructive
         loading={busyId !== null}
         onConfirm={handleConfirmedRejectOrCancel}

@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { BadgeCheck, MapPin, ShieldCheck } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { AppText } from '../ui/AppText';
 import { Avatar } from '../ui/Avatar';
 
@@ -39,7 +40,7 @@ export function FarmerProfileHeader({
   name,
   farmName,
   avatarUri,
-  roleLabel = 'Farmer',
+  roleLabel,
   isVerified = false,
   isFarmerVerified = false,
   locationText,
@@ -53,6 +54,8 @@ export function FarmerProfileHeader({
   onSecondaryAction,
 }: FarmerProfileHeaderProps) {
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
+  const resolvedRoleLabel = roleLabel ?? t('roles.farmer');
   const displayTitle = farmName?.trim() || name;
   const showPersonalSubline = Boolean(farmName?.trim() && name && farmName.trim() !== name);
 
@@ -128,7 +131,7 @@ export function FarmerProfileHeader({
                 <ShieldCheck size={12} color={colors.brand.text} strokeWidth={2.2} />
               ) : null}
               <AppText variant="caption" weight="semibold" color={colors.brand.text}>
-                {isFarmerVerified ? 'Verified Farmer' : roleLabel}
+                {isFarmerVerified ? t('farmerProfile.verifiedFarmer') : resolvedRoleLabel}
               </AppText>
             </View>
           </View>

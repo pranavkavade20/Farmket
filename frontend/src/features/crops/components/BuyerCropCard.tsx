@@ -5,6 +5,8 @@ import { useAppDispatch } from '@/app/hooks';
 import { openReservationModal } from '../cropsSlice';
 import { useFollowCropMutation, useUnfollowCropMutation } from '../cropsApi';
 import { useAuth } from '@/features/auth';
+import { useI18n } from '@/i18n/I18nContext';
+import { getUnitLabel } from '@/i18n/labels';
 import { toast } from 'sonner';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AppIcon, Button, Badge, QualityBadge, IconButton } from '@/components/ui';
@@ -16,6 +18,7 @@ interface BuyerCropCardProps {
 }
 
 export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
+  const { t, plural, locale } = useI18n();
   const dispatch = useAppDispatch();
   const { user } = useAuth();
   const prefersReducedMotion = useReducedMotion() ?? false;
@@ -29,16 +32,17 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
 
   const handleToggleFollow = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    const cropLabel = crop.product_details?.name || t('crops.farmCropDefault');
     try {
       if (crop.is_followed) {
         await unfollowCrop(crop.id).unwrap();
-        toast.success(`Unfollowed ${crop.product_details?.name || 'crop'}`);
+        toast.success(t('reservations.buyerCropUnfollowedToast', { name: cropLabel }));
       } else {
         await followCrop(crop.id).unwrap();
-        toast.success(`Following ${crop.product_details?.name || 'crop'} for harvest updates`);
+        toast.success(t('reservations.buyerCropFollowedToast', { name: cropLabel }));
       }
     } catch (error) {
-      toast.error(extractApiErrorMessage(error, 'Failed to update follow status.'));
+      toast.error(extractApiErrorMessage(error, t('product.followError')));
     }
   };
 
@@ -51,7 +55,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
   const resolvedImageUrl = rawImageUrl ? resolveMediaUrl(rawImageUrl) : null;
   const showImage = Boolean(resolvedImageUrl && failedSrc !== resolvedImageUrl);
   const isAvailable = Number(crop.available_quantity) > 0;
-  const unit = crop.product_details?.unit || 'unit';
+  const unit = getUnitLabel(t, crop.product_details?.unit || 'unit');
 
   return (
     <motion.div
@@ -65,7 +69,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
         {showImage && resolvedImageUrl ? (
           <img
             src={resolvedImageUrl}
-            alt={crop.product_details?.name || 'Crop'}
+            alt={crop.product_details?.name || t('crops.farmCropDefault')}
             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             loading="lazy"
             onError={() => setFailedSrc(resolvedImageUrl)}
@@ -74,7 +78,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
           <div className="w-full h-full flex flex-col items-center justify-center bg-surface-container-low text-on-surface-variant p-4 text-center">
             <AppIcon name="leaf" size="lg" className="text-on-surface-variant mb-1" />
             <span className="type-caption font-medium text-on-surface-variant">
-              Harvest photo unavailable
+              {t('reservations.buyerCropPhotoUnavailable')}
             </span>
           </div>
         )}
@@ -84,8 +88,8 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
           <div className="flex items-center gap-1.5 flex-wrap">
             <Badge variant={daysRemaining <= 3 ? 'pending' : 'in-progress'} size="sm">
               {daysRemaining > 0
-                ? `Harvest in ${daysRemaining} ${daysRemaining === 1 ? 'Day' : 'Days'}`
-                : 'Harvest Ready!'}
+                ? plural('product.harvestInDays', daysRemaining)
+                : t('product.harvestReadyBadge')}
             </Badge>
             <CropStageBadge stage={crop.stage} size="sm" />
           </div>
@@ -99,7 +103,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
         <div>
           <div className="flex items-center justify-between gap-2 mb-1">
             <p className="type-caption font-medium text-on-surface-variant truncate">
-              {crop.farmer_name || 'Local Farm'}
+              {crop.farmer_name || t('marketplace.localFarm')}
             </p>
             {crop.product_details?.category && (
               <span className="type-caption font-medium px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant shrink-0">
@@ -109,11 +113,11 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
           </div>
 
           <h3 className="type-subtitle text-on-surface group-hover:text-primary transition-colors line-clamp-1">
-            {crop.product_details?.name || 'Seasonal Harvest'}
+            {crop.product_details?.name || t('reservations.buyerCropSeasonalDefault')}
           </h3>
 
           <p className="type-caption text-on-surface-variant mt-1 line-clamp-2 leading-relaxed">
-            {crop.product_details?.description || crop.notes || 'Seasonal farm harvest available for pre-booking.'}
+            {crop.product_details?.description || crop.notes || t('reservations.buyerCropDescDefault')}
           </p>
 
           <div className="mt-3">
@@ -126,7 +130,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
           <div className="grid grid-cols-2 gap-2.5 p-3 rounded-[var(--radius-md)] bg-surface-container border border-outline-variant mb-3">
             <div>
               <p className="type-overline text-on-surface-variant mb-0.5">
-                Available
+                {t('reservations.buyerCropAvailable')}
               </p>
               <p className="type-label text-on-surface truncate tabular-nums">
                 {crop.available_quantity}{' '}
@@ -135,12 +139,12 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
             </div>
             <div className="border-l border-outline-variant pl-2.5">
               <p className="type-overline text-on-surface-variant mb-0.5">
-                Target Price
+                {t('reservations.buyerCropTargetPrice')}
               </p>
               <p className="type-label text-primary truncate tabular-nums">
                 {crop.product_details?.price
-                  ? formatCurrencyINR(crop.product_details.price, { maximumFractionDigits: 2 })
-                  : 'Market Rate'}{' '}
+                  ? formatCurrencyINR(crop.product_details.price, { maximumFractionDigits: 2, locale })
+                  : t('reservations.buyerCropMarketRate')}{' '}
                 <span className="type-caption font-medium text-on-surface-variant">/{unit}</span>
               </p>
             </div>
@@ -154,8 +158,8 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
               selected={crop.is_followed}
               onClick={handleToggleFollow}
               disabled={isFollowing || isUnfollowing}
-              title={crop.is_followed ? 'Unfollow harvest notifications' : 'Follow for harvest notifications'}
-              label={crop.is_followed ? 'Unfollow crop' : 'Follow crop updates'}
+              title={crop.is_followed ? t('reservations.buyerCropUnfollowTitle') : t('reservations.buyerCropFollowTitle')}
+              label={crop.is_followed ? t('reservations.buyerCropUnfollow') : t('reservations.buyerCropFollow')}
             />
 
             {user?.user_type === 'farmer' || user?.user_type === 'admin' ? null : (
@@ -168,7 +172,7 @@ export const BuyerCropCard: React.FC<BuyerCropCardProps> = ({ crop }) => {
                 leftIcon={<AppIcon name="cart" size="sm" />}
                 className="flex-1"
               >
-                {isAvailable ? 'Pre-Book Harvest' : 'Fully Reserved'}
+                {isAvailable ? t('reservations.buyerCropPrebookBtn') : t('reservations.buyerCropFullyReserved')}
               </Button>
             )}
           </div>

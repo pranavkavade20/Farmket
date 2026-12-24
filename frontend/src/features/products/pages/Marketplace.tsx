@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useReducedMotion } from 'framer-motion';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import { ProductCard, productService } from '@/features/products';
 import { MarketplaceFilters } from '@/features/products/components/MarketplaceFilters';
 import {
@@ -43,10 +44,10 @@ function useDebounce<T>(value: T, delay: number): T {
 }
 
 const Marketplace = () => {
+  const { t } = useI18n();
   useSEO({
-    title: 'Marketplace | Farmket',
-    description:
-      'Browse fresh, direct-from-farm produce and upcoming harvest pre-bookings across Farmket.',
+    title: t('marketplace.seoTitle'),
+    description: t('marketplace.seoDesc'),
   });
 
   const navigate = useNavigate();
@@ -234,7 +235,7 @@ const Marketplace = () => {
         setTotal(0);
         setLoadErrorState({
           key: requestKey,
-          message: 'Minimum price cannot be greater than maximum price.',
+          message: t('marketplace.invalidPriceError'),
         });
         setSettledKey(requestKey);
       });
@@ -277,10 +278,7 @@ const Marketplace = () => {
         if (!axios.isAxiosError(err) || err.response?.status !== 401) {
           setLoadErrorState({
             key: requestKey,
-            message: extractApiErrorMessage(
-              err,
-              'Could not load marketplace harvests right now. Please try again.'
-            ),
+            message: extractApiErrorMessage(err, t('marketplace.loadErrorFallback')),
           });
         }
       })
@@ -308,6 +306,7 @@ const Marketplace = () => {
     sortBy,
     page,
     requestKey,
+    t,
   ]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -353,7 +352,7 @@ const Marketplace = () => {
 
   const handleSortChange = (opt: SortOption) => {
     if (opt === 'distance' && !hasGeoCoords) {
-      toast.info("Click 'Use My Location' under Location & Distance filters to sort nearest farms.");
+      toast.info(t('marketplace.sortDistanceHint'));
       return;
     }
     updateQueryParams({ sort: opt === '-created_at' ? null : opt });
@@ -361,7 +360,7 @@ const Marketplace = () => {
 
   const handleUseMyLocation = () => {
     if (!navigator.geolocation) {
-      toast.error('Location lookup is unavailable in this browser. Filter by district or city instead.');
+      toast.error(t('marketplace.geoUnavailable'));
       return;
     }
     setIsLocating(true);
@@ -373,11 +372,11 @@ const Marketplace = () => {
           lng: pos.coords.longitude.toFixed(6),
           sort: 'distance',
         });
-        toast.success('Sorted harvests near your location.');
+        toast.success(t('marketplace.geoSuccess'));
       },
       () => {
         setIsLocating(false);
-        toast.error('Location access denied. You can still filter by district or city name.');
+        toast.error(t('marketplace.geoDenied'));
       },
       { enableHighAccuracy: false, timeout: 10000 }
     );
@@ -427,16 +426,16 @@ const Marketplace = () => {
 
   const handleAddToCart = async (product: Product) => {
     if (!user) {
-      toast.error('Please sign in to add produce to your cart.', {
+      toast.error(t('marketplace.signInCartError'), {
         action: {
-          label: 'Sign In',
+          label: t('nav.signIn'),
           onClick: () => navigate('/login'),
         },
       });
       return;
     }
     if (user.user_type !== 'buyer') {
-      toast.info('Cart purchases are available on buyer accounts.');
+      toast.info(t('marketplace.buyerCartOnly'));
       return;
     }
     await addToCart(product, Math.max(1, product.minimum_order || 1));
@@ -454,10 +453,10 @@ const Marketplace = () => {
     (hasGeoCoords ? 1 : 0) +
     (searchInput.trim() ? 1 : 0);
 
-  const selectedSortLabel = useMemo(
-    () => SORT_OPTIONS.find((o) => o.value === sortBy)?.label || 'Sort By',
-    [sortBy]
-  );
+  const selectedSortLabel = useMemo(() => {
+    const match = SORT_OPTIONS.find((o) => o.value === sortBy);
+    return match ? t(match.labelKey) : t('marketplace.sortBy');
+  }, [sortBy, t]);
 
   const selectedCategoryName = useMemo(
     () => categories.find((c) => c.slug === selectedCategory)?.name ?? null,
@@ -518,7 +517,7 @@ const Marketplace = () => {
           isOpen={showMobileFilters}
           onClose={() => setShowMobileFilters(false)}
           variant="sheet"
-          title="Filter Catalog"
+          title={t('marketplace.filterCatalogTitle')}
           footer={
             <Button
               type="button"
@@ -527,14 +526,14 @@ const Marketplace = () => {
               fullWidth
               onClick={() => setShowMobileFilters(false)}
             >
-              View Harvests
+              {t('marketplace.viewHarvests')}
             </Button>
           }
         >
           <div className="space-y-[var(--space-6)]">
             <div className="min-[600px]:hidden">
               <h3 className="type-caption font-medium text-on-surface-variant uppercase tracking-wider mb-[var(--space-2)] m-0">
-                Sort Harvests
+                {t('marketplace.sortHarvests')}
               </h3>
               <div className="grid grid-cols-1 gap-[var(--space-1)]">
                 {SORT_OPTIONS.map((opt) => {
@@ -551,7 +550,7 @@ const Marketplace = () => {
                           : 'text-on-surface hover:text-primary'
                       )}
                     >
-                      <span>{opt.label}</span>
+                      <span>{t(opt.labelKey)}</span>
                       {isSelected && <AppIcon name="check" size="sm" />}
                     </button>
                   );
@@ -629,7 +628,7 @@ const Marketplace = () => {
             <div
               className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-3 gap-[var(--space-4)] min-[600px]:gap-[var(--space-5)]"
               aria-busy="true"
-              aria-label="Loading marketplace harvests"
+              aria-label={t('marketplace.loadingHarvestsAria')}
             >
               {Array.from({ length: 9 }).map((_, i) => (
                 <ProductCardSkeleton key={i} />
@@ -638,19 +637,19 @@ const Marketplace = () => {
           ) : loadError ? (
             <ErrorState
               tone="error"
-              title="Unable to Load Marketplace"
+              title={t('marketplace.loadErrorTitle')}
               description={loadError}
-              retryLabel="Try Again"
+              retryLabel={t('common.tryAgain')}
               onRetry={() => setRetryNonce((n) => n + 1)}
             />
           ) : products.length === 0 ? (
             <EmptyState
               icon={<AppIcon name="search" size="2xl" />}
               iconVariant="brand"
-              title="No farm harvests found"
-              description="No produce listings matched your active filters. Try clearing filters or adjusting your search query."
+              title={t('marketplace.emptyTitle')}
+              description={t('marketplace.emptyDesc')}
               action={{
-                label: 'Clear All Filters',
+                label: t('marketplace.clearAllFilters'),
                 onClick: clearFilters,
               }}
             />

@@ -10,13 +10,13 @@ export const checkoutSchema = z.object({
   delivery_address: z
     .string()
     .trim()
-    .min(8, 'Enter a complete delivery address (at least 8 characters, including street and PIN code)')
-    .max(500, 'Delivery address must be 500 characters or fewer'),
+    .min(8, 'checkout.addressMinError')
+    .max(500, 'checkout.addressMaxError'),
   payment_method: z.enum(['cod', 'upi', 'online']),
   notes: z
     .string()
     .trim()
-    .max(500, 'Delivery instructions must be 500 characters or fewer'),
+    .max(500, 'checkout.notesMaxError'),
 });
 
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
@@ -24,51 +24,69 @@ export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 export const PAYMENT_OPTIONS: {
   id: PaymentMethod;
   label: string;
+  labelKey: string;
   shortLabel: string;
   desc: string;
+  descKey: string;
   clarification: string;
+  clarificationKey: string;
   icon: AppIconName;
 }[] = [
   {
     id: 'cod',
     label: 'Cash on Delivery',
+    labelKey: 'payments.methodCod',
     shortLabel: 'Cash on Delivery',
     desc: 'Pay cash on delivery; invoice generated on confirmation',
+    descKey: 'payments.codDesc',
     clarification:
       'Orders are submitted immediately and settled upon delivery. Your final PDF invoice is generated automatically once delivery and collection are confirmed.',
+    clarificationKey: 'payments.codClarification',
     icon: 'wallet',
   },
   {
     id: 'upi',
     label: 'UPI Payment',
+    labelKey: 'payments.methodUpi',
     shortLabel: 'UPI Payment',
     desc: 'Instant verification with automatic PDF invoice',
+    descKey: 'payments.upiDesc',
     clarification:
       'Opens the Farmket payment gateway (Sandbox in dev/test, Razorpay when configured) right after order creation and issues your PDF invoice upon verification.',
+    clarificationKey: 'payments.gatewayClarification',
     icon: 'smartphone',
   },
   {
     id: 'online',
     label: 'Online Payment',
+    labelKey: 'payments.methodOnline',
     shortLabel: 'Online Payment',
     desc: 'Card / NetBanking via verified payment gateway',
+    descKey: 'payments.onlineDesc',
     clarification:
       'Opens the Farmket payment gateway (Sandbox in dev/test, Razorpay when configured) right after order creation and issues your PDF invoice upon verification.',
+    clarificationKey: 'payments.gatewayClarification',
     icon: 'credit-card',
   },
 ];
 
-export const TRUST_BADGES: { icon: AppIconName; top: string; bottom: string }[] = [
-  { icon: 'shield-check', top: 'Direct Producer', bottom: 'Orders' },
-  { icon: 'truck', top: 'Farm-Direct', bottom: 'Coordination' },
-  { icon: 'verified', top: 'Transparent', bottom: 'Unit Pricing' },
+export const TRUST_BADGES: {
+  icon: AppIconName;
+  top: string;
+  topKey: string;
+  bottom: string;
+  bottomKey: string;
+}[] = [
+  { icon: 'shield-check', top: 'Direct Producer', topKey: 'cart.trustDirectTop', bottom: 'Orders', bottomKey: 'cart.trustDirectBottom' },
+  { icon: 'truck', top: 'Farm-Direct', topKey: 'cart.trustCoordTop', bottom: 'Coordination', bottomKey: 'cart.trustCoordBottom' },
+  { icon: 'verified', top: 'Transparent', topKey: 'cart.trustPriceTop', bottom: 'Unit Pricing', bottomKey: 'cart.trustPriceBottom' },
 ];
 
 export const POPULAR_CATEGORIES = [
-  { label: 'Fresh Vegetables', cat: 'Vegetables' },
-  { label: 'Seasonal Fruits', cat: 'Fruits' },
-  { label: 'Organic Grains', cat: 'Grains' },
-  { label: 'Fresh Herbs', cat: 'Herbs' },
+  { label: 'Fresh Vegetables', labelKey: 'cart.catFreshVeg', cat: 'Vegetables' },
+  { label: 'Seasonal Fruits', labelKey: 'cart.catSeasonalFruits', cat: 'Fruits' },
+  { label: 'Organic Grains', labelKey: 'cart.catOrganicGrains', cat: 'Grains' },
+  { label: 'Fresh Herbs', labelKey: 'cart.catFreshHerbs', cat: 'Herbs' },
 ];
 
 export interface CartSummary {

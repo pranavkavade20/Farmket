@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSEO } from '@/hooks';
+import { useI18n } from '@/i18n/I18nContext';
 import { productService } from '@/features/products';
 import type { Product, Category } from '@/types';
 import { useCart } from '@/features/buyer';
@@ -22,10 +23,10 @@ import { Container, Section } from '@/components/ui';
 const ALL_CATEGORIES_TAB = 'All Produce';
 
 const Home = () => {
+  const { t } = useI18n();
   useSEO({
-    title: 'Farmket | Direct Farmer-to-Buyer Agricultural Marketplace',
-    description:
-      'Discover and purchase farm-fresh agricultural produce directly from farmers, or list your harvest with transparent unit pricing and clear availability.',
+    title: t('home.seoTitle'),
+    description: t('home.seoDesc'),
   });
 
   const navigate = useNavigate();
@@ -84,16 +85,16 @@ const Home = () => {
 
   const handleAddToCart = async (product: Product) => {
     if (!user) {
-      toast.error('Please sign in to add produce to your cart.', {
+      toast.error(t('home.signInCartError'), {
         action: {
-          label: 'Sign In',
+          label: t('auth.signInBtn'),
           onClick: () => navigate('/login'),
         },
       });
       return;
     }
     if (user.user_type !== 'buyer') {
-      toast.info('Cart purchases are available on buyer accounts.');
+      toast.info(t('home.buyerOnlyCartInfo'));
       return;
     }
     await addToCart(product);

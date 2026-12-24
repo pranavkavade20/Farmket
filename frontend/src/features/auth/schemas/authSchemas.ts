@@ -4,9 +4,9 @@ export const loginSchema = z.object({
   email: z
     .string()
     .trim()
-    .min(1, 'Email address is required')
-    .email('Please enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
+    .min(1, 'validation.emailRequired')
+    .email('validation.emailInvalid'),
+  password: z.string().min(1, 'validation.passwordRequired'),
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
@@ -21,20 +21,20 @@ export const registerDraftSchema = z.object({
 
 export const registerSchema = z
   .object({
-    first_name: z.string().trim().min(1, 'First name is required'),
-    last_name: z.string().trim().min(1, 'Last name is required'),
+    first_name: z.string().trim().min(1, 'validation.firstNameRequired'),
+    last_name: z.string().trim().min(1, 'validation.lastNameRequired'),
     email: z
       .string()
       .trim()
-      .min(1, 'Email is required')
-      .email('Please enter a valid email address'),
+      .min(1, 'validation.emailRequired')
+      .email('validation.emailInvalid'),
     phone_number: z.string().optional(),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
-    confirm_password: z.string().min(1, 'Please confirm your password'),
+    password: z.string().min(8, 'validation.passwordMin'),
+    confirm_password: z.string().min(1, 'validation.confirmPasswordRequired'),
     user_type: z.enum(['buyer', 'farmer']),
   })
   .refine((data) => data.password === data.confirm_password, {
-    message: 'Passwords do not match',
+    message: 'validation.passwordsMismatch',
     path: ['confirm_password'],
   });
 
@@ -44,8 +44,8 @@ export const forgotPasswordSchema = z.object({
   email: z
     .string()
     .trim()
-    .min(1, 'Email address is required')
-    .email('Please enter a valid email address'),
+    .min(1, 'validation.emailRequired')
+    .email('validation.emailInvalid'),
 });
 
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
@@ -55,12 +55,12 @@ export const resetPasswordSchema = z
     token: z
       .string()
       .trim()
-      .min(1, 'Reset token is required. Use the link from your email.'),
-    new_password: z.string().min(8, 'Password must be at least 8 characters'),
-    confirm_password: z.string().min(1, 'Please confirm your new password'),
+      .min(1, 'validation.tokenRequired'),
+    new_password: z.string().min(8, 'validation.passwordMin'),
+    confirm_password: z.string().min(1, 'validation.confirmNewPasswordRequired'),
   })
   .refine((data) => data.new_password === data.confirm_password, {
-    message: 'Passwords do not match',
+    message: 'validation.passwordsMismatch',
     path: ['confirm_password'],
   });
 
@@ -70,8 +70,8 @@ export const resendVerificationSchema = z.object({
   email: z
     .string()
     .trim()
-    .min(1, 'Email address is required')
-    .email('Please enter a valid email address'),
+    .min(1, 'validation.emailRequired')
+    .email('validation.emailInvalid'),
 });
 
 export type ResendVerificationFormValues = z.infer<typeof resendVerificationSchema>;

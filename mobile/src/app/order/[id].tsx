@@ -57,6 +57,13 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
+import {
+  getOrderStatusLabel,
+  getPaymentStatusLabel,
+  getRefundStatusLabel,
+  getUnitLabel,
+} from '../../i18n/labels';
 import { formatCurrency, formatDate, formatTime } from '../../utils/format';
 
 const TRACK_STEPS = ['pending', 'processing', 'shipped', 'delivered'] as const;
@@ -69,6 +76,7 @@ export default function OrderDetailScreen() {
   const { colors, radius } = useTheme();
   const { user } = useAuth();
   const { refreshCart } = useCart();
+  const { t, locale } = useI18n();
 
   const [busyItemId, setBusyItemId] = useState<number | null>(null);
   const [confirmCancelOrder, setConfirmCancelOrder] = useState(false);
@@ -119,13 +127,17 @@ export default function OrderDetailScreen() {
       await updateOrderItemStatus(itemId, nextStatus);
       await refreshOrderState();
       setConfirmItemAction(null);
-      setActionNotice(`Order item updated to ${nextStatus}.`);
+      setActionNotice(
+        t('orders.itemUpdatedMobileToast', {
+          status: getOrderStatusLabel(t, nextStatus),
+        })
+      );
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
       setActionError(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Unable to update item status right now.'
+          t('orders.itemUpdateMobileError', 'Unable to update item status right now.')
       );
     } finally {
       setBusyItemId(null);
@@ -140,13 +152,13 @@ export default function OrderDetailScreen() {
       await cancelOrder(order.id);
       await refreshOrderState();
       setConfirmCancelOrder(false);
-      setActionNotice('Order cancelled successfully.');
+      setActionNotice(t('orders.cancelledSuccess', 'Order cancelled successfully.'));
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
       setActionError(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Unable to cancel this order.'
+          t('orders.cancelMobileError', 'Unable to cancel this order.')
       );
     } finally {
       setCancellingOrder(false);
@@ -161,7 +173,7 @@ export default function OrderDetailScreen() {
       const conv = await getOrCreateConversation(participantId);
       router.push(`/chat/${conv.id}`);
     } catch {
-      setActionError('Unable to open chat conversation.');
+      setActionError(t('orders.chatOpenError', 'Unable to open chat conversation.'));
     } finally {
       setMessaging(false);
     }
@@ -186,7 +198,7 @@ export default function OrderDetailScreen() {
       setActionError(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Unable to start payment session.'
+          t('payments.retryPaymentMobileError', 'Unable to start payment session.')
       );
     } finally {
       setPaying(false);
@@ -210,7 +222,7 @@ export default function OrderDetailScreen() {
       setActionError(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Unable to reorder items right now.'
+          t('orders.reorderMobileError', 'Unable to reorder items right now.')
       );
     } finally {
       setReordering(false);
@@ -229,7 +241,7 @@ export default function OrderDetailScreen() {
       setActionError(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Unable to download invoice right now.'
+          t('payments.invoiceDownloadMobileError', 'Unable to download invoice right now.')
       );
     } finally {
       setDownloadingInvoice(false);
@@ -246,15 +258,21 @@ export default function OrderDetailScreen() {
       await refreshOrderState();
       setActionNotice(
         updated.payment_status === 'paid'
-          ? 'Cash collection confirmed. Final invoice issued.'
-          : 'Cash collection confirmed for your delivered items.'
+          ? t(
+              'payments.codConfirmedPaidToast',
+              'Cash collection confirmed. Final invoice issued.'
+            )
+          : t(
+              'payments.codConfirmedPartialMobileToast',
+              'Cash collection confirmed for your delivered items.'
+            )
       );
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
       setActionError(
         apiErr?.response?.data?.detail ||
           apiErr?.response?.data?.error ||
-          'Unable to confirm COD collection right now.'
+          t('payments.codConfirmMobileError', 'Unable to confirm COD collection right now.')
       );
     } finally {
       setConfirmingCod(false);
@@ -264,8 +282,8 @@ export default function OrderDetailScreen() {
   if (isLoading) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Order Details" showBack />
-        <LoadingState message="Loading order details..." />
+        <AppHeader title={t('orders.detailHeader', 'Order Details')} showBack />
+        <LoadingState message={t('orders.loadingDetailMobile', 'Loading order details...')} />
       </View>
     );
   }
@@ -273,10 +291,13 @@ export default function OrderDetailScreen() {
   if (isError || !order) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Order Details" showBack />
+        <AppHeader title={t('orders.detailHeader', 'Order Details')} showBack />
         <ErrorState
-          title="Order not found"
-          description="We could not retrieve details for this order."
+          title={t('orders.notFoundMobileTitle', 'Order not found')}
+          description={t(
+            'orders.notFoundMobileDesc',
+            'We could not retrieve details for this order.'
+          )}
           onRetry={() => refetch()}
           retrying={isRefetching}
         />
@@ -290,11 +311,16 @@ export default function OrderDetailScreen() {
   );
   const items = order.items ?? [];
   const totalAmount = order.total_amount ?? order.total_price ?? 0;
-  const deliveryAddr = order.delivery_address || order.shipping_address || 'Address not provided';
+  const deliveryAddr =
+    order.delivery_address ||
+    order.shipping_address ||
+    t('orders.addressNotProvided', 'Address not provided');
   const buyerName =
-    order.buyer_details?.full_name || order.buyer_details?.username || 'Farmket Buyer';
+    order.buyer_details?.full_name ||
+    order.buyer_details?.username ||
+    t('orders.farmketBuyerFallback', 'Farmket Buyer');
   const statusHistory = items[0]?.status_history ?? [];
-  const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method);
+  const paymentMeta = getPaymentStatusMeta(order.payment_status, order.payment_method, t);
   const paymentMethodNormalized = (order.payment_method || 'cod').toLowerCase();
   const paymentStatusNormalized = (order.payment_status || 'unpaid').toLowerCase();
   const canPayOnline =
@@ -322,8 +348,8 @@ export default function OrderDetailScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <AppHeader
-        title={order.order_number || `Order #${order.id}`}
-        subtitle={`Placed ${formatDate(order.created_at)}`}
+        title={order.order_number || t('orders.orderNumberFallback', { id: order.id })}
+        subtitle={t('orders.placedDateShort', { date: formatDate(order.created_at, locale) })}
         showBack
       />
 
@@ -380,14 +406,14 @@ export default function OrderDetailScreen() {
           <View style={styles.topStatusRow}>
             <View>
               <AppText variant="caption" color={colors.text.muted}>
-                Order Status
+                {t('orders.orderStatusLabel', 'Order Status')}
               </AppText>
               <AppText variant="h2" weight="bold" color={colors.brand.text} tabularNums>
                 {formatCurrency(totalAmount)}
               </AppText>
             </View>
             <AppBadge
-              label={orderStatus.toUpperCase()}
+              label={getOrderStatusLabel(t, orderStatus)}
               variant="orderStatus"
               status={orderStatus}
             />
@@ -435,9 +461,9 @@ export default function OrderDetailScreen() {
                       variant="caption"
                       weight={done ? 'bold' : 'normal'}
                       color={done ? colors.text.primary : colors.text.muted}
-                      numberOfLines={1}
+                      numberOfLines={2}
                     >
-                      {step.charAt(0).toUpperCase() + step.slice(1)}
+                      {getOrderStatusLabel(t, step)}
                     </AppText>
                   </View>
                 );
@@ -455,7 +481,7 @@ export default function OrderDetailScreen() {
             >
               <XCircle size={16} color={colors.status.dangerText} />
               <AppText variant="bodySmall" color={colors.status.dangerText} weight="semibold">
-                This order was cancelled.
+                {t('orders.cancelledMobilePill', 'This order was cancelled.')}
               </AppText>
             </View>
           )}
@@ -472,7 +498,7 @@ export default function OrderDetailScreen() {
               />
               <View style={styles.flexOne}>
                 <AppText variant="label" color={colors.text.muted}>
-                  Customer
+                  {t('orders.customerLabel', 'Customer')}
                 </AppText>
                 <AppText variant="body" weight="bold">
                   {buyerName}
@@ -484,7 +510,7 @@ export default function OrderDetailScreen() {
                 ) : null}
               </View>
               <SecondaryButton
-                title="Message"
+                title={t('orders.messageBtn', 'Message')}
                 size="sm"
                 loading={messaging}
                 leftIcon={<MessageCircle size={15} color={colors.brand.text} />}
@@ -497,14 +523,14 @@ export default function OrderDetailScreen() {
         {/* Delivery & Payment Info */}
         <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
           <AppText variant="h3" weight="bold">
-            Delivery & Payment
+            {t('orders.deliveryPaymentSection', 'Delivery & Payment')}
           </AppText>
 
           <View style={styles.infoLine}>
             <MapPin size={17} color={colors.brand.text} />
             <View style={styles.flexOne}>
               <AppText variant="caption" color={colors.text.muted}>
-                Delivery Address
+                {t('orders.deliveryAddressLabel', 'Delivery Address')}
               </AppText>
               <AppText variant="bodySmall" weight="medium">
                 {deliveryAddr}
@@ -516,7 +542,7 @@ export default function OrderDetailScreen() {
             <CreditCard size={17} color={colors.brand.text} />
             <View style={styles.flexOne}>
               <AppText variant="caption" color={colors.text.muted}>
-                Payment Method &amp; Status
+                {t('payments.methodAndStatusLabel', 'Payment Method & Status')}
               </AppText>
               <View style={styles.paymentRow}>
                 <AppText variant="bodySmall" weight="medium">
@@ -535,7 +561,7 @@ export default function OrderDetailScreen() {
               <FileText size={17} color={colors.brand.text} />
               <View style={styles.flexOne}>
                 <AppText variant="caption" color={colors.text.muted}>
-                  Invoice Number
+                  {t('payments.invoiceNumberLabel', 'Invoice Number')}
                 </AppText>
                 <AppText variant="bodySmall" weight="semibold">
                   {order.invoice_number}
@@ -549,7 +575,7 @@ export default function OrderDetailScreen() {
               <RefreshCw size={17} color={colors.brand.text} />
               <View style={styles.flexOne}>
                 <AppText variant="caption" color={colors.text.muted}>
-                  Refunded Amount
+                  {t('refunds.refundedAmountLabel', 'Refunded Amount')}
                 </AppText>
                 <AppText variant="bodySmall" weight="semibold" color={colors.brand.text}>
                   {formatCurrency(refundedAmount)}
@@ -567,14 +593,21 @@ export default function OrderDetailScreen() {
             >
               <AlertTriangle size={16} color={colors.status.warningText} />
               <AppText variant="caption" color={colors.status.warningText} weight="semibold" style={styles.flexOne}>
-                Buyer digital payment is awaiting verification. Accept &amp; Ship unlock once Paid.
+                {t(
+                  'payments.farmerAcceptBlockedMobileAlert',
+                  'Buyer digital payment is awaiting verification. Accept & Ship unlock once Paid.'
+                )}
               </AppText>
             </View>
           ) : null}
 
           {canPayOnline ? (
             <PrimaryButton
-              title={paymentStatusNormalized === 'failed' ? 'Retry Payment' : 'Complete Payment'}
+              title={
+                paymentStatusNormalized === 'failed'
+                  ? t('payments.retryPaymentBtn', 'Retry Payment')
+                  : t('payments.completePaymentBtn', 'Complete Payment')
+              }
               size="md"
               loading={paying}
               leftIcon={<CreditCard size={16} color={colors.text.onPrimary} />}
@@ -592,14 +625,17 @@ export default function OrderDetailScreen() {
             >
               <AlertTriangle size={16} color={colors.status.dangerText} />
               <AppText variant="caption" color={colors.status.dangerText} weight="semibold" style={styles.flexOne}>
-                An automatic payment refund failed transiently. Support retry is queued — see the Refunds ledger below.
+                {t(
+                  'refunds.failedAlertMobile',
+                  'An automatic payment refund failed transiently. Support retry is queued — see the Refunds ledger below.'
+                )}
               </AppText>
             </View>
           ) : null}
 
           {canConfirmCod ? (
             <PrimaryButton
-              title="Confirm Cash Collected"
+              title={t('payments.confirmCashCollectedBtn', 'Confirm Cash Collected')}
               size="md"
               loading={confirmingCod}
               leftIcon={<Banknote size={16} color={colors.text.onPrimary} />}
@@ -610,7 +646,7 @@ export default function OrderDetailScreen() {
 
           {canDownloadInvoice ? (
             <SecondaryButton
-              title="Download Invoice (PDF)"
+              title={t('payments.downloadInvoiceBtn', 'Download Invoice (PDF)')}
               size="md"
               loading={downloadingInvoice}
               leftIcon={<Download size={16} color={colors.brand.text} />}
@@ -624,7 +660,7 @@ export default function OrderDetailScreen() {
               <StickyNote size={17} color={colors.brand.text} />
               <View style={styles.flexOne}>
                 <AppText variant="caption" color={colors.text.muted}>
-                  Buyer Notes
+                  {t('orders.buyerNotesLabel', 'Buyer Notes')}
                 </AppText>
                 <AppText variant="bodySmall">{order.notes}</AppText>
               </View>
@@ -635,7 +671,7 @@ export default function OrderDetailScreen() {
         {/* Order Items & Role Actions */}
         <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
           <AppText variant="h3" weight="bold">
-            Order Items ({items.length})
+            {t('orders.orderItemsCount', { count: items.length })}
           </AppText>
 
           <View style={styles.itemsStack}>
@@ -649,6 +685,9 @@ export default function OrderDetailScreen() {
               const itemFarmerId =
                 item.farmer ||
                 (typeof prod?.farmer === 'object' ? prod.farmer?.id : prod?.farmer);
+              const unitText = prod?.unit
+                ? getUnitLabel(t, prod.unit)
+                : t('units.unit', 'unit');
 
               return (
                 <View
@@ -691,10 +730,12 @@ export default function OrderDetailScreen() {
                           numberOfLines={1}
                           style={styles.flexOne}
                         >
-                          {item.product_name || prod?.name || 'Farm Produce'}
+                          {item.product_name ||
+                            prod?.name ||
+                            t('orders.farmProduceFallback', 'Farm Produce')}
                         </AppText>
                         <AppBadge
-                          label={itemSt.toUpperCase()}
+                          label={getOrderStatusLabel(t, itemSt)}
                           variant="orderStatus"
                           status={itemSt}
                           size="xs"
@@ -702,15 +743,26 @@ export default function OrderDetailScreen() {
                       </View>
 
                       <AppText variant="caption" color={colors.text.secondary} tabularNums>
-                        Qty: {item.quantity} {prod?.unit || 'unit'} •{' '}
-                        {formatCurrency(item.price_at_purchase ?? item.price ?? 0)} each
+                        {t('orders.qtyEach', {
+                          qty: item.quantity,
+                          unit: unitText,
+                          price: formatCurrency(item.price_at_purchase ?? item.price ?? 0),
+                        })}
                       </AppText>
 
                       <View style={styles.itemPriceRow}>
                         {item.is_prebooking ? (
-                          <AppBadge label="Pre-Booked" variant="warning" size="xs" />
+                          <AppBadge
+                            label={t('orders.preBookedBadge', 'Pre-Booked')}
+                            variant="warning"
+                            size="xs"
+                          />
                         ) : (
-                          <AppBadge label="Ready Stock" variant="brand" size="xs" />
+                          <AppBadge
+                            label={t('orders.readyStockBadge', 'Ready Stock')}
+                            variant="brand"
+                            size="xs"
+                          />
                         )}
                         <AppText
                           variant="body"
@@ -723,16 +775,27 @@ export default function OrderDetailScreen() {
                       </View>
                       {paymentMethodNormalized === 'cod' && itemSt === 'delivered' ? (
                         item.cod_collected ? (
-                          <AppBadge label="Cash Collected" variant="success" size="xs" />
+                          <AppBadge
+                            label={t('payments.cashCollectedBadge', 'Cash Collected')}
+                            variant="success"
+                            size="xs"
+                          />
                         ) : isFarmer ? (
                           <SecondaryButton
-                            title="Confirm Cash"
+                            title={t('payments.confirmCashBtn', 'Confirm Cash')}
                             size="sm"
                             loading={confirmingCod}
                             onPress={() => handleConfirmCod([item.id])}
                           />
                         ) : (
-                          <AppBadge label="Cash Collection Pending" variant="info" size="xs" />
+                          <AppBadge
+                            label={t(
+                              'payments.cashCollectionPendingBadge',
+                              'Cash Collection Pending'
+                            )}
+                            variant="info"
+                            size="xs"
+                          />
                         )
                       ) : null}
                     </View>
@@ -749,21 +812,26 @@ export default function OrderDetailScreen() {
                       {itemSt === 'pending' ? (
                         <>
                           <SecondaryButton
-                            title="Cancel"
+                            title={t('common.cancel', 'Cancel')}
                             size="sm"
                             disabled={isBusy}
                             onPress={() =>
                               setConfirmItemAction({
                                 item,
                                 nextStatus: 'cancelled',
-                                title: 'Cancel order item?',
-                                description: `Cancel ${item.product_name || 'this item'} for ${buyerName}? Stock will be restored automatically.`,
+                                title: t('orders.cancelItemTitle', 'Cancel order item?'),
+                                description: t('orders.cancelItemDesc', {
+                                  item:
+                                    item.product_name ||
+                                    t('orders.thisItemFallback', 'this item'),
+                                  buyer: buyerName,
+                                }),
                                 destructive: true,
                               })
                             }
                           />
                           <PrimaryButton
-                            title="Accept Order"
+                            title={t('orders.acceptOrderBtn', 'Accept Order')}
                             size="sm"
                             loading={isBusy}
                             disabled={isBusy || farmerAcceptBlocked}
@@ -776,7 +844,7 @@ export default function OrderDetailScreen() {
 
                       {itemSt === 'processing' ? (
                         <PrimaryButton
-                          title="Mark as Shipped"
+                          title={t('orders.markShippedBtn', 'Mark as Shipped')}
                           size="sm"
                           loading={isBusy}
                           leftIcon={<Truck size={15} color={colors.text.onPrimary} />}
@@ -797,7 +865,7 @@ export default function OrderDetailScreen() {
                     >
                       {itemFarmerId ? (
                         <SecondaryButton
-                          title="Chat Farmer"
+                          title={t('orders.chatFarmerBtn', 'Chat Farmer')}
                           size="sm"
                           loading={messaging}
                           leftIcon={<MessageCircle size={15} color={colors.brand.text} />}
@@ -807,7 +875,7 @@ export default function OrderDetailScreen() {
 
                       {itemSt === 'shipped' ? (
                         <PrimaryButton
-                          title="Confirm Received"
+                          title={t('orders.confirmReceivedBtn', 'Confirm Received')}
                           size="sm"
                           loading={isBusy}
                           leftIcon={<CheckCircle2 size={15} color={colors.text.onPrimary} />}
@@ -815,8 +883,15 @@ export default function OrderDetailScreen() {
                             setConfirmItemAction({
                               item,
                               nextStatus: 'delivered',
-                              title: 'Confirm delivery received?',
-                              description: `Mark ${item.product_name || 'this produce'} as delivered?`,
+                              title: t(
+                                'orders.confirmDeliveryTitle',
+                                'Confirm delivery received?'
+                              ),
+                              description: t('orders.confirmDeliveryDesc', {
+                                item:
+                                  item.product_name ||
+                                  t('orders.thisProduceFallback', 'this produce'),
+                              }),
                             })
                           }
                           style={styles.flexOne}
@@ -833,7 +908,7 @@ export default function OrderDetailScreen() {
         {!isFarmer && (transactions.length > 0 || refunds.length > 0) ? (
           <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
             <AppText variant="h3" weight="bold">
-              Payment Attempts &amp; Refunds
+              {t('payments.ledger.mobileTitle', 'Payment Attempts & Refunds')}
             </AppText>
 
             {transactions.map((tx) => (
@@ -850,13 +925,15 @@ export default function OrderDetailScreen() {
                       {tx.provider.toUpperCase()} · {tx.payment_method.toUpperCase()}
                     </AppText>
                     <AppBadge
-                      label={tx.status.toUpperCase()}
+                      label={getPaymentStatusLabel(t, tx.status)}
                       variant={tx.status === 'paid' ? 'success' : tx.status === 'failed' ? 'danger' : 'neutral'}
                       size="xs"
                     />
                   </View>
                   <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
-                    Ref: {tx.provider_payment_id || tx.provider_order_id}
+                    {t('payments.ledger.refPrefix', {
+                      ref: tx.provider_payment_id || tx.provider_order_id,
+                    })}
                   </AppText>
                   {tx.failure_reason ? (
                     <AppText variant="caption" color={colors.status.dangerText}>
@@ -881,16 +958,17 @@ export default function OrderDetailScreen() {
                 <View style={styles.flexOne}>
                   <View style={styles.paymentRow}>
                     <AppText variant="bodySmall" weight="bold">
-                      Refund
+                      {t('refunds.singular', 'Refund')}
                     </AppText>
                     <AppBadge
-                      label={rf.status.toUpperCase()}
+                      label={getRefundStatusLabel(t, rf.status)}
                       variant={rf.status === 'processed' ? 'success' : rf.status === 'failed' ? 'danger' : 'warning'}
                       size="xs"
                     />
                   </View>
                   <AppText variant="caption" color={colors.text.muted}>
-                    {rf.reason || 'Cancellation refund'}
+                    {rf.reason ||
+                      t('refunds.cancellationMobileFallback', 'Cancellation refund')}
                     {rf.provider_refund_id ? ` • ${rf.provider_refund_id}` : ''}
                   </AppText>
                   {rf.failure_reason ? (
@@ -910,7 +988,7 @@ export default function OrderDetailScreen() {
         {statusHistory.length > 0 ? (
           <AppCard variant="default" padding="lg" style={styles.sectionCard}>
             <AppText variant="h3" weight="bold">
-              Activity History
+              {t('orders.activityHistoryTitle', 'Activity History')}
             </AppText>
             <View style={styles.historyList}>
               {statusHistory.map((entry) => (
@@ -923,11 +1001,16 @@ export default function OrderDetailScreen() {
                   />
                   <View style={styles.flexOne}>
                     <AppText variant="bodySmall" weight="semibold">
-                      {entry.new_status.toUpperCase()}
-                      {entry.changed_by_name ? ` • by ${entry.changed_by_name}` : ''}
+                      {getOrderStatusLabel(t, entry.new_status)}
+                      {entry.changed_by_name
+                        ? ` • ${t('orders.auditEntryBy', { name: entry.changed_by_name })}`
+                        : ''}
                     </AppText>
                     <AppText variant="caption" color={colors.text.muted}>
-                      {formatDate(entry.timestamp)} at {formatTime(entry.timestamp)}
+                      {t('orders.dateAtTime', {
+                        date: formatDate(entry.timestamp, locale),
+                        time: formatTime(entry.timestamp, locale),
+                      })}
                     </AppText>
                   </View>
                 </View>
@@ -938,7 +1021,7 @@ export default function OrderDetailScreen() {
 
         {!isFarmer && items.length > 0 ? (
           <SecondaryButton
-            title="Reorder Items to Basket"
+            title={t('orders.reorderToBasketBtn', 'Reorder Items to Basket')}
             size="lg"
             loading={reordering}
             leftIcon={<RefreshCw size={16} color={colors.brand.text} />}
@@ -948,7 +1031,7 @@ export default function OrderDetailScreen() {
 
         {!isFarmer && (orderStatus === 'pending' || orderStatus === 'processing') ? (
           <SecondaryButton
-            title="Cancel Entire Order"
+            title={t('orders.cancelEntireOrderBtn', 'Cancel Entire Order')}
             size="lg"
             onPress={() => setConfirmCancelOrder(true)}
           />
@@ -958,12 +1041,12 @@ export default function OrderDetailScreen() {
       <BottomSheet
         visible={Boolean(reorderResult)}
         onClose={() => setReorderResult(null)}
-        title="Reorder Summary"
+        title={t('orders.reorderSummaryTitle', 'Reorder Summary')}
         subtitle={reorderResult?.order_number}
         footer={
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <SecondaryButton
-              title="Close"
+              title={t('common.close', 'Close')}
               size="md"
               onPress={() => setReorderResult(null)}
               style={{ flex: 1 }}
@@ -972,7 +1055,7 @@ export default function OrderDetailScreen() {
             (reorderResult.added_count > 0 ||
               reorderResult.skipped_items.some((s) => s.reason_code === 'already_in_cart')) ? (
               <PrimaryButton
-                title="Review Basket"
+                title={t('orders.reviewBasketBtn', 'Review Basket')}
                 size="md"
                 onPress={() => {
                   setReorderResult(null);
@@ -993,7 +1076,9 @@ export default function OrderDetailScreen() {
             {reorderResult.added_items.length > 0 ? (
               <View style={{ gap: 8, marginBottom: 14 }}>
                 <AppText variant="label" weight="bold" color={colors.text.secondary}>
-                  ADDED TO BASKET ({reorderResult.added_items.length})
+                  {t('orders.addedToBasketCaps', {
+                    count: reorderResult.added_items.length,
+                  })}
                 </AppText>
                 {reorderResult.added_items.map((it) => (
                   <View
@@ -1010,13 +1095,21 @@ export default function OrderDetailScreen() {
                       {it.product_name}
                     </AppText>
                     <AppText variant="caption" color={colors.text.secondary}>
-                      Added {it.added_quantity} {it.unit || ''} (Basket total: {it.final_cart_quantity})
-                      {it.quantity_adjusted ? ` • Requested ${it.requested_quantity}` : ''}
+                      {t('orders.addedQtyMobileLine', {
+                        added: it.added_quantity ?? 0,
+                        unit: it.unit ? getUnitLabel(t, it.unit) : '',
+                        total: it.final_cart_quantity ?? 0,
+                      })}
+                      {it.quantity_adjusted
+                        ? ` • ${t('orders.requestedQtySuffix', { qty: it.requested_quantity }).replace(/^\s*·\s*/, '')}`
+                        : ''}
                     </AppText>
                     {it.price_changed && it.previous_price && it.current_price ? (
                       <AppText variant="caption" color={colors.status.warningText}>
-                        Price updated: {formatCurrency(Number(it.previous_price))} →{' '}
-                        {formatCurrency(Number(it.current_price))}
+                        {t('orders.priceUpdatedLine', {
+                          prev: formatCurrency(Number(it.previous_price)),
+                          curr: formatCurrency(Number(it.current_price)),
+                        })}
                       </AppText>
                     ) : null}
                   </View>
@@ -1027,7 +1120,9 @@ export default function OrderDetailScreen() {
             {reorderResult.skipped_items.length > 0 ? (
               <View style={{ gap: 8, marginBottom: 12 }}>
                 <AppText variant="label" weight="bold" color={colors.status.dangerText}>
-                  UNAVAILABLE / SKIPPED ({reorderResult.skipped_items.length})
+                  {t('orders.skippedCaps', {
+                    count: reorderResult.skipped_items.length,
+                  })}
                 </AppText>
                 {reorderResult.skipped_items.map((it) => (
                   <View
@@ -1039,10 +1134,14 @@ export default function OrderDetailScreen() {
                     }}
                   >
                     <AppText variant="bodySmall" weight="bold">
-                      {it.product_name} (qty {it.requested_quantity})
+                      {t('orders.skippedQtyLabel', {
+                        name: it.product_name,
+                        qty: it.requested_quantity,
+                      })}
                     </AppText>
                     <AppText variant="caption" color={colors.status.dangerText}>
-                      {it.reason || 'Currently unavailable.'}
+                      {it.reason ||
+                        t('orders.currentlyUnavailable', 'Currently unavailable.')}
                     </AppText>
                   </View>
                 ))}
@@ -1054,9 +1153,12 @@ export default function OrderDetailScreen() {
 
       <ConfirmationDialog
         visible={confirmCancelOrder}
-        title="Cancel this order?"
-        description="Are you sure you want to cancel this order? Unshipped reserved quantities will be restored, and any already-paid items will be queued for refund."
-        confirmLabel="Cancel Order"
+        title={t('orders.cancelDialogMobileTitle', 'Cancel this order?')}
+        description={t(
+          'orders.cancelDialogMobileDesc',
+          'Are you sure you want to cancel this order? Unshipped reserved quantities will be restored, and any already-paid items will be queued for refund.'
+        )}
+        confirmLabel={t('orders.cancelOrderBtn', 'Cancel Order')}
         destructive
         loading={cancellingOrder}
         onConfirm={handleCancelOrder}
@@ -1065,9 +1167,12 @@ export default function OrderDetailScreen() {
 
       <ConfirmationDialog
         visible={Boolean(confirmItemAction)}
-        title={confirmItemAction?.title || 'Update item status?'}
+        title={
+          confirmItemAction?.title ||
+          t('orders.updateItemStatusTitle', 'Update item status?')
+        }
         description={confirmItemAction?.description || ''}
-        confirmLabel="Confirm"
+        confirmLabel={t('common.confirm', 'Confirm')}
         destructive={confirmItemAction?.destructive}
         loading={busyItemId !== null}
         onConfirm={() => {

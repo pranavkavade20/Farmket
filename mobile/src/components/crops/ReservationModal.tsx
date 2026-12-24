@@ -8,6 +8,8 @@ import {
 } from 'react-native';
 import { AppText, AppButton, AppCard, AppBadge, BottomSheet } from '../ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { getUnitLabel } from '../../i18n/labels';
 import { formatCurrency, formatDate } from '../../utils/format';
 import { reserveCrop } from '../../api/crops';
 import { reserveProduct, type Product } from '../../api/products';
@@ -28,6 +30,8 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
   onSuccess,
 }) => {
   const { colors, radius } = useTheme();
+  const { t, locale } = useI18n();
+  const displayUnit = getUnitLabel(t, product.unit || 'kg');
   const [quantity, setQuantity] = useState(String(Math.max(1, product.minimum_order || 5)));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,13 +48,13 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
 
   const handleReserve = async () => {
     if (numQty <= 0) {
-      setError('Please enter a valid quantity.');
+      setError(t('reservations.validQtyError'));
       return;
     }
 
     if (available > 0 && numQty > available) {
       setError(
-        `Maximum available quantity to reserve is ${available} ${product.unit}.`
+        t('reservations.maxReserveError', { max: available, unit: displayUnit })
       );
       return;
     }
@@ -66,11 +70,11 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
         await reserveProduct(product.slug, numQty);
       }
       Alert.alert(
-        'Harvest Reserved',
-        `You have reserved ${numQty} ${product.unit} of ${product.name}. You will be notified once approved or ready for harvest.`,
+        t('reservations.reservedAlertTitle'),
+        t('reservations.reservedAlertBody', { qty: numQty, unit: displayUnit, name: product.name }),
         [
           {
-            text: 'OK',
+            text: t('common.confirm'),
             onPress: () => {
               onClose();
               onSuccess?.();
@@ -80,7 +84,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
       );
     } catch (err: unknown) {
       setError(
-        normalizeApiError(err, 'Failed to reserve harvest. Please try again.')
+        normalizeApiError(err, t('product.prebookFailToast'))
       );
     } finally {
       setLoading(false);
@@ -91,15 +95,15 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Pre-Book Harvest"
-      subtitle={product.farmer_name || 'Verified Farmer'}
+      title={t('reservations.modalTitleMobile')}
+      subtitle={product.farmer_name || t('cart.verifiedFarmer')}
       headerLeft={<Sprout size={20} color={colors.brand.primary} />}
       footer={
         <AppButton
           title={
             loading
-              ? 'Reserving...'
-              : `Confirm Pre-booking • ${formatCurrency(totalAmount)}`
+              ? t('reservations.reservingBtn')
+              : t('reservations.confirmPrebookingTotal', { total: formatCurrency(totalAmount) })
           }
           onPress={handleReserve}
           loading={loading}
@@ -119,7 +123,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
             )}
           </View>
           <AppText variant="caption" color={colors.text.secondary}>
-            by {product.farmer_name || 'Verified Farmer'}
+            {t('cart.byPrefix')} {product.farmer_name || t('cart.verifiedFarmer')}
           </AppText>
 
           <View style={styles.infoRow}>
@@ -130,7 +134,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 color={colors.text.secondary}
                 style={{ marginLeft: 4 }}
               >
-                Harvest: {formatDate(product.harvest_date)}
+                {t('reservations.harvestPrefix', { date: formatDate(product.harvest_date, locale) })}
               </AppText>
             </View>
             <View style={styles.infoItem}>
@@ -140,7 +144,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 color={colors.text.secondary}
                 style={{ marginLeft: 4 }}
               >
-                Available: {available} {product.unit}
+                {t('reservations.modalAvailable')} {available} {displayUnit}
               </AppText>
             </View>
           </View>
@@ -178,7 +182,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
             color={colors.text.secondary}
             style={styles.inputLabel}
           >
-            RESERVATION QUANTITY ({(product.unit || 'kg').toUpperCase()})
+            {t('reservations.modalQtyCaps', { unit: displayUnit.toUpperCase() })}
           </AppText>
           <View
             style={[
@@ -206,7 +210,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
               color={colors.text.secondary}
               style={{ marginRight: 14 }}
             >
-              {product.unit}
+              {displayUnit}
             </AppText>
           </View>
         </View>
@@ -241,7 +245,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                     : colors.text.secondary
                 }
               >
-                {qty} {product.unit}
+                {qty} {displayUnit}
               </AppText>
             </TouchableOpacity>
           ))}
@@ -258,25 +262,25 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
         >
           <View style={styles.summaryRow}>
             <AppText variant="caption" color={colors.text.secondary}>
-              Unit Price
+              {t('reservations.unitPrice')}
             </AppText>
             <AppText variant="caption" weight="semibold" tabularNums>
-              {formatCurrency(product.price)} / {product.unit}
+              {formatCurrency(product.price)} / {displayUnit}
             </AppText>
           </View>
           <View style={styles.summaryRow}>
             <AppText variant="caption" color={colors.text.secondary}>
-              Reserved Quantity
+              {t('reservations.reservedQuantity')}
             </AppText>
             <AppText variant="caption" weight="semibold" tabularNums>
-              {numQty} {product.unit}
+              {numQty} {displayUnit}
             </AppText>
           </View>
           <View
             style={[styles.divider, { backgroundColor: colors.border.subtle }]}
           />
           <View style={styles.totalRow}>
-            <AppText weight="bold">Estimated Total</AppText>
+            <AppText weight="bold">{t('reservations.estimatedTotalLabel')}</AppText>
             <AppText
               variant="h3"
               weight="bold"
@@ -289,7 +293,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
         </View>
 
         <AppText variant="caption" color={colors.text.muted} style={styles.disclaimer}>
-          No upfront payment required. You will receive an alert when the farmer approves or harvests your batch.
+          {t('reservations.noUpfrontDisclaimer')}
         </AppText>
       </View>
     </BottomSheet>

@@ -13,6 +13,7 @@ import { useRouter, Link } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppInput, AppButton, AppCard, AppHeader } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { Mail, Lock, ArrowRight } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';
 import { loginApi } from '../../api/auth';
@@ -23,6 +24,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, radius } = useTheme();
+  const { t } = useI18n();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,9 +34,9 @@ export default function LoginScreen() {
     initialValues: { email: '', password: '' },
     validationSchema: Yup.object({
       email: Yup.string()
-        .email('Invalid email address')
-        .required('Email is required'),
-      password: Yup.string().required('Password is required'),
+        .email('validation.emailInvalid')
+        .required('validation.emailRequired'),
+      password: Yup.string().required('validation.passwordRequired'),
     }),
     onSubmit: async (values) => {
       setLoading(true);
@@ -48,18 +50,14 @@ export default function LoginScreen() {
 
         const returnedRole = (data.user?.user_type as string)?.toLowerCase();
         if (returnedRole && returnedRole !== 'buyer' && returnedRole !== 'farmer') {
-          setError(
-            'Farmket Mobile supports Buyer and Farmer accounts only. Please use the Farmket web console for Admin access.'
-          );
+          setError(t('auth.mobileAdminBlocked'));
           return;
         }
 
         await login(data.access, data.refresh, data.user);
         router.replace('/(tabs)');
       } catch (err: unknown) {
-        setError(
-          normalizeApiError(err, 'Invalid credentials or server unreachable.')
-        );
+        setError(normalizeApiError(err, t('auth.mobileInvalidCredentials')));
       } finally {
         setLoading(false);
       }
@@ -95,7 +93,7 @@ export default function LoginScreen() {
             align="center"
             style={styles.subtitle}
           >
-            Direct from farm to table. Fresh, seasonal, and completely traceable.
+            {t('auth.mobileLoginTagline')}
           </AppText>
         </View>
 
@@ -106,14 +104,14 @@ export default function LoginScreen() {
           style={styles.card}
         >
           <AppText variant="h2" weight="bold" style={styles.cardHeading}>
-            Sign In
+            {t('auth.signInBtn')}
           </AppText>
           <AppText
             variant="caption"
             color={colors.text.muted}
             style={styles.cardSubheading}
           >
-            Enter your email and password to access your Buyer or Farmer workspace
+            {t('auth.mobileLoginCardSub')}
           </AppText>
 
           {error && (
@@ -138,12 +136,12 @@ export default function LoginScreen() {
           )}
 
           <AppInput
-            label="EMAIL ADDRESS"
-            placeholder="name@example.com"
+            label={t('auth.emailLabel')}
+            placeholder={t('auth.emailPlaceholder')}
             value={formik.values.email}
             onChangeText={formik.handleChange('email')}
             onBlur={formik.handleBlur('email')}
-            error={formik.touched.email ? formik.errors.email : undefined}
+            error={formik.touched.email && formik.errors.email ? t(formik.errors.email, formik.errors.email) : undefined}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
@@ -151,12 +149,12 @@ export default function LoginScreen() {
           />
 
           <AppInput
-            label="PASSWORD"
-            placeholder="Enter your password"
+            label={t('auth.passwordLabel')}
+            placeholder={t('auth.passwordPlaceholder')}
             value={formik.values.password}
             onChangeText={formik.handleChange('password')}
             onBlur={formik.handleBlur('password')}
-            error={formik.touched.password ? formik.errors.password : undefined}
+            error={formik.touched.password && formik.errors.password ? t(formik.errors.password, formik.errors.password) : undefined}
             secureTextEntry
             autoComplete="password"
             leftIcon={<Lock size={18} color={colors.text.muted} />}
@@ -173,14 +171,14 @@ export default function LoginScreen() {
                   weight="bold"
                   color={colors.brand.text}
                 >
-                  Forgot Password?
+                  {t('auth.forgotPassword')}
                 </AppText>
               </TouchableOpacity>
             </Link>
           </View>
 
           <AppButton
-            title="Sign In"
+            title={t('auth.signInBtn')}
             onPress={() => formik.handleSubmit()}
             loading={loading}
             fullWidth
@@ -205,7 +203,7 @@ export default function LoginScreen() {
               color={colors.text.muted}
               style={styles.dividerText}
             >
-              OR
+              {t('common.or')}
             </AppText>
             <View
               style={[styles.dividerLine, { backgroundColor: colors.border.subtle }]}
@@ -214,7 +212,7 @@ export default function LoginScreen() {
 
           <View style={styles.footer}>
             <AppText variant="bodySmall" color={colors.text.secondary}>
-              Don&apos;t have an account?{' '}
+              {t('auth.noAccountPrompt')}{' '}
             </AppText>
             <Link href="/(auth)/register" asChild>
               <TouchableOpacity
@@ -222,7 +220,7 @@ export default function LoginScreen() {
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <AppText variant="bodySmall" weight="bold" color={colors.brand.text}>
-                  Create an account
+                  {t('auth.createAccountBtn')}
                 </AppText>
               </TouchableOpacity>
             </Link>

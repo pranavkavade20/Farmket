@@ -28,6 +28,7 @@ import {
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useI18n } from '../i18n/I18nContext';
 import { formatCurrency } from '../utils/format';
 
 type RangeFilter = '3' | '6' | 'all';
@@ -37,6 +38,7 @@ export default function BuyerAnalyticsScreen() {
   const insets = useSafeAreaInsets();
   const { colors, radius } = useTheme();
   const { user } = useAuth();
+  const { t } = useI18n();
 
   const [range, setRange] = useState<RangeFilter>('6');
   const isBuyer = user?.user_type === 'buyer';
@@ -78,12 +80,12 @@ export default function BuyerAnalyticsScreen() {
   if (!user || !isBuyer) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
-        <AppHeader title="Spend Analytics" showBack />
+        <AppHeader title={t('analytics.spendTitleMobile')} showBack />
         <EmptyState
           icon={<BarChart3 size={36} color={colors.brand.text} />}
-          title="Buyer Analytics Only"
-          description="Sign in with a Buyer account to track your delivered order spend and monthly trends."
-          actionTitle="Go Back"
+          title={t('analytics.buyerOnlyTitle')}
+          description={t('analytics.buyerOnlyDesc')}
+          actionTitle={t('common.goBack')}
           onAction={() => router.back()}
         />
       </View>
@@ -93,17 +95,17 @@ export default function BuyerAnalyticsScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background.main }]}>
       <AppHeader
-        title="Spend Analytics"
-        subtitle="Delivered spend & order overview"
+        title={t('analytics.spendTitleMobile')}
+        subtitle={t('analytics.spendSubtitleMobile')}
         showBack
       />
 
       {isLoading && !analytics ? (
-        <LoadingState message="Loading your spend insights..." />
+        <LoadingState message={t('analytics.loadingInsights')} />
       ) : isError || !analytics ? (
         <ErrorState
-          title="Analytics unavailable"
-          description="Could not load your spend analytics right now."
+          title={t('analytics.unavailableTitle')}
+          description={t('analytics.unavailableDesc')}
           onRetry={() => refetch()}
           retrying={isRefetching}
         />
@@ -128,14 +130,14 @@ export default function BuyerAnalyticsScreen() {
               <View style={styles.kpiHead}>
                 <IndianRupee size={15} color={colors.brand.text} />
                 <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                  Total Delivered Spend
+                  {t('analytics.totalDeliveredSpend')}
                 </AppText>
               </View>
               <AppText variant="h1" weight="bold" color={colors.brand.text} tabularNums numberOfLines={1}>
                 {formatCurrency(analytics.kpis.total_spent)}
               </AppText>
               <AppText variant="caption" color={colors.text.muted} numberOfLines={1}>
-                Across completed farm-direct orders
+                {t('analytics.acrossCompletedOrders')}
               </AppText>
             </AppCard>
 
@@ -144,7 +146,7 @@ export default function BuyerAnalyticsScreen() {
                 <View style={styles.kpiHead}>
                   <ShoppingBag size={15} color={colors.status.infoText} />
                   <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                    Total Orders
+                    {t('analytics.totalOrders')}
                   </AppText>
                 </View>
                 <AppText variant="h2" weight="bold" tabularNums numberOfLines={1}>
@@ -156,7 +158,7 @@ export default function BuyerAnalyticsScreen() {
                 <View style={styles.kpiHead}>
                   <CalendarClock size={15} color={colors.status.warningText} />
                   <AppText variant="caption" color={colors.text.secondary} numberOfLines={1}>
-                    In Progress
+                    {t('analytics.inProgress')}
                   </AppText>
                 </View>
                 <AppText
@@ -178,9 +180,9 @@ export default function BuyerAnalyticsScreen() {
 
           <SegmentedControl
             tabs={[
-              { key: '3', label: 'Last 3M' },
-              { key: '6', label: 'Last 6M' },
-              { key: 'all', label: 'All Time' },
+              { key: '3', label: t('analytics.rangeLast3m') },
+              { key: '6', label: t('analytics.rangeLast6m') },
+              { key: 'all', label: t('analytics.rangeAllTime') },
             ]}
             activeTab={range}
             onTabChange={(k) => setRange(k as RangeFilter)}
@@ -191,10 +193,10 @@ export default function BuyerAnalyticsScreen() {
             <View style={styles.trendHeader}>
               <View style={styles.flexOne}>
                 <AppText variant="h3" weight="bold">
-                  Monthly Spend Trend
+                  {t('analytics.monthlySpendTrend')}
                 </AppText>
                 <AppText variant="caption" color={colors.text.secondary}>
-                  Period Spend: {formatCurrency(periodSpend)}
+                  {t('analytics.periodSpendLabel', { amount: formatCurrency(periodSpend) })}
                 </AppText>
               </View>
             </View>
@@ -202,10 +204,10 @@ export default function BuyerAnalyticsScreen() {
             {!hasSpendActivity ? (
               <View style={styles.emptyChart}>
                 <AppText variant="bodySmall" color={colors.text.muted} style={styles.emptyText}>
-                  No delivered order spend recorded in this window yet.
+                  {t('analytics.emptySpendChartMobile')}
                 </AppText>
                 <PrimaryButton
-                  title="Explore Marketplace"
+                  title={t('analytics.exploreMarketplace')}
                   size="sm"
                   onPress={() => router.push('/marketplace')}
                 />
@@ -260,12 +262,12 @@ export default function BuyerAnalyticsScreen() {
 
           <View style={styles.actionsRow}>
             <SecondaryButton
-              title="View Orders"
+              title={t('analytics.viewOrders')}
               style={styles.flexOne}
               onPress={() => router.push('/(tabs)/orders')}
             />
             <PrimaryButton
-              title="Browse Produce"
+              title={t('analytics.browseProduce')}
               style={styles.flexOne}
               onPress={() => router.push('/marketplace')}
             />
