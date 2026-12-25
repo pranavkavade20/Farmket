@@ -1,701 +1,241 @@
-# <img width="64" height="67" alt="Farmket Logo" src="https://github.com/user-attachments/assets/a77a81d6-13b7-4e2c-8541-20f0d99a06fa" /> Farmket
+# Farmket
 
-<div align="center">
-
-**A modern, production-grade farm-to-consumer marketplace connecting farmers directly with buyers.**
+**Direct farm-to-buyer agricultural marketplace, live crop lifecycle tracker, and settlement platform — built across Web, Mobile, and a centralized Django ASGI backend.**
 
 [![Django](https://img.shields.io/badge/Django-6.0.4-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
+[![DRF](https://img.shields.io/badge/DRF-3.17.1-A30000)](https://www.django-rest-framework.org/)
 [![React](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Expo](https://img.shields.io/badge/Expo-57.0-000020?logo=expo&logoColor=white)](https://expo.dev/)
+[![React Native](https://img.shields.io/badge/React_Native-0.86-61DAFB?logo=react&logoColor=black)](https://reactnative.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4.2-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Redis](https://img.shields.io/badge/Redis-8.0-DC382D?logo=redis&logoColor=white)](https://redis.io/)
 [![Celery](https://img.shields.io/badge/Celery-5.6-37814A?logo=celery&logoColor=white)](https://docs.celeryq.dev/)
-
-> **Current Status (2026-12-25):** Engineering Phases 1–9 (`P9-LOCAL-01`) are complete and verified locally (`203/203` Backend, `66/66` Web, `44/44` Mobile; `4,434` i18n keys/locale across `en`/`hi`/`mr`). **Manual QA & human reviews are pending.** **Production deployment is postponed.** See `docs/LOCAL_SETUP.md` and `docs/Phases.md` for authoritative local setup and status.
->
-> **Platform Boundaries:** **Web** = Farmer + Buyer + Admin · **Mobile** = Farmer + Buyer **only** (zero Admin Mobile UI).
-
-</div>
-
----
-
-## Table of Contents
-
-- [ Farmket](#-farmket)
-  - [Table of Contents](#table-of-contents)
-  - [Overview](#overview)
-  - [Key Features](#key-features)
-    - [Frontend (Web SPA)](#frontend-web-spa)
-    - [Mobile (Expo React Native)](#mobile-expo-react-native)
-    - [Backend \& Infrastructure](#backend--infrastructure)
-    - [Domain Capabilities](#domain-capabilities)
-  - [Technology Stack](#technology-stack)
-    - [Backend](#backend)
-    - [Web Frontend](#web-frontend)
-    - [Mobile](#mobile)
-  - [System Architecture](#system-architecture)
-  - [Project Structure](#project-structure)
-  - [Prerequisites](#prerequisites)
-  - [Installation \& Setup](#installation--setup)
-    - [1. Backend Setup](#1-backend-setup)
-    - [2. Frontend Setup](#2-frontend-setup)
-    - [3. Mobile Setup](#3-mobile-setup)
-  - [Environment Variables](#environment-variables)
-    - [Backend (`backend/.env`)](#backend-backendenv)
-    - [Frontend (`frontend/.env`)](#frontend-frontendenv)
-    - [Mobile (`mobile/.env`)](#mobile-mobileenv)
-  - [Database Setup \& Management](#database-setup--management)
-  - [Development Run Commands](#development-run-commands)
-    - [1. Backend Server (Daphne ASGI)](#1-backend-server-daphne-asgi)
-    - [2. Celery Worker (Async Tasks)](#2-celery-worker-async-tasks)
-    - [3. Celery Beat (Periodic Scheduler)](#3-celery-beat-periodic-scheduler)
-    - [4. React Web Frontend](#4-react-web-frontend)
-    - [5. Expo Mobile Client](#5-expo-mobile-client)
-  - [Available Scripts](#available-scripts)
-    - [Backend (`backend/`)](#backend-backend)
-    - [Frontend (`frontend/`)](#frontend-frontend)
-    - [Mobile (`mobile/`)](#mobile-mobile)
-  - [API \& Authentication Overview](#api--authentication-overview)
-    - [Authentication Flow](#authentication-flow)
-    - [Primary API Routes](#primary-api-routes)
-    - [Real-Time WebSocket Protocol](#real-time-websocket-protocol)
-    - [Interactive API Documentation](#interactive-api-documentation)
-  - [Testing \& Quality Assurance](#testing--quality-assurance)
-    - [Development Tooling](#development-tooling)
-    - [Running Quality Checks](#running-quality-checks)
-  - [Build \& Deployment](#build--deployment)
-    - [Production Builds](#production-builds)
-    - [Target Deployment Topology](#target-deployment-topology)
-  - [Documentation Index](#documentation-index)
-  - [Implementation vs. Documentation Notes](#implementation-vs-documentation-notes)
-  - [Known Limitations \& Roadmap](#known-limitations--roadmap)
-  - [Author \& License](#author--license)
+[![Languages](https://img.shields.io/badge/i18n-EN_%7C_HI_%7C_MR-16C85A)](#multilingual-experience)
 
 ---
 
 ## Overview
 
-**Farmket** is a decoupled full-stack platform designed to revolutionize the agricultural supply chain by connecting agricultural producers directly with end consumers and businesses. By removing intermediaries, Farmket secures fair compensation and predictable demand for farmers while giving buyers transparent access to fresh, traceable produce and upcoming harvests.
+**Farmket** connects agricultural producers (**Farmers**) directly with households, restaurants, and wholesale purchasers (**Buyers**), removing intermediaries while giving buyers full transparency from sowing to delivery.
 
-The platform consists of:
-1. **Django REST & ASGI Backend**: Powered by Django 6, Django REST Framework, Django Channels (Daphne), Celery, PostgreSQL, and Redis.
-2. **React Web Frontend**: A high-performance single-page application built with React 19, TypeScript, Tailwind CSS v4, and Redux Toolkit / RTK Query.
-3. **Expo Mobile App**: A cross-platform mobile client built with Expo SDK 57, React Native 0.86, Expo Router, and TanStack React Query (**Farmer & Buyer only** — Admin is Web-only).
+The repository is organized as a decoupled three-tier monorepo:
 
----
+- **Backend (`backend/`)** — Centralized REST API, ASGI WebSockets, asynchronous task scheduling, role-based access control, payment & settlement ledger, and PostgreSQL persistence (**8 Django apps · 49 domain models · 48 migrations**).
+- **Web App (`frontend/`)** — React 19 + TypeScript + Vite SPA serving **Farmer, Buyer, and Admin** workspaces, including executive analytics, governance, moderation, payout reconciliation, and delivery-slot management.
+- **Mobile App (`mobile/`)** — Expo 57 + React Native 0.86 native client built exclusively for **Farmer and Buyer** workflows (guest browsing, marketplace, crop management, orders, payouts, chat, and community feed).
 
-## Key Features
-
-### Frontend (Web SPA)
-* **Domain-Driven Architecture**: Modularized into feature modules (`auth`, `buyer`, `farmer`, `products`, `crops`, `orders`, `chat`, `social`, `admin`).
-* **State Management & Caching**: Redux Toolkit for UI/auth state and RTK Query (`apiSlice`) with cache invalidation (`Crop`, `Reservation`, `Post`, `Comment`).
-* **Visual Polish & Micro-Interactions**: Smooth animations powered by Framer Motion, Recharts analytics, Lucide icons, and lazy-loaded multilingual support (`en`/`hi`/`mr`, `4,434` keys/locale).
-* **Modern Design System**: Built on Tailwind CSS v4 tokens, accessible color palettes, dark mode support, Sonner toast notifications, and skeleton loaders.
-* **Role-Based Routing**: Strict route guarding (`PrivateRoute`, `RoleRoute`) distinguishing between Public, Buyer, Farmer, and Admin views.
-
-### Mobile (Expo React Native)
-* **File-Based Routing**: Clean navigation structure leveraging Expo Router with Bottom Tabs (`(tabs)`) and Stack Navigation (`(auth)`, `order`, `product`, `chat`).
-* **Dynamic Network Discovery**: Automatic host resolution in `mobile/src/api/config.ts` mapping Expo Go network IPs to the Django server on LAN for physical devices.
-* **Secure Token Handling**: Persistent authentication using `expo-secure-store` on native devices with silent 401 refresh queuing.
-* **Native Media Resolution**: Automatic URL normalization converting relative Django media paths into reachable device URLs.
-* **Real-Time Mobile Chat**: Native WebSocket connection hook (`useChatWebSocket`) with exponential backoff reconnection.
-
-### Backend & Infrastructure
-* **Unified ASGI HTTP & WebSockets**: Daphne 4.2 serving both HTTP REST endpoints and persistent WebSocket connections simultaneously.
-* **Stateless JWT Security**: SimpleJWT access tokens (`1 day`) and refresh tokens (`7 days`) with `token_version` revocation, refresh rotation, and database blacklisting (`VersionedJWTAuthentication`).
-* **Graceful Channel Layer**: Uses `channels-redis` for multi-worker production sync, with an automatic in-memory fallback for zero-dependency local development.
-* **Asynchronous Task Workers**: Celery workers consuming from Redis for heavy computations, reminders, and daily business intelligence snapshots (`celery-beat`).
-* **Strict Role Permissions**: Custom permission classes (`IsFarmer`, `IsBuyer`, `IsAdminUser`) enforcing authorization at the model and endpoint level.
-
-### Domain Capabilities
-* **For Buyers**:
-  * Discover fresh produce with filters for category, organic certification, and price.
-  * Crop tracking: Follow crop lifecycles (`PLANTED` &rarr; `GROWING` &rarr; `NEAR_HARVEST` &rarr; `HARVESTED`).
-  * Pre-booking system: Reserve crops and lock in allocation before harvest.
-  * Shopping cart, checkout flow, and order tracking from confirmation to delivery.
-  * Direct messaging with farmers via real-time chat.
-* **For Farmers**:
-  * Complete product & inventory CRUD with multiple image uploads.
-  * Crop growth management and pre-booking waitlist allocation.
-  * Received orders dashboard with individual item fulfillment tracking (`shipped`, `delivered`, `cancelled`).
-  * Analytics dashboard tracking sales trends, top-selling items, and revenue.
-  * Community feed: Share photo/video farm updates, engage in comments, and build consumer trust.
-* **For Platform Administrators**:
-  * Executive overview: High-level GMV, total orders, active crops, user growth.
-  * Detailed analytics views for users, marketplace items, crops, and exportable reports.
+> **Platform Boundary Policy**
+>
+> | Role | Mobile App | Web App |
+> |---|---|---|
+> | **Farmer** | Yes | Yes |
+> | **Buyer** | Yes | Yes |
+> | **Admin** | No *(Web-only by design)* | Yes |
 
 ---
 
-## Technology Stack
+## Product Showcase & Key Capabilities
 
-### Backend
-| Technology | Version | Purpose |
-|---|---|---|
-| **Python** | `3.10+` (tested on 3.10-3.14) | Core programming language |
-| **Django** | `6.0.4` | High-level web framework & ORM |
-| **Django REST Framework** | `3.17.1` | RESTful API serialization & viewsets |
-| **Daphne** | `4.2.3` | ASGI web server (HTTP + WebSockets) |
-| **Django Channels** | `4.3.2` | WebSocket handling & event routing |
-| **channels-redis** | `4.3.0` | Redis channel layer for WebSockets |
-| **SimpleJWT** | `5.5.1` | JSON Web Token authentication & rotation |
-| **Celery** | `5.6.3` | Asynchronous task queue |
-| **django-celery-beat** | `2.9.0` | Periodic task scheduler |
-| **psycopg2-binary** | `2.9.12` | PostgreSQL database adapter |
-| **redis** | `8.0.0` | Python Redis client (caching & brokers) |
-| **Pillow** | `13.0.0` | Produce & profile image processing |
-| **drf-spectacular** | `0.30.0` | OpenAPI 3.0 schema generation & Swagger UI |
-| **django-filter** | `26.1` | Declarative queryset filtering |
-| **django-cors-headers** | `4.9.0` | Cross-Origin Resource Sharing handling |
+### Buyer Experience *(Web & Mobile)*
+- **Smart Produce Discovery**: Search by product, category, district/location, or farmer name; filter by organic status, price range, minimum rating, verified producer badge, availability (`in_stock` / `prebook`), and privacy-safe Haversine GPS distance.
+- **Public Farm Storefronts & Saved Lists**: Inspect farm profiles, live crops, reviews, and unit-matched **local Mandi reference price comparisons**; bookmark favorite produce and followed farms with opt-in update alerts.
+- **Live Crop Tracking & Pre-Bookings**: Follow crops through `PLANTED → GROWING → NEAR_HARVEST → HARVESTED`, join FIFO harvest **waitlists** with automated availability notifications, and pre-book upcoming yields with farmer-configured cutoff dates.
+- **Cart, Optional Delivery Slots & Safe Reorder**: Mixed ready-stock and pre-booking cart, optional **IST (`Asia/Kolkata`) checkout delivery slots**, atomic multi-farmer order creation, and one-click safe reorder that revalidates live stock, MOQ, and pricing before checkout.
+- **Payments, Refunds & PDF Invoices**: Support for **COD**, **Sandbox**, and **Razorpay-ready** online/UPI checkout with HMAC/webhook verification, partial/full refunds, and XML-escaped A4 PDF invoices.
+- **Order & Shipment Tracking**: Paginated order history, real-time WebSocket status refreshes, and isolated per-item courier/tracking timelines with validated `http(s)` links.
+- **Buyer Analytics, Chat & Social Feed**: 6-month verified spend trends, direct real-time chat with private media attachments, and a community farm feed with `Following` filter, likes, saves, and threaded comments.
 
-### Web Frontend
-| Technology | Version | Purpose |
-|---|---|---|
-| **React** | `19.2.5` | Declarative component UI library |
-| **TypeScript** | `~6.0.2` | Static type safety |
-| **Vite** | `^8.0.10` | Next-generation build tool & dev server |
-| **Tailwind CSS** | `^4.2.4` | Utility-first styling engine (`@tailwindcss/vite`) |
-| **Redux Toolkit** | `^2.12.0` | Global state management & RTK Query (`apiSlice`) |
-| **React Router** | `^7.14.2` | Client-side declarative routing |
-| **Framer Motion** | `^12.38.0` | Declarative UI animations & transitions |
-| **Recharts** | `^2.12.7` | Buyer, Farmer, and Admin analytics charts |
-| **Lucide React** | `^1.88.0` | Consistent iconography |
-| **Sonner** | `^2.0.7` | Accessible toast notification system |
+### Farmer Experience *(Web & Mobile)*
+- **Dashboard & Inventory Precision**: Manage produce listings with multi-photo galleries, harvest grade, shelf life, storage tips, lot codes, owner-private low-stock thresholds, listing duplication, quick atomic restock, and immutable `InventoryAdjustment` audit history.
+- **Crop Lifecycle & Planning**: Log sowing and expected harvest dates, advance crop stages (automatically crediting stock and completing pre-bookings on `HARVESTED`), configure `prebook_cutoff_days`, and track schedule accuracy.
+- **Weather & Crop Advisory** *(Farmer-only)*: Stage-aware forecasts and agricultural advisories powered by **OpenWeather 2.5**, Redis caching with stale-cache fallback, 2-decimal rounded coordinate privacy, explicit informational disclaimer, and graceful unconfigured/unavailable states.
+- **Order Fulfillment & Dispatch**: Scoped multi-farmer order views, line-item status transitions, explicit COD cash-collection confirmation, and per-item courier/tracking dispatch controls.
+- **Earnings, Payouts & Settlement Ledger**: Separate visibility into **Eligible Online Balance** vs. **Direct COD Collected** cash, append-only ledger entries with immutable commission snapshots (default **`0.00%`**), carryforward refund adjustments, and payout batch history.
+- **Analytics & Demand Signals**: Verified collected revenue trends, top-performing products, and local waitlist/category demand advisories.
+- **Farm Storytelling**: Publish multi-media feed updates (photos, video, PDF/DOC), hashtags, and pinned produce showcases.
 
-### Mobile
-| Technology | Version | Purpose |
-|---|---|---|
-| **Expo SDK** | `~57.0.34` | Universal React application platform |
-| **React Native** | `0.86.3` | Native mobile framework |
-| **Expo Router** | `~57.0.32` | File-based typed routing |
-| **TanStack React Query** | `^5.101.4` | Server-state caching and synchronization |
-| **Axios** | `^1.19.0` | HTTP client with automatic 401 token refresh queue |
-| **Expo Secure Store** | `~57.0.4` | Encrypted native key-value storage for JWTs |
-| **React Native Reanimated** | `4.5.1` | Fluid native 60fps animations |
+### Admin Operations *(Web Only)*
+- **Executive BI & Insights**: Verified collected revenue (separating `paid`, net `partially_refunded`, confirmed COD, `legacy_unverified`, and refunds), user/marketplace/crop/revenue analytics, daily snapshots, automated `BusinessInsight` generation, and CSV exports.
+- **Governance & Farmer Verification**: Suspend/reactivate users with concurrent last-active-admin protection and instant JWT/WS/push revocation; approve/reject farmer verification separately from email verification; inspect immutable, trigger-protected `AdminAuditLog`.
+- **Catalog, Content Moderation & Benchmarks**: Soft category CRUD, post/comment/review moderation, and **Mandi Benchmark** CRUD + CSV upsert import.
+- **Payouts & Reconciliation**: Eligible farmer queues, payout batch lifecycle (`draft → approved → paid` / `failed` / `cancelled`), manual bank/UPI reference validation or sandbox payout mode, ledger reconciliation, and formula-safe CSV export.
+- **Delivery Slot Scheduling**: Bulk idempotent generation of IST delivery windows (`07:00–10:00`, `12:00–15:00`, `17:00–20:00`, default capacity `20`, `2`-hour cutoff) and live slot utilization monitoring.
+- **Order & Refund Oversight**: Admin order monitoring, failed-refund retry controls, and payment transaction inspection.
+
+### Multilingual Experience
+- **Languages**: English (`en`), Hindi (`hi`), and Marathi (`mr`) across both Web and Mobile.
+- **Dictionary Parity**: **4,434 flattened keys** across **63 namespaces** (`0` missing keys, `0` empty values, `0` placeholder mismatches, single-brace `{var}` interpolation).
+- **Formatting & UX**: `en-IN` INR lakh/crore grouping with Latin digits (`0–9`), guest language switcher on public Web pages, persisted `User.preferred_language`, cold-start Mobile hydration without English flash, and lazy-loaded Web `hi`/`mr` chunks.
 
 ---
 
 ## System Architecture
 
-The following diagram illustrates how clients communicate with the backend services, datastores, and asynchronous workers:
-
 ```mermaid
-graph TD
-    subgraph Clients
-        WebClient["React 19 Web SPA\n(Vite :5173)"]
-        MobClient["Expo Mobile App\n(React Native :8081)"]
+flowchart LR
+    subgraph Clients["Role-Differentiated Clients"]
+        Web["Web SPA\nReact 19 · TypeScript · Vite 8\n(Farmer · Buyer · Admin)"]
+        Mobile["Mobile App\nExpo 57 · React Native 0.86\n(Farmer · Buyer ONLY)"]
     end
 
-    subgraph "Application Gateway (Daphne ASGI :8000)"
-        HTTPRouter["HTTP / REST Dispatcher\n(/api/*)"]
-        WSRouter["WebSocket Protocol Router\n(/ws/chat/global/)"]
+    subgraph Backend["Centralized Backend (Daphne ASGI)"]
+        API["Django 6 + DRF\nVersioned JWT & RBAC"]
+        WS["Channels WebSockets\n/ws/chat/global/ & /ws/notifications/"]
+        Worker["Celery Worker + Beat\n(IST Schedules & Expo Push)"]
     end
 
-    subgraph "Backend Services"
-        DRF["Django REST Framework\n(Auth, Products, Crops, Orders, Analytics)"]
-        DomainServices["Domain Services\n(OrderService, ProductService)"]
-        ChannelConsumers["Channels Consumers\n(GlobalChatConsumer)"]
+    subgraph Data["Data & Messaging"]
+        PG[("PostgreSQL\n49 Domain Models")]
+        Redis[("Redis\nChannel Layer · Broker · Safe Cache")]
+        Storage["Local Media / Optional Private S3"]
     end
 
-    subgraph "Data & Messaging Infrastructure"
-        PG[(PostgreSQL Database\nRelational Data & ACIDs)]
-        Redis[(Redis Cache & Broker\nChannels Layer & Celery Queue)]
-        CeleryWorker["Celery Worker\n(Notifications & Heavy Tasks)"]
-        CeleryBeat["Celery Beat\n(Periodic Daily Snapshots)"]
-    end
-
-    WebClient -->|HTTP / REST| HTTPRouter
-    WebClient -->|WebSocket| WSRouter
-    MobClient -->|HTTP / REST| HTTPRouter
-    MobClient -->|WebSocket| WSRouter
-
-    HTTPRouter --> DRF
-    WSRouter --> ChannelConsumers
-
-    DRF --> DomainServices
-    DomainServices --> PG
-    DRF --> PG
-    
-    ChannelConsumers <-->|Pub/Sub| Redis
-    ChannelConsumers --> PG
-
-    DRF -->|Queue Task| Redis
-    CeleryBeat -->|Schedule Task| Redis
-    Redis --> CeleryWorker
-    CeleryWorker --> PG
+    Web -->|"REST JSON"| API
+    Mobile -->|"REST JSON"| API
+    Web <-->|"WebSockets"| WS
+    Mobile <-->|"WebSockets"| WS
+    API --> PG
+    API --> Storage
+    WS <--> Redis
+    API --> Worker
+    Worker <--> Redis
+    Worker --> PG
 ```
 
 ---
 
-## Project Structure
+## Engineering Highlights
+
+- **Security & Access Control**: Versioned JWT auth (`token_version`, `1d` access / `7d` refresh) with single-flight client refresh and global logout revocation across REST, WebSockets, and push tokens; server-side Mobile `admin` login block (`403`); SHA-256 single-use tokens; 5-password history; self-service account deletion/anonymization; strict `http(s)` tracking URL validation; log redaction (`TokenRedactingFilter`); and strict production `SECRET_KEY` / `ALLOWED_HOSTS` guards.
+- **Transactional Integrity**: Atomic `@transaction.atomic` + `select_for_update()` locking across cart/checkout stock decrements, crop reservations, waitlist FIFO alerts, delivery-slot capacity (plus DB `CheckConstraint`), two-phase refunds, webhook deduplication (`PaymentWebhookEvent`), and append-only settlement ledgers (`idempotency_key`).
+- **Private Chat Media**: Centralized `ChatMediaService` validation (size limits, extension/MIME allowlists, Pillow `DecompressionBombError` guard, magic-bytes & OOXML checks, UUID storage keys), blocked raw `/media/chat/` URLs (`403`), and signed `/attachment/` streaming with HTTP `Range` (`206`) support.
+- **Performance & Reliability**: Bounded `OrderViewSet` prefetching (**`112 → 21`** SQL queries on a 10-order page, `−81.3%`), constant `O(1)` chat inbox queries, **11 PostgreSQL `AddIndexConcurrently` composite indexes**, outage-safe Redis caching for public stats & categories only (money, stock, orders, payouts & slots are **never** cached), ASGI-safe `CONN_MAX_AGE=0`, lazy-loaded Web `hi`/`mr` bundles (**`1,255.8 KB → 438.4 KB`** entry JS, `−65.1%`), and Mobile `staleTime: 0` for live transactional data.
+- **Automation (Celery Beat — `Asia/Kolkata`)**: Daily upcoming harvest reminders (`08:00` IST), daily analytics & `BusinessInsight` snapshots (`00:05` IST), abandoned cart reminders (`18:00` IST), push delivery recovery (every `2 min`), and Expo push receipt polling (every `15 min`).
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| **Backend** | Python · Django `6.0.4` · DRF `3.17.1` · SimpleJWT `5.5.1` · Daphne `4.2.3` · Channels `4.3.2` · `channels-redis 4.3.0` · Celery `5.6.3` · `django-celery-beat 2.9.0` · PostgreSQL (`psycopg2-binary 2.9.12`) · Redis `8.0.0` · Pillow `13.0.0` · ReportLab `5.1.3` · `drf-spectacular 0.30.0` |
+| **Web (`frontend/`)** | React `19.2` · TypeScript `~6.0` · Vite `8.0` · Tailwind CSS `v4.2` · Redux Toolkit & RTK Query · Axios · React Router `7` · React Hook Form + Zod `4` · Framer Motion · Recharts `2.12` · Lucide React · Sonner |
+| **Mobile (`mobile/`)** | Expo SDK `~57.0` · React Native `0.86.3` · TypeScript (strict) · Expo Router `~57.0` · TanStack React Query `v5` · Axios · `expo-secure-store ~57.0` · `expo-notifications` · Reanimated `4.5` · `@gorhom/bottom-sheet` · Lucide React Native |
+| **Testing & Quality** | Django Test / `pytest` / `ruff` · Vitest + Testing Library · Jest + RNTL · ESLint · TypeScript |
+
+---
+
+## Repository Structure
 
 ```text
 Farmket/
-├── backend/                      # Django REST & ASGI Backend
-│   ├── accounts/                 # User model, farmer/buyer profiles, JWT auth, user viewsets
-│   ├── analytics/                # Analytics snapshots, farmer/buyer/admin BI views
-│   ├── chat/                     # GlobalChatConsumer, WebSocket routing, conversation REST APIs
-│   ├── crops/                    # CropGrowth lifecycle stages, pre-booking reservations
-│   ├── farmket/                  # Settings, WSGI, ASGI, routing, Celery configuration
-│   ├── notifications/            # In-app notifications and alert models
-│   ├── orders/                   # Cart, CartItem, Order, OrderItem, fulfillment tracking
-│   ├── posts/                    # Social feed posts, comments, likes, saves, shares
-│   ├── products/                 # Categories, products, product images, reviews
-│   ├── services/                 # Business logic services (OrderService, ProductService)
-│   ├── manage.py                 # Django management script
-│   ├── requirements.txt          # Direct pinned production runtime dependencies
-│   ├── requirements-dev.txt      # Testing, linting, and development dependencies
-│   └── .env.example              # Environment variables template
-│
-├── frontend/                     # React Single-Page Application
-│   ├── src/
-│   │   ├── app/                  # Redux store, layouts (MainLayout, AuthLayout, DashboardLayout), apiSlice
-│   │   ├── assets/               # Static graphics, illustrations, icons
-│   │   ├── components/           # Common UI primitives, feedback, and layout elements
-│   │   ├── config/               # Environment variable helpers and runtime constants
-│   │   ├── context/              # App and Theme context providers
-│   │   ├── features/             # Domain modules (admin, auth, buyer, chat, crops, farmer, orders, products, social)
-│   │   ├── hooks/                # Custom utility hooks
-│   │   ├── lib/                  # Helper libraries and utilities
-│   │   ├── pages/                # Top-level routes (Home, About, NotFound)
-│   │   ├── routes/               # PrivateRoute and RoleRoute route guards
-│   │   ├── styles/               # CSS stylesheets, Tailwind v4 design tokens
-│   │   ├── types/                # TypeScript interface declarations
-│   │   ├── utils/                # Date, currency, and string formatters
-│   │   ├── App.tsx               # Root route definitions and application shell
-│   │   └── main.tsx              # React DOM entry point
-│   ├── package.json              # Frontend scripts and dependencies
-│   └── vite.config.ts            # Vite configuration and path alias mappings
-│
-├── mobile/                       # Expo React Native Application
-│   ├── src/
-│   │   ├── api/                  # Axios instance, config (LAN discovery), auth/crops/orders/chat APIs
-│   │   ├── app/                  # Expo Router file-based screens ((auth), (tabs), cart, checkout, chat, order, product)
-│   │   ├── components/           # Reusable mobile UI components (AppButton, AppInput, AppCard)
-│   │   ├── context/              # Native AuthContext and CartContext
-│   │   ├── hooks/                # Custom hooks (useChatWebSocket, useDebounce)
-│   │   ├── theme/                # Color palettes, spacing, and typography
-│   │   └── utils/                # Storage helpers (expo-secure-store), formatters
-│   ├── app.json                  # Expo project manifest
-│   └── package.json              # Mobile scripts and dependencies
-│
-├── docs/                         # Project Architecture, PRD, and Engineering Guidelines
-│   ├── Architecture.md           # System architecture, data flow, scaling roadmap
-│   ├── Design.md                 # Design system tokens, color palettes, and typography
-│   ├── Memory.md                 # Living engineering state and Web-to-Mobile feature parity
-│   ├── PRD.md                    # Product requirements, personas, and success metrics
-│   ├── Phases.md                 # Milestone execution roadmap and current active phase
-│   ├── Rules.md                  # Engineering governance, code quality, and security rules
-│   └── mobile-api-integration.md # Mobile networking, LAN IP resolution, and WebSocket guide
-│
-└── README.md                     # Root developer reference and project documentation
+├── backend/                  # Django 6 + DRF + Channels + Celery API
+│   ├── accounts/             # Auth, RBAC, profiles, governance, audit log, SavedFarmer
+│   ├── analytics/            # Buyer/Farmer/Admin BI, demand signals, BusinessInsight
+│   ├── chat/                 # Conversations, messages, receipts, reactions, WS consumer
+│   ├── crops/                # Crop lifecycle, reservations, waitlist, weather advisory
+│   ├── farmket/              # Settings, URLs, ASGI, Celery, health, cache_utils, filters
+│   ├── notifications/        # In-app/WS notifications, Expo push outbox, preferences
+│   ├── orders/               # Cart, orders, payments, refunds, invoices, payouts, delivery slots
+│   ├── posts/                # Community feed posts, media, comments, likes, saves, shares
+│   ├── products/             # Categories, products, images, reviews, lot audit, mandi benchmarks
+│   └── services/             # Order, payment, invoice, payout, delivery slot, notification, media
+├── frontend/                 # React 19 + TypeScript + Vite Web SPA (Farmer, Buyer, Admin)
+│   └── src/                  # app/, components/, features/, i18n/, lib/, routes/, styles/, test/
+└── mobile/                   # Expo 57 + React Native app (Farmer & Buyer ONLY)
+    └── src/                  # api/, app/, components/, context/, hooks/, i18n/, theme/, test/
 ```
 
 ---
 
-## Prerequisites
+## Quick Start (Local Development)
 
-Ensure the following tools are installed on your workstation before setting up:
+### Prerequisites
+- **Python** 3.12+
+- **Node.js** 20+ & `npm`
+- **PostgreSQL** 15+ *(verified on 18.6)*
+- **Redis** 7+ running on `127.0.0.1:6379`
+- **Expo Go** *(optional, for physical device testing on the same LAN)*
 
-* **Node.js**: `v18.0.0+` (v20+ recommended)
-* **npm**: `v9.0.0+`
-* **Python**: `v3.10+` (tested up to Python 3.14)
-* **PostgreSQL**: `v14+` running locally or accessible via network
-* **Redis**: `v6+` (optional for local dev via in-memory fallback, but required for Celery and multi-worker Channel sync)
-* **Expo Go App** (optional): On an iOS or Android physical device if testing mobile natively
-
----
-
-## Installation & Setup
-
-### 1. Backend Setup
-
-1. **Navigate to the backend directory**:
-   ```bash
-   cd backend
-   ```
-
-2. **Create and activate a virtual environment**:
-   ```bash
-   # Windows (PowerShell)
-   python -m venv .venv
-   .venv\Scripts\Activate.ps1
-
-   # Linux / macOS
-   python -m venv .venv
-   source .venv/bin/activate
-   ```
-
-3. **Install dependencies**:
-   ```bash
-   # For local development, testing, and linting:
-   pip install -r requirements-dev.txt
-
-   # For production runtime only:
-   pip install -r requirements.txt
-   ```
-
-4. **Configure environment variables**:
-   ```bash
-   # Copy the sample template
-   cp .env.example .env
-   ```
-   Edit `backend/.env` with your PostgreSQL credentials and a secure `SECRET_KEY`.
-
-5. **Run database migrations**:
-   ```bash
-   python manage.py migrate
-   ```
-
-6. **Create an administrative superuser**:
-   ```bash
-   python manage.py createsuperuser
-   ```
-
----
-
-### 2. Frontend Setup
-
-1. **Navigate to the frontend directory**:
-   ```bash
-   cd frontend
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-3. **Configure environment variables**:
-   Create a `.env` file inside `frontend/` (refer to the [Environment Variables](#environment-variables) section below).
-
-4. **Start the development server**:
-   ```bash
-   npm run dev
-   ```
-   The web application will be accessible at `http://localhost:5173`.
-
----
-
-### 3. Mobile Setup
-
-1. **Navigate to the mobile directory**:
-   ```bash
-   cd mobile
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-3. **Configure environment variables**:
-   Create a `.env` file inside `mobile/`. By default, Farmket will dynamically discover your computer's LAN IP when running inside Expo Go, but setting `EXPO_PUBLIC_API_URL` ensures explicit targeting:
-   ```env
-   EXPO_PUBLIC_API_URL=http://<YOUR_LAN_IP>:8000/api/
-   ```
-
-4. **Start the Expo development server**:
-   ```bash
-   npm start
-   ```
-   * Scan the QR code using the **Expo Go** app (Android/iOS).
-   * Press `a` to launch in an Android emulator.
-   * Press `i` to launch in an iOS simulator.
-   * Press `w` to run in the web browser.
-
----
-
-## Environment Variables
-
-### Backend (`backend/.env`)
-
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `DEBUG` | No | `True` | Set to `False` in production |
-| `SECRET_KEY` | Yes | *insecure default* | Cryptographic signing secret |
-| `ALLOWED_HOSTS` | No | `*` | Comma-separated allowed hostnames |
-| `DB_NAME` | Yes | `farmket_db` | PostgreSQL database name |
-| `DB_USER` | Yes | `postgres` | PostgreSQL username |
-| `DB_PASSWORD` | Yes | `""` | PostgreSQL password |
-| `DB_HOST` | No | `localhost` | PostgreSQL host |
-| `DB_PORT` | No | `5432` | PostgreSQL port |
-| `REDIS_HOST` | No | `127.0.0.1` | Host for Redis server |
-| `REDIS_PORT` | No | `6379` | Port for Redis server |
-| `USE_REDIS_CHANNEL_LAYER` | No | `True` | If `False` or unreachable, falls back to InMemoryChannelLayer |
-| `CELERY_BROKER_URL` | No | `redis://127.0.0.1:6379/0`| Celery task broker connection URI |
-| `CELERY_RESULT_BACKEND` | No | `redis://127.0.0.1:6379/0`| Celery result backend URI |
-| `FRONTEND_BASE_URL` | No | `http://localhost:5173` | Allowed origin for Web SPA |
-| `BACKEND_BASE_URL` | No | `http://localhost:8000` | Base backend server URL |
-| `CORS_ALLOWED_ORIGINS` | No | *preset dev origins* | Comma-separated origins permitted for CORS |
-
-### Frontend (`frontend/.env`)
-
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `VITE_API_URL` | Yes | `http://127.0.0.1:8000/api` | Base URL for REST API endpoints |
-| `VITE_WS_URL` | Yes | `ws://127.0.0.1:8000` | Base URL for WebSocket connections |
-| `VITE_MEDIA_URL` | Yes | `http://127.0.0.1:8000` | Base URL for uploaded produce/profile images |
-
-### Mobile (`mobile/.env`)
-
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `EXPO_PUBLIC_API_URL` | No | *Auto-discovered* | Explicit backend API URL (e.g., `http://192.168.1.5:8000/api/`) |
-
----
-
-## Database Setup & Management
-
-Farmket uses **PostgreSQL** as its primary relational datastore.
-
-1. **Create the Database in PostgreSQL**:
-   ```sql
-   CREATE DATABASE farmket_db;
-   ```
-2. **Apply Migrations**:
-   ```bash
-   python manage.py makemigrations
-   python manage.py migrate
-   ```
-3. **Database Concurrency & Transactions**:
-   Checkout operations and crop reservation requests run inside atomic database transactions (`@transaction.atomic`) to prevent stock overselling and race conditions.
-4. **Redis Integration**:
-   * If Redis is running on `127.0.0.1:6379`, `farmket/settings.py` auto-detects it and uses `channels_redis.core.RedisChannelLayer`.
-   * If Redis is not detected or unavailable during development, Daphne gracefully switches to `channels.layers.InMemoryChannelLayer` so local WebSocket chat continues functioning without crashing.
-
----
-
-## Development Run Commands
-
-To run the complete Farmket ecosystem locally, launch services in separate terminal tabs:
-
-### 1. Backend Server (Daphne ASGI)
-> **Note**: Binding to `0.0.0.0:8000` allows physical mobile devices on your local Wi-Fi to communicate with the Django backend.
+### 1. Backend Preparation
 ```powershell
-# In backend/ (with .venv activated)
-python manage.py runserver 0.0.0.0:8000
+cd backend
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-### 2. Celery Worker (Async Tasks)
+Configure `backend/.env` with your local PostgreSQL, Redis, and optional `OPENWEATHER_API_KEY` values (`PAYMENT_PROVIDER=sandbox`, `PLATFORM_COMMISSION_RATE=0.00`, `DEBUG=True` for local dev). Then run:
+
 ```powershell
-# In backend/ (with .venv activated)
-celery -A farmket worker -l info
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py ensure_delivery_slots --days 7 --capacity 20 --cutoff-hours 2
+.\.venv\Scripts\python.exe manage.py backfill_settlement_ledger --dry-run
 ```
 
-### 3. Celery Beat (Periodic Scheduler)
-```powershell
-# In backend/ (with .venv activated)
-celery -A farmket beat -l info
-```
+### 2. Start All 5 Local Services
 
-### 4. React Web Frontend
-```powershell
-# In frontend/
-npm run dev
-```
+| Terminal | Command | Default Address |
+|---|---|---|
+| **1. Daphne ASGI (HTTP + WS)** | `cd backend; .\.venv\Scripts\daphne.exe -b 0.0.0.0 -p 8000 farmket.asgi:application` | `http://localhost:8000` |
+| **2. Celery Worker** | `cd backend; .\.venv\Scripts\celery.exe -A farmket worker --loglevel=info --pool=solo` | Redis broker |
+| **3. Celery Beat** | `cd backend; .\.venv\Scripts\celery.exe -A farmket beat --loglevel=info` | IST schedule |
+| **4. Web Frontend** | `cd frontend; npm install; npm run dev` | `http://localhost:5173` |
+| **5. Mobile App** | `cd mobile; npm install; npx expo start` | Expo Go / Emulator |
 
-### 5. Expo Mobile Client
-```powershell
-# In mobile/
-npm start
-```
+*(Interactive API docs: `http://localhost:8000/api/docs/` · ReDoc: `http://localhost:8000/api/redoc/` · Health: `/api/health/live/` & `/api/health/ready/`)*
 
 ---
 
-## Available Scripts
+## Core API & WebSocket Surface
 
-### Backend (`backend/`)
-| Command | Action |
+| Area | Prefix / Endpoint |
 |---|---|
-| `python manage.py runserver 0.0.0.0:8000` | Starts Daphne ASGI server for HTTP & WebSockets |
-| `python manage.py migrate` | Applies all database migrations |
-| `python manage.py makemigrations` | Detects model changes and generates migration files |
-| `python manage.py createsuperuser` | Creates an administrator account |
-| `pytest` | Runs backend test suite (via `pytest-django`) |
-| `ruff check .` | Executes Ruff fast Python linter |
-| `ruff format .` | Formats Python code according to project rules |
-
-### Frontend (`frontend/`)
-| Command | Action |
-|---|---|
-| `npm run dev` | Starts Vite development server at `http://localhost:5173` |
-| `npm run build` | Compiles TypeScript (`tsc -b`) and bundles production assets |
-| `npm run lint` | Runs ESLint across all TypeScript and React files |
-| `npm run preview` | Starts a local server to preview the production build bundle |
-
-### Mobile (`mobile/`)
-| Command | Action |
-|---|---|
-| `npm start` | Starts Expo dev server (`expo start`) with interactive terminal |
-| `npm run android` | Starts Expo and triggers connected Android device / emulator |
-| `npm run ios` | Starts Expo and triggers iOS simulator |
-| `npm run web` | Launches the React Native Web development bundle in a browser |
-| `npm run lint` | Runs Expo linting checks |
+| **Health & Docs** | `/api/health/live/`, `/api/health/ready/`, `/api/schema/`, `/api/docs/`, `/api/redoc/` |
+| **Auth & Accounts** | `/api/accounts/`, `/api/token/`, `/api/token/refresh/` |
+| **Products & Mandi** | `/api/products/products/`, `/api/products/categories/`, `/api/products/mandi-benchmarks/` |
+| **Crops & Weather** | `/api/crops/`, `/api/crops/reservations/`, `/api/crops/{id}/weather-advisory/` |
+| **Orders & Payments** | `/api/orders/carts/`, `/api/orders/orders/`, `/api/orders/payments/*`, `/api/orders/refunds/{id}/retry/` |
+| **Payouts & Ledger** | `/api/orders/payouts/*` *(Farmer)*, `/api/orders/admin/payouts/*` *(Admin Web)* |
+| **Delivery Slots & Tracking** | `/api/orders/delivery-slots/`, `/api/orders/order-items/{id}/shipment/`, `/api/orders/admin/delivery-slots/*` |
+| **Chat & Media** | `/api/chat/conversations/`, `/api/chat/messages/`, `/api/chat/messages/{id}/attachment/` |
+| **Social & Notifications** | `/api/posts/feed/`, `/api/posts/comments/`, `/api/notifications/`, `/api/notifications/push-tokens/` |
+| **Analytics & BI** | `/api/analytics/farmer/`, `/api/analytics/buyer/`, `/api/analytics/platform-stats/`, `/api/analytics/admin/*` |
+| **WebSockets** | `ws://<host>/ws/chat/global/?token=<JWT>`, `ws://<host>/ws/notifications/?token=<JWT>` |
 
 ---
 
-## API & Authentication Overview
+## Verification & Automated Tests
 
-### Authentication Flow
-Authentication is managed via JSON Web Tokens (`SimpleJWT`):
-1. **Login**: `POST /api/token/` (or `/api/accounts/login/`) with `{ "email": "...", "password": "..." }`.
-2. **Response**: Returns `{ "access": "<JWT>", "refresh": "<JWT>" }`.
-3. **Authorized Requests**: Attach header `Authorization: Bearer <access_token>`.
-4. **Token Refresh**: `POST /api/token/refresh/` (or `/api/accounts/login/refresh/`) with `{ "refresh": "<JWT>" }`.
-5. **Logout**: `POST /api/accounts/logout/` with `{ "refresh_token": "<JWT>" }` to blacklist the refresh token.
+Latest verified local regression status (**`P9-LOCAL-01`**, 2026-12-25):
 
-### Primary API Routes
-
-| Method | Endpoint | Description | Auth Required |
-|---|---|---|---|
-| **POST** | `/api/accounts/register/` | Register buyer or farmer profile | No |
-| **POST** | `/api/token/` | Obtain access & refresh token pair | No |
-| **POST** | `/api/token/refresh/` | Refresh expired access token | No |
-| **GET** | `/api/accounts/me/` | Current authenticated user profile | Yes |
-| **GET** | `/api/accounts/dashboard-stats/` | Role-specific dashboard overview metrics | Yes |
-| **GET, POST** | `/api/products/products/` | List marketplace products / Create product | Optional / Farmer |
-| **GET, PATCH** | `/api/products/products/{slug}/` | Product details / Update product | Optional / Farmer |
-| **GET** | `/api/products/categories/` | List all produce categories | No |
-| **POST** | `/api/products/products/{slug}/reviews/` | Submit buyer rating and review | Buyer |
-| **GET, POST** | `/api/crops/` | List or register crop growth tracking | Optional / Farmer |
-| **GET, POST** | `/api/crops/reservations/` | List or pre-book crop harvest allocations | Buyer / Farmer |
-| **GET** | `/api/orders/carts/` | Fetch current buyer's shopping cart | Buyer |
-| **POST** | `/api/orders/carts/add-item/` | Add product or pre-booking item to cart | Buyer |
-| **PATCH, DEL**| `/api/orders/cart-items/{id}/` | Modify quantity or remove item from cart | Buyer |
-| **GET, POST** | `/api/orders/orders/` | List orders / Checkout cart into new Order | Buyer / Farmer |
-| **PATCH** | `/api/orders/orders/{id}/cancel/` | Cancel pending or processing order | Buyer |
-| **GET, PATCH**| `/api/orders/order-items/` | Item fulfillment status tracking | Farmer |
-| **GET, POST** | `/api/chat/conversations/` | List user conversations or start new chat | Yes |
-| **GET, POST** | `/api/chat/messages/` | Retrieve and send messages via REST | Yes |
-| **GET, POST** | `/api/posts/feed/` | List community social feed / Create post | Optional / Farmer |
-| **GET** | `/api/analytics/farmer/` | Farmer sales, revenue, and order trends | Farmer |
-| **GET** | `/api/analytics/admin/executive/`| Executive platform metrics overview | Admin |
-| **GET** | `/api/notifications/` | List user in-app notifications | Yes |
-
-### Real-Time WebSocket Protocol
-* **WebSocket Endpoint**: `ws://<host>:8000/ws/chat/global/?token=<access_token>`
-* **Handler**: `chat.consumers.GlobalChatConsumer` via Daphne ASGI.
-* **Authentication**: Authenticated at connection handshake using `JWTAuthMiddleware` extracting the query token parameter.
-* **Supported Events**: Direct message sending, typing indicators, read receipts, and online status broadcasting.
-
-### Interactive API Documentation
-When Daphne is running, full OpenAPI specifications and interactive playgrounds are available at:
-* **Swagger UI**: `http://localhost:8000/api/docs/`
-* **ReDoc**: `http://localhost:8000/api/redoc/`
-* **Raw Schema**: `http://localhost:8000/api/schema/`
+| Layer | Suite & Checks | Result |
+|---|---|---|
+| **Backend** | `ruff check .` · `manage.py check` · `makemigrations --check --dry-run` · `manage.py test --keepdb -v 1` | **`203/203` passed** (`0` failures, `0` errors) |
+| **Web** | `npm run lint` · `npm run typecheck` · `npm run build` · `npm test -- --run --maxWorkers=1` | **`20/20` files · `66/66` tests passed** |
+| **Mobile** | `npm run lint` · `npm run typecheck` · `npx expo config --type public` · `npm test -- --watchAll=false` | **`18/18` suites · `44/44` tests passed** |
+| **i18n Parity** | Cross-platform key, empty-value, and placeholder validation (`en`/`hi`/`mr` × Web/Mobile) | **`4,434` keys · `63` namespaces · `0` diffs** |
 
 ---
 
-## Testing & Quality Assurance
+## Current Status & Roadmap
 
-### Development Tooling
-The backend includes a dedicated development requirement bundle (`requirements-dev.txt`) with:
-* `pytest` & `pytest-django`: Test execution framework configured for Django settings.
-* `coverage`: Code coverage reporting.
-* `ruff`: Extremely fast Python linter and code formatter.
+### Completed Engineering
+Core platform, Phases 1–7 (marketplace, pre-booking, payments/refunds/invoices, chat media, notifications/push, admin governance/moderation, saved items, safe reorder, inventory precision, demand signals, crop cutoffs, followed-farm feed, mandi benchmarks, weather advisory, localization engineering Stages 0–6), Phase 8 (payout ledger, delivery slots/shipment tracking, performance & security hardening), and Phase 9 (local readiness & full regression verification).
 
-### Running Quality Checks
-```bash
-# In backend/ (virtual environment active)
-ruff check .           # Run lint checks
-ruff format --check .  # Check code formatting
-pytest                 # Execute test suite
-```
+### Pending Validation *(Manual / Human)*
+- End-to-end manual QA across Farmer, Buyer, and Admin Web workflows on desktop browsers and physical mobile devices.
+- Native-speaker review of Hindi (`hi`) and Marathi (`mr`) terminology.
+- Qualified legal counsel review of draft Privacy Policy and Terms & Conditions.
 
-```bash
-# In frontend/
-npm run lint           # Run ESLint checks
-```
-
-```bash
-# In mobile/
-npm run lint           # Run Expo lint checks
-```
-
-*(Note: While test configuration and dependencies are in place, test suites across apps are currently minimal and scheduled for expansion in Phase 1 & 2).*
+### Postponed *(Production Deployment)*
+Live Razorpay merchant credentials & webhooks, Razorpay Route/X disbursements, production S3 storage, Sentry DSN, EAS/FCM push credentials, HTTPS Universal/App Links, remote CI execution, and managed cloud hosting/supervision.
 
 ---
 
-## Build & Deployment
+## Author & Ownership
 
-### Production Builds
-
-* **Frontend Web**:
-  ```bash
-  cd frontend
-  npm run build
-  ```
-  Generates production assets into `frontend/dist/` ready to be served by Nginx or a static host.
-
-* **Mobile App**:
-  Use EAS (Expo Application Services) to generate production standalone binaries:
-  ```bash
-  cd mobile
-  npx eas-cli build --platform android
-  npx eas-cli build --platform ios
-  ```
-
-### Target Deployment Topology
-As detailed in [docs/Architecture.md](docs/Architecture.md):
-* **Reverse Proxy**: Nginx routing `/api/*` and `/admin/*` to Daphne HTTP, `/ws/*` to Daphne WebSockets, and `/` to static frontend files.
-* **Database**: Managed PostgreSQL instance (e.g., AWS RDS).
-* **Broker & Cache**: Managed Redis instance (e.g., AWS ElastiCache).
-* **Object Storage**: Migration from local filesystem `media/` to AWS S3 or Cloudflare R2 via `django-storages`.
-
----
-
-## Documentation Index
-
-The `docs/` directory contains comprehensive architectural specifications, product requirements, and engineering rules:
-
-| Document | Description |
-|---|---|
-| [docs/Architecture.md](docs/Architecture.md) | In-depth technical architecture, module boundaries, request lifecycle, data flow, and target deployment. |
-| [docs/PRD.md](docs/PRD.md) | Product Requirements Document: user personas, problem statement, business goals, and feature inventory. |
-| [docs/Phases.md](docs/Phases.md) | Project development roadmap: phase statuses, milestones, and active tasks. |
-| [docs/Rules.md](docs/Rules.md) | AI engineering governance: approved technologies, coding standards, and architectural constraints. |
-| [docs/Design.md](docs/Design.md) | UI design system: color tokens, typography scales, accessibility guidelines, and component standards. |
-| [docs/Memory.md](docs/Memory.md) | Living project memory: feature parity matrix between Web and Mobile implementations. |
-| [docs/mobile-api-integration.md](docs/mobile-api-integration.md) | Networking guide for Expo Go: LAN dynamic host discovery, JWT refresh queues, and media URL rewriting. |
-
----
-
-## Implementation vs. Documentation Notes
-
-When comparing the live codebase against earlier documentation in `docs/`, note the following implementation realities:
-
-1. **Authentication Endpoints**:
-   - Some documentation mentions `POST /api/accounts/token/`.
-   - **Current Implementation**: Core SimpleJWT endpoints are mounted at `/api/token/` and `/api/token/refresh/`, while account-specific views reside at `/api/accounts/login/` and `/api/accounts/login/refresh/`.
-2. **Order Checkout**:
-   - Architectural documents refer to `POST /api/orders/checkout/`.
-   - **Current Implementation**: Orders are created from the active user's cart via standard `POST /api/orders/orders/`, processed through `services/order_service.py` (`OrderService.create_order_from_cart`).
-3. **Products API Routing**:
-   - Some summaries refer to `GET /api/products/`.
-   - **Current Implementation**: The DRF router registers `products`, resulting in `GET /api/products/products/` and `GET /api/products/categories/`.
-4. **WebSocket URL**:
-   - Generic references state `/ws/chat/`.
-   - **Current Implementation**: `chat/routing.py` registers the active route at `/ws/chat/global/`.
-5. **Mobile Feature State**:
-   - Earlier matrices in `docs/Memory.md` list Mobile Chat, Feed, and Farmer features as "Not Started".
-   - **Current Implementation**: Mobile has implemented screens for Chat (`(tabs)/chat.tsx`), Community Feed (`(tabs)/feed.tsx`), Farmer Crops (`(tabs)/farmer-crops.tsx`), Farmer Dashboard (`(tabs)/farmer-dashboard.tsx`), and Checkout (`checkout.tsx`).
-6. **Frontend State Management**:
-   - Legacy summaries stated React Context for store management.
-   - **Current Implementation**: Redux Toolkit (`@reduxjs/toolkit`) and RTK Query (`apiSlice`) handle global server caching and domain state, with React Context used for Theme and App configuration.
-
----
-
-## Known Limitations & Roadmap
-
-* **Payment Gateway**: The current checkout flow supports Cash-on-Delivery (COD) and Online placeholders. Phase 1 active work targets native Stripe integration.
-* **Media Storage**: Uploaded files currently save to the local filesystem (`backend/media/`). Phase 3 will migrate media handling to cloud object storage (AWS S3 / GCS).
-* **Push Notifications**: Real-time notifications operate in-app and via WebSockets. Native Expo Push API integration is planned for Phase 2.
-* **Geospatial Discovery**: Current product search uses SQL text and category filtering. Location-based radius queries via PostGIS are scheduled for Phase 4.
-
----
-
-## Author & License
-
-* **Author**: [Pranav Kavade](https://github.com/pranavkavade20)
-* **License**: Open-source under the MIT License (refer to individual package directories for details).
+- **Creator**: [Pranav Kavade](https://github.com/pranavkavade20)
+- **Ownership**: Personal product/project. All rights reserved. Do not copy, redistribute, or use commercially without explicit permission from the author.
