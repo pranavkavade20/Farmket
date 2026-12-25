@@ -17,6 +17,7 @@ export const checkoutSchema = z.object({
     .string()
     .trim()
     .max(500, 'checkout.notesMaxError'),
+  delivery_slot_id: z.number().int().positive().nullable().optional(),
 });
 
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>;

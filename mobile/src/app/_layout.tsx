@@ -35,7 +35,18 @@ import { storage } from '../utils/storage';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 configureNotificationBehavior();
 
-const queryClient = new QueryClient();
+// Keep staleTime=0 globally so transactional stock, cart, orders, payments, refunds,
+// payouts, and delivery-slot capacities always revalidate immediately; low-churn views opt in per query.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 0,
+      gcTime: 5 * 60_000,
+      retry: 1,
+      refetchOnReconnect: true,
+    },
+  },
+});
 
 function RootNavigator() {
   const { authStatus, user, clearLocalSession } = useAuth();

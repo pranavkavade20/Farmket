@@ -6,11 +6,15 @@
 
 [![Django](https://img.shields.io/badge/Django-6.0.4-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![React](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![Expo](https://img.shields.io/badge/Expo-54.0-000020?logo=expo&logoColor=white)](https://expo.dev/)
+[![Expo](https://img.shields.io/badge/Expo-57.0-000020?logo=expo&logoColor=white)](https://expo.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4.2-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Redis](https://img.shields.io/badge/Redis-8.0-DC382D?logo=redis&logoColor=white)](https://redis.io/)
 [![Celery](https://img.shields.io/badge/Celery-5.6-37814A?logo=celery&logoColor=white)](https://docs.celeryq.dev/)
+
+> **Current Status (2026-12-25):** Engineering Phases 1–9 (`P9-LOCAL-01`) are complete and verified locally (`203/203` Backend, `66/66` Web, `44/44` Mobile; `4,434` i18n keys/locale across `en`/`hi`/`mr`). **Manual QA & human reviews are pending.** **Production deployment is postponed.** See `docs/LOCAL_SETUP.md` and `docs/Phases.md` for authoritative local setup and status.
+>
+> **Platform Boundaries:** **Web** = Farmer + Buyer + Admin · **Mobile** = Farmer + Buyer **only** (zero Admin Mobile UI).
 
 </div>
 
@@ -77,7 +81,7 @@
 The platform consists of:
 1. **Django REST & ASGI Backend**: Powered by Django 6, Django REST Framework, Django Channels (Daphne), Celery, PostgreSQL, and Redis.
 2. **React Web Frontend**: A high-performance single-page application built with React 19, TypeScript, Tailwind CSS v4, and Redux Toolkit / RTK Query.
-3. **Expo Mobile App**: A cross-platform mobile client built with Expo SDK 54, React Native, Expo Router, and TanStack React Query.
+3. **Expo Mobile App**: A cross-platform mobile client built with Expo SDK 57, React Native 0.86, Expo Router, and TanStack React Query (**Farmer & Buyer only** — Admin is Web-only).
 
 ---
 
@@ -86,7 +90,7 @@ The platform consists of:
 ### Frontend (Web SPA)
 * **Domain-Driven Architecture**: Modularized into feature modules (`auth`, `buyer`, `farmer`, `products`, `crops`, `orders`, `chat`, `social`, `admin`).
 * **State Management & Caching**: Redux Toolkit for UI/auth state and RTK Query (`apiSlice`) with cache invalidation (`Crop`, `Reservation`, `Post`, `Comment`).
-* **Visual Polish & Micro-Interactions**: Smooth animations powered by Framer Motion, GSAP, Lenis smooth scroll, and 3D canvas support via React Three Fiber.
+* **Visual Polish & Micro-Interactions**: Smooth animations powered by Framer Motion, Recharts analytics, Lucide icons, and lazy-loaded multilingual support (`en`/`hi`/`mr`, `4,434` keys/locale).
 * **Modern Design System**: Built on Tailwind CSS v4 tokens, accessible color palettes, dark mode support, Sonner toast notifications, and skeleton loaders.
 * **Role-Based Routing**: Strict route guarding (`PrivateRoute`, `RoleRoute`) distinguishing between Public, Buyer, Farmer, and Admin views.
 
@@ -99,7 +103,7 @@ The platform consists of:
 
 ### Backend & Infrastructure
 * **Unified ASGI HTTP & WebSockets**: Daphne 4.2 serving both HTTP REST endpoints and persistent WebSocket connections simultaneously.
-* **Stateless JWT Security**: SimpleJWT access tokens (60 min) with refresh token rotation and database blacklisting.
+* **Stateless JWT Security**: SimpleJWT access tokens (`1 day`) and refresh tokens (`7 days`) with `token_version` revocation, refresh rotation, and database blacklisting (`VersionedJWTAuthentication`).
 * **Graceful Channel Layer**: Uses `channels-redis` for multi-worker production sync, with an automatic in-memory fallback for zero-dependency local development.
 * **Asynchronous Task Workers**: Celery workers consuming from Redis for heavy computations, reminders, and daily business intelligence snapshots (`celery-beat`).
 * **Strict Role Permissions**: Custom permission classes (`IsFarmer`, `IsBuyer`, `IsAdminUser`) enforcing authorization at the model and endpoint level.
@@ -139,7 +143,7 @@ The platform consists of:
 | **django-celery-beat** | `2.9.0` | Periodic task scheduler |
 | **psycopg2-binary** | `2.9.12` | PostgreSQL database adapter |
 | **redis** | `8.0.0` | Python Redis client (caching & brokers) |
-| **Pillow** | `12.2.0` | Produce & profile image processing |
+| **Pillow** | `13.0.0` | Produce & profile image processing |
 | **drf-spectacular** | `0.30.0` | OpenAPI 3.0 schema generation & Swagger UI |
 | **django-filter** | `26.1` | Declarative queryset filtering |
 | **django-cors-headers** | `4.9.0` | Cross-Origin Resource Sharing handling |
@@ -154,22 +158,20 @@ The platform consists of:
 | **Redux Toolkit** | `^2.12.0` | Global state management & RTK Query (`apiSlice`) |
 | **React Router** | `^7.14.2` | Client-side declarative routing |
 | **Framer Motion** | `^12.38.0` | Declarative UI animations & transitions |
-| **GSAP & Lenis** | `^3.15.0` / `^1.3.23` | High-performance motion & smooth scrolling |
-| **React Three Fiber** | `^9.6.1` | 3D graphics rendering via Three.js |
-| **Recharts** | `^2.12.7` | Farmer and Admin analytics charts |
-| **Lucide React** | `^1.14.0` | Consistent iconography |
+| **Recharts** | `^2.12.7` | Buyer, Farmer, and Admin analytics charts |
+| **Lucide React** | `^1.88.0` | Consistent iconography |
 | **Sonner** | `^2.0.7` | Accessible toast notification system |
 
 ### Mobile
 | Technology | Version | Purpose |
 |---|---|---|
-| **Expo SDK** | `~54.0.0` | Universal React application platform |
-| **React Native** | `0.81.5` | Native mobile framework |
-| **Expo Router** | `~6.0.24` | File-based typed routing |
+| **Expo SDK** | `~57.0.34` | Universal React application platform |
+| **React Native** | `0.86.3` | Native mobile framework |
+| **Expo Router** | `~57.0.32` | File-based typed routing |
 | **TanStack React Query** | `^5.101.4` | Server-state caching and synchronization |
 | **Axios** | `^1.19.0` | HTTP client with automatic 401 token refresh queue |
-| **Expo Secure Store** | `~15.0.8` | Encrypted native key-value storage for JWTs |
-| **React Native Reanimated** | `~4.1.1` | Fluid native 60fps animations |
+| **Expo Secure Store** | `~57.0.4` | Encrypted native key-value storage for JWTs |
+| **React Native Reanimated** | `4.5.1` | Fluid native 60fps animations |
 
 ---
 

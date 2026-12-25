@@ -7,6 +7,7 @@ import hi from '@/i18n/locales/hi.json';
 import mr from '@/i18n/locales/mr.json';
 import {
   I18nProvider,
+  ensureLocaleLoaded,
   setActiveLocale,
   translateKey,
   useI18n,
@@ -275,7 +276,8 @@ describe('Stage 6 Admin Web Localization (P7-LOC-01 / FR-039)', () => {
     });
   });
 
-  it('localizes formatDaysUntilHarvest and AdminAnalyticsNav across hi/mr with Latin digits', () => {
+  it('localizes formatDaysUntilHarvest and AdminAnalyticsNav across hi/mr with Latin digits', async () => {
+    await Promise.all([ensureLocaleLoaded('hi'), ensureLocaleLoaded('mr')]);
     const hiT = (key: string, varsOrFallback?: Record<string, string | number> | string, fb?: string) =>
       translateKey('hi', key, varsOrFallback, fb);
     const refMs = new Date('2026-12-20T00:00:00Z').getTime();

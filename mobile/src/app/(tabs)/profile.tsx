@@ -42,6 +42,7 @@ import {
   Trash2,
   UserCog,
   Users,
+  Wallet,
   X,
 } from 'lucide-react-native';
 import { changePasswordApi, deleteAccountApi, getDashboardStatsApi } from '../../api/auth';
@@ -824,6 +825,16 @@ export default function ProfileScreen() {
                 <BarChart3 size={21} color={colors.text.primary} strokeWidth={1.85} />
               ),
               onPress: () => router.push('/farmer/analytics'),
+            },
+            {
+              id: 'payouts',
+              label: t('profile.menuFarmerPayouts'),
+              subtitle: t('profile.menuFarmerPayoutsSub'),
+              keywords: 'payouts earnings settlement cod balance',
+              icon: (
+                <Wallet size={21} color={colors.text.primary} strokeWidth={1.85} />
+              ),
+              onPress: () => router.push('/farmer/payouts'),
             },
             {
               id: 'posts',

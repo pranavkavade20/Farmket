@@ -1301,6 +1301,7 @@ class AuditRemediationRegressionTests(TestCase):
 
         base_env = os.environ.copy()
         base_env['DEBUG'] = 'False'
+        base_env['SECRET_KEY'] = 'farmket-test-production-secret-key-' + ('x' * 40)
 
         # Wildcard ALLOWED_HOSTS in production must fail loudly with ImproperlyConfigured
         env_wildcard = {**base_env, 'ALLOWED_HOSTS': '*'}

@@ -755,6 +755,8 @@ class PaymentService:
                             refund.failure_reason = ''
                             refund.save(update_fields=['status', 'failure_reason', 'updated_at'])
                         PaymentService._recompute_order_refund_totals(order)
+                        from services.payout_service import PayoutService
+                        PayoutService.record_refund_debit_entry(refund)
                         PaymentService._notify_refund_processed(order, refund)
 
             webhook_event.signature_valid = True
@@ -880,6 +882,8 @@ class PaymentService:
                     refund.failure_reason = ''
                     refund.save(update_fields=['provider_refund_id', 'status', 'failure_reason', 'updated_at'])
                 PaymentService._recompute_order_refund_totals(order)
+                from services.payout_service import PayoutService
+                PayoutService.record_refund_debit_entry(refund)
                 PaymentService._notify_refund_processed(order, refund)
                 return refund
         except (PaymentGatewayError, ImproperlyConfigured, PermissionDenied, ValidationError) as exc:

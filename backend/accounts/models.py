@@ -44,6 +44,9 @@ class User(AbstractUser):
     
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user_type', 'is_active'], name='accounts_us_type_active_idx'),
+        ]
     
     def __str__(self):
         return f"{self.username} ({self.user_type})"

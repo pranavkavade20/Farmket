@@ -9,6 +9,7 @@ import hi from '@/i18n/locales/hi.json';
 import mr from '@/i18n/locales/mr.json';
 import {
   I18nProvider,
+  ensureLocaleLoaded,
   setActiveLocale,
   translateKey,
   useI18n,
@@ -290,7 +291,8 @@ describe('Stage 5 Web Chat & Social Feed Localization (P7-LOC-01 / FR-039)', () 
     mockMyPosts = [samplePost];
   });
 
-  it('localizes pure chatHelpers previews and date groups with Latin digits', () => {
+  it('localizes pure chatHelpers previews and date groups with Latin digits', async () => {
+    await Promise.all([ensureLocaleLoaded('hi'), ensureLocaleLoaded('mr')]);
     const hiT = (key: string, varsOrFallback?: Record<string, string | number> | string, fb?: string) =>
       translateKey('hi', key, varsOrFallback, fb);
     const mrT = (key: string, varsOrFallback?: Record<string, string | number> | string, fb?: string) =>

@@ -5,6 +5,8 @@ from django.utils.html import format_html
 from .models import (
     Order, OrderItem, Cart, CartItem,
     PaymentTransaction, Refund, PaymentWebhookEvent, Invoice,
+    FarmerPayoutBatch, FarmerSettlementEntry,
+    DeliverySlot, OrderItemShipmentEvent,
 )
 
 class CartItemInline(admin.TabularInline):
@@ -128,3 +130,52 @@ class InvoiceAdmin(admin.ModelAdmin):
     list_filter = ['payment_method_snapshot', 'payment_status_snapshot', 'issued_at']
     search_fields = ['invoice_number', 'order__order_number', 'buyer__username']
     readonly_fields = ['invoice_number', 'issued_at']
+
+
+@admin.register(FarmerPayoutBatch)
+class FarmerPayoutBatchAdmin(admin.ModelAdmin):
+    list_display = ['batch_number', 'farmer', 'status', 'payout_method', 'net_payout_amount', 'external_reference', 'created_at', 'paid_at']
+    list_filter = ['status', 'payout_method', 'created_at']
+    search_fields = ['batch_number', 'farmer__username', 'farmer__email', 'external_reference']
+    readonly_fields = ['batch_number', 'gross_total', 'commission_total', 'refund_debit_total', 'net_payout_amount', 'created_at', 'updated_at', 'approved_at', 'paid_at']
+
+    def has_delete_permission(self, request, obj=None):
+        if obj and obj.status == 'paid':
+            return False
+        return super().has_delete_permission(request, obj)
+
+
+@admin.register(FarmerSettlementEntry)
+class FarmerSettlementEntryAdmin(admin.ModelAdmin):
+    list_display = ['id', 'farmer', 'order', 'order_item', 'entry_type', 'payment_channel', 'settlement_mode', 'gross_amount', 'commission_rate', 'net_amount', 'status', 'payout_batch', 'created_at']
+    list_filter = ['entry_type', 'payment_channel', 'settlement_mode', 'status', 'created_at']
+    search_fields = ['order__order_number', 'farmer__username', 'idempotency_key']
+    readonly_fields = [f.name for f in FarmerSettlementEntry._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(DeliverySlot)
+class DeliverySlotAdmin(admin.ModelAdmin):
+    list_display = ['slot_date', 'window_code', 'label', 'start_time', 'end_time', 'reserved_count', 'capacity', 'cutoff_hours', 'is_active']
+    list_filter = ['is_active', 'window_code', 'slot_date']
+    search_fields = ['label']
+    readonly_fields = ['reserved_count', 'created_at', 'updated_at']
+
+
+@admin.register(OrderItemShipmentEvent)
+class OrderItemShipmentEventAdmin(admin.ModelAdmin):
+    list_display = ['id', 'order_item', 'event_type', 'status_snapshot', 'courier_name', 'tracking_number', 'updated_by', 'created_at']
+    list_filter = ['event_type', 'status_snapshot', 'created_at']
+    search_fields = ['order_item__order__order_number', 'tracking_number', 'courier_name']
+    readonly_fields = [f.name for f in OrderItemShipmentEvent._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

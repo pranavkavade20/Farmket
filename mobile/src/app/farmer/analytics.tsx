@@ -55,12 +55,14 @@ export default function FarmerAnalyticsScreen() {
     queryKey: ['farmer-analytics-full', user?.id],
     queryFn: fetchFarmerAnalytics,
     enabled: Boolean(user && isFarmer),
+    staleTime: 60_000,
   });
 
   const { data: demandSignals } = useQuery({
     queryKey: ['farmer-demand-signals', user?.id],
     queryFn: fetchFarmerDemandSignals,
     enabled: Boolean(user && isFarmer),
+    staleTime: 60_000,
   });
 
   const revenueSeries = useMemo(() => {

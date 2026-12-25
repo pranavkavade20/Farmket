@@ -22,7 +22,12 @@ import { useAuth } from '@/features/auth';
 import { useCart } from '@/features/buyer';
 import { chatService } from '@/features/chat/services/chatService';
 import { orderService, PaymentGatewayModal } from '@/features/orders';
-import type { ReorderResult } from '@/features/orders/services/orderService';
+import type { ReorderResult, ShipmentUpdatePayload } from '@/features/orders/services/orderService';
+import {
+  formatSlotWindow,
+  isSafeTrackingUrl,
+} from '@/features/orders/services/deliverySlotService';
+import { DispatchItemModal } from '../components/DispatchItemModal';
 import { useSEO } from '@/hooks';
 import { useI18n } from '@/i18n/I18nContext';
 import {
@@ -128,6 +133,11 @@ const OrderDetail: React.FC = () => {
   const [confirmingCod, setConfirmingCod] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [reorderResult, setReorderResult] = useState<ReorderResult | null>(null);
+  const [dispatchModal, setDispatchModal] = useState<{
+    mode: 'ship' | 'update';
+    item: Order['items'][number];
+  } | null>(null);
+  const [savingShipment, setSavingShipment] = useState(false);
 
   const numericId = Number(id);
   const requestKey = `${id ?? 'none'}:${retryCount}`;
@@ -189,10 +199,14 @@ const OrderDetail: React.FC = () => {
     }
   };
 
-  const handleItemTransition = async (itemId: number, newStatus: string) => {
+  const handleItemTransition = async (
+    itemId: number,
+    newStatus: string,
+    shipmentData?: ShipmentUpdatePayload
+  ) => {
     setUpdatingItem(itemId);
     try {
-      await orderService.updateItemStatus(itemId, newStatus);
+      await orderService.updateItemStatus(itemId, newStatus, shipmentData);
       toast.success(
         newStatus === 'processing'
           ? t('orders.itemAcceptedDetailToast', 'Item accepted for processing.')
@@ -207,6 +221,25 @@ const OrderDetail: React.FC = () => {
       toast.error(extractApiErrorMessage(err, t('orders.itemUpdateError', 'Failed to update item status.')));
     } finally {
       setUpdatingItem(null);
+    }
+  };
+
+  const handleDispatchModalSubmit = async (payload: ShipmentUpdatePayload) => {
+    if (!dispatchModal) return;
+    setSavingShipment(true);
+    try {
+      if (dispatchModal.mode === 'ship') {
+        await handleItemTransition(dispatchModal.item.id, 'shipped', payload);
+      } else {
+        await orderService.updateItemShipment(dispatchModal.item.id, payload);
+        toast.success(t('shipment.savedToast'));
+        setRetryCount((prev) => prev + 1);
+      }
+      setDispatchModal(null);
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, t('shipment.saveError')));
+    } finally {
+      setSavingShipment(false);
     }
   };
 
@@ -564,6 +597,44 @@ const OrderDetail: React.FC = () => {
       />
 
       <OrderTimeline order={order} />
+
+      {order.delivery_slot_summary ? (
+        <Card variant="default" className="p-[var(--space-4)] min-[600px]:p-[var(--space-5)]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-[var(--radius-chip)] bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <AppIcon name="calendar" size="sm" />
+              </div>
+              <div>
+                <div className="type-caption text-on-surface-variant">
+                  {t('deliverySlots.summaryLabel')}
+                </div>
+                <div className="type-label text-on-surface tabular-nums">
+                  {formatDate(
+                    `${order.delivery_slot_summary.slot_date}T12:00:00+05:30`,
+                    { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' },
+                    locale
+                  )}{' '}
+                  ·{' '}
+                  {order.delivery_slot_summary.window_code === 'custom' && order.delivery_slot_summary.label
+                    ? order.delivery_slot_summary.label
+                    : t(
+                        `deliverySlots.windows.${order.delivery_slot_summary.window_code}`,
+                        order.delivery_slot_summary.label || order.delivery_slot_summary.window_code
+                      )}{' '}
+                  ({formatSlotWindow(order.delivery_slot_summary.start_time, order.delivery_slot_summary.end_time)}{' '}
+                  {t('deliverySlots.istLabel')})
+                </div>
+              </div>
+            </div>
+            {order.delivery_slot_summary.released ? (
+              <Badge variant="neutral" size="sm">
+                {t('deliverySlots.releasedBadge')}
+              </Badge>
+            ) : null}
+          </div>
+        </Card>
+      ) : null}
 
       {(!isFarmer || isAdmin) && hasFailedRefund && (
         <Alert variant="danger" title={t('refunds.failedAlertTitle', 'Gateway Refund Failed')}>
@@ -984,10 +1055,20 @@ const OrderDetail: React.FC = () => {
                           size="sm"
                           variant="outline"
                           isLoading={isUpdating}
-                          onClick={() => handleItemTransition(item.id, 'shipped')}
+                          onClick={() => setDispatchModal({ mode: 'ship', item })}
                           leftIcon={<AppIcon name="truck" size="sm" />}
                         >
                           {t('orders.markShippedBtn', 'Mark as Shipped')}
+                        </Button>
+                      )}
+
+                      {(isFarmer || isAdmin) && ['processing', 'shipped'].includes(item.status) && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setDispatchModal({ mode: 'update', item })}
+                        >
+                          {t('shipment.updateTrackingBtn')}
                         </Button>
                       )}
 
@@ -1004,12 +1085,114 @@ const OrderDetail: React.FC = () => {
                       )}
                     </div>
                   </div>
+
+                  {/* Per-Item Shipment & Tracking Details */}
+                  {(item.courier_name ||
+                    item.tracking_number ||
+                    item.tracking_url ||
+                    item.dispatched_at ||
+                    item.delivered_at ||
+                    item.estimated_delivery_at ||
+                    (item.shipment_events && item.shipment_events.length > 0)) ? (
+                    <div className="mt-3 pt-3 border-t border-outline-variant/60 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="type-caption font-medium text-on-surface flex items-center gap-1.5">
+                          <AppIcon name="truck" size="xs" className="text-primary" />
+                          {t('shipment.sectionTitle')}
+                        </span>
+                        {item.tracking_url && isSafeTrackingUrl(item.tracking_url) ? (
+                          <a
+                            href={item.tracking_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="type-caption font-medium text-primary hover:underline"
+                          >
+                            {t('shipment.openTrackingLink')} ↗
+                          </a>
+                        ) : null}
+                      </div>
+
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 type-caption text-on-surface-variant tabular-nums">
+                        {item.courier_name ? <span>{item.courier_name}</span> : null}
+                        {item.tracking_number ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <strong className="text-on-surface">#{item.tracking_number}</strong>
+                            <button
+                              type="button"
+                              className="text-primary hover:underline cursor-pointer"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(item.tracking_number || '');
+                                toast.success(t('shipment.copiedToast'));
+                              }}
+                            >
+                              {t('shipment.copyTracking')}
+                            </button>
+                          </span>
+                        ) : null}
+                        {item.dispatched_at ? (
+                          <span>
+                            {t('shipment.dispatchedAt', {
+                              date: formatDate(item.dispatched_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, locale),
+                            })}
+                          </span>
+                        ) : null}
+                        {item.estimated_delivery_at && item.status !== 'delivered' ? (
+                          <span>
+                            {t('shipment.etaPrefix', {
+                              date: formatDate(item.estimated_delivery_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, locale),
+                            })}
+                          </span>
+                        ) : null}
+                        {item.delivered_at ? (
+                          <span>
+                            {t('shipment.deliveredAt', {
+                              date: formatDate(item.delivered_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, locale),
+                            })}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {item.shipment_notes ? (
+                        <p className="type-caption text-on-surface-variant m-0">{item.shipment_notes}</p>
+                      ) : null}
+
+                      {item.shipment_events && item.shipment_events.length > 0 ? (
+                        <div className="space-y-1 pt-1">
+                          <div className="text-[11px] uppercase tracking-wider text-on-surface-variant font-medium">
+                            {t('shipment.historyTitle')}
+                          </div>
+                          {item.shipment_events.slice(0, 4).map((ev) => (
+                            <div key={ev.id} className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-on-surface-variant">
+                              <span>
+                                {t(`shipment.events.${ev.event_type}`, ev.event_type)}
+                                {ev.tracking_number ? ` · #${ev.tracking_number}` : ''}
+                                {ev.note ? ` — ${ev.note}` : ''}
+                              </span>
+                              <span className="tabular-nums">
+                                {formatDate(ev.created_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, locale)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               );
             })}
           </div>
         </Card>
       </motion.div>
+
+      <DispatchItemModal
+        key={`${dispatchModal?.mode ?? 'closed'}-${dispatchModal?.item?.id ?? 0}`}
+        isOpen={Boolean(dispatchModal)}
+        mode={dispatchModal?.mode ?? 'ship'}
+        item={dispatchModal?.item ?? null}
+        submitting={savingShipment}
+        onClose={() => setDispatchModal(null)}
+        onSubmit={handleDispatchModalSubmit}
+      />
 
       {(!isFarmer || isAdmin) && (transactions.length > 0 || refunds.length > 0) && (
         <motion.div {...getFadeUpMotion(shouldReduceMotion, 0.18)}>

@@ -13,6 +13,7 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import {
   Banknote,
+  Calendar,
   CheckCircle2,
   CreditCard,
   MapPin,
@@ -22,6 +23,11 @@ import {
   StickyNote,
 } from 'lucide-react-native';
 import { fetchBuyerProfileApi } from '../api/auth';
+import {
+  fetchAvailableDeliverySlots,
+  formatSlotWindow,
+  type DeliverySlot,
+} from '../api/deliverySlots';
 import {
   AppBadge,
   AppCard,
@@ -37,7 +43,7 @@ import { useCart } from '../context/CartContext';
 import { useTheme } from '../context/ThemeContext';
 import { useI18n } from '../i18n/I18nContext';
 import { getUnitLabel } from '../i18n/labels';
-import { formatCurrency } from '../utils/format';
+import { formatCurrency, formatDate } from '../utils/format';
 
 type PaymentOptionId = 'cod' | 'upi' | 'online';
 
@@ -71,12 +77,16 @@ export default function CheckoutScreen() {
   const { colors, radius, shadows } = useTheme();
   const { user } = useAuth();
   const { cart, checkout } = useCart();
-  const { t, plural } = useI18n();
+  const { t, plural, locale } = useI18n();
 
   const [deliveryAddress, setDeliveryAddress] = useState(user?.address || '');
   const [addressPrefilled, setAddressPrefilled] = useState(false);
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentOptionId>('cod');
+  const [slots, setSlots] = useState<DeliverySlot[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(true);
+  const [slotsError, setSlotsError] = useState(false);
+  const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -84,6 +94,30 @@ export default function CheckoutScreen() {
 
   const items = cart?.items ?? [];
   const totalAmount = Number(cart?.total_price || 0);
+  const hasPrebookingItems = items.some((i) => Boolean(i.is_prebooking));
+
+  useEffect(() => {
+    let active = true;
+    fetchAvailableDeliverySlots()
+      .then((res) => {
+        if (active) {
+          setSlots(res.results || []);
+          setSlotsError(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setSlotsError(true);
+          setSlots([]);
+        }
+      })
+      .finally(() => {
+        if (active) setSlotsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -130,6 +164,7 @@ export default function CheckoutScreen() {
         delivery_address: trimmedAddress,
         payment_method: paymentMethod,
         notes: notes.trim() || undefined,
+        ...(selectedSlotId ? { delivery_slot_id: selectedSlotId } : {}),
       });
       setCompletingOrderId(createdOrder.id);
       if (createdOrder.payment_session?.hosted_checkout_url) {
@@ -338,6 +373,87 @@ export default function CheckoutScreen() {
               );
             })}
           </View>
+        </AppCard>
+
+        <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>
+          <View style={styles.sectionTitleRow}>
+            <Calendar size={18} color={colors.brand.text} />
+            <AppText variant="h3" weight="bold" style={styles.flexOne}>
+              {t('deliverySlots.title')}
+            </AppText>
+          </View>
+          <AppText variant="caption" color={colors.text.secondary}>
+            {t('deliverySlots.subtitle')}
+          </AppText>
+          {hasPrebookingItems ? (
+            <View
+              style={[
+                styles.errorBanner,
+                {
+                  backgroundColor: colors.status.warningMuted,
+                  borderColor: colors.status.warningText,
+                  borderRadius: radius.md,
+                },
+              ]}
+            >
+              <AppText variant="caption" color={colors.status.warningText}>
+                {t('deliverySlots.prebookingNote')}
+              </AppText>
+            </View>
+          ) : null}
+          {slotsLoading ? (
+            <AppText variant="caption" color={colors.text.muted}>
+              {t('deliverySlots.loading')}
+            </AppText>
+          ) : slotsError ? (
+            <AppText variant="caption" color={colors.status.warningText}>
+              {t('deliverySlots.loadError')}
+            </AppText>
+          ) : slots.length === 0 ? (
+            <AppText variant="caption" color={colors.text.muted}>
+              {t('deliverySlots.empty')}
+            </AppText>
+          ) : (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+              {slots.slice(0, 12).map((slot) => {
+                const selected = selectedSlotId === slot.id;
+                const disabled = !slot.is_available;
+                const winLabel =
+                  slot.window_code === 'custom' && slot.label
+                    ? slot.label
+                    : t(`deliverySlots.windows.${slot.window_code}`, slot.label || slot.window_code);
+                return (
+                  <TouchableOpacity
+                    key={slot.id}
+                    disabled={disabled}
+                    onPress={() => setSelectedSlotId(selected ? null : slot.id)}
+                    style={{
+                      padding: 10,
+                      borderRadius: radius.md,
+                      borderWidth: 1,
+                      borderColor: selected ? colors.brand.primary : colors.border.subtle,
+                      backgroundColor: selected ? colors.brand.soft : colors.background.surface,
+                      opacity: disabled ? 0.5 : 1,
+                      minWidth: 140,
+                    }}
+                  >
+                    <AppText variant="caption" weight="bold" numberOfLines={1}>
+                      {formatDate(`${slot.slot_date}T12:00:00+05:30`, locale)}
+                    </AppText>
+                    <AppText variant="bodySmall" weight="semibold" numberOfLines={1}>
+                      {winLabel}
+                    </AppText>
+                    <AppText variant="caption" color={colors.text.secondary} tabularNums>
+                      {formatSlotWindow(slot.start_time, slot.end_time)} {t('deliverySlots.istLabel')}
+                    </AppText>
+                    <AppText variant="caption" color={disabled ? colors.status.dangerText : colors.brand.text}>
+                      {disabled ? t('deliverySlots.full') : t('deliverySlots.remaining', { count: slot.remaining_capacity })}
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          )}
         </AppCard>
 
         <AppCard variant="elevated" padding="lg" style={styles.sectionCard}>

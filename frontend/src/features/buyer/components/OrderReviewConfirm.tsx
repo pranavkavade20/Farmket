@@ -7,12 +7,18 @@ import {
   type CartSummary,
   type PaymentMethod,
 } from '../schemas/cartSchemas';
+import {
+  formatSlotWindow,
+  type DeliverySlot,
+} from '@/features/orders/services/deliverySlotService';
+import { formatDate } from '@/lib/utils';
 
 export interface OrderReviewConfirmProps {
   summary: CartSummary;
   deliveryAddress: string;
   paymentMethod: PaymentMethod;
   notes: string;
+  selectedSlot?: DeliverySlot | null;
   submitError: string | null;
   hasOutOfStockItem: boolean;
   isSubmitting: boolean;
@@ -31,6 +37,7 @@ export const OrderReviewConfirm: React.FC<OrderReviewConfirmProps> = ({
   deliveryAddress,
   paymentMethod,
   notes,
+  selectedSlot,
   submitError,
   hasOutOfStockItem,
   isSubmitting,
@@ -92,6 +99,23 @@ export const OrderReviewConfirm: React.FC<OrderReviewConfirmProps> = ({
           </dd>
         </div>
       </dl>
+
+      {selectedSlot && (
+        <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-3)]">
+          <div className="type-caption text-on-surface-variant">{t('deliverySlots.summaryLabel')}</div>
+          <p className="type-body text-on-surface m-0 mt-1 font-medium tabular-nums">
+            {formatDate(
+              `${selectedSlot.slot_date}T12:00:00+05:30`,
+              { weekday: 'short', day: 'numeric', month: 'short' },
+              locale
+            )}{' '}
+            · {selectedSlot.window_code === 'custom' && selectedSlot.label
+              ? selectedSlot.label
+              : t(`deliverySlots.windows.${selectedSlot.window_code}`, selectedSlot.label || selectedSlot.window_code)}{' '}
+            ({formatSlotWindow(selectedSlot.start_time, selectedSlot.end_time)} {t('deliverySlots.istLabel')})
+          </p>
+        </div>
+      )}
 
       {trimmedNotes && (
         <div className="rounded-[var(--radius-card)] border border-outline-variant bg-surface-container p-[var(--space-3)]">

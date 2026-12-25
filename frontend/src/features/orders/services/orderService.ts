@@ -42,6 +42,15 @@ export interface PlaceOrderPayload {
   delivery_address: string;
   payment_method: 'cod' | 'online' | 'upi';
   notes?: string;
+  delivery_slot_id?: number | null;
+}
+
+export interface ShipmentUpdatePayload {
+  courier_name?: string;
+  tracking_number?: string;
+  tracking_url?: string;
+  shipment_notes?: string;
+  estimated_delivery_at?: string | null;
 }
 
 export interface ReorderItemFeedback {
@@ -158,8 +167,22 @@ export const orderService = {
     return res.data;
   },
 
-  updateItemStatus: async (itemId: number, status: string): Promise<void> => {
-    await api.post(`/orders/order-items/${itemId}/transition_status/`, { status });
+  updateItemStatus: async (
+    itemId: number,
+    status: string,
+    shipmentData?: ShipmentUpdatePayload
+  ): Promise<void> => {
+    await api.post(`/orders/order-items/${itemId}/transition_status/`, {
+      status,
+      ...(shipmentData || {}),
+    });
+  },
+
+  updateItemShipment: async (
+    itemId: number,
+    shipmentData: ShipmentUpdatePayload
+  ): Promise<void> => {
+    await api.patch(`/orders/order-items/${itemId}/shipment/`, shipmentData);
   },
 
   // ── Payments, Invoices & Refunds ──────────────────────────────────────────

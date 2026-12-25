@@ -124,6 +124,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                 icon: 'chart-bar' as AppIconName,
               },
               {
+                to: '/farmer/payouts',
+                label: t('nav.farmerPayouts'),
+                icon: 'rupee' as AppIconName,
+              },
+              {
                 to: '/farmer/posts',
                 label: t('nav.communityPosts'),
                 icon: 'feed' as AppIconName,
@@ -215,9 +220,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                 icon: 'chart-bar' as AppIconName,
               },
               {
+                to: '/dashboard/admin/payouts',
+                label: t('nav.adminPayouts'),
+                icon: 'rupee' as AppIconName,
+              },
+              {
                 to: '/dashboard/admin/orders',
                 label: t('nav.ordersRefunds'),
                 icon: 'bag' as AppIconName,
+              },
+              {
+                to: '/dashboard/admin/delivery-slots',
+                label: t('nav.adminDeliverySlots'),
+                icon: 'calendar' as AppIconName,
               },
               {
                 to: '/dashboard/admin/governance',

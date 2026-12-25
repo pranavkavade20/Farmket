@@ -9,6 +9,7 @@ import mr from '@/i18n/locales/mr.json';
 import { configureStore } from '@reduxjs/toolkit';
 import {
   I18nProvider,
+  ensureLocaleLoaded,
   getActiveLocale,
   getIntlLocale,
   normalizeLocale,
@@ -237,7 +238,8 @@ describe('P7-LOC-01 Regional Localization (Web)', () => {
     expect(getIntlLocale('xx')).toBe('en-IN');
   });
 
-  it('supports interpolation, pluralization, and safe English fallback', () => {
+  it('supports interpolation, pluralization, and safe English fallback', async () => {
+    await Promise.all([ensureLocaleLoaded('hi'), ensureLocaleLoaded('mr')]);
     expect(translateKey('en', 'common.itemCount', { count: 1 })).toBe('1 item');
     expect(translateKey('en', 'common.itemCount', { count: 5 })).toBe('5 items');
     expect(translateKey('hi', 'common.itemCount', { count: 3 })).toBe('3 आइटम');
@@ -248,7 +250,8 @@ describe('P7-LOC-01 Regional Localization (Web)', () => {
     ).toBe('Missing Tomato');
   });
 
-  it('maps canonical backend enums and units without altering unknown values', () => {
+  it('maps canonical backend enums and units without altering unknown values', async () => {
+    await ensureLocaleLoaded('mr');
     const tMr = (k: string, v?: Record<string, string | number> | string, f?: string) =>
       translateKey('mr', k, v, f);
 

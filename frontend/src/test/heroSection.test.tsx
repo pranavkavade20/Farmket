@@ -40,7 +40,7 @@ describe('HeroSection', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: /Buy Fresh\.\s*Support Farmers\.\s*Grow Together\./i,
+        name: /Connecting\s*Farms to Markets\.\s*Bringing Freshness to You\./i,
       })
     ).toBeInTheDocument();
 

@@ -6,7 +6,7 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Count, OuterRef, Prefetch, Q, Subquery
 from django.contrib.auth import get_user_model
 from django.http import FileResponse, HttpResponse, StreamingHttpResponse
 from django.utils import timezone
@@ -43,8 +43,33 @@ class ConversationViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return Conversation.objects.filter(participants=self.request.user).prefetch_related(
-            'participants', 'messages'
+        user = self.request.user
+        last_msg_sq = (
+            Message.objects.filter(conversation_id=OuterRef('pk'))
+            .order_by('-created_at', '-id')
+            .values('id')[:1]
+        )
+        return (
+            Conversation.objects.filter(participants=user)
+            .annotate(
+                _unread_count=Count(
+                    'messages',
+                    filter=Q(messages__is_read=False) & ~Q(messages__sender=user),
+                    distinct=True,
+                ),
+                _last_message_id=Subquery(last_msg_sq),
+            )
+            .prefetch_related(
+                'participants',
+                Prefetch(
+                    'messages',
+                    queryset=Message.objects.select_related('sender', 'reply_to', 'reply_to__sender')
+                    .prefetch_related('reactions', 'reactions__user')
+                    .order_by('-created_at', '-id'),
+                    to_attr='_prefetched_ordered_messages',
+                ),
+            )
+            .order_by('-updated_at', '-id')
         )
 
     def get_serializer_context(self):

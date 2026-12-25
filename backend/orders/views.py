@@ -2,7 +2,7 @@ from decimal import Decimal
 import html
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.http import HttpResponse, HttpResponseRedirect
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
@@ -191,17 +191,40 @@ class OrderViewSet(viewsets.ModelViewSet):
         return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
+        from crops.models import CropGrowth, CropReservation
+
         user = self.request.user
-        qs = Order.objects.select_related('buyer', 'buyer__buyer_profile', 'invoice').prefetch_related(
+        active_growth_prefetch = Prefetch(
+            'items__product__crop_growths',
+            queryset=CropGrowth.objects.exclude(stage='HARVESTED', available_quantity__lte=0)
+            .order_by('-expected_harvest_date')
+            .prefetch_related(
+                Prefetch(
+                    'reservations',
+                    queryset=CropReservation.objects.filter(reservation_status__in=['PENDING', 'CONFIRMED']),
+                    to_attr='active_reservations',
+                )
+            ),
+            to_attr='prefetched_active_growth',
+        )
+        qs = Order.objects.select_related('buyer', 'buyer__buyer_profile', 'invoice', 'delivery_slot').prefetch_related(
             'items',
             'items__product',
             'items__product__images',
             'items__product__category',
+            'items__product__farmer',
+            'items__product__farmer__farmer_profile',
+            'items__product__reviews',
+            active_growth_prefetch,
             'items__crop_growth',
             'items__status_history',
+            'items__status_history__updated_by',
+            'items__shipment_events',
+            'items__shipment_events__updated_by',
             'items__farmer',
             'transactions',
             'refunds',
+            'refunds__order_item',
         )
         if is_admin_user(user):
             filtered = qs.all()
@@ -471,10 +494,12 @@ class OrderItemViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        qs = OrderItem.objects.select_related('order', 'order__buyer', 'product', 'farmer', 'crop_growth').prefetch_related('product__images', 'status_history')
+        qs = OrderItem.objects.select_related('order', 'order__buyer', 'product', 'farmer', 'crop_growth').prefetch_related(
+            'product__images', 'status_history', 'shipment_events', 'shipment_events__updated_by'
+        )
         if is_admin_user(user):
             return qs.all()
-        return qs.filter(farmer=user) | qs.filter(order__buyer=user)
+        return (qs.filter(farmer=user) | qs.filter(order__buyer=user)).distinct()
         
     @action(detail=True, methods=['post'])
     def transition_status(self, request, pk=None):
@@ -501,12 +526,45 @@ class OrderItemViewSet(viewsets.ModelViewSet):
         from rest_framework.exceptions import ValidationError
         from services.order_service import OrderService
 
+        shipment_data = None
+        if new_status == 'shipped':
+            shipment_data = {
+                k: request.data[k]
+                for k in ('courier_name', 'tracking_number', 'tracking_url', 'estimated_delivery_at', 'shipment_notes')
+                if k in request.data
+            }
+
         try:
-            item = OrderService.transition_order_item_status(item.pk, new_status, user)
+            item = OrderService.transition_order_item_status(
+                item.pk,
+                new_status,
+                user,
+                shipment_data=shipment_data or None,
+            )
         except ValidationError as exc:
             detail = exc.detail[0] if isinstance(exc.detail, list) else exc.detail
             return Response({'error': str(detail)}, status=status.HTTP_400_BAD_REQUEST)
 
+        return Response(OrderItemSerializer(item).data)
+
+    @action(detail=True, methods=['patch'], url_path='shipment')
+    def update_shipment(self, request, pk=None):
+        """Update courier/tracking/ETA/notes on a processing or shipped item without altering status."""
+        from services.delivery_slot_service import DeliverySlotService
+
+        try:
+            item = DeliverySlotService.update_item_shipment(int(pk), request.data, request.user)
+        except LookupError as exc:
+            return Response({'error': str(exc)}, status=status.HTTP_404_NOT_FOUND)
+        except PermissionDenied as exc:
+            return Response({'error': str(exc)}, status=status.HTTP_403_FORBIDDEN)
+        except ValidationError as exc:
+            detail = exc.detail[0] if isinstance(exc.detail, list) else exc.detail
+            return Response({'error': str(detail)}, status=status.HTTP_400_BAD_REQUEST)
+
+        item = OrderItem.objects.select_related('order', 'order__buyer', 'product', 'farmer', 'crop_growth').prefetch_related(
+            'product__images', 'status_history', 'shipment_events', 'shipment_events__updated_by'
+        ).get(pk=item.pk)
         return Response(OrderItemSerializer(item).data)
 
 

@@ -2,8 +2,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authService, useAuth } from '@/features/auth';
 import en from './locales/en.json';
-import hi from './locales/hi.json';
-import mr from './locales/mr.json';
 
 export type SupportedLocale = 'en' | 'hi' | 'mr';
 export type TranslationVars = Record<string, string | number>;
@@ -20,7 +18,38 @@ export const SUPPORTED_LOCALES: ReadonlyArray<{
 
 type TranslationDictionary = typeof en;
 
-const DICTS: Record<SupportedLocale, TranslationDictionary> = { en, hi, mr };
+// Keep English synchronous for zero-flash fallback; lazy-load Hindi/Marathi chunks on demand.
+const loadedDicts: Partial<Record<SupportedLocale, TranslationDictionary>> = { en };
+const pendingLoads: Partial<Record<SupportedLocale, Promise<TranslationDictionary>>> = {};
+
+export function ensureLocaleLoaded(locale: SupportedLocale): Promise<TranslationDictionary> {
+  const normalized = normalizeLocale(locale);
+  const existing = loadedDicts[normalized];
+  if (existing) return Promise.resolve(existing);
+
+  const inFlight = pendingLoads[normalized];
+  if (inFlight) return inFlight;
+
+  const loader =
+    normalized === 'hi'
+      ? import('./locales/hi.json').then((mod) => mod.default as TranslationDictionary)
+      : import('./locales/mr.json').then((mod) => mod.default as TranslationDictionary);
+
+  const tracked = loader
+    .then((dict) => {
+      loadedDicts[normalized] = dict;
+      delete pendingLoads[normalized];
+      return dict;
+    })
+    .catch((err) => {
+      delete pendingLoads[normalized];
+      throw err;
+    });
+
+  pendingLoads[normalized] = tracked;
+  return tracked;
+}
+
 const STORAGE_KEY = 'farmket.locale';
 let activeLocale: SupportedLocale | null = null;
 
@@ -111,10 +140,13 @@ export function translateKey(
   const fallback = typeof varsOrFallback === 'string' ? varsOrFallback : explicitFallback;
   const count = vars && typeof vars.count === 'number' ? vars.count : undefined;
 
-  const direct = resolveWithPlural(DICTS[locale] as unknown as Record<string, unknown>, key, count);
+  const targetDict = loadedDicts[locale];
+  const direct = targetDict
+    ? resolveWithPlural(targetDict as unknown as Record<string, unknown>, key, count)
+    : null;
   if (direct) return interpolateTemplate(direct, vars);
 
-  const english = resolveWithPlural(DICTS.en as unknown as Record<string, unknown>, key, count);
+  const english = resolveWithPlural(en as unknown as Record<string, unknown>, key, count);
   if (english) return interpolateTemplate(english, vars);
 
   return interpolateTemplate(fallback ?? key, vars);
@@ -159,6 +191,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return 'en';
     }
   });
+  const [dictVersion, setDictVersion] = useState(0);
 
   const activeOverride =
     overrideState && overrideState.userId === currentUserId ? overrideState.locale : null;
@@ -168,6 +201,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     (user?.preferred_language ? normalizeLocale(user.preferred_language) : storedLocale);
 
   useEffect(() => {
+    let active = true;
     setActiveLocale(locale);
     if (typeof document !== 'undefined') {
       document.documentElement.lang = locale;
@@ -177,7 +211,17 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // Ignore storage errors
     }
+    if (!loadedDicts[locale]) {
+      ensureLocaleLoaded(locale)
+        .then(() => {
+          if (active) setDictVersion((v) => v + 1);
+        })
+        .catch(() => {
+          // Keep safe English fallback active if dynamic locale chunk fails to load
+        });
+    }
     return () => {
+      active = false;
       setActiveLocale(null);
     };
   }, [locale]);
@@ -185,12 +229,21 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const setLocale = useCallback(
     async (next: SupportedLocale, options?: { syncServer?: boolean }) => {
       const normalized = normalizeLocale(next);
+      // Preload dictionary before switching active locale to prevent untranslated flash
+      if (!loadedDicts[normalized]) {
+        try {
+          await ensureLocaleLoaded(normalized);
+        } catch {
+          // Fall back safely to English if chunk load fails
+        }
+      }
       setActiveLocale(normalized);
       if (typeof document !== 'undefined') {
         document.documentElement.lang = normalized;
       }
       setOverrideState({ userId: currentUserId, locale: normalized });
       setStoredLocale(normalized);
+      setDictVersion((v) => v + 1);
       try {
         window.localStorage.setItem(STORAGE_KEY, normalized);
       } catch {
@@ -210,13 +263,15 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const t = useCallback<TranslateFn>(
     (key, varsOrFallback, fallback) => translateKey(locale, key, varsOrFallback, fallback),
-    [locale]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale, dictVersion]
   );
 
   const plural = useCallback(
     (key: string, count: number, vars?: TranslationVars, fallback?: string) =>
       translateKey(locale, key, { ...vars, count }, fallback),
-    [locale]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale, dictVersion]
   );
 
   const value = useMemo(() => ({ locale, setLocale, t, plural }), [locale, setLocale, t, plural]);

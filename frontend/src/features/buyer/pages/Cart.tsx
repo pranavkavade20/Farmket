@@ -16,6 +16,7 @@ import {
 import { useAuth } from '@/features/auth';
 import { buyerService, useCart } from '@/features/buyer';
 import { orderService, PaymentGatewayModal, type PlaceOrderPayload } from '@/features/orders';
+import type { DeliverySlot } from '@/features/orders/services/deliverySlotService';
 import { useSEO } from '@/hooks';
 import { useI18n } from '@/i18n/I18nContext';
 import type { PaymentSession } from '@/types';
@@ -90,6 +91,7 @@ const Cart = () => {
   const [updatingItemId, setUpdatingItemId] = useState<number | null>(null);
   const [buyerDeliveryAddress, setBuyerDeliveryAddress] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<DeliverySlot | null>(null);
   const [activePaymentSession, setActivePaymentSession] = useState<PaymentSession | null>(null);
   const [createdOrderId, setCreatedOrderId] = useState<number | null>(null);
 
@@ -209,6 +211,7 @@ const Cart = () => {
         delivery_address: values.delivery_address,
         payment_method: values.payment_method,
         notes: values.notes,
+        ...(selectedSlot ? { delivery_slot_id: selectedSlot.id } : {}),
       };
       const order = await orderService.placeOrder(payload);
       clearCartLocal();
@@ -430,6 +433,8 @@ const Cart = () => {
                   currentAddress={currentAddress}
                   paymentMethod={currentPaymentMethod}
                   hasPrebookingItems={summary.hasPrebooking}
+                  selectedSlotId={selectedSlot?.id ?? null}
+                  onSelectSlot={setSelectedSlot}
                   onApplySavedAddress={() =>
                     setValue('delivery_address', savedAddress, {
                       shouldDirty: true,
@@ -444,6 +449,7 @@ const Cart = () => {
                   deliveryAddress={currentAddress}
                   paymentMethod={currentPaymentMethod}
                   notes={currentNotes}
+                  selectedSlot={selectedSlot}
                   submitError={submitError}
                   hasOutOfStockItem={hasOutOfStockItem}
                   isSubmitting={isSubmitting}

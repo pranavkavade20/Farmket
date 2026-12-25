@@ -13,7 +13,10 @@ from accounts.models import FarmerProfile
 from accounts.permissions import is_admin_user
 from accounts.services.audit_service import AdminAuditService
 from accounts.services.auth_service import invalidate_user_sessions
+from farmket.cache_utils import safe_cache_delete
 from services.notification_service import NotificationService
+
+PUBLIC_STATS_CACHE_KEY = 'farmket:public_stats:v1'
 
 User = get_user_model()
 
@@ -132,6 +135,8 @@ class GovernanceService:
                 request=request,
             )
 
+            transaction.on_commit(lambda: safe_cache_delete(PUBLIC_STATS_CACHE_KEY))
+
         return {
             'user': target,
             'audit_log': audit_log,
@@ -169,6 +174,8 @@ class GovernanceService:
                 },
                 request=request,
             )
+
+            transaction.on_commit(lambda: safe_cache_delete(PUBLIC_STATS_CACHE_KEY))
 
         return {
             'user': target,
@@ -238,6 +245,8 @@ class GovernanceService:
                 },
             )
 
+            transaction.on_commit(lambda: safe_cache_delete(PUBLIC_STATS_CACHE_KEY))
+
         return {
             'profile': profile,
             'audit_log': audit_log,
@@ -297,6 +306,8 @@ class GovernanceService:
                     'verification_status': 'rejected',
                 },
             )
+
+            transaction.on_commit(lambda: safe_cache_delete(PUBLIC_STATS_CACHE_KEY))
 
         return {
             'profile': profile,

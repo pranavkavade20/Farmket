@@ -79,10 +79,19 @@ class OrderService:
 
         payment_method = serializer.validated_data.get('payment_method', 'cod')
         initial_payment_status = 'cod_pending' if payment_method == 'cod' else 'pending_payment'
+        slot_kwargs = {}
+        delivery_slot_id = serializer.validated_data.pop('delivery_slot_id', None)
+        if delivery_slot_id is not None:
+            from services.delivery_slot_service import DeliverySlotService
+
+            reserved_slot = DeliverySlotService.reserve_slot_for_order(delivery_slot_id)
+            slot_kwargs = DeliverySlotService.snapshot_slot_fields(reserved_slot)
+
         order = serializer.save(
             buyer=user,
             total_amount=total_amount,
             payment_status=initial_payment_status,
+            **slot_kwargs,
         )
 
         for ci in cart_items:
@@ -263,10 +272,18 @@ class OrderService:
                 )
                 item.status = 'cancelled'
                 item.save(update_fields=['status'])
+                from services.delivery_slot_service import DeliverySlotService
+                DeliverySlotService.record_shipment_event(
+                    item=item,
+                    event_type='cancelled',
+                    actor=actor,
+                )
                 OrderService._restore_cancelled_item_inventory(item, actor)
                 cancelled_items.append(item)
 
             order.update_status_based_on_items()
+            from services.delivery_slot_service import DeliverySlotService
+            DeliverySlotService.release_slot_for_order(order)
 
             if cancelled_items and OrderService._farmers_notified_for_order(order):
                 farmer_item_counts: dict[int, tuple] = {}
@@ -322,8 +339,9 @@ class OrderService:
         return order
 
     @staticmethod
-    def transition_order_item_status(item_id, new_status, actor):
+    def transition_order_item_status(item_id, new_status, actor, shipment_data=None):
         from orders.models import Order, OrderItem, OrderStatusHistory
+        from services.delivery_slot_service import DeliverySlotService
 
         refund_ids = []
         with transaction.atomic():
@@ -349,6 +367,12 @@ class OrderService:
                     'Buyer online payment must be completed before accepting or shipping this order.'
                 )
 
+            shipment_payload = (
+                DeliverySlotService.extract_shipment_payload(shipment_data)
+                if new_status == 'shipped' and shipment_data
+                else {}
+            )
+
             history = OrderStatusHistory.objects.create(
                 order_item=item,
                 previous_status=item.status,
@@ -356,7 +380,32 @@ class OrderService:
                 updated_by=actor,
             )
             item.status = new_status
-            item.save(update_fields=['status'])
+            update_fields = ['status']
+            now = timezone.now()
+            if new_status == 'shipped':
+                if not item.dispatched_at:
+                    item.dispatched_at = now
+                    update_fields.append('dispatched_at')
+                for field, value in shipment_payload.items():
+                    setattr(item, field, value)
+                    if field not in update_fields:
+                        update_fields.append(field)
+            elif new_status == 'delivered' and not item.delivered_at:
+                item.delivered_at = now
+                update_fields.append('delivered_at')
+            item.save(update_fields=update_fields)
+
+            event_type = (
+                'delivered_confirmed'
+                if new_status == 'delivered'
+                else ('cancelled' if new_status == 'cancelled' else 'status_changed')
+            )
+            DeliverySlotService.record_shipment_event(
+                item=item,
+                event_type=event_type,
+                actor=actor,
+                note=shipment_payload.get('shipment_notes', ''),
+            )
 
             if new_status == 'cancelled':
                 OrderService._restore_cancelled_item_inventory(item, actor)
@@ -393,13 +442,20 @@ class OrderService:
                     )
             elif new_status in ('processing', 'shipped') and order.buyer_id != actor.id:
                 status_label = 'accepted and is processing' if new_status == 'processing' else 'shipped'
+                tracking_bits = []
+                if new_status == 'shipped':
+                    if item.courier_name:
+                        tracking_bits.append(item.courier_name)
+                    if item.tracking_number:
+                        tracking_bits.append(f'Tracking #{item.tracking_number}')
+                tracking_suffix = f" ({' · '.join(tracking_bits)})" if tracking_bits else ''
                 NotificationService.notify_user(
                     user=order.buyer,
                     notification_type='order_update',
                     title=f"Order Update: {item.product.name}",
                     message=(
                         f"Your item {item.product.name} in order {order.order_number} "
-                        f"has {status_label}."
+                        f"has {status_label}{tracking_suffix}."
                     ),
                     content_object=order,
                     data={
@@ -407,6 +463,8 @@ class OrderService:
                         'order_id': order.id,
                         'item_id': item.id,
                         'status': new_status,
+                        'courier_name': item.courier_name or '',
+                        'tracking_number': item.tracking_number or '',
                     },
                     dedupe_key=f'item_{item.id}_status_{new_status}_{history.id}',
                 )
@@ -437,6 +495,7 @@ class OrderService:
                 )
 
             order.update_status_based_on_items()
+            DeliverySlotService.release_slot_for_order(order)
 
             if (
                 order.status == 'cancelled'
@@ -447,6 +506,10 @@ class OrderService:
                 PaymentTransaction.objects.filter(order=order, status='created').update(status='cancelled')
             else:
                 OrderService._sync_cod_settlement_status(order, actor)
+
+            if new_status == 'delivered':
+                from services.payout_service import PayoutService
+                PayoutService.record_sale_entry_for_item(item)
 
         if refund_ids:
             PaymentService.execute_pending_refunds(refund_ids)
@@ -535,6 +598,10 @@ class OrderService:
         OrderService._sync_cod_settlement_status(order, actor)
 
         if newly_collected_items:
+            from services.payout_service import PayoutService
+            for col_item in newly_collected_items:
+                PayoutService.record_sale_entry_for_item(col_item)
+
             cod_entries = []
             if order.payment_status == 'paid':
                 cod_entries.append(

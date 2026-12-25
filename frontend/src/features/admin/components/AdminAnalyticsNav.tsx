@@ -41,9 +41,19 @@ const navItems: Array<{
     icon: 'trending-up',
   },
   {
+    to: '/dashboard/admin/payouts',
+    labelKey: 'adminNav.payoutsShort',
+    icon: 'rupee',
+  },
+  {
     to: '/dashboard/admin/orders',
     labelKey: 'adminNav.ordersRefunds',
     icon: 'cart',
+  },
+  {
+    to: '/dashboard/admin/delivery-slots',
+    labelKey: 'adminNav.deliverySlotsShort',
+    icon: 'calendar',
   },
   {
     to: '/dashboard/admin/governance',

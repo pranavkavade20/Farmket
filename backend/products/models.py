@@ -68,6 +68,9 @@ class Product(models.Model):
             models.Index(fields=['is_available']),
             models.Index(fields=['price']),
             models.Index(fields=['farmer']),
+            models.Index(fields=['is_available', '-created_at'], name='prod_avail_created_idx'),
+            models.Index(fields=['category', 'is_available', 'price'], name='prod_cat_avail_price_idx'),
+            models.Index(fields=['farmer', 'is_available'], name='prod_farmer_avail_idx'),
         ]
     
     def __str__(self):

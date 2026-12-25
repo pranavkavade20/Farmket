@@ -14,9 +14,11 @@ import * as WebBrowser from 'expo-web-browser';
 import {
   AlertTriangle,
   Banknote,
+  Calendar,
   CheckCircle2,
   CreditCard,
   Download,
+  ExternalLink,
   FileText,
   Leaf,
   MapPin,
@@ -28,6 +30,7 @@ import {
   XCircle,
 } from 'lucide-react-native';
 import { getOrCreateConversation } from '../../api/chat';
+import { formatSlotWindow, isSafeTrackingUrl } from '../../api/deliverySlots';
 import {
   cancelOrder,
   confirmCodPayment,
@@ -39,12 +42,15 @@ import {
   reorderOrder,
   type ReorderResult,
   retryOrderPayment,
+  type ShipmentUpdatePayload,
+  updateOrderItemShipment,
   updateOrderItemStatus,
 } from '../../api/orders';
 import {
   AppBadge,
   AppCard,
   AppHeader,
+  AppInput,
   AppText,
   Avatar,
   BottomSheet,
@@ -96,6 +102,67 @@ export default function OrderDetailScreen() {
   const [confirmingCod, setConfirmingCod] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [dispatchSheet, setDispatchSheet] = useState<{
+    mode: 'ship' | 'update';
+    item: OrderItem;
+  } | null>(null);
+  const [courierInput, setCourierInput] = useState('');
+  const [trackingNoInput, setTrackingNoInput] = useState('');
+  const [trackingUrlInput, setTrackingUrlInput] = useState('');
+  const [shipmentNotesInput, setShipmentNotesInput] = useState('');
+  const [shipmentUrlError, setShipmentUrlError] = useState<string | null>(null);
+  const [savingShipment, setSavingShipment] = useState(false);
+
+  const openDispatchSheet = (mode: 'ship' | 'update', item: OrderItem) => {
+    setCourierInput(item.courier_name || '');
+    setTrackingNoInput(item.tracking_number || '');
+    setTrackingUrlInput(item.tracking_url || '');
+    setShipmentNotesInput(item.shipment_notes || '');
+    setShipmentUrlError(null);
+    setDispatchSheet({ mode, item });
+  };
+
+  const submitDispatchSheet = async () => {
+    if (!dispatchSheet) return;
+    const cleanedUrl = trackingUrlInput.trim();
+    if (cleanedUrl && !isSafeTrackingUrl(cleanedUrl)) {
+      setShipmentUrlError(t('shipment.invalidUrlError'));
+      return;
+    }
+    setShipmentUrlError(null);
+    setSavingShipment(true);
+    setActionError(null);
+    try {
+      const payload: ShipmentUpdatePayload = {
+        courier_name: courierInput.trim(),
+        tracking_number: trackingNoInput.trim(),
+        tracking_url: cleanedUrl,
+        shipment_notes: shipmentNotesInput.trim(),
+      };
+      if (dispatchSheet.mode === 'ship') {
+        await updateOrderItemStatus(dispatchSheet.item.id, 'shipped', payload);
+        setActionNotice(
+          t('orders.itemUpdatedMobileToast', {
+            status: getOrderStatusLabel(t, 'shipped'),
+          })
+        );
+      } else {
+        await updateOrderItemShipment(dispatchSheet.item.id, payload);
+        setActionNotice(t('shipment.savedToast'));
+      }
+      await refreshOrderState();
+      setDispatchSheet(null);
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { detail?: string; error?: string } } };
+      setActionError(
+        apiErr?.response?.data?.detail ||
+          apiErr?.response?.data?.error ||
+          t('shipment.saveError')
+      );
+    } finally {
+      setSavingShipment(false);
+    }
+  };
 
   const isFarmer = user?.user_type === 'farmer';
 
@@ -584,6 +651,36 @@ export default function OrderDetailScreen() {
             </View>
           ) : null}
 
+          {order.delivery_slot_summary ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                padding: 10,
+                borderRadius: radius.md,
+                backgroundColor: colors.background.container,
+              }}
+            >
+              <Calendar size={17} color={colors.brand.text} />
+              <View style={styles.flexOne}>
+                <AppText variant="caption" color={colors.text.muted}>
+                  {t('deliverySlots.summaryLabel')}
+                </AppText>
+                <AppText variant="bodySmall" weight="semibold" tabularNums>
+                  {formatDate(`${order.delivery_slot_summary.slot_date}T12:00:00+05:30`, locale)} ·{' '}
+                  {order.delivery_slot_summary.window_code === 'custom' && order.delivery_slot_summary.label
+                    ? order.delivery_slot_summary.label
+                    : t(`deliverySlots.windows.${order.delivery_slot_summary.window_code}`, order.delivery_slot_summary.label || order.delivery_slot_summary.window_code)}{' '}
+                  ({formatSlotWindow(order.delivery_slot_summary.start_time, order.delivery_slot_summary.end_time)} {t('deliverySlots.istLabel')})
+                </AppText>
+              </View>
+              {order.delivery_slot_summary.released ? (
+                <AppBadge label={t('deliverySlots.releasedBadge')} variant="neutral" size="xs" />
+              ) : null}
+            </View>
+          ) : null}
+
           {isFarmer && farmerAcceptBlocked ? (
             <View
               style={[
@@ -802,7 +899,7 @@ export default function OrderDetailScreen() {
                   </View>
 
                   {/* Farmer Per-Item Fulfillment Actions */}
-                  {isFarmer && (itemSt === 'pending' || itemSt === 'processing') ? (
+                  {isFarmer && (itemSt === 'pending' || itemSt === 'processing' || itemSt === 'shipped') ? (
                     <View
                       style={[
                         styles.itemActionsRow,
@@ -848,8 +945,64 @@ export default function OrderDetailScreen() {
                           size="sm"
                           loading={isBusy}
                           leftIcon={<Truck size={15} color={colors.text.onPrimary} />}
-                          onPress={() => handleTransitionItem(item.id, 'shipped')}
-                          fullWidth
+                          onPress={() => openDispatchSheet('ship', item)}
+                          style={styles.flexOne}
+                        />
+                      ) : null}
+
+                      {(itemSt === 'processing' || itemSt === 'shipped') ? (
+                        <SecondaryButton
+                          title={t('shipment.updateTrackingBtn')}
+                          size="sm"
+                          onPress={() => openDispatchSheet('update', item)}
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
+
+                  {(item.courier_name ||
+                    item.tracking_number ||
+                    item.tracking_url ||
+                    item.dispatched_at ||
+                    item.delivered_at ||
+                    (item.shipment_events && item.shipment_events.length > 0)) ? (
+                    <View
+                      style={{
+                        marginTop: 8,
+                        paddingTop: 8,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border.subtle,
+                        gap: 4,
+                      }}
+                    >
+                      <AppText variant="caption" weight="bold" color={colors.text.primary}>
+                        {t('shipment.sectionTitle')}
+                      </AppText>
+                      {item.courier_name || item.tracking_number ? (
+                        <AppText variant="caption" color={colors.text.secondary} tabularNums>
+                          {[item.courier_name, item.tracking_number ? `#${item.tracking_number}` : '']
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </AppText>
+                      ) : null}
+                      {item.dispatched_at ? (
+                        <AppText variant="caption" color={colors.text.muted} tabularNums>
+                          {t('shipment.dispatchedAt', { date: `${formatDate(item.dispatched_at, locale)} ${formatTime(item.dispatched_at, locale)}` })}
+                        </AppText>
+                      ) : null}
+                      {item.delivered_at ? (
+                        <AppText variant="caption" color={colors.text.muted} tabularNums>
+                          {t('shipment.deliveredAt', { date: `${formatDate(item.delivered_at, locale)} ${formatTime(item.delivered_at, locale)}` })}
+                        </AppText>
+                      ) : null}
+                      {item.tracking_url && isSafeTrackingUrl(item.tracking_url) ? (
+                        <SecondaryButton
+                          title={t('shipment.openTrackingLink')}
+                          size="sm"
+                          leftIcon={<ExternalLink size={14} color={colors.brand.text} />}
+                          onPress={() => {
+                            void Linking.openURL(item.tracking_url!);
+                          }}
                         />
                       ) : null}
                     </View>
@@ -1149,6 +1302,62 @@ export default function OrderDetailScreen() {
             ) : null}
           </ScrollView>
         ) : null}
+      </BottomSheet>
+
+      <BottomSheet
+        visible={Boolean(dispatchSheet)}
+        onClose={() => setDispatchSheet(null)}
+        title={
+          dispatchSheet?.mode === 'ship'
+            ? t('shipment.dispatchModalTitle')
+            : t('shipment.updateModalTitle')
+        }
+        subtitle={dispatchSheet?.item.product_name}
+        footer={
+          <PrimaryButton
+            title={
+              dispatchSheet?.mode === 'ship'
+                ? t('shipment.confirmShipBtn')
+                : t('shipment.saveTrackingBtn')
+            }
+            loading={savingShipment}
+            onPress={submitDispatchSheet}
+            fullWidth
+          />
+        }
+      >
+        <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
+          <AppInput
+            label={t('shipment.courierLabel')}
+            placeholder={t('shipment.courierPlaceholder')}
+            value={courierInput}
+            onChangeText={setCourierInput}
+          />
+          <AppInput
+            label={t('shipment.trackingNumberLabel')}
+            placeholder={t('shipment.trackingNumberPlaceholder')}
+            value={trackingNoInput}
+            onChangeText={setTrackingNoInput}
+          />
+          <AppInput
+            label={t('shipment.trackingUrlLabel')}
+            placeholder={t('shipment.trackingUrlPlaceholder')}
+            value={trackingUrlInput}
+            onChangeText={(v) => {
+              setTrackingUrlInput(v);
+              if (shipmentUrlError) setShipmentUrlError(null);
+            }}
+            error={shipmentUrlError || undefined}
+            autoCapitalize="none"
+          />
+          <AppInput
+            label={t('shipment.notesLabel')}
+            placeholder={t('shipment.notesPlaceholder')}
+            value={shipmentNotesInput}
+            onChangeText={setShipmentNotesInput}
+            multiline
+          />
+        </ScrollView>
       </BottomSheet>
 
       <ConfirmationDialog

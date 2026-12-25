@@ -37,6 +37,11 @@ class CropGrowth(models.Model):
 
     class Meta:
         ordering = ['-expected_harvest_date']
+        indexes = [
+            models.Index(fields=['farmer', 'stage'], name='crop_farmer_stage_idx'),
+            models.Index(fields=['stage', 'expected_harvest_date'], name='crop_stage_harvest_idx'),
+            models.Index(fields=['product', 'stage'], name='crop_product_stage_idx'),
+        ]
 
     def __str__(self):
         return f"{self.product.name if self.product else 'Unknown Crop'} - {self.farmer.username}"

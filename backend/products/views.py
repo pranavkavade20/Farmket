@@ -43,11 +43,38 @@ class _CategoryConflictError(APIException):
     default_code = 'conflict'
 
 
+CATEGORY_PUBLIC_CACHE_KEY = 'farmket:categories:active:v1'
+CATEGORY_CACHE_TTL_SECONDS = 300
+
+
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.annotate(product_count=Count('products')).order_by('name', 'id')
     serializer_class = CategorySerializer
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     lookup_field = 'slug'
+
+    def _invalidate_category_cache(self):
+        from farmket.cache_utils import safe_cache_delete
+        safe_cache_delete(CATEGORY_PUBLIC_CACHE_KEY)
+
+    def list(self, request, *args, **kwargs):
+        user = getattr(request, 'user', None)
+        is_default_public_page = (
+            not is_admin_user(user)
+            and request.query_params.get('page', '1') == '1'
+            and not request.query_params.get('search')
+            and not request.query_params.get('is_active')
+        )
+        if is_default_public_page:
+            from farmket.cache_utils import safe_cache_get, safe_cache_set
+            cached = safe_cache_get(CATEGORY_PUBLIC_CACHE_KEY)
+            if cached is not None:
+                return Response(cached)
+            response = super().list(request, *args, **kwargs)
+            if response.status_code == 200:
+                safe_cache_set(CATEGORY_PUBLIC_CACHE_KEY, response.data, timeout=CATEGORY_CACHE_TTL_SECONDS)
+            return response
+        return super().list(request, *args, **kwargs)
 
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy', 'activate', 'deactivate']:
@@ -88,6 +115,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
                 metadata={'slug': category.slug, 'is_active': category.is_active},
                 request=self.request,
             )
+        self._invalidate_category_cache()
 
     def perform_update(self, serializer):
         previous = self.get_object()
@@ -110,6 +138,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
                 },
                 request=self.request,
             )
+        self._invalidate_category_cache()
 
     def destroy(self, request, *args, **kwargs):
         return Response(
@@ -140,6 +169,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
                 metadata={'slug': locked.slug, 'previous_active': True, 'new_active': False},
                 request=request,
             )
+        self._invalidate_category_cache()
         refreshed = self.get_queryset().get(pk=category.pk)
         return Response(self.get_serializer(refreshed).data, status=status.HTTP_200_OK)
 
@@ -166,6 +196,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
                 metadata={'slug': locked.slug, 'previous_active': False, 'new_active': True},
                 request=request,
             )
+        self._invalidate_category_cache()
         refreshed = self.get_queryset().get(pk=category.pk)
         return Response(self.get_serializer(refreshed).data, status=status.HTTP_200_OK)
 

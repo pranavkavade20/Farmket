@@ -44,6 +44,38 @@ export interface OrderBuyerDetails {
   company_name?: string;
 }
 
+export interface OrderItemShipmentEvent {
+  id: number;
+  event_type: 'status_changed' | 'dispatch_info_updated' | 'in_transit_note' | 'delivered_confirmed' | 'cancelled' | string;
+  status_snapshot: string;
+  courier_name: string;
+  tracking_number: string;
+  tracking_url: string;
+  note: string;
+  updated_by?: number | null;
+  updated_by_name?: string;
+  created_at: string;
+}
+
+export interface DeliverySlotSummary {
+  slot_id: number | null;
+  slot_date: string;
+  window_code: 'morning' | 'afternoon' | 'evening' | 'custom' | string;
+  label: string;
+  start_time: string;
+  end_time: string;
+  timezone: string;
+  released: boolean;
+}
+
+export interface ShipmentUpdatePayload {
+  courier_name?: string;
+  tracking_number?: string;
+  tracking_url?: string;
+  shipment_notes?: string;
+  estimated_delivery_at?: string | null;
+}
+
 export interface OrderItem {
   id: number;
   order?: number;
@@ -61,7 +93,15 @@ export interface OrderItem {
   cod_collected?: boolean;
   cod_collected_at?: string | null;
   cod_collected_by?: number | null;
+  courier_name?: string;
+  tracking_number?: string;
+  tracking_url?: string;
+  shipment_notes?: string;
+  estimated_delivery_at?: string | null;
+  dispatched_at?: string | null;
+  delivered_at?: string | null;
   status_history?: OrderStatusHistoryEntry[];
+  shipment_events?: OrderItemShipmentEvent[];
 }
 
 export interface PaymentTransaction {
@@ -117,6 +157,9 @@ export interface Order {
   total_amount?: string | number;
   delivery_address?: string;
   shipping_address?: string;
+  delivery_slot?: number | null;
+  delivery_slot_summary?: DeliverySlotSummary | null;
+  delivery_slot_released?: boolean;
   payment_method?: string;
   payment_status?: string;
   paid_at?: string | null;
@@ -137,6 +180,7 @@ export interface PlaceOrderPayload {
   delivery_address: string;
   payment_method?: 'cod' | 'upi' | 'online';
   notes?: string;
+  delivery_slot_id?: number | null;
 }
 
 export interface ReorderItemFeedback {
@@ -262,9 +306,21 @@ export const cancelOrder = async (id: number): Promise<Order> => {
 
 export const updateOrderItemStatus = async (
   itemId: number,
-  status: 'processing' | 'shipped' | 'delivered' | 'cancelled'
+  status: 'processing' | 'shipped' | 'delivered' | 'cancelled',
+  shipmentData?: ShipmentUpdatePayload
 ): Promise<OrderItem> => {
-  const response = await apiClient.post<OrderItem>(`orders/order-items/${itemId}/transition_status/`, { status });
+  const response = await apiClient.post<OrderItem>(`orders/order-items/${itemId}/transition_status/`, {
+    status,
+    ...(shipmentData || {}),
+  });
+  return response.data;
+};
+
+export const updateOrderItemShipment = async (
+  itemId: number,
+  shipmentData: ShipmentUpdatePayload
+): Promise<OrderItem> => {
+  const response = await apiClient.patch<OrderItem>(`orders/order-items/${itemId}/shipment/`, shipmentData);
   return response.data;
 };
 

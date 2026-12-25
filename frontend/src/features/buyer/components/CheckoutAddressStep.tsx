@@ -14,6 +14,8 @@ import {
   type CheckoutFormValues,
   type PaymentMethod,
 } from '../schemas/cartSchemas';
+import { DeliverySlotPicker } from '@/features/orders/components/DeliverySlotPicker';
+import type { DeliverySlot } from '@/features/orders/services/deliverySlotService';
 
 export interface CheckoutAddressStepProps {
   user: User | null;
@@ -25,6 +27,8 @@ export interface CheckoutAddressStepProps {
   currentAddress: string;
   paymentMethod: PaymentMethod;
   hasPrebookingItems: boolean;
+  selectedSlotId: number | null;
+  onSelectSlot: (slot: DeliverySlot | null) => void;
   onApplySavedAddress: () => void;
   onSubmitForm: (e?: React.BaseSyntheticEvent) => Promise<void>;
 }
@@ -42,6 +46,8 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
   currentAddress,
   paymentMethod,
   hasPrebookingItems,
+  selectedSlotId,
+  onSelectSlot,
   onApplySavedAddress,
   onSubmitForm,
 }) => {
@@ -246,6 +252,14 @@ export const CheckoutAddressStep: React.FC<CheckoutAddressStepProps> = ({
               {t(selectedPaymentOption.clarificationKey, selectedPaymentOption.clarification)}
             </span>
           </div>
+        </div>
+
+        <div className="pt-[var(--space-6)] border-t border-outline-variant">
+          <DeliverySlotPicker
+            selectedSlotId={selectedSlotId}
+            onSelectSlot={onSelectSlot}
+            hasPrebookingItems={hasPrebookingItems}
+          />
         </div>
 
         <div className="pt-[var(--space-6)] border-t border-outline-variant">

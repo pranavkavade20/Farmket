@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 class FarmerAnalyticsView(APIView):
     """
-    GET /api/v1/analytics/farmer/
+    GET /api/analytics/farmer/
     Returns comprehensive analytics for farmer accounts:
     - KPIs (total revenue, total orders, active products, avg rating)
     - Monthly revenue trend (last 6 months)
@@ -257,9 +257,15 @@ class PublicPlatformStatsView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
+        from farmket.cache_utils import safe_cache_get, safe_cache_set
         from accounts.models import User, FarmerProfile, BuyerProfile
         from orders.models import Order
         from products.models import Product
+
+        cache_key = 'farmket:public_stats:v1'
+        cached = safe_cache_get(cache_key)
+        if cached is not None:
+            return Response(cached)
 
         total_farmers = User.objects.filter(user_type='farmer').count()
         verified_farmers = FarmerProfile.objects.filter(
@@ -271,13 +277,23 @@ class PublicPlatformStatsView(APIView):
         completed_orders = Order.objects.filter(status='delivered').count()
         total_products = Product.objects.count()
 
-        # Extract unique cities/locations from farmer profiles and buyer delivery addresses
+        # Bounded distinct SQL reads instead of full-table Python scans
         locations = set()
-        for loc in FarmerProfile.objects.exclude(location__isnull=True).exclude(location='').values_list('location', flat=True):
+        for loc in (
+            FarmerProfile.objects.exclude(location__isnull=True)
+            .exclude(location='')
+            .values_list('location', flat=True)
+            .distinct()[:500]
+        ):
             city = loc.split(',')[0].strip() if ',' in loc else loc.strip()
             if city:
                 locations.add(city)
-        for loc in BuyerProfile.objects.exclude(delivery_address__isnull=True).exclude(delivery_address='').values_list('delivery_address', flat=True):
+        for loc in (
+            BuyerProfile.objects.exclude(delivery_address__isnull=True)
+            .exclude(delivery_address='')
+            .values_list('delivery_address', flat=True)
+            .distinct()[:500]
+        ):
             city = loc.split(',')[0].strip() if ',' in loc else loc.strip()
             if city:
                 locations.add(city)
@@ -296,7 +312,7 @@ class PublicPlatformStatsView(APIView):
                 if f not in partners:
                     partners.append(f)
 
-        return Response({
+        payload = {
             'total_farmers': total_farmers,
             'verified_farmers': verified_farmers,
             'total_buyers': total_buyers,
@@ -305,7 +321,9 @@ class PublicPlatformStatsView(APIView):
             'total_products': total_products,
             'cities_count': cities_count,
             'partners': partners,
-        })
+        }
+        safe_cache_set(cache_key, payload, timeout=300)
+        return Response(payload)
 
 
 class IsAdminUserType(IsAuthenticated):

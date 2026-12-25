@@ -188,6 +188,30 @@ export interface OrderItemCropGrowth {
   sow_date?: string | null;
 }
 
+export interface OrderItemShipmentEvent {
+  id: number;
+  event_type: 'status_changed' | 'dispatch_info_updated' | 'in_transit_note' | 'delivered_confirmed' | 'cancelled' | string;
+  status_snapshot: string;
+  courier_name: string;
+  tracking_number: string;
+  tracking_url: string;
+  note: string;
+  updated_by?: number | null;
+  updated_by_name?: string;
+  created_at: string;
+}
+
+export interface DeliverySlotSummary {
+  slot_id: number | null;
+  slot_date: string;
+  window_code: 'morning' | 'afternoon' | 'evening' | 'custom' | string;
+  label: string;
+  start_time: string;
+  end_time: string;
+  timezone: string;
+  released: boolean;
+}
+
 export interface OrderItem {
   id: number;
   order?: number;
@@ -206,7 +230,15 @@ export interface OrderItem {
   cod_collected?: boolean;
   cod_collected_at?: string | null;
   cod_collected_by?: number | null;
+  courier_name?: string;
+  tracking_number?: string;
+  tracking_url?: string;
+  shipment_notes?: string;
+  estimated_delivery_at?: string | null;
+  dispatched_at?: string | null;
+  delivered_at?: string | null;
   status_history?: OrderStatusHistoryItem[];
+  shipment_events?: OrderItemShipmentEvent[];
 }
 
 export type PaymentStatus =
@@ -285,6 +317,14 @@ export interface Order {
   status: OrderStatus;
   total_amount: string;
   delivery_address: string;
+  delivery_slot?: number | null;
+  delivery_slot_summary?: DeliverySlotSummary | null;
+  delivery_slot_date?: string | null;
+  delivery_slot_window_code?: string;
+  delivery_slot_label?: string;
+  delivery_slot_start_time?: string | null;
+  delivery_slot_end_time?: string | null;
+  delivery_slot_released?: boolean;
   payment_method?: string;
   payment_status?: PaymentStatus;
   paid_at?: string | null;

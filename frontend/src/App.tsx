@@ -37,6 +37,7 @@ const OrderDetail    = lazy(() => import('@/features/orders/pages/OrderDetail'))
 const Chat           = lazy(() => import('@/features/chat/pages/Chat'));
 const Profile        = lazy(() => import('@/features/dashboard/pages/Profile'));
 const Analytics      = lazy(() => import('@/features/farmer/pages/Analytics'));
+const FarmerPayouts  = lazy(() => import('@/features/farmer/pages/FarmerPayouts'));
 const MyProducts     = lazy(() => import('@/features/products/pages/MyProducts'));
 const AddProduct     = lazy(() => import('@/features/products/pages/AddProduct'));
 
@@ -53,6 +54,8 @@ const AdminUserAnalytics = lazy(() => import('@/features/admin/pages/UserAnalyti
 const AdminMarketplaceAnalytics = lazy(() => import('@/features/admin/pages/MarketplaceAnalytics'));
 const AdminCropAnalytics = lazy(() => import('@/features/admin/pages/CropAnalytics'));
 const AdminRevenueAnalytics = lazy(() => import('@/features/admin/pages/RevenueAnalytics'));
+const AdminPayouts = lazy(() => import('@/features/admin/pages/AdminPayouts'));
+const AdminDeliverySlots = lazy(() => import('@/features/admin/pages/AdminDeliverySlots'));
 const AdminGovernance = lazy(() => import('@/features/admin/pages/AdminGovernance'));
 const AdminModeration = lazy(() => import('@/features/admin/pages/AdminModeration'));
 
@@ -120,6 +123,7 @@ function App() {
                         {/* ── Farmer Routes ── */}
                         <Route element={<RoleRoute allowedRoles={['farmer']} />}>
                           <Route path="dashboard/analytics" element={<Analytics />} />
+                          <Route path="farmer/payouts" element={<FarmerPayouts />} />
                           <Route path="dashboard/products"          element={<MyProducts />} />
                           <Route path="dashboard/products/new"      element={<AddProduct />} />
                           <Route path="dashboard/products/:slug/edit" element={<AddProduct />} />
@@ -138,6 +142,8 @@ function App() {
                           <Route path="dashboard/admin/marketplace" element={<AdminMarketplaceAnalytics />} />
                           <Route path="dashboard/admin/crops" element={<AdminCropAnalytics />} />
                           <Route path="dashboard/admin/revenue" element={<AdminRevenueAnalytics />} />
+                          <Route path="dashboard/admin/payouts" element={<AdminPayouts />} />
+                          <Route path="dashboard/admin/delivery-slots" element={<AdminDeliverySlots />} />
                           <Route path="dashboard/admin/governance" element={<AdminGovernance />} />
                           <Route path="dashboard/admin/moderation" element={<AdminModeration />} />
                           <Route path="dashboard/admin/orders" element={<Orders />} />

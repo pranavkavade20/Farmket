@@ -1,6 +1,7 @@
 import os
 import sys
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from celery.schedules import crontab
@@ -21,11 +22,18 @@ load_dotenv(os.path.join(BASE_DIR, '.env'))
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-m+l@_2&k^q3_e*@t!y*&q_w*&q_w*&q_w*&q_w*&q_w*&q')
-
-# SECURITY WARNING: don't run with debug turned on in production!
+_raw_secret_key = os.getenv('SECRET_KEY', '').strip()
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 TESTING = 'test' in sys.argv or ('pytest' in sys.argv[0] if sys.argv else False)
+
+if not DEBUG and not TESTING:
+    if not _raw_secret_key or len(_raw_secret_key) < 50 or _raw_secret_key.startswith('django-insecure-'):
+        raise ImproperlyConfigured(
+            "SECRET_KEY must be explicitly set to a strong secret (>= 50 chars, not django-insecure-*) when DEBUG=False."
+        )
+    SECRET_KEY = _raw_secret_key
+else:
+    SECRET_KEY = _raw_secret_key or 'django-insecure-m+l@_2&k^q3_e*@t!y*&q_w*&q_w*&q_w*&q_w*&q_w*&q'
 
 _raw_allowed_hosts = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '').split(',') if h.strip()]
 if not DEBUG and not TESTING:
@@ -115,6 +123,15 @@ ASGI_APPLICATION = 'farmket.asgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# ASGI-safe PostgreSQL connection management (P8-PERF-01):
+# Keep CONN_MAX_AGE=0 under Channels/ASGI unless an operator explicitly configures pooling/WSGI.
+_db_conn_max_age = 0 if TESTING else int(os.getenv('DB_CONN_MAX_AGE', '0'))
+_db_options = {}
+if not TESTING:
+    _pg_stmt_timeout_ms = int(os.getenv('PG_STATEMENT_TIMEOUT_MS', '15000'))
+    if _pg_stmt_timeout_ms > 0:
+        _db_options['options'] = f'-c statement_timeout={_pg_stmt_timeout_ms}'
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
@@ -123,6 +140,9 @@ DATABASES = {
         'PASSWORD': os.getenv('DB_PASSWORD', ''),
         'HOST': os.getenv('DB_HOST', 'localhost'),
         'PORT': os.getenv('DB_PORT', '5432'),
+        'CONN_MAX_AGE': _db_conn_max_age,
+        'CONN_HEALTH_CHECKS': _db_conn_max_age > 0,
+        **({'OPTIONS': _db_options} if _db_options else {}),
     }
 }
 
@@ -304,6 +324,9 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = os.getenv(
     'False' if (DEBUG or TESTING) else 'True',
 ).lower() in ('true', '1', 't')
 SECURE_HSTS_PRELOAD = os.getenv('SECURE_HSTS_PRELOAD', 'False').lower() in ('true', '1', 't')
+if not DEBUG and not TESTING:
+    SECURE_REFERRER_POLICY = os.getenv('SECURE_REFERRER_POLICY', 'same-origin')
+    SECURE_CROSS_ORIGIN_OPENER_POLICY = os.getenv('SECURE_CROSS_ORIGIN_OPENER_POLICY', 'same-origin')
 
 # Base URLs
 FRONTEND_BASE_URL = os.getenv('FRONTEND_BASE_URL', 'http://localhost:5173')
@@ -480,7 +503,24 @@ PAYMENT_CURRENCY = os.getenv('PAYMENT_CURRENCY', 'INR').strip().upper()
 RAZORPAY_KEY_ID = os.getenv('RAZORPAY_KEY_ID', '')
 RAZORPAY_KEY_SECRET = os.getenv('RAZORPAY_KEY_SECRET', '')
 RAZORPAY_WEBHOOK_SECRET = os.getenv('RAZORPAY_WEBHOOK_SECRET', '')
-SANDBOX_PAYMENT_SECRET = os.getenv('SANDBOX_PAYMENT_SECRET', f'sandbox-dev-{SECRET_KEY}')
+SANDBOX_PAYMENT_SECRET = os.getenv(
+    'SANDBOX_PAYMENT_SECRET',
+    f'sandbox-dev-{SECRET_KEY}' if (DEBUG or TESTING) else '',
+)
+
+# Farmer Payout & Commission Configuration (P8-PAY-02 / FR-043)
+# Default commission is strictly 0.00%; changes apply only to newly created ledger entries.
+_raw_commission_rate = os.getenv('PLATFORM_COMMISSION_RATE', '0.00').strip() or '0.00'
+try:
+    PLATFORM_COMMISSION_RATE = Decimal(_raw_commission_rate).quantize(Decimal('0.01'))
+except (InvalidOperation, ValueError) as exc:
+    raise ImproperlyConfigured(
+        f"Invalid PLATFORM_COMMISSION_RATE value: {_raw_commission_rate!r}. Must be a decimal between 0.00 and 100.00."
+    ) from exc
+if PLATFORM_COMMISSION_RATE < Decimal('0.00') or PLATFORM_COMMISSION_RATE > Decimal('100.00'):
+    raise ImproperlyConfigured(
+        f"PLATFORM_COMMISSION_RATE must be between 0.00 and 100.00 (got {PLATFORM_COMMISSION_RATE})."
+    )
 
 # Optional Sentry Error Tracking (active only when SENTRY_DSN env var is set)
 init_sentry()

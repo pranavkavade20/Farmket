@@ -151,12 +151,24 @@ class ConversationSerializer(serializers.ModelSerializer):
         ]
 
     def get_last_message(self, obj):
-        msg = obj.messages.first()
+        prefetched = getattr(obj, '_prefetched_ordered_messages', None)
+        if prefetched is not None:
+            msg = prefetched[0] if prefetched else None
+        else:
+            msg = (
+                obj.messages.select_related('sender', 'reply_to', 'reply_to__sender')
+                .prefetch_related('reactions', 'reactions__user')
+                .order_by('-created_at', '-id')
+                .first()
+            )
         if msg:
             return MessageSerializer(msg, context=self.context).data
         return None
 
     def get_unread_count(self, obj):
+        annotated = getattr(obj, '_unread_count', None)
+        if annotated is not None:
+            return int(annotated)
         request = self.context.get('request')
         if request and request.user.is_authenticated:
             return obj.unread_count(request.user)
